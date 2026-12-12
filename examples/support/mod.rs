@@ -5,6 +5,10 @@ use arca_rs::{Client, Credentials, Environment};
 use zeroize::Zeroizing;
 
 fn private_file(path: &Path) -> Result<Zeroizing<Vec<u8>>, &'static str> {
+    let kind = fs::symlink_metadata(path).map_err(|_| "missing sandbox credential file")?;
+    if !kind.is_file() {
+        return Err("credential files must be regular files and cannot be symlinks");
+    }
     let mut file = fs::File::open(path).map_err(|_| "missing sandbox credential file")?;
     let metadata = file.metadata().map_err(|_| "cannot inspect sandbox file")?;
     if !metadata.is_file() || metadata.len() > 65536 {
@@ -34,6 +38,25 @@ pub fn sandbox() -> Result<Client, Box<dyn std::error::Error>> {
     let dir = Path::new(&path);
     if !dir.is_absolute() {
         return Err("use an absolute directory outside the checkout".into());
+    }
+    let dir = dir
+        .canonicalize()
+        .map_err(|_| "missing sandbox directory")?;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .canonicalize()
+        .map_err(|_| "cannot determine checkout path")?;
+    if dir.starts_with(root) {
+        return Err("keep credentials outside the checkout".into());
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let info = dir
+            .metadata()
+            .map_err(|_| "cannot inspect sandbox directory")?;
+        if info.permissions().mode() & 0o077 != 0 {
+            return Err("restrict access to the sandbox directory with chmod 700".into());
+        }
     }
     let certificate = private_file(&dir.join("cert.pem"))?;
     let key = private_file(&dir.join("key.pem"))?;
