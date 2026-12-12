@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">arca-rs</title>
+  <path fill="#2C99F5" d="M127 114 179 218H241L159 54 155 54Z"/>
+  <path fill="#1664D7" d="M127 114 157 53 159 54 181 98 150 160Z"/>
+  <path fill="#72D5FF" d="M15 218 103 42C108 32 117 26 128 26S148 32 153 42L159 54 77 218Z"/>
+  <circle fill="#FFC34B" cx="128" cy="199" r="25"/>
+</svg>
