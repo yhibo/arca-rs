@@ -166,7 +166,21 @@ pub struct Response<T> {
 
 struct Identity {
     owner: Cuit,
-    bearer: Zeroizing<String>,
+    owner_header: HeaderValue,
+    bearer: HeaderValue,
+}
+
+fn private_header(value: String) -> Result<HeaderValue> {
+    let bytes = bytes::Bytes::from_owner(Zeroizing::new(value));
+    let mut header = HeaderValue::from_maybe_shared(bytes).map_err(|_| Error::Credentials)?;
+    header.set_sensitive(true);
+    Ok(header)
+}
+
+fn json_body(value: &impl Serialize, field: &'static str) -> Result<reqwest::Body> {
+    let mut buf = Zeroizing::new(Vec::new());
+    serde_json::to_writer(&mut *buf, value).map_err(|_| Error::Invalid(field))?;
+    Ok(bytes::Bytes::from_owner(buf).into())
 }
 
 /// A pooled SETI client restricted to one environment.
@@ -273,8 +287,11 @@ impl Client {
         {
             return Err(Error::Credentials);
         }
-        let bearer = Zeroizing::new(format!("Bearer {}", token.as_str()));
-        self.identity = Some(Arc::new(Identity { owner, bearer }));
+        self.identity = Some(Arc::new(Identity {
+            owner_header: private_header(owner.as_str().to_owned())?,
+            owner,
+            bearer: private_header(format!("Bearer {}", token.as_str()))?,
+        }));
         Ok(self)
     }
 
@@ -324,13 +341,9 @@ impl Client {
         .map_err(|_| Error::Configuration("SETI request"))?;
         if route != Route::Status {
             let auth = self.identity()?;
-            let mut token = HeaderValue::from_str(&auth.bearer).map_err(|_| Error::Credentials)?;
-            let mut owner =
-                HeaderValue::from_str(auth.owner.as_str()).map_err(|_| Error::Credentials)?;
-            token.set_sensitive(true);
-            owner.set_sensitive(true);
-            req.headers_mut().insert(AUTHORIZATION, token);
-            req.headers_mut().insert(REPRESENTED, owner);
+            req.headers_mut().insert(AUTHORIZATION, auth.bearer.clone());
+            req.headers_mut()
+                .insert(REPRESENTED, auth.owner_header.clone());
         }
         Ok(req)
     }
@@ -361,8 +374,9 @@ impl Client {
                 serde_json::from_slice::<Report>(&bytes).map_or(Rejection::Other, |r| r.reason);
             return Err(Error::Http { status, reason });
         }
-        let raw = String::from_utf8(std::mem::take(&mut *bytes)).map_err(|_| Error::Malformed)?;
-        Ok(Document(Zeroizing::new(raw)))
+        crate::http::response_text(bytes)
+            .map(Document)
+            .map_err(|()| Error::Malformed)
     }
 
     async fn typed<T: DeserializeOwned>(
@@ -497,11 +511,7 @@ impl Client {
             entity: payment_entity,
             vep: vep.wire(&self.identity()?.owner)?,
         };
-        *request.body_mut() = Some(
-            serde_json::to_vec(&body)
-                .map_err(|_| Error::Invalid("vep"))?
-                .into(),
-        );
+        *request.body_mut() = Some(json_body(&body, "vep")?);
         let out: Response<Created> = self.typed(Route::Create, request).await?;
         if model::valid_id(out.data.number).is_err() {
             return Err(Route::Create.outcome(Error::Malformed));
@@ -590,11 +600,7 @@ impl Client {
                 vep.wire(owner)
             })
             .collect::<Result<_>>()?;
-        *req.body_mut() = Some(
-            serde_json::to_vec(&Body { veps: forms })
-                .map_err(|_| Error::Invalid("veps"))?
-                .into(),
-        );
+        *req.body_mut() = Some(json_body(&Body { veps: forms }, "veps")?);
         let reply = self.batch(Route::BatchCreate, req, key).await?;
         if let Some(orders) = &reply.data.orders
             && (orders.len() != ids.len()

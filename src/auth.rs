@@ -199,7 +199,7 @@ impl Credentials {
         self.expires_at
     }
 
-    fn envelope(&self, service: &str) -> Result<String, AuthError> {
+    fn envelope(&self, service: &str) -> Result<Zeroizing<String>, AuthError> {
         let now = SystemTime::now();
         self.validate_time(now)?;
         let tra = ticket_request(service, now.into())?;
@@ -213,8 +213,9 @@ impl Credentials {
         )
         .and_then(|cms| cms.to_der())
         .map_err(|_| AuthError::Signing)?;
-        let mut xml =
-            format!(r#"<s:Envelope xmlns:s="{SOAP}"><s:Body><loginCms xmlns="{NS}"><in0>"#);
+        let mut xml = Zeroizing::new(format!(
+            r#"<s:Envelope xmlns:s="{SOAP}"><s:Body><loginCms xmlns="{NS}"><in0>"#
+        ));
         xml.reserve(cms.len().div_ceil(3) * 4 + 64);
         STANDARD.encode_string(Zeroizing::new(cms).as_slice(), &mut xml);
         xml.push_str("</in0></loginCms></s:Body></s:Envelope>");
@@ -331,7 +332,7 @@ impl Auth {
                 let request = tokio::task::spawn_blocking(move || credentials.envelope(service))
                     .await
                     .map_err(|_| AuthError::Interrupted)??;
-                let xml = Zeroizing::new(http.post(endpoint, "", request).await?);
+                let xml = http.post(endpoint, "", request).await?;
                 response::parse(&xml, OffsetDateTime::now_utc())
             }
         })

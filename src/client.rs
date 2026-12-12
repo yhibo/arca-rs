@@ -234,7 +234,7 @@ impl Client {
 pub(crate) fn encode<R: Operation>(
     request: &R,
     session: Option<Session<'_>>,
-) -> Result<String, Error> {
+) -> Result<zeroize::Zeroizing<String>, Error> {
     let route = R::ROUTE;
     let ns = route.service.namespace;
     let soap = if route.service.soap12 {
@@ -246,7 +246,8 @@ pub(crate) fn encode<R: Operation>(
     let mut w = Writer {
         xml: format!(
             r#"<s:Envelope xmlns:s="{soap}" xmlns:m="{ns}" xmlns:xsi="{XSI}"{extra}><s:Body>"#
-        ),
+        )
+        .into(),
         session,
     };
     if let Some(s) = &w.session {

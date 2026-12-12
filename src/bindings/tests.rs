@@ -5,11 +5,11 @@ use crate::{
 
 fn encode(value: &impl Wire) -> Result<String, Error> {
     let mut writer = Writer {
-        xml: String::new(),
+        xml: String::new().into(),
         session: None,
     };
     value.write(&mut writer)?;
-    Ok(writer.xml)
+    Ok(std::mem::take(&mut *writer.xml))
 }
 
 fn decode<T: Wire>(children: &str) -> Result<T, Error> {

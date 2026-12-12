@@ -41,7 +41,7 @@ pub(crate) struct Session<'a> {
 }
 
 pub(crate) struct Writer<'a> {
-    pub xml: String,
+    pub xml: zeroize::Zeroizing<String>,
     pub session: Option<Session<'a>>,
 }
 
@@ -440,7 +440,7 @@ mod tests {
             value in "[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\u{fffe}\\u{ffff}]{0,128}"
         ){
             let input=format!("</tag><Token>other</Token>&\r{value}");
-            let mut w=Writer{xml:String::new(),session:None};
+            let mut w=Writer{xml:String::new().into(),session:None};
             input.emit(&mut w,"tag").unwrap();
             let doc=http::document(&w.xml).unwrap();
             let output=String::read(doc.root_element(),NS).unwrap();

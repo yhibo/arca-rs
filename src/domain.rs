@@ -1,4 +1,5 @@
 use std::{fmt, str::FromStr};
+use zeroize::Zeroize;
 
 /// Network and credential boundary. A client never switches environments.
 #[derive(Debug, Copy, Clone, Default, Eq, PartialEq, Hash)]
@@ -21,6 +22,12 @@ pub enum Environment {
 /// ```
 #[derive(Clone, Eq, PartialEq, Hash, Ord, PartialOrd)]
 pub struct Cuit(Box<str>);
+
+impl Drop for Cuit {
+    fn drop(&mut self) {
+        self.0.zeroize();
+    }
+}
 
 impl Cuit {
     /// Returns the unmasked digits. Treat this value as sensitive.

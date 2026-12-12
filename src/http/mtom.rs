@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use memchr::memmem;
+use zeroize::Zeroizing;
 
 use crate::Error;
 
@@ -24,7 +25,7 @@ fn split<'a>(bytes: &'a [u8], marker: &[u8]) -> Result<(&'a [u8], &'a [u8]), Err
     Ok((&bytes[..pos], &bytes[pos + marker.len()..]))
 }
 
-pub(super) fn decode(header: &str, bytes: &[u8], limit: usize) -> Result<String, Error> {
+pub(super) fn decode(header: &str, bytes: &[u8], limit: usize) -> Result<Zeroizing<String>, Error> {
     let boundary = parameter(header, "boundary").ok_or(BAD)?;
     if boundary.is_empty() || boundary.len() > 70 || !boundary.bytes().all(|c| c.is_ascii_graphic())
     {
@@ -74,10 +75,10 @@ pub(super) fn decode(header: &str, bytes: &[u8], limit: usize) -> Result<String,
     let xml =
         std::str::from_utf8(parts.remove(root_id.ok_or(BAD)?).ok_or(BAD)?).map_err(|_| BAD)?;
     if parts.is_empty() && !xml.contains(XOP) {
-        return Ok(xml.to_owned());
+        return Ok(Zeroizing::new(xml.to_owned()));
     }
     let doc = super::document(xml)?;
-    let mut output = String::with_capacity(xml.len());
+    let mut output = Zeroizing::new(String::with_capacity(xml.len()));
     let mut start = 0;
     for include in doc
         .descendants()
@@ -118,7 +119,10 @@ mod tests {
     fn binary_attachment_is_resolved_locally_inside_its_parent() {
         let mut data = b"\r\n--uuid:abc\r\nContent-ID: <binary>\r\n\r\n\xff\x00\x01\r\n".to_vec();
         data.extend(format!("--uuid:abc\r\nContent-ID: <xml>\r\nContent-Transfer-Encoding: binary\r\n\r\n<file><x:Include xmlns:x='{XOP}' href='cid:binary'/></file>\r\n--uuid:abc--\r\n").as_bytes());
-        assert_eq!(decode(TYPE, &data, 1024).unwrap(), "<file>/wAB</file>");
+        assert_eq!(
+            decode(TYPE, &data, 1024).unwrap().as_str(),
+            "<file>/wAB</file>"
+        );
         assert!(decode(TYPE, &data, 12).is_err());
         assert!(decode(TYPE, &data[..data.len() - 3], 1024).is_err());
     }

@@ -73,7 +73,8 @@ fn verify<R: Operation>(fixture: &str) {
             route.output,
             wire::XSI,
             service.extra_namespaces
-        ),
+        )
+        .into(),
         session: None,
     };
     result.write(&mut writer).unwrap();

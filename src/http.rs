@@ -4,9 +4,18 @@ use std::time::Duration;
 
 use crate::{Error, Fault};
 use roxmltree::{Document, Node, ParsingOptions};
+use zeroize::{Zeroize, Zeroizing};
 
 pub(crate) const SOAP12: &str = "http://www.w3.org/2003/05/soap-envelope";
 pub(crate) const SOAP: &str = "http://schemas.xmlsoap.org/soap/envelope/";
+
+// Reuse the original allocation on success. Invalid UTF-8 still owns the
+// response bytes and must be cleared before returning a payload-free error.
+pub(crate) fn response_text(mut body: Zeroizing<Vec<u8>>) -> Result<Zeroizing<String>, ()> {
+    String::from_utf8(std::mem::take(&mut *body))
+        .map(Zeroizing::new)
+        .map_err(|err| err.into_bytes().zeroize())
+}
 
 #[derive(Clone)]
 pub(crate) struct Http {
@@ -61,8 +70,8 @@ impl Http {
         &self,
         endpoint: &str,
         action: &str,
-        envelope: String,
-    ) -> Result<String, Error> {
+        envelope: Zeroizing<String>,
+    ) -> Result<Zeroizing<String>, Error> {
         self.exchange(endpoint, Some(action), envelope).await
     }
 
@@ -70,8 +79,8 @@ impl Http {
         &self,
         endpoint: &str,
         action: Option<&str>,
-        envelope: String,
-    ) -> Result<String, Error> {
+        envelope: Zeroizing<String>,
+    ) -> Result<Zeroizing<String>, Error> {
         #[cfg(test)]
         let endpoint = self.fixture.as_deref().unwrap_or(endpoint);
         let request = self.client.post(endpoint);
@@ -81,7 +90,7 @@ impl Http {
                 .header("SOAPAction", format!("\"{action}\"")),
             None => request.header("Content-Type", "application/soap+xml; charset=utf-8"),
         }
-        .body(envelope)
+        .body(bytes::Bytes::from_owner(envelope))
         .send()
         .await
         .map_err(transport)?;
@@ -92,7 +101,7 @@ impl Http {
         {
             return Err(Error::ResponseLimit);
         }
-        let mut bytes = Vec::new();
+        let mut bytes = Zeroizing::new(Vec::new());
         while let Some(chunk) = response.chunk().await.map_err(transport)? {
             if chunk.len() > self.limit - bytes.len() {
                 return Err(Error::ResponseLimit);
@@ -111,7 +120,7 @@ impl Http {
         {
             mtom::decode(content_type, &bytes, self.limit)?
         } else {
-            String::from_utf8(bytes).map_err(|_| Error::Malformed("encoding"))?
+            response_text(bytes).map_err(|()| Error::Malformed("encoding"))?
         };
         // Preserve SOAP faults sent with HTTP 500, without retaining HTML error pages.
         if !status.is_success() {

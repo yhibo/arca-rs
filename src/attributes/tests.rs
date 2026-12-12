@@ -2,11 +2,11 @@ use super::*;
 
 fn emit<T: Wire>(v: &T) -> Result<String, Error> {
     let mut writer = Writer {
-        xml: String::new(),
+        xml: String::new().into(),
         session: None,
     };
     v.emit(&mut writer, "Value")?;
-    Ok(writer.xml)
+    Ok(std::mem::take(&mut *writer.xml))
 }
 
 #[test]

@@ -57,6 +57,8 @@ The second command performs a WSAA login and 12 read-only WSFE requests. It chec
 
 ## Failure and disclosure boundaries
 
-Use operation identifiers, elapsed time and local error categories for telemetry. Keep raw JSON, XML, business messages, fault codes, HTTP headers, URLs with query parameters and identifiers out of logs. Redacted debug implementations protect many top-level types. Extracted strings, individual fields, errors from your storage layer and tracing middleware can still reveal data. The SDK clears selected credential buffers on drop. TLS, parser and allocator copies may remain in memory.
+Use operation identifiers, elapsed time and local error categories for telemetry. Keep raw JSON, XML, business messages, fault codes, headers and complete URLs out of logs. Some SETI routes include an identifier in the path itself. Disable HTTP body tracing and filter middleware logs before exporting them. Redacted debug implementations cover records and `Nillable` fields. Extracted strings, individual scalars and errors from your storage layer can still reveal data.
+
+The SDK clears the backing storage for CUIT values, cached ticket credentials, serialized request bodies, SETI authentication headers and raw response buffers when their final owner drops. Clear your own source buffers too. Reallocation, parsed fields, transport, operating system and TLS copies can remain in memory. Keep crash dumps and binary artifacts private.
 
 The SOAP and SETI clients disable redirects, automatic retries and proxy discovery. Bound total and connection timeouts independently from your end-to-end application deadline. SOAP authentication and the business exchange each have their own deadline. An interrupted write may already have taken effect. Persist the original intent and coordinate reconciliation as described in the [invoice workflow](../README.md#handle-an-invoice-safely). Never infer rejection from a dropped connection or an unsuccessful read.

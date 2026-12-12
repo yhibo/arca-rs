@@ -93,11 +93,11 @@ mod tests {
             assert_eq!(value.to_string(), text);
             assert_eq!(format!("{value:?}"), "FixedDecimal([redacted])");
             let mut writer = Writer {
-                xml: String::new(),
+                xml: String::new().into(),
                 session: None,
             };
             value.write(&mut writer).unwrap();
-            assert_eq!(writer.xml, text);
+            assert_eq!(writer.xml.as_str(), text);
             assert_eq!(Decimal::from(value).as_str(), text);
         }
         assert_eq!(FixedDecimal::from(i64::MIN).as_str(), i64::MIN.to_string());
