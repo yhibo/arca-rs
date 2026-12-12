@@ -1,3 +1,5 @@
+mod audiences;
+
 use std::{collections::BTreeMap, fmt, sync::Arc, time::Duration};
 
 use crate::{
@@ -86,7 +88,8 @@ impl ClientBuilder {
     }
 
     /// Supply a WSAA service name for a binding lacking a documented association.
-    /// The key is its Rust module name, e.g. `"wsddjj"`. Known mappings take precedence.
+    /// The key is its Rust module name, e.g. `"wsddjj"`. Fixed contract mappings
+    /// take precedence. A profile setting overrides a directory-only default.
     #[must_use]
     pub fn ticket_service(mut self, module: &'static str, name: &'static str) -> Self {
         self.tickets.insert(module, name);
@@ -196,15 +199,8 @@ impl Client {
                 .identity
                 .as_ref()
                 .ok_or(Error::Configuration("set a client identity"))?;
-            let name = if service.ticket.is_empty() {
-                *self
-                    .0
-                    .tickets
-                    .get(service.id)
-                    .ok_or(Error::Configuration("set ticket_service for this binding"))?
-            } else {
-                service.ticket
-            };
+            let name =
+                service.audience(self.0.environment, self.0.tickets.get(service.id).copied())?;
             ticket = auth.ticket(name, &self.0.http).await?;
             Some(Session {
                 token: ticket.token(),
