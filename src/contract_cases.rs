@@ -231,6 +231,342 @@ mod wscdc {
         super::probe(wscdc::ComprobanteDummy {}).await;
     }
 }
+#[cfg(feature = "agriculture")]
+mod wscpe {
+    use crate::services::wscpe;
+    const CASES: &str = include_str!("../tests/fixtures/wscpe.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<wscpe::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wscpe::Dummy {}).await;
+    }
+    #[test]
+    fn consultar_provincias() {
+        super::verify::<wscpe::ConsultarProvincias>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn consultar_categorias_semillas() {
+        super::verify::<wscpe::ConsultarCategoriasSemillas>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn consultar_variedades_semillas() {
+        super::verify::<wscpe::ConsultarVariedadesSemillas>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn consultar_cpedg_pendiente_activacion() {
+        super::verify::<wscpe::ConsultarCpedgPendienteActivacion>(CASES.lines().nth(4).unwrap());
+    }
+    #[test]
+    fn consultar_cpe_emitidas_destino_dg_pendientes_activacion() {
+        super::verify::<wscpe::ConsultarCpeEmitidasDestinoDgPendientesActivacion>(
+            CASES.lines().nth(5).unwrap(),
+        );
+    }
+    #[test]
+    fn consultar_tipos_embalaje() {
+        super::verify::<wscpe::ConsultarTiposEmbalaje>(CASES.lines().nth(6).unwrap());
+    }
+    #[test]
+    fn consultar_unidades_medida() {
+        super::verify::<wscpe::ConsultarUnidadesMedida>(CASES.lines().nth(7).unwrap());
+    }
+    #[test]
+    fn consultar_derivados_granarios() {
+        super::verify::<wscpe::ConsultarDerivadosGranarios>(CASES.lines().nth(8).unwrap());
+    }
+    #[test]
+    fn consultar_localidades_por_provincia() {
+        super::verify::<wscpe::ConsultarLocalidadesPorProvincia>(CASES.lines().nth(9).unwrap());
+    }
+    #[test]
+    fn consultar_domicilios_por_cuit() {
+        super::verify::<wscpe::ConsultarDomiciliosPorCuit>(CASES.lines().nth(10).unwrap());
+    }
+    #[test]
+    fn consultar_localidades_productor() {
+        super::verify::<wscpe::ConsultarLocalidadesProductor>(CASES.lines().nth(11).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_grano() {
+        super::verify::<wscpe::ConsultarTiposGrano>(CASES.lines().nth(12).unwrap());
+    }
+    #[test]
+    fn consultar_ult_nro_orden() {
+        super::verify::<wscpe::ConsultarUltNroOrden>(CASES.lines().nth(13).unwrap());
+    }
+    #[test]
+    fn informar_contingencia() {
+        super::verify::<wscpe::InformarContingencia>(CASES.lines().nth(14).unwrap());
+    }
+    #[test]
+    fn informar_contingencia_emision_destino_dg() {
+        super::verify::<wscpe::InformarContingenciaEmisionDestinoDg>(
+            CASES.lines().nth(15).unwrap(),
+        );
+    }
+    #[test]
+    fn anular_cpe() {
+        super::verify::<wscpe::AnularCpe>(CASES.lines().nth(16).unwrap());
+    }
+    #[test]
+    fn anular_cpe_emision_destino_dg() {
+        super::verify::<wscpe::AnularCpeEmisionDestinoDg>(CASES.lines().nth(17).unwrap());
+    }
+    #[test]
+    fn confirmar_arribo_cpe() {
+        super::verify::<wscpe::ConfirmarArriboCpe>(CASES.lines().nth(18).unwrap());
+    }
+    #[test]
+    fn rechazo_cpe() {
+        super::verify::<wscpe::RechazoCpe>(CASES.lines().nth(19).unwrap());
+    }
+    #[test]
+    fn descargado_destino_cpe() {
+        super::verify::<wscpe::DescargadoDestinoCpe>(CASES.lines().nth(20).unwrap());
+    }
+    #[test]
+    fn descargado_destino_cpe_emision_destino_dg() {
+        super::verify::<wscpe::DescargadoDestinoCpeEmisionDestinoDg>(
+            CASES.lines().nth(21).unwrap(),
+        );
+    }
+    #[test]
+    fn aceptar_emision_dg() {
+        super::verify::<wscpe::AceptarEmisionDg>(CASES.lines().nth(22).unwrap());
+    }
+    #[test]
+    fn rechazar_emision_dg() {
+        super::verify::<wscpe::RechazarEmisionDg>(CASES.lines().nth(23).unwrap());
+    }
+    #[test]
+    fn aceptar_emision_destino_dg() {
+        super::verify::<wscpe::AceptarEmisionDestinoDg>(CASES.lines().nth(24).unwrap());
+    }
+    #[test]
+    fn rechazar_emision_destino_dg() {
+        super::verify::<wscpe::RechazarEmisionDestinoDg>(CASES.lines().nth(25).unwrap());
+    }
+    #[test]
+    fn consultar_cpe_por_destino() {
+        super::verify::<wscpe::ConsultarCpePorDestino>(CASES.lines().nth(26).unwrap());
+    }
+    #[test]
+    fn consultar_cpep_pendientes_de_resolucion() {
+        super::verify::<wscpe::ConsultarCpepPendientesDeResolucion>(CASES.lines().nth(27).unwrap());
+    }
+    #[test]
+    fn cerrar_contingencia_cpe() {
+        super::verify::<wscpe::CerrarContingenciaCpe>(CASES.lines().nth(28).unwrap());
+    }
+    #[test]
+    fn cerrar_contingencia_cpe_emision_destino_dg() {
+        super::verify::<wscpe::CerrarContingenciaCpeEmisionDestinoDg>(
+            CASES.lines().nth(29).unwrap(),
+        );
+    }
+    #[test]
+    fn consultar_plantas() {
+        super::verify::<wscpe::ConsultarPlantas>(CASES.lines().nth(30).unwrap());
+    }
+    #[test]
+    fn consultar_plantas_dg() {
+        super::verify::<wscpe::ConsultarPlantasDg>(CASES.lines().nth(31).unwrap());
+    }
+    #[test]
+    fn autorizar_cpe_ferroviaria() {
+        super::verify::<wscpe::AutorizarCpeFerroviaria>(CASES.lines().nth(32).unwrap());
+    }
+    #[test]
+    fn autorizar_cpe_ferroviaria_dg() {
+        super::verify::<wscpe::AutorizarCpeFerroviariaDg>(CASES.lines().nth(33).unwrap());
+    }
+    #[test]
+    fn consultar_cpe_ferroviaria() {
+        super::verify::<wscpe::ConsultarCpeFerroviaria>(CASES.lines().nth(34).unwrap());
+    }
+    #[test]
+    fn consultar_cpe_ferroviaria_dg() {
+        super::verify::<wscpe::ConsultarCpeFerroviariaDg>(CASES.lines().nth(35).unwrap());
+    }
+    #[test]
+    fn consultar_cpe_automotor_dg() {
+        super::verify::<wscpe::ConsultarCpeAutomotorDg>(CASES.lines().nth(36).unwrap());
+    }
+    #[test]
+    fn consultar_cpe_emision_destino_dg() {
+        super::verify::<wscpe::ConsultarCpeEmisionDestinoDg>(CASES.lines().nth(37).unwrap());
+    }
+    #[test]
+    fn consultar_cpe_ductos() {
+        super::verify::<wscpe::ConsultarCpeDuctos>(CASES.lines().nth(38).unwrap());
+    }
+    #[test]
+    fn nuevo_destino_destinatario_cpe_ferroviaria() {
+        super::verify::<wscpe::NuevoDestinoDestinatarioCpeFerroviaria>(
+            CASES.lines().nth(39).unwrap(),
+        );
+    }
+    #[test]
+    fn nuevo_destino_destinatario_cpe_ferroviaria_dg() {
+        super::verify::<wscpe::NuevoDestinoDestinatarioCpeFerroviariaDg>(
+            CASES.lines().nth(40).unwrap(),
+        );
+    }
+    #[test]
+    fn nuevo_destino_destinatario_cpe_automotor_dg() {
+        super::verify::<wscpe::NuevoDestinoDestinatarioCpeAutomotorDg>(
+            CASES.lines().nth(41).unwrap(),
+        );
+    }
+    #[test]
+    fn nuevo_destino_destinatario_cpe_emision_destino_dg() {
+        super::verify::<wscpe::NuevoDestinoDestinatarioCpeEmisionDestinoDg>(
+            CASES.lines().nth(42).unwrap(),
+        );
+    }
+    #[test]
+    fn regreso_origen_cpe_ferroviaria() {
+        super::verify::<wscpe::RegresoOrigenCpeFerroviaria>(CASES.lines().nth(43).unwrap());
+    }
+    #[test]
+    fn desvio_cpe_ferroviaria() {
+        super::verify::<wscpe::DesvioCpeFerroviaria>(CASES.lines().nth(44).unwrap());
+    }
+    #[test]
+    fn desvio_cpe_ferroviaria_dg() {
+        super::verify::<wscpe::DesvioCpeFerroviariaDg>(CASES.lines().nth(45).unwrap());
+    }
+    #[test]
+    fn desvio_cpe_automotor_dg() {
+        super::verify::<wscpe::DesvioCpeAutomotorDg>(CASES.lines().nth(46).unwrap());
+    }
+    #[test]
+    fn confirmacion_definitiva_cpe_ferroviaria() {
+        super::verify::<wscpe::ConfirmacionDefinitivaCpeFerroviaria>(
+            CASES.lines().nth(47).unwrap(),
+        );
+    }
+    #[test]
+    fn confirmacion_definitiva_cpe_ferroviaria_dg() {
+        super::verify::<wscpe::ConfirmacionDefinitivaCpeFerroviariaDg>(
+            CASES.lines().nth(48).unwrap(),
+        );
+    }
+    #[test]
+    fn confirmacion_definitiva_cpe_automotor_dg() {
+        super::verify::<wscpe::ConfirmacionDefinitivaCpeAutomotorDg>(
+            CASES.lines().nth(49).unwrap(),
+        );
+    }
+    #[test]
+    fn confirmacion_definitiva_cpe_ductos_dg() {
+        super::verify::<wscpe::ConfirmacionDefinitivaCpeDuctosDg>(CASES.lines().nth(50).unwrap());
+    }
+    #[test]
+    fn consulta_cpe_ferroviaria_por_nro_operativo() {
+        super::verify::<wscpe::ConsultaCpeFerroviariaPorNroOperativo>(
+            CASES.lines().nth(51).unwrap(),
+        );
+    }
+    #[test]
+    fn editar_cpe_ferroviaria() {
+        super::verify::<wscpe::EditarCpeFerroviaria>(CASES.lines().nth(52).unwrap());
+    }
+    #[test]
+    fn editar_cpedg_ferroviaria() {
+        super::verify::<wscpe::EditarCpedgFerroviaria>(CASES.lines().nth(53).unwrap());
+    }
+    #[test]
+    fn editar_cpedg_automotor() {
+        super::verify::<wscpe::EditarCpedgAutomotor>(CASES.lines().nth(54).unwrap());
+    }
+    #[test]
+    fn editar_cpedg_ductos() {
+        super::verify::<wscpe::EditarCpedgDuctos>(CASES.lines().nth(55).unwrap());
+    }
+    #[test]
+    fn editar_cpe_confirmada_ferroviaria() {
+        super::verify::<wscpe::EditarCpeConfirmadaFerroviaria>(CASES.lines().nth(56).unwrap());
+    }
+    #[test]
+    fn autorizar_cpe_automotor() {
+        super::verify::<wscpe::AutorizarCpeAutomotor>(CASES.lines().nth(57).unwrap());
+    }
+    #[test]
+    fn autorizar_cpe_automotor_dg() {
+        super::verify::<wscpe::AutorizarCpeAutomotorDg>(CASES.lines().nth(58).unwrap());
+    }
+    #[test]
+    fn autorizar_cpe_ductos_dg() {
+        super::verify::<wscpe::AutorizarCpeDuctosDg>(CASES.lines().nth(59).unwrap());
+    }
+    #[test]
+    fn autorizar_cpe_emision_destino_dg() {
+        super::verify::<wscpe::AutorizarCpeEmisionDestinoDg>(CASES.lines().nth(60).unwrap());
+    }
+    #[test]
+    fn consultar_cpe_automotor() {
+        super::verify::<wscpe::ConsultarCpeAutomotor>(CASES.lines().nth(61).unwrap());
+    }
+    #[test]
+    fn nuevo_destino_destinatario_cpe_automotor() {
+        super::verify::<wscpe::NuevoDestinoDestinatarioCpeAutomotor>(
+            CASES.lines().nth(62).unwrap(),
+        );
+    }
+    #[test]
+    fn regreso_origen_cpe_automotor() {
+        super::verify::<wscpe::RegresoOrigenCpeAutomotor>(CASES.lines().nth(63).unwrap());
+    }
+    #[test]
+    fn regreso_origen_cpe_automotor_dg() {
+        super::verify::<wscpe::RegresoOrigenCpeAutomotorDg>(CASES.lines().nth(64).unwrap());
+    }
+    #[test]
+    fn regreso_origen_cpe_ferroviaria_dg() {
+        super::verify::<wscpe::RegresoOrigenCpeFerroviariaDg>(CASES.lines().nth(65).unwrap());
+    }
+    #[test]
+    fn regreso_origen_cpe_emision_destino_dg() {
+        super::verify::<wscpe::RegresoOrigenCpeEmisionDestinoDg>(CASES.lines().nth(66).unwrap());
+    }
+    #[test]
+    fn desvio_cpe_automotor() {
+        super::verify::<wscpe::DesvioCpeAutomotor>(CASES.lines().nth(67).unwrap());
+    }
+    #[test]
+    fn confirmacion_definitiva_cpe_automotor() {
+        super::verify::<wscpe::ConfirmacionDefinitivaCpeAutomotor>(CASES.lines().nth(68).unwrap());
+    }
+    #[test]
+    fn editar_cpe_automotor() {
+        super::verify::<wscpe::EditarCpeAutomotor>(CASES.lines().nth(69).unwrap());
+    }
+    #[test]
+    fn editar_cpe_confirmada_automotor() {
+        super::verify::<wscpe::EditarCpeConfirmadaAutomotor>(CASES.lines().nth(70).unwrap());
+    }
+    #[test]
+    fn editar_cpedg_confirmada_automotor() {
+        super::verify::<wscpe::EditarCpedgConfirmadaAutomotor>(CASES.lines().nth(71).unwrap());
+    }
+    #[test]
+    fn editar_cpedg_confirmada_ferroviaria() {
+        super::verify::<wscpe::EditarCpedgConfirmadaFerroviaria>(CASES.lines().nth(72).unwrap());
+    }
+    #[test]
+    fn editar_cpe_confirmada_ductos() {
+        super::verify::<wscpe::EditarCpeConfirmadaDuctos>(CASES.lines().nth(73).unwrap());
+    }
+    #[test]
+    fn consultar_renspa() {
+        super::verify::<wscpe::ConsultarRenspa>(CASES.lines().nth(74).unwrap());
+    }
+}
 #[cfg(feature = "invoicing")]
 mod wsct {
     use crate::services::wsct;
@@ -668,6 +1004,518 @@ mod wsfexv1 {
         super::verify::<wsfexv1::FexGetParamActividades>(CASES.lines().nth(18).unwrap());
     }
 }
+#[cfg(feature = "agriculture")]
+mod wslca {
+    use crate::services::wslca;
+    const CASES: &str = include_str!("../tests/fixtures/wslca.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<wslca::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wslca::Dummy {}).await;
+    }
+    #[test]
+    fn consultar_provincias() {
+        super::verify::<wslca::ConsultarProvincias>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn consultar_localidades_por_provincia() {
+        super::verify::<wslca::ConsultarLocalidadesPorProvincia>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn consultar_puntos_venta() {
+        super::verify::<wslca::ConsultarPuntosVenta>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn consultar_ultimo_nro_comprobante_por_pto_vta() {
+        super::verify::<wslca::ConsultarUltimoNroComprobantePorPtoVta>(
+            CASES.lines().nth(4).unwrap(),
+        );
+    }
+    #[test]
+    fn consultar_tipos_comprobante() {
+        super::verify::<wslca::ConsultarTiposComprobante>(CASES.lines().nth(5).unwrap());
+    }
+    #[test]
+    fn consultar_condiciones_venta() {
+        super::verify::<wslca::ConsultarCondicionesVenta>(CASES.lines().nth(6).unwrap());
+    }
+    #[test]
+    fn consultar_medios_pago() {
+        super::verify::<wslca::ConsultarMediosPago>(CASES.lines().nth(7).unwrap());
+    }
+    #[test]
+    fn consultar_otros_conceptos() {
+        super::verify::<wslca::ConsultarOtrosConceptos>(CASES.lines().nth(8).unwrap());
+    }
+    #[test]
+    fn consultar_tributos() {
+        super::verify::<wslca::ConsultarTributos>(CASES.lines().nth(9).unwrap());
+    }
+    #[test]
+    fn generar_liquidacion() {
+        super::verify::<wslca::GenerarLiquidacion>(CASES.lines().nth(10).unwrap());
+    }
+    #[test]
+    fn consultar_liquidacion_por_nro_comprobante() {
+        super::verify::<wslca::ConsultarLiquidacionPorNroComprobante>(
+            CASES.lines().nth(11).unwrap(),
+        );
+    }
+    #[test]
+    fn generar_ajuste_precio() {
+        super::verify::<wslca::GenerarAjustePrecio>(CASES.lines().nth(12).unwrap());
+    }
+    #[test]
+    fn generar_ajuste_fisico() {
+        super::verify::<wslca::GenerarAjusteFisico>(CASES.lines().nth(13).unwrap());
+    }
+}
+#[cfg(feature = "agriculture")]
+mod wslpg {
+    use crate::services::wslpg;
+    const CASES: &str = include_str!("../tests/fixtures/wslpg.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<wslpg::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wslpg::Dummy {}).await;
+    }
+    #[test]
+    fn liquidacion_autorizar() {
+        super::verify::<wslpg::LiquidacionAutorizar>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn provincias_consultar() {
+        super::verify::<wslpg::ProvinciasConsultar>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn localidad_x_provincia_consultar() {
+        super::verify::<wslpg::LocalidadXProvinciaConsultar>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn tipo_operacion_x_actividad_consultar() {
+        super::verify::<wslpg::TipoOperacionXActividadConsultar>(CASES.lines().nth(4).unwrap());
+    }
+    #[test]
+    fn puerto_consultar() {
+        super::verify::<wslpg::PuertoConsultar>(CASES.lines().nth(5).unwrap());
+    }
+    #[test]
+    fn tipo_actividad_consultar() {
+        super::verify::<wslpg::TipoActividadConsultar>(CASES.lines().nth(6).unwrap());
+    }
+    #[test]
+    fn tipo_actividad_representado_consultar() {
+        super::verify::<wslpg::TipoActividadRepresentadoConsultar>(CASES.lines().nth(7).unwrap());
+    }
+    #[test]
+    fn tipo_certificado_deposito_consultar() {
+        super::verify::<wslpg::TipoCertificadoDepositoConsultar>(CASES.lines().nth(8).unwrap());
+    }
+    #[test]
+    fn tipo_retencion_consultar() {
+        super::verify::<wslpg::TipoRetencionConsultar>(CASES.lines().nth(9).unwrap());
+    }
+    #[test]
+    fn tipo_deduccion_consultar() {
+        super::verify::<wslpg::TipoDeduccionConsultar>(CASES.lines().nth(10).unwrap());
+    }
+    #[test]
+    fn tipo_grano_consultar() {
+        super::verify::<wslpg::TipoGranoConsultar>(CASES.lines().nth(11).unwrap());
+    }
+    #[test]
+    fn codigo_grado_referencia_consultar() {
+        super::verify::<wslpg::CodigoGradoReferenciaConsultar>(CASES.lines().nth(12).unwrap());
+    }
+    #[test]
+    fn codigo_grado_entregado_x_tipo_grano_consultar() {
+        super::verify::<wslpg::CodigoGradoEntregadoXTipoGranoConsultar>(
+            CASES.lines().nth(13).unwrap(),
+        );
+    }
+    #[test]
+    fn campanias_consultar() {
+        super::verify::<wslpg::CampaniasConsultar>(CASES.lines().nth(14).unwrap());
+    }
+    #[test]
+    fn liquidacion_x_coe_consultar() {
+        super::verify::<wslpg::LiquidacionXCoeConsultar>(CASES.lines().nth(15).unwrap());
+    }
+    #[test]
+    fn liquidacion_x_nro_orden_consultar() {
+        super::verify::<wslpg::LiquidacionXNroOrdenConsultar>(CASES.lines().nth(16).unwrap());
+    }
+    #[test]
+    fn liquidacion_ultimo_nro_orden_consultar() {
+        super::verify::<wslpg::LiquidacionUltimoNroOrdenConsultar>(CASES.lines().nth(17).unwrap());
+    }
+    #[test]
+    fn liquidacion_anular() {
+        super::verify::<wslpg::LiquidacionAnular>(CASES.lines().nth(18).unwrap());
+    }
+    #[test]
+    fn liquidacion_ajustar_unificado() {
+        super::verify::<wslpg::LiquidacionAjustarUnificado>(CASES.lines().nth(19).unwrap());
+    }
+    #[test]
+    fn liquidacion_ajustar_contrato() {
+        super::verify::<wslpg::LiquidacionAjustarContrato>(CASES.lines().nth(20).unwrap());
+    }
+    #[test]
+    fn ajuste_x_coe_consultar() {
+        super::verify::<wslpg::AjusteXCoeConsultar>(CASES.lines().nth(21).unwrap());
+    }
+    #[test]
+    fn asociar_liquidacion_a_contrato() {
+        super::verify::<wslpg::AsociarLiquidacionAContrato>(CASES.lines().nth(22).unwrap());
+    }
+    #[test]
+    fn liquidacion_por_contrato_consultar() {
+        super::verify::<wslpg::LiquidacionPorContratoConsultar>(CASES.lines().nth(23).unwrap());
+    }
+    #[test]
+    fn ajuste_por_contrato_consultar() {
+        super::verify::<wslpg::AjustePorContratoConsultar>(CASES.lines().nth(24).unwrap());
+    }
+    #[test]
+    fn ajuste_x_nro_orden_consultar() {
+        super::verify::<wslpg::AjusteXNroOrdenConsultar>(CASES.lines().nth(25).unwrap());
+    }
+    #[test]
+    fn lsg_autorizar() {
+        super::verify::<wslpg::LsgAutorizar>(CASES.lines().nth(26).unwrap());
+    }
+    #[test]
+    fn lsg_consultar_x_coe() {
+        super::verify::<wslpg::LsgConsultarXCoe>(CASES.lines().nth(27).unwrap());
+    }
+    #[test]
+    fn lsg_consultar_x_nro_orden() {
+        super::verify::<wslpg::LsgConsultarXNroOrden>(CASES.lines().nth(28).unwrap());
+    }
+    #[test]
+    fn lsg_consultar_ultimo_nro_orden() {
+        super::verify::<wslpg::LsgConsultarUltimoNroOrden>(CASES.lines().nth(29).unwrap());
+    }
+    #[test]
+    fn lsg_anular() {
+        super::verify::<wslpg::LsgAnular>(CASES.lines().nth(30).unwrap());
+    }
+    #[test]
+    fn lsg_ajustar_x_coe() {
+        super::verify::<wslpg::LsgAjustarXCoe>(CASES.lines().nth(31).unwrap());
+    }
+    #[test]
+    fn lsg_ajustar_x_contrato() {
+        super::verify::<wslpg::LsgAjustarXContrato>(CASES.lines().nth(32).unwrap());
+    }
+    #[test]
+    fn lsg_asociar_a_contrato() {
+        super::verify::<wslpg::LsgAsociarAContrato>(CASES.lines().nth(33).unwrap());
+    }
+    #[test]
+    fn lsg_consultar_x_contrato() {
+        super::verify::<wslpg::LsgConsultarXContrato>(CASES.lines().nth(34).unwrap());
+    }
+    #[test]
+    fn cg_autorizar() {
+        super::verify::<wslpg::CgAutorizar>(CASES.lines().nth(35).unwrap());
+    }
+    #[test]
+    fn cg_buscar_ctg() {
+        super::verify::<wslpg::CgBuscarCtg>(CASES.lines().nth(36).unwrap());
+    }
+    #[test]
+    fn cg_buscar_cert_con_saldo_disponible() {
+        super::verify::<wslpg::CgBuscarCertConSaldoDisponible>(CASES.lines().nth(37).unwrap());
+    }
+    #[test]
+    fn cg_consultar_ultimo_nro_orden() {
+        super::verify::<wslpg::CgConsultarUltimoNroOrden>(CASES.lines().nth(38).unwrap());
+    }
+    #[test]
+    fn cg_solicitar_anulacion() {
+        super::verify::<wslpg::CgSolicitarAnulacion>(CASES.lines().nth(39).unwrap());
+    }
+    #[test]
+    fn cg_confirmar_anulacion() {
+        super::verify::<wslpg::CgConfirmarAnulacion>(CASES.lines().nth(40).unwrap());
+    }
+    #[test]
+    fn cg_consultar_x_coe() {
+        super::verify::<wslpg::CgConsultarXCoe>(CASES.lines().nth(41).unwrap());
+    }
+    #[test]
+    fn cg_consultar_x_nro_orden() {
+        super::verify::<wslpg::CgConsultarXNroOrden>(CASES.lines().nth(42).unwrap());
+    }
+    #[test]
+    fn cg_informar_calidad() {
+        super::verify::<wslpg::CgInformarCalidad>(CASES.lines().nth(43).unwrap());
+    }
+    #[test]
+    fn lpg_autorizar_anticipo() {
+        super::verify::<wslpg::LpgAutorizarAnticipo>(CASES.lines().nth(44).unwrap());
+    }
+    #[test]
+    fn lpg_cancelar_anticipo() {
+        super::verify::<wslpg::LpgCancelarAnticipo>(CASES.lines().nth(45).unwrap());
+    }
+    #[test]
+    fn lpg_anular_contra_documento() {
+        super::verify::<wslpg::LpgAnularContraDocumento>(CASES.lines().nth(46).unwrap());
+    }
+    #[test]
+    fn lsg_anular_contra_documento() {
+        super::verify::<wslpg::LsgAnularContraDocumento>(CASES.lines().nth(47).unwrap());
+    }
+}
+#[cfg(feature = "agriculture")]
+mod wslsp {
+    use crate::services::wslsp;
+    const CASES: &str = include_str!("../tests/fixtures/wslsp.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<wslsp::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wslsp::Dummy {}).await;
+    }
+    #[test]
+    fn consultar_provincias() {
+        super::verify::<wslsp::ConsultarProvincias>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn consultar_localidades_por_provincia() {
+        super::verify::<wslsp::ConsultarLocalidadesPorProvincia>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn consultar_puntos_venta() {
+        super::verify::<wslsp::ConsultarPuntosVenta>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn consultar_ultimo_nro_comprobante_por_pto_vta() {
+        super::verify::<wslsp::ConsultarUltimoNroComprobantePorPtoVta>(
+            CASES.lines().nth(4).unwrap(),
+        );
+    }
+    #[test]
+    fn consultar_operaciones() {
+        super::verify::<wslsp::ConsultarOperaciones>(CASES.lines().nth(5).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_comprobante() {
+        super::verify::<wslsp::ConsultarTiposComprobante>(CASES.lines().nth(6).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_liquidacion() {
+        super::verify::<wslsp::ConsultarTiposLiquidacion>(CASES.lines().nth(7).unwrap());
+    }
+    #[test]
+    fn consultar_caracteres_participante() {
+        super::verify::<wslsp::ConsultarCaracteresParticipante>(CASES.lines().nth(8).unwrap());
+    }
+    #[test]
+    fn consultar_categorias() {
+        super::verify::<wslsp::ConsultarCategorias>(CASES.lines().nth(9).unwrap());
+    }
+    #[test]
+    fn consultar_categorias_por_motivo() {
+        super::verify::<wslsp::ConsultarCategoriasPorMotivo>(CASES.lines().nth(10).unwrap());
+    }
+    #[test]
+    fn consultar_motivos() {
+        super::verify::<wslsp::ConsultarMotivos>(CASES.lines().nth(11).unwrap());
+    }
+    #[test]
+    fn consultar_razas() {
+        super::verify::<wslsp::ConsultarRazas>(CASES.lines().nth(12).unwrap());
+    }
+    #[test]
+    fn consultar_cortes() {
+        super::verify::<wslsp::ConsultarCortes>(CASES.lines().nth(13).unwrap());
+    }
+    #[test]
+    fn consultar_gastos() {
+        super::verify::<wslsp::ConsultarGastos>(CASES.lines().nth(14).unwrap());
+    }
+    #[test]
+    fn consultar_tributos() {
+        super::verify::<wslsp::ConsultarTributos>(CASES.lines().nth(15).unwrap());
+    }
+    #[test]
+    fn generar_liquidacion() {
+        super::verify::<wslsp::GenerarLiquidacion>(CASES.lines().nth(16).unwrap());
+    }
+    #[test]
+    fn consultar_liquidacion_por_nro_comprobante() {
+        super::verify::<wslsp::ConsultarLiquidacionPorNroComprobante>(
+            CASES.lines().nth(17).unwrap(),
+        );
+    }
+    #[test]
+    fn generar_ajuste() {
+        super::verify::<wslsp::GenerarAjuste>(CASES.lines().nth(18).unwrap());
+    }
+    #[test]
+    fn consultar_conceptos_avicola() {
+        super::verify::<wslsp::ConsultarConceptosAvicola>(CASES.lines().nth(19).unwrap());
+    }
+    #[test]
+    fn generar_liquidacion_avicola() {
+        super::verify::<wslsp::GenerarLiquidacionAvicola>(CASES.lines().nth(20).unwrap());
+    }
+    #[test]
+    fn consultar_liquidacion_avicola_por_nro_comp() {
+        super::verify::<wslsp::ConsultarLiquidacionAvicolaPorNroComp>(
+            CASES.lines().nth(21).unwrap(),
+        );
+    }
+    #[test]
+    fn generar_ajuste_avicola() {
+        super::verify::<wslsp::GenerarAjusteAvicola>(CASES.lines().nth(22).unwrap());
+    }
+}
+#[cfg(feature = "agriculture")]
+mod wsltv {
+    use crate::services::wsltv;
+    const CASES: &str = include_str!("../tests/fixtures/wsltv.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<wsltv::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wsltv::Dummy {}).await;
+    }
+    #[test]
+    fn consultar_provincias() {
+        super::verify::<wsltv::ConsultarProvincias>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn consultar_puntos_ventas() {
+        super::verify::<wsltv::ConsultarPuntosVentas>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn consultar_condiciones_venta() {
+        super::verify::<wsltv::ConsultarCondicionesVenta>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn consultar_depositos_acopio() {
+        super::verify::<wsltv::ConsultarDepositosAcopio>(CASES.lines().nth(4).unwrap());
+    }
+    #[test]
+    fn consultar_ultimo_comprobante_x_punto_venta() {
+        super::verify::<wsltv::ConsultarUltimoComprobanteXPuntoVenta>(
+            CASES.lines().nth(5).unwrap(),
+        );
+    }
+    #[test]
+    fn consultar_variedades_clases_tabaco() {
+        super::verify::<wsltv::ConsultarVariedadesClasesTabaco>(CASES.lines().nth(6).unwrap());
+    }
+    #[test]
+    fn consultar_retenciones_tabacaleras() {
+        super::verify::<wsltv::ConsultarRetencionesTabacaleras>(CASES.lines().nth(7).unwrap());
+    }
+    #[test]
+    fn consultar_tributos() {
+        super::verify::<wsltv::ConsultarTributos>(CASES.lines().nth(8).unwrap());
+    }
+    #[test]
+    fn consultar_liquidacion_xcae() {
+        super::verify::<wsltv::ConsultarLiquidacionXcae>(CASES.lines().nth(9).unwrap());
+    }
+    #[test]
+    fn consultar_liquidacion_x_nro_comprobante() {
+        super::verify::<wsltv::ConsultarLiquidacionXNroComprobante>(CASES.lines().nth(10).unwrap());
+    }
+    #[test]
+    fn generar_liquidacion() {
+        super::verify::<wsltv::GenerarLiquidacion>(CASES.lines().nth(11).unwrap());
+    }
+    #[test]
+    fn ajustar_liquidacion() {
+        super::verify::<wsltv::AjustarLiquidacion>(CASES.lines().nth(12).unwrap());
+    }
+    #[test]
+    fn consultar_totales_de_clases_por_comprobantes_para_ajustar() {
+        super::verify::<wsltv::ConsultarTotalesDeClasesPorComprobantesParaAjustar>(
+            CASES.lines().nth(13).unwrap(),
+        );
+    }
+    #[test]
+    fn generar_ajuste_fisico() {
+        super::verify::<wsltv::GenerarAjusteFisico>(CASES.lines().nth(14).unwrap());
+    }
+}
+#[cfg(feature = "agriculture")]
+mod wslum {
+    use crate::services::wslum;
+    const CASES: &str = include_str!("../tests/fixtures/wslum.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<wslum::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wslum::Dummy {}).await;
+    }
+    #[test]
+    fn consultar_provincias() {
+        super::verify::<wslum::ConsultarProvincias>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn consultar_localidades_por_provincia() {
+        super::verify::<wslum::ConsultarLocalidadesPorProvincia>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn generar_liquidacion() {
+        super::verify::<wslum::GenerarLiquidacion>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn consultar_puntos_venta() {
+        super::verify::<wslum::ConsultarPuntosVenta>(CASES.lines().nth(4).unwrap());
+    }
+    #[test]
+    fn consultar_bonificaciones_penalizaciones() {
+        super::verify::<wslum::ConsultarBonificacionesPenalizaciones>(
+            CASES.lines().nth(5).unwrap(),
+        );
+    }
+    #[test]
+    fn consultar_otros_impuestos() {
+        super::verify::<wslum::ConsultarOtrosImpuestos>(CASES.lines().nth(6).unwrap());
+    }
+    #[test]
+    fn consultar_liquidacion_por_cae() {
+        super::verify::<wslum::ConsultarLiquidacionPorCae>(CASES.lines().nth(7).unwrap());
+    }
+    #[test]
+    fn consultar_liquidacion_por_nro_comprobante() {
+        super::verify::<wslum::ConsultarLiquidacionPorNroComprobante>(
+            CASES.lines().nth(8).unwrap(),
+        );
+    }
+    #[test]
+    fn consultar_ultimo_nro_comprobante_por_pto_vta() {
+        super::verify::<wslum::ConsultarUltimoNroComprobantePorPtoVta>(
+            CASES.lines().nth(9).unwrap(),
+        );
+    }
+}
 #[cfg(feature = "invoicing")]
 mod wsmtxca {
     use crate::services::wsmtxca;
@@ -788,6 +1636,382 @@ mod wsmtxca {
         super::verify::<wsmtxca::ConsultarCondicionesIvaReceptor>(CASES.lines().nth(26).unwrap());
     }
 }
+#[cfg(feature = "agriculture")]
+mod wsremazucar {
+    use crate::services::wsremazucar;
+    const CASES: &str = include_str!("../tests/fixtures/wsremazucar.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<wsremazucar::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wsremazucar::Dummy {}).await;
+    }
+    #[test]
+    fn generar_remito() {
+        super::verify::<wsremazucar::GenerarRemito>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn emitir_remito() {
+        super::verify::<wsremazucar::EmitirRemito>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn autorizar_remito_titular() {
+        super::verify::<wsremazucar::AutorizarRemitoTitular>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn confirmar_recepcion_mercaderia() {
+        super::verify::<wsremazucar::ConfirmarRecepcionMercaderia>(CASES.lines().nth(4).unwrap());
+    }
+    #[test]
+    fn modificar_conductor() {
+        super::verify::<wsremazucar::ModificarConductor>(CASES.lines().nth(5).unwrap());
+    }
+    #[test]
+    fn informar_contingencia() {
+        super::verify::<wsremazucar::InformarContingencia>(CASES.lines().nth(6).unwrap());
+    }
+    #[test]
+    fn consultar_remito() {
+        super::verify::<wsremazucar::ConsultarRemito>(CASES.lines().nth(7).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_comprobante() {
+        super::verify::<wsremazucar::ConsultarTiposComprobante>(CASES.lines().nth(8).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_embalaje() {
+        super::verify::<wsremazucar::ConsultarTiposEmbalaje>(CASES.lines().nth(9).unwrap());
+    }
+    #[test]
+    fn consultar_codigos_domicilio() {
+        super::verify::<wsremazucar::ConsultarCodigosDomicilio>(CASES.lines().nth(10).unwrap());
+    }
+    #[test]
+    fn consultar_paises() {
+        super::verify::<wsremazucar::ConsultarPaises>(CASES.lines().nth(11).unwrap());
+    }
+    #[test]
+    fn consultar_puntos_emision() {
+        super::verify::<wsremazucar::ConsultarPuntosEmision>(CASES.lines().nth(12).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_estado() {
+        super::verify::<wsremazucar::ConsultarTiposEstado>(CASES.lines().nth(13).unwrap());
+    }
+    #[test]
+    fn convalidar_emisor() {
+        super::verify::<wsremazucar::ConvalidarEmisor>(CASES.lines().nth(14).unwrap());
+    }
+    #[test]
+    fn consultar_unidades_medida() {
+        super::verify::<wsremazucar::ConsultarUnidadesMedida>(CASES.lines().nth(15).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_mercaderia() {
+        super::verify::<wsremazucar::ConsultarTiposMercaderia>(CASES.lines().nth(16).unwrap());
+    }
+    #[test]
+    fn consultar_remitos_emisor() {
+        super::verify::<wsremazucar::ConsultarRemitosEmisor>(CASES.lines().nth(17).unwrap());
+    }
+    #[test]
+    fn consultar_remitos_titular() {
+        super::verify::<wsremazucar::ConsultarRemitosTitular>(CASES.lines().nth(18).unwrap());
+    }
+    #[test]
+    fn consultar_remitos_receptor() {
+        super::verify::<wsremazucar::ConsultarRemitosReceptor>(CASES.lines().nth(19).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_contingencia() {
+        super::verify::<wsremazucar::ConsultarTiposContingencia>(CASES.lines().nth(20).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_titular() {
+        super::verify::<wsremazucar::ConsultarTiposTitular>(CASES.lines().nth(21).unwrap());
+    }
+    #[test]
+    fn consultar_estados_remito() {
+        super::verify::<wsremazucar::ConsultarEstadosRemito>(CASES.lines().nth(22).unwrap());
+    }
+    #[test]
+    fn corregir_convalidacion_emisor() {
+        super::verify::<wsremazucar::CorregirConvalidacionEmisor>(CASES.lines().nth(23).unwrap());
+    }
+    #[test]
+    fn confirmar_exportacion_mercaderia() {
+        super::verify::<wsremazucar::ConfirmarExportacionMercaderia>(
+            CASES.lines().nth(24).unwrap(),
+        );
+    }
+    #[test]
+    fn consultar_aduanas() {
+        super::verify::<wsremazucar::ConsultarAduanas>(CASES.lines().nth(25).unwrap());
+    }
+    #[test]
+    fn consultar_redes_operativas_trenes() {
+        super::verify::<wsremazucar::ConsultarRedesOperativasTrenes>(
+            CASES.lines().nth(26).unwrap(),
+        );
+    }
+}
+#[cfg(feature = "agriculture")]
+mod wsremcarne {
+    use crate::services::wsremcarne;
+    const CASES: &str = include_str!("../tests/fixtures/wsremcarne.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<wsremcarne::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wsremcarne::Dummy {}).await;
+    }
+    #[test]
+    fn generar_remito() {
+        super::verify::<wsremcarne::GenerarRemito>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn autorizar_remito() {
+        super::verify::<wsremcarne::AutorizarRemito>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn anular_remito() {
+        super::verify::<wsremcarne::AnularRemito>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn emitir_remito() {
+        super::verify::<wsremcarne::EmitirRemito>(CASES.lines().nth(4).unwrap());
+    }
+    #[test]
+    fn registrar_recepcion() {
+        super::verify::<wsremcarne::RegistrarRecepcion>(CASES.lines().nth(5).unwrap());
+    }
+    #[test]
+    fn modificar_viaje() {
+        super::verify::<wsremcarne::ModificarViaje>(CASES.lines().nth(6).unwrap());
+    }
+    #[test]
+    fn informar_contingencia() {
+        super::verify::<wsremcarne::InformarContingencia>(CASES.lines().nth(7).unwrap());
+    }
+    #[test]
+    fn consultar_ultimo_remito_emitido() {
+        super::verify::<wsremcarne::ConsultarUltimoRemitoEmitido>(CASES.lines().nth(8).unwrap());
+    }
+    #[test]
+    fn consultar_remito() {
+        super::verify::<wsremcarne::ConsultarRemito>(CASES.lines().nth(9).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_comprobante() {
+        super::verify::<wsremcarne::ConsultarTiposComprobante>(CASES.lines().nth(10).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_estado() {
+        super::verify::<wsremcarne::ConsultarTiposEstado>(CASES.lines().nth(11).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_categoria_receptor() {
+        super::verify::<wsremcarne::ConsultarTiposCategoriaReceptor>(
+            CASES.lines().nth(12).unwrap(),
+        );
+    }
+    #[test]
+    fn consultar_tipos_categoria_emisor() {
+        super::verify::<wsremcarne::ConsultarTiposCategoriaEmisor>(CASES.lines().nth(13).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_contingencia() {
+        super::verify::<wsremcarne::ConsultarTiposContingencia>(CASES.lines().nth(14).unwrap());
+    }
+    #[test]
+    fn consultar_codigos_domicilio() {
+        super::verify::<wsremcarne::ConsultarCodigosDomicilio>(CASES.lines().nth(15).unwrap());
+    }
+    #[test]
+    fn consultar_puntos_emision() {
+        super::verify::<wsremcarne::ConsultarPuntosEmision>(CASES.lines().nth(16).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_carne() {
+        super::verify::<wsremcarne::ConsultarTiposCarne>(CASES.lines().nth(17).unwrap());
+    }
+    #[test]
+    fn consultar_grupos_carne() {
+        super::verify::<wsremcarne::ConsultarGruposCarne>(CASES.lines().nth(18).unwrap());
+    }
+    #[test]
+    fn consultar_remitos_emisor() {
+        super::verify::<wsremcarne::ConsultarRemitosEmisor>(CASES.lines().nth(19).unwrap());
+    }
+    #[test]
+    fn consultar_remitos_autorizador() {
+        super::verify::<wsremcarne::ConsultarRemitosAutorizador>(CASES.lines().nth(20).unwrap());
+    }
+    #[test]
+    fn consultar_remitos_receptor() {
+        super::verify::<wsremcarne::ConsultarRemitosReceptor>(CASES.lines().nth(21).unwrap());
+    }
+    #[test]
+    fn consultar_estados_remito() {
+        super::verify::<wsremcarne::ConsultarEstadosRemito>(CASES.lines().nth(22).unwrap());
+    }
+    #[test]
+    fn generar_remito_rec_no_categ() {
+        super::verify::<wsremcarne::GenerarRemitoRecNoCateg>(CASES.lines().nth(23).unwrap());
+    }
+    #[test]
+    fn consultar_provincias() {
+        super::verify::<wsremcarne::ConsultarProvincias>(CASES.lines().nth(24).unwrap());
+    }
+    #[test]
+    fn generar_remito_rec_no_categ_importe() {
+        super::verify::<wsremcarne::GenerarRemitoRecNoCategImporte>(CASES.lines().nth(25).unwrap());
+    }
+    #[test]
+    fn generar_remito_importe() {
+        super::verify::<wsremcarne::GenerarRemitoImporte>(CASES.lines().nth(26).unwrap());
+    }
+    #[test]
+    fn consultar_remito_importe() {
+        super::verify::<wsremcarne::ConsultarRemitoImporte>(CASES.lines().nth(27).unwrap());
+    }
+    #[test]
+    fn consultar_receptores_validos() {
+        super::verify::<wsremcarne::ConsultarReceptoresValidos>(CASES.lines().nth(28).unwrap());
+    }
+}
+#[cfg(feature = "agriculture")]
+mod wsremharina {
+    use crate::services::wsremharina;
+    const CASES: &str = include_str!("../tests/fixtures/wsremharina.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<wsremharina::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wsremharina::Dummy {}).await;
+    }
+    #[test]
+    fn generar_remito() {
+        super::verify::<wsremharina::GenerarRemito>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn autorizar_remito() {
+        super::verify::<wsremharina::AutorizarRemito>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn anular_remito() {
+        super::verify::<wsremharina::AnularRemito>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn emitir_remito() {
+        super::verify::<wsremharina::EmitirRemito>(CASES.lines().nth(4).unwrap());
+    }
+    #[test]
+    fn registrar_recepcion() {
+        super::verify::<wsremharina::RegistrarRecepcion>(CASES.lines().nth(5).unwrap());
+    }
+    #[test]
+    fn modificar_viaje() {
+        super::verify::<wsremharina::ModificarViaje>(CASES.lines().nth(6).unwrap());
+    }
+    #[test]
+    fn informar_contingencia() {
+        super::verify::<wsremharina::InformarContingencia>(CASES.lines().nth(7).unwrap());
+    }
+    #[test]
+    fn consultar_ultimo_remito_emitido() {
+        super::verify::<wsremharina::ConsultarUltimoRemitoEmitido>(CASES.lines().nth(8).unwrap());
+    }
+    #[test]
+    fn consultar_remito() {
+        super::verify::<wsremharina::ConsultarRemito>(CASES.lines().nth(9).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_comprobante() {
+        super::verify::<wsremharina::ConsultarTiposComprobante>(CASES.lines().nth(10).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_estado() {
+        super::verify::<wsremharina::ConsultarTiposEstado>(CASES.lines().nth(11).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_contingencia() {
+        super::verify::<wsremharina::ConsultarTiposContingencia>(CASES.lines().nth(12).unwrap());
+    }
+    #[test]
+    fn consultar_codigos_domicilio() {
+        super::verify::<wsremharina::ConsultarCodigosDomicilio>(CASES.lines().nth(13).unwrap());
+    }
+    #[test]
+    fn consultar_puntos_emision() {
+        super::verify::<wsremharina::ConsultarPuntosEmision>(CASES.lines().nth(14).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_mercaderia() {
+        super::verify::<wsremharina::ConsultarTiposMercaderia>(CASES.lines().nth(15).unwrap());
+    }
+    #[test]
+    fn consultar_unidades_venta() {
+        super::verify::<wsremharina::ConsultarUnidadesVenta>(CASES.lines().nth(16).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_embalaje() {
+        super::verify::<wsremharina::ConsultarTiposEmbalaje>(CASES.lines().nth(17).unwrap());
+    }
+    #[test]
+    fn consultar_remitos_emisor() {
+        super::verify::<wsremharina::ConsultarRemitosEmisor>(CASES.lines().nth(18).unwrap());
+    }
+    #[test]
+    fn consultar_remitos_autorizador() {
+        super::verify::<wsremharina::ConsultarRemitosAutorizador>(CASES.lines().nth(19).unwrap());
+    }
+    #[test]
+    fn consultar_remitos_receptor() {
+        super::verify::<wsremharina::ConsultarRemitosReceptor>(CASES.lines().nth(20).unwrap());
+    }
+    #[test]
+    fn consultar_estados_remito() {
+        super::verify::<wsremharina::ConsultarEstadosRemito>(CASES.lines().nth(21).unwrap());
+    }
+    #[test]
+    fn registrar_reingreso() {
+        super::verify::<wsremharina::RegistrarReingreso>(CASES.lines().nth(22).unwrap());
+    }
+    #[test]
+    fn registrar_redestino() {
+        super::verify::<wsremharina::RegistrarRedestino>(CASES.lines().nth(23).unwrap());
+    }
+    #[test]
+    fn consultar_paises() {
+        super::verify::<wsremharina::ConsultarPaises>(CASES.lines().nth(24).unwrap());
+    }
+    #[test]
+    fn consultar_aduanas() {
+        super::verify::<wsremharina::ConsultarAduanas>(CASES.lines().nth(25).unwrap());
+    }
+    #[test]
+    fn consultar_provincias() {
+        super::verify::<wsremharina::ConsultarProvincias>(CASES.lines().nth(26).unwrap());
+    }
+    #[test]
+    fn registrar_exportacion() {
+        super::verify::<wsremharina::RegistrarExportacion>(CASES.lines().nth(27).unwrap());
+    }
+    #[test]
+    fn consultar_receptores_validos() {
+        super::verify::<wsremharina::ConsultarReceptoresValidos>(CASES.lines().nth(28).unwrap());
+    }
+}
 #[cfg(feature = "invoicing")]
 mod wsseg {
     use crate::services::wsseg;
@@ -840,5 +2064,147 @@ mod wsseg {
     #[test]
     fn seg_get_condicion_iva_receptor() {
         super::verify::<wsseg::SegGetCondicionIvaReceptor>(CASES.lines().nth(10).unwrap());
+    }
+}
+#[cfg(feature = "agriculture")]
+mod wstabaco {
+    use crate::services::wstabaco;
+    const CASES: &str = include_str!("../tests/fixtures/wstabaco.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<wstabaco::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wstabaco::Dummy {}).await;
+    }
+    #[test]
+    fn consultar_tipos_comprobante() {
+        super::verify::<wstabaco::ConsultarTiposComprobante>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_mercaderia() {
+        super::verify::<wstabaco::ConsultarTiposMercaderia>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_producto_elaborado() {
+        super::verify::<wstabaco::ConsultarTiposProductoElaborado>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn informar_parametros_productivos() {
+        super::verify::<wstabaco::InformarParametrosProductivos>(CASES.lines().nth(4).unwrap());
+    }
+    #[test]
+    fn informar_existencia_inicial_cata() {
+        super::verify::<wstabaco::InformarExistenciaInicialCata>(CASES.lines().nth(5).unwrap());
+    }
+    #[test]
+    fn solicitar_cathes_tabaco_elaborado() {
+        super::verify::<wstabaco::SolicitarCathesTabacoElaborado>(CASES.lines().nth(6).unwrap());
+    }
+    #[test]
+    fn solicitar_cathes_tabaco_importado() {
+        super::verify::<wstabaco::SolicitarCathesTabacoImportado>(CASES.lines().nth(7).unwrap());
+    }
+    #[test]
+    fn vincular_cathes_tabaco_elaborado() {
+        super::verify::<wstabaco::VincularCathesTabacoElaborado>(CASES.lines().nth(8).unwrap());
+    }
+    #[test]
+    fn vincular_cathes_tabaco_importado() {
+        super::verify::<wstabaco::VincularCathesTabacoImportado>(CASES.lines().nth(9).unwrap());
+    }
+    #[test]
+    fn informar_elaboracion_productos() {
+        super::verify::<wstabaco::InformarElaboracionProductos>(CASES.lines().nth(10).unwrap());
+    }
+    #[test]
+    fn solicitar_desnaturalizacion() {
+        super::verify::<wstabaco::SolicitarDesnaturalizacion>(CASES.lines().nth(11).unwrap());
+    }
+    #[test]
+    fn consultar_solicitud_desnaturalizacion() {
+        super::verify::<wstabaco::ConsultarSolicitudDesnaturalizacion>(
+            CASES.lines().nth(12).unwrap(),
+        );
+    }
+    #[test]
+    fn solicitar_cambio_titular_sin_mov_fisico() {
+        super::verify::<wstabaco::SolicitarCambioTitularSinMovFisico>(
+            CASES.lines().nth(13).unwrap(),
+        );
+    }
+    #[test]
+    fn confirmar_cambio_titular_sin_mov_fisico() {
+        super::verify::<wstabaco::ConfirmarCambioTitularSinMovFisico>(
+            CASES.lines().nth(14).unwrap(),
+        );
+    }
+    #[test]
+    fn consultar_solicitud_cambio_titular() {
+        super::verify::<wstabaco::ConsultarSolicitudCambioTitular>(CASES.lines().nth(15).unwrap());
+    }
+    #[test]
+    fn consultar_solic_cambio_titular_pendientes() {
+        super::verify::<wstabaco::ConsultarSolicCambioTitularPendientes>(
+            CASES.lines().nth(16).unwrap(),
+        );
+    }
+    #[test]
+    fn consultar_solic_cambio_titular_aprobadas() {
+        super::verify::<wstabaco::ConsultarSolicCambioTitularAprobadas>(
+            CASES.lines().nth(17).unwrap(),
+        );
+    }
+    #[test]
+    fn consultar_solic_cambio_titular_rechazadas() {
+        super::verify::<wstabaco::ConsultarSolicCambioTitularRechazadas>(
+            CASES.lines().nth(18).unwrap(),
+        );
+    }
+    #[test]
+    fn consultar_parametros_productivos() {
+        super::verify::<wstabaco::ConsultarParametrosProductivos>(CASES.lines().nth(19).unwrap());
+    }
+    #[test]
+    fn consultar_existencia_inicial_cata() {
+        super::verify::<wstabaco::ConsultarExistenciaInicialCata>(CASES.lines().nth(20).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_estado_solicitud_cambio_titular() {
+        super::verify::<wstabaco::ConsultarTiposEstadoSolicitudCambioTitular>(
+            CASES.lines().nth(21).unwrap(),
+        );
+    }
+    #[test]
+    fn consultar_tipos_estado_cathe() {
+        super::verify::<wstabaco::ConsultarTiposEstadoCathe>(CASES.lines().nth(22).unwrap());
+    }
+    #[test]
+    fn consultar_tipos_resultado_desnaturalizacion() {
+        super::verify::<wstabaco::ConsultarTiposResultadoDesnaturalizacion>(
+            CASES.lines().nth(23).unwrap(),
+        );
+    }
+    #[test]
+    fn consultar_solic_desnat_pendientes() {
+        super::verify::<wstabaco::ConsultarSolicDesnatPendientes>(CASES.lines().nth(24).unwrap());
+    }
+    #[test]
+    fn consultar_solic_desnat_procesadas() {
+        super::verify::<wstabaco::ConsultarSolicDesnatProcesadas>(CASES.lines().nth(25).unwrap());
+    }
+    #[test]
+    fn consultar_elaboracion_productos() {
+        super::verify::<wstabaco::ConsultarElaboracionProductos>(CASES.lines().nth(26).unwrap());
+    }
+    #[test]
+    fn consultar_cathes_solicitados() {
+        super::verify::<wstabaco::ConsultarCathesSolicitados>(CASES.lines().nth(27).unwrap());
+    }
+    #[test]
+    fn consultar_cathes_vinculados() {
+        super::verify::<wstabaco::ConsultarCathesVinculados>(CASES.lines().nth(28).unwrap());
     }
 }
