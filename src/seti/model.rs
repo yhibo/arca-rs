@@ -353,7 +353,8 @@ pub struct Order {
     pub details: Vec<Detail>,
 }
 
-/// Receipt for a paid VEP.
+/// Payment record, including cancelled payments. Receipt presence alone
+/// does not establish settlement. Check cancellation, amount and currency.
 #[derive(Deserialize)]
 #[non_exhaustive]
 pub struct Receipt {
@@ -363,6 +364,12 @@ pub struct Receipt {
     /// Amount paid.
     #[serde(rename = "importe")]
     pub amount: Amount,
+    /// Currency code. The v1 manual specifies 1 for ARS and 4 for USD.
+    #[serde(rename = "moneda")]
+    pub currency: u8,
+    /// Original cancellation date, when ARCA reports an annulment.
+    #[serde(rename = "fechaAnulacion")]
+    pub cancelled_on: Option<String>,
     /// Payment time as supplied by ARCA.
     #[serde(rename = "fechaHoraPago")]
     pub paid_at: String,

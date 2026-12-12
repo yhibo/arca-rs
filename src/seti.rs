@@ -11,7 +11,10 @@
 //! use arca_rs::{Environment, seti::{Client, Lookup, Qr}};
 //! let client = Client::new(Environment::Homologation)?.with_token(represented, jwt)?;
 //! let result = client.lookup(Lookup::Transaction(42), Qr::Omit).await?;
-//! let is_paid = result.data.receipt.is_some();
+//! if let Some(receipt) = result.data.receipt {
+//!     let cancellation = receipt.cancelled_on;
+//!     let currency = receipt.currency;
+//! }
 //! # Ok(()) }
 //! ```
 //!
@@ -457,7 +460,10 @@ impl Client {
         };
         let owner = &self.identity()?.owner;
         if mismatch
-            || order.owner.as_ref().is_some_and(|o| o != owner)
+            || order.owner.as_ref() != Some(owner)
+            || order
+                .transaction_id
+                .is_none_or(|n| model::valid_id(n).is_err())
             || model::valid_id(order.number).is_err()
             || order.obligations.is_empty()
             || result
@@ -524,7 +530,7 @@ impl Client {
             .map(|r| r.number)
             .chain(data.order.iter().map(|o| o.number));
         let mismatch = match key {
-            Lookup::Transaction(id) => data.transaction_id.is_some_and(|value| value != id),
+            Lookup::Transaction(id) => data.transaction_id != Some(id),
             Lookup::Number(id) => !numbers.clone().any(|n| n == id),
         };
         if mismatch
@@ -593,7 +599,16 @@ impl Client {
                 .map_err(|_| Error::Invalid("veps"))?
                 .into(),
         );
-        self.batch(Route::BatchCreate, req, key).await
+        let reply = self.batch(Route::BatchCreate, req, key).await?;
+        if let Some(orders) = &reply.data.orders
+            && (orders.len() != ids.len()
+                || orders
+                    .iter()
+                    .any(|r| !r.transaction_id.is_some_and(|id| ids.remove(&id))))
+        {
+            return Err(Route::BatchCreate.outcome(Error::Malformed));
+        }
+        Ok(reply)
     }
 }
 

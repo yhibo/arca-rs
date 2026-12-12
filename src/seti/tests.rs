@@ -155,17 +155,25 @@ async fn v1_submission_binds_owner_and_preserves_cent_precision() {
 
 #[tokio::test]
 async fn v1_lookup_uses_one_key_and_matches_receipt() {
-    let record = r#"{"VEP":{"nroVEP":123,"ownerTransactionId":42,"importe":"12.00","obligaciones":[{"impuesto":351,"importe":12.0}]},"CP":{"nroVEP":123,"importe":12,"fechaHoraPago":"2026-10-02 10:10:00","nroTransaccion":7,"bancoPagador":3}}"#;
+    let record = r#"{"VEP":{"ownerCuit":20123456786,"nroVEP":123,"ownerTransactionId":42,"importe":"12.00","obligaciones":[{"impuesto":351,"importe":12.0}]},"CP":{"nroVEP":123,"importe":12,"moneda":4,"fechaAnulacion":"2026-10-03","fechaHoraPago":"2026-10-02 10:10:00","nroTransaccion":7,"bancoPagador":3}}"#;
     let (c, request) = reply(200, record).await;
     let result = c.lookup(Lookup::Transaction(42), Qr::Omit).await.unwrap();
     assert!(!format!("{result:?}").contains("bancoPagador"));
     assert_eq!(result.document.as_json(), record);
     assert_eq!(result.data.order.amount.cents(), 1200);
-    assert_eq!(result.data.receipt.unwrap().amount.cents(), 1200);
+    let receipt = result.data.receipt.unwrap();
+    assert_eq!(receipt.amount.cents(), 1200);
+    assert_eq!(receipt.currency, 4);
+    assert_eq!(receipt.cancelled_on.as_deref(), Some("2026-10-03"));
     let sent = request.await.unwrap();
     assert!(sent.starts_with(&format!(
         "GET /api/v1/veps?owner-transaction-id=42&owner-cuit={OWNER} HTTP/1.1"
     )));
+    let (c, _) = reply(200, &record.replace("\"ownerCuit\":20123456786,", "")).await;
+    assert!(matches!(
+        c.lookup(Lookup::Transaction(42), Qr::Omit).await,
+        Err(Error::Malformed)
+    ));
     let (c, _) = reply(200, record).await;
     assert!(matches!(
         c.lookup(Lookup::Number(99), Qr::Omit).await,
@@ -320,4 +328,24 @@ async fn mismatched_owners_and_batch_ids_fail_closed() {
         c.create_batch(7, &[order()], 1001, Qr::Omit).await,
         Err(Error::Uncertain(_))
     ));
+}
+
+#[tokio::test]
+async fn batch_reconciliation_requires_positive_id_evidence() {
+    let (c, _) = reply(200, r#"{"VEPConsolidado":{"nroVEP":95}}"#).await;
+    assert!(matches!(
+        c.lookup_batch(Lookup::Transaction(81), Qr::Omit).await,
+        Err(Error::Malformed)
+    ));
+    for body in [
+        r#"{"ownerTransaccionId":81,"subVEPs":[{"nroVEP":95,"ownerTransactionId":91}]}"#,
+        r#"{"ownerTransaccionId":81,"subVEPs":[{"nroVEP":95,"ownerTransactionId":42},{"nroVEP":96,"ownerTransactionId":42}]}"#,
+        r#"{"ownerTransaccionId":81,"subVEPs":[{"nroVEP":95}]}"#,
+    ] {
+        let (c, _) = reply(200, body).await;
+        assert!(matches!(
+            c.create_batch(81, &[order()], 1001, Qr::Omit).await,
+            Err(Error::Uncertain(_))
+        ));
+    }
 }
