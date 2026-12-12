@@ -89,6 +89,19 @@ fn destination_and_header_isolation() {
     let debug = format!("{c:?} {request:?} {:?}", order());
     assert!(!debug.contains(OWNER) && !debug.contains(SAMPLE));
     let unauth = Client::new(Environment::Homologation).unwrap();
+    let max_token = format!("a.b.{}", "x".repeat(MAX_JWT_BYTES - "a.b.".len()));
+    assert!(
+        unauth
+            .clone()
+            .with_token(OWNER.parse().unwrap(), max_token.clone())
+            .is_ok()
+    );
+    assert!(matches!(
+        unauth
+            .clone()
+            .with_token(OWNER.parse().unwrap(), max_token + "x"),
+        Err(Error::Credentials)
+    ));
     assert!(matches!(
         unauth.request(Route::Query, Qr::Omit),
         Err(Error::Credentials)
@@ -231,6 +244,19 @@ async fn additional_documents_preserve_json_and_escape_query_parameters() {
 
 #[tokio::test]
 async fn service_errors_are_redacted_and_writes_require_reconciliation() {
+    // Pin the contract independently of the named HTTP constants. Other
+    // statuses must not silently turn an uncertain write into a rejection.
+    for status in 400..=599 {
+        let error = Error::Http {
+            status,
+            reason: Rejection::Other,
+        };
+        let rejected = matches!(Route::BatchCreate.outcome(error), Error::Http { .. });
+        assert_eq!(
+            rejected,
+            matches!(status, 400 | 401 | 403 | 404 | 405 | 415 | 422)
+        );
+    }
     let (c, _) = reply(
         400,
         r#"{"type":"ValidationException","message":"confidential data"}"#,

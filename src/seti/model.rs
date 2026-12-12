@@ -1,7 +1,24 @@
 use super::{Error, Result};
-use crate::Cuit;
+use crate::{Cuit, domain::CENTAVOS_PER_PESO};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::fmt;
+
+const MAX_AMOUNT_CENTS: u64 = 999_999_999_999;
+const MAX_AMOUNT_WHOLE_DIGITS: usize = 10;
+const MAX_VEP_OR_TRANSACTION_ID: u64 = 999_999_999_999;
+const MAX_FORM_CODE: u16 = 9_999;
+const MAX_PAYMENT_TYPE: u16 = 9_999;
+const MAX_TAX_CODE: u16 = 9_999;
+const MAX_ESTABLISHMENT_CODE: u8 = 99;
+const MAX_DETAIL_FIELD: u8 = 99;
+const MAX_CONCEPT_OR_INSTALLMENT: u16 = 999;
+const MAX_TEXT_CHARS: usize = 60;
+const EXPIRATION_DATE_LENGTH: usize = "YYYY-MM-DD".len();
+
+// SETI encodes periods as YYYYMM, with month 00 for an annual obligation.
+const FISCAL_PERIOD_RANGE: std::ops::RangeInclusive<u32> = 100_000..=999_912;
+const MONTH_MODULUS: u32 = 100;
+const LAST_MONTH: u32 = 12;
 
 /// Two-decimal SETI amount between 0.01 and 9,999,999,999.99 inclusive.
 ///
@@ -20,7 +37,7 @@ impl Amount {
     /// # Errors
     /// Rejects zero or a value above the SETI decimal limit.
     pub fn from_cents(cents: u64) -> Result<Self> {
-        if (1..=999_999_999_999).contains(&cents) {
+        if (1..=MAX_AMOUNT_CENTS).contains(&cents) {
             Ok(Self(cents))
         } else {
             Err(Error::Invalid("importe"))
@@ -34,7 +51,7 @@ impl Amount {
 
     fn parse(s: &str) -> Option<Self> {
         let (whole, fraction) = s.split_once('.').unwrap_or((s, "00"));
-        if !whole.bytes().all(|b| b.is_ascii_digit()) || whole.len() > 10 {
+        if !whole.bytes().all(|b| b.is_ascii_digit()) || whole.len() > MAX_AMOUNT_WHOLE_DIGITS {
             return None;
         }
         let fraction = match fraction.as_bytes() {
@@ -42,13 +59,17 @@ impl Amount {
             [a, b] if a.is_ascii_digit() && b.is_ascii_digit() => (a - b'0') * 10 + (b - b'0'),
             _ => return None,
         };
-        Self::from_cents(whole.parse::<u64>().ok()? * 100 + u64::from(fraction)).ok()
+        Self::from_cents(whole.parse::<u64>().ok()? * CENTAVOS_PER_PESO + u64::from(fraction)).ok()
     }
 }
 
 impl Serialize for Amount {
     fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
-        let fixed = format!("{}.{:02}", self.0 / 100, self.0 % 100);
+        let fixed = format!(
+            "{}.{:02}",
+            self.0 / CENTAVOS_PER_PESO,
+            self.0 % CENTAVOS_PER_PESO
+        );
         let number: serde_json::Number = fixed.parse().map_err(serde::ser::Error::custom)?;
         number.serialize(serializer)
     }
@@ -207,7 +228,7 @@ pub(super) struct Form<'a> {
 }
 
 pub(super) fn valid_id(id: u64) -> Result<()> {
-    if (1..=999_999_999_999).contains(&id) {
+    if (1..=MAX_VEP_OR_TRANSACTION_ID).contains(&id) {
         Ok(())
     } else {
         Err(Error::Invalid("VEP or transaction identifier"))
@@ -221,32 +242,34 @@ impl Vep {
     /// Returns the first invalid field, including an overflowing sum.
     pub fn validate(&self) -> Result<Amount> {
         valid_id(self.transaction_id)?;
-        if self.form > 9999 || self.payment_type > 9999 {
+        if self.form > MAX_FORM_CODE || self.payment_type > MAX_PAYMENT_TYPE {
             return Err(Error::Invalid("form or payment type"));
         }
-        if !(100000..=999912).contains(&self.period) || self.period % 100 > 12 {
+        if !FISCAL_PERIOD_RANGE.contains(&self.period) || self.period % MONTH_MODULUS > LAST_MONTH {
             return Err(Error::Invalid("periodoFiscal"));
         }
         let options = &self.options;
         if let Some(s) = &options.expires {
             let fmt = time::macros::format_description!("[year]-[month]-[day]");
-            if s.len() != 10 || time::Date::parse(s, fmt).is_err() {
+            if s.len() != EXPIRATION_DATE_LENGTH || time::Date::parse(s, fmt).is_err() {
                 return Err(Error::Invalid("fechaExpiracion"));
             }
         }
-        if options.establishment.is_some_and(|x| x > 99)
+        if options
+            .establishment
+            .is_some_and(|x| x > MAX_ESTABLISHMENT_CODE)
             || [options.concept, options.sub_concept, options.installment]
                 .into_iter()
                 .flatten()
-                .any(|x| x > 999)
+                .any(|x| x > MAX_CONCEPT_OR_INSTALLMENT)
             || [options.agency.as_ref(), options.origin.as_ref()]
                 .into_iter()
                 .flatten()
-                .any(|s| s.chars().count() > 60)
-            || options
-                .details
-                .iter()
-                .any(|d| d.field > 99 || !(1..=60).contains(&d.value.chars().count()))
+                .any(|s| s.chars().count() > MAX_TEXT_CHARS)
+            || options.details.iter().any(|d| {
+                d.field > MAX_DETAIL_FIELD
+                    || !(1..=MAX_TEXT_CHARS).contains(&d.value.chars().count())
+            })
         {
             return Err(Error::Invalid("optional VEP field"));
         }
@@ -254,7 +277,7 @@ impl Vep {
             return Err(Error::Invalid("obligaciones"));
         }
         let total = self.obligations.iter().try_fold(0_u64, |sum, line| {
-            if !(1..=9999).contains(&line.tax) {
+            if !(1..=MAX_TAX_CODE).contains(&line.tax) {
                 return Err(Error::Invalid("impuesto"));
             }
             sum.checked_add(line.amount.cents())

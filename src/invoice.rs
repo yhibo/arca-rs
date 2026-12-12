@@ -31,16 +31,33 @@
 use std::fmt;
 
 use time::{
-    Date, OffsetDateTime, PrimitiveDateTime,
+    Date, OffsetDateTime, PrimitiveDateTime, UtcOffset,
     macros::{format_description, offset},
 };
 
-use crate::{Client, Decimal, Error, InvalidValue, Nillable, services::wsfev1 as fe};
+use crate::{
+    Client, Decimal, Error, InvalidValue, Nillable, domain::CENTAVOS_PER_PESO,
+    services::wsfev1 as fe,
+};
 
-const KIND: i32 = 11;
+// WSFE codes used both to request a Factura C and to verify the reply.
+const FACTURA_C: i32 = 11;
 const GOODS: i32 = 1;
 const DNI: i32 = 96;
 const CONSUMER: i32 = 5;
+const PESO_CODE: &str = "PES";
+const APPROVED: &str = "A";
+const REJECTED: &str = "R";
+
+const MAX_TOTAL_CENTAVOS: u64 = 999_999_999_999_999;
+const MAX_POINT_OF_SALE: u32 = 99_998;
+const MAX_INVOICE_NUMBER: u32 = 99_999_999;
+const MAX_BUYER_DNI: u32 = 99_999_999;
+const CAE_DIGITS: usize = 14;
+const DATE_DIGITS: usize = 8;
+const TIMESTAMP_DIGITS: usize = 14;
+const ARGENTINA_OFFSET: UtcOffset = offset!(-3);
+const MAX_ISSUE_DATE_DIFFERENCE_DAYS: i64 = 5; // WSFE rule 10016 for goods.
 
 /// Positive ARS total with a maximum of 13 integer digits and two decimal places.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -52,7 +69,7 @@ impl Pesos {
     /// # Errors
     /// Rejects zero or an amount outside this workflow's 13+2 digit range.
     pub fn from_centavos(value: u64) -> Result<Self, InvalidValue> {
-        if !(1..=999_999_999_999_999).contains(&value) {
+        if !(1..=MAX_TOTAL_CENTAVOS).contains(&value) {
             return Err(InvalidValue::Field("ImpTotal"));
         }
         Ok(Self(value))
@@ -94,14 +111,17 @@ fn centavos(amount: &Decimal) -> Option<u64> {
     if mantissa.starts_with('-') {
         return None;
     }
-    let shift = i64::from(exponent) + 2 + i64::try_from(whole.len() - significant.len()).ok()?
+    let decimal_places = i64::from(CENTAVOS_PER_PESO.ilog10());
+    let shift = i64::from(exponent)
+        + decimal_places
+        + i64::try_from(whole.len() - significant.len()).ok()?
         - i64::try_from(fraction.len()).ok()?;
     // A negative shift after trimming means there is a nonzero sub-cent digit.
     value.checked_mul(10_u64.checked_pow(u32::try_from(shift).ok()?)?)
 }
 
 fn date(text: &str) -> Option<Date> {
-    if text.len() != 8 || !text.bytes().all(|b| b.is_ascii_digit()) {
+    if text.len() != DATE_DIGITS || !text.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
     Date::parse(text, format_description!("[year][month][day]"))
@@ -113,7 +133,7 @@ fn valid_processing_time(value: Option<&str>) -> bool {
     // The v4.8 examples use both YYYYMMDD and YYYYMMDDhhmmss.
     value.is_some_and(|text| {
         date(text).is_some()
-            || (text.len() == 14
+            || (text.len() == TIMESTAMP_DIGITS
                 && text.bytes().all(|b| b.is_ascii_digit())
                 && PrimitiveDateTime::parse(
                     text,
@@ -267,13 +287,13 @@ impl InvoiceC {
         issue_date: &str,
         total: Pesos,
     ) -> Result<Self, Error> {
-        if !(1..=99_998).contains(&point_of_sale) {
+        if !(1..=MAX_POINT_OF_SALE).contains(&point_of_sale) {
             return Err(InvalidValue::Field("PtoVta").into());
         }
-        if !(1..=99_999_999).contains(&number) {
+        if !(1..=MAX_INVOICE_NUMBER).contains(&number) {
             return Err(InvalidValue::Field("CbteDesde").into());
         }
-        if !(1..=99_999_999).contains(&buyer_dni) {
+        if !(1..=MAX_BUYER_DNI).contains(&buyer_dni) {
             return Err(InvalidValue::Field("DocNro").into());
         }
         let issued = date(issue_date).ok_or(InvalidValue::Field("CbteFch"))?;
@@ -305,7 +325,7 @@ impl InvoiceC {
                 "invoice is read-only, reconcile the existing attempt",
             ));
         }
-        let today = OffsetDateTime::now_utc().to_offset(offset!(-3)).date();
+        let today = OffsetDateTime::now_utc().to_offset(ARGENTINA_OFFSET).date();
         let request = self.request(today)?;
         self.read_only = true;
         let response = self.client.execute(&request).await?;
@@ -324,7 +344,7 @@ impl InvoiceC {
         self.read_only = true;
         let request = fe::FeCompConsultar {
             fe_comp_cons_req: Some(fe::FeCompConsultaReq {
-                cbte_tipo: KIND,
+                cbte_tipo: FACTURA_C,
                 cbte_nro: self.number,
                 pto_vta: self.point,
             }),
@@ -333,11 +353,18 @@ impl InvoiceC {
     }
 
     fn request(&self, today: Date) -> Result<fe::FeCaeSolicitar, Error> {
-        if (today - self.issued).whole_days().abs() > 5 || today.month() != self.issued.month() {
+        if (today - self.issued).whole_days().abs() > MAX_ISSUE_DATE_DIFFERENCE_DAYS
+            || today.month() != self.issued.month()
+        {
             return Err(InvalidValue::Field("CbteFch").into());
         }
         let cents = self.total.centavos();
-        let total: Decimal = format!("{}.{:02}", cents / 100, cents % 100).parse()?;
+        let total: Decimal = format!(
+            "{}.{:02}",
+            cents / CENTAVOS_PER_PESO,
+            cents % CENTAVOS_PER_PESO
+        )
+        .parse()?;
         let issued = self
             .issued
             .format(format_description!("[year][month][day]"))
@@ -355,7 +382,7 @@ impl InvoiceC {
             imp_op_ex: 0.into(),
             imp_trib: 0.into(),
             imp_iva: 0.into(),
-            mon_id: Some("PES".into()),
+            mon_id: Some(PESO_CODE.into()),
             mon_cotiz: Some(1.into()),
             condicion_iva_receptor_id: Some(CONSUMER),
             fch_serv_desde: None,
@@ -375,7 +402,7 @@ impl InvoiceC {
                 fe_cab_req: Some(fe::FeCaeCabRequest {
                     cant_reg: 1,
                     pto_vta: self.point,
-                    cbte_tipo: KIND,
+                    cbte_tipo: FACTURA_C,
                 }),
                 fe_det_req: Some(fe::ArrayOfFecaeDetRequest {
                     fe_cae_det_request: vec![item.into()],
@@ -410,7 +437,9 @@ impl InvoiceC {
     ) -> Result<Receipt, Error> {
         let cae = code
             .filter(|s| {
-                s.len() == 14 && s.bytes().all(|b| b.is_ascii_digit()) && s != "00000000000000"
+                s.len() == CAE_DIGITS
+                    && s.bytes().all(|b| b.is_ascii_digit())
+                    && s.bytes().any(|b| b != b'0')
             })
             .ok_or(Error::Malformed("CAE"))?;
         let expires = expiration
@@ -444,7 +473,7 @@ impl InvoiceC {
             .and_then(|id| id.as_str().parse::<i64>().ok());
         if Some(header.cuit) != issuer
             || header.pto_vta != self.point
-            || header.cbte_tipo != KIND
+            || header.cbte_tipo != FACTURA_C
             || header.cant_reg != 1
         {
             return Err(Error::Malformed("FeCabResp"));
@@ -454,7 +483,7 @@ impl InvoiceC {
             .fe_det_resp
             .map(|items| items.fe_cae_det_response)
             .unwrap_or_default();
-        if details.is_empty() && status == Some("R") {
+        if details.is_empty() && status == Some(REJECTED) {
             let notices = Notices::collect(r.errors, None, r.events)?;
             if !notices.errors.is_empty() {
                 return Ok(Authorization::Rejected(notices));
@@ -475,7 +504,7 @@ impl InvoiceC {
             }
             let notices = Notices::collect(r.errors, item.observaciones, r.events)?;
             match status {
-                Some("A") if notices.errors.is_empty() => {
+                Some(APPROVED) if notices.errors.is_empty() => {
                     return Ok(Authorization::Approved(self.receipt(
                         item.cae,
                         item.cae_fch_vto,
@@ -483,7 +512,7 @@ impl InvoiceC {
                         notices,
                     )?));
                 }
-                Some("R")
+                Some(REJECTED)
                     if item.cae.as_deref().is_none_or(str::is_empty)
                         && item.cae_fch_vto.as_deref().is_none_or(str::is_empty) =>
                 {
@@ -508,7 +537,7 @@ impl InvoiceC {
             )?));
         };
         let notices = Notices::collect(r.errors, item.observaciones, r.events)?;
-        if !notices.errors.is_empty() || item.resultado.as_deref() != Some("A") {
+        if !notices.errors.is_empty() || item.resultado.as_deref() != Some(APPROVED) {
             return Ok(Reconciliation::Unresolved(notices));
         }
         if !self.matches(
@@ -518,12 +547,12 @@ impl InvoiceC {
             item.cbte_desde,
             item.cbte_hasta,
             item.cbte_fch.as_deref(),
-        ) || item.cbte_tipo != KIND
+        ) || item.cbte_tipo != FACTURA_C
             || item.pto_vta != self.point
             || item.emision_tipo.as_deref() != Some("CAE")
             || item.condicion_iva_receptor_id != Some(CONSUMER)
-            || item.mon_id.as_deref() != Some("PES")
-            || item.mon_cotiz.as_ref().and_then(centavos) != Some(100)
+            || item.mon_id.as_deref() != Some(PESO_CODE)
+            || item.mon_cotiz.as_ref().and_then(centavos) != Some(CENTAVOS_PER_PESO)
             || centavos(&item.imp_total) != Some(self.total.0)
             || centavos(&item.imp_neto) != Some(self.total.0)
             || [

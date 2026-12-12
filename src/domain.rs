@@ -1,6 +1,10 @@
 use std::{fmt, str::FromStr};
 use zeroize::Zeroize;
 
+pub(crate) const CENTAVOS_PER_PESO: u64 = 100;
+const CUIT_WEIGHTS: [u32; 11] = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2, 1];
+const CUIT_MODULUS: u32 = 11;
+
 /// Network and credential boundary. A client never switches environments.
 #[derive(Debug, Copy, Clone, Default, Eq, PartialEq, Hash)]
 pub enum Environment {
@@ -40,16 +44,18 @@ impl FromStr for Cuit {
     type Err = InvalidValue;
 
     fn from_str(input: &str) -> Result<Self, Self::Err> {
-        if input.len() != 11 || !input.bytes().all(|b| b.is_ascii_digit()) || input == "00000000000"
+        if input.len() != CUIT_WEIGHTS.len()
+            || !input.bytes().all(|b| b.is_ascii_digit())
+            || input.bytes().all(|b| b == b'0')
         {
             return Err(InvalidValue::Cuit);
         }
         let sum: u32 = input
             .bytes()
-            .zip([5, 4, 3, 2, 7, 6, 5, 4, 3, 2, 1])
+            .zip(CUIT_WEIGHTS)
             .map(|(b, weight)| u32::from(b - b'0') * weight)
             .sum();
-        if !sum.is_multiple_of(11) {
+        if !sum.is_multiple_of(CUIT_MODULUS) {
             return Err(InvalidValue::Cuit);
         }
         Ok(Self(input.into()))

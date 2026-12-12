@@ -31,19 +31,24 @@ pub use model::{
     Reference, Status, Vep,
 };
 
-use crate::{Cuit, Environment};
+use crate::{
+    Cuit, Environment,
+    http::{DEFAULT_CONNECT_TIMEOUT, DEFAULT_EXCHANGE_TIMEOUT, DEFAULT_RESPONSE_LIMIT_BYTES},
+};
 use reqwest::{
-    Request, Url,
+    Request, StatusCode, Url,
     header::{ACCEPT, AUTHORIZATION, CONTENT_TYPE, HeaderValue},
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
-use std::{collections::HashSet, fmt, sync::Arc, time::Duration};
+use std::{collections::HashSet, fmt, sync::Arc};
 use zeroize::Zeroizing;
 
 const SANDBOX: &str = "https://seti-setipago-api-qaext.arca.gob.ar";
 #[cfg(feature = "production")]
 const PRODUCTION: &str = "https://setiws-pago-api.arca.gob.ar";
-const MAX_RESPONSE: usize = 8 * 1024 * 1024;
+const MAX_JWT_BYTES: usize = 32 * 1024;
+const SIGNED_JWT_SEGMENTS: usize = 3;
+const MAX_PAYMENT_ENTITY: u16 = 9_999;
 const REPRESENTED: &str = "wsaa-auth-proxy-representado";
 
 type Result<T> = std::result::Result<T, Error>;
@@ -218,20 +223,28 @@ impl Route {
     }
 
     fn outcome(self, error: Error) -> Error {
-        if self.write()
-            && !matches!(
-                error,
-                Error::Http {
-                    status: 400 | 401 | 403 | 404 | 405 | 415 | 422,
-                    ..
-                }
-            )
-        {
+        let rejected =
+            matches!(&error, Error::Http { status, .. } if definitive_rejection(*status));
+        if self.write() && !rejected {
             Error::Uncertain(Box::new(error))
         } else {
             error
         }
     }
+}
+
+// Other statuses can leave a write's outcome uncertain, including timeouts.
+fn definitive_rejection(status: u16) -> bool {
+    matches!(
+        StatusCode::from_u16(status),
+        Ok(StatusCode::BAD_REQUEST
+            | StatusCode::UNAUTHORIZED
+            | StatusCode::FORBIDDEN
+            | StatusCode::NOT_FOUND
+            | StatusCode::METHOD_NOT_ALLOWED
+            | StatusCode::UNSUPPORTED_MEDIA_TYPE
+            | StatusCode::UNPROCESSABLE_ENTITY)
+    )
 }
 
 fn transfer(e: reqwest::Error) -> Error {
@@ -252,8 +265,8 @@ impl Client {
             return Err(Error::Configuration("enable the production feature first"));
         }
         let pool = crate::http::transport_builder()
-            .connect_timeout(Duration::from_secs(5))
-            .timeout(Duration::from_secs(30))
+            .connect_timeout(DEFAULT_CONNECT_TIMEOUT)
+            .timeout(DEFAULT_EXCHANGE_TIMEOUT)
             .build()
             .map_err(|_| Error::Configuration("TLS initialization failed"))?;
         Ok(Self {
@@ -275,8 +288,8 @@ impl Client {
     pub fn with_token(mut self, owner: Cuit, jwt: String) -> Result<Self> {
         let token = Zeroizing::new(jwt);
         let mut segments = token.split('.');
-        if token.len() > 32 * 1024
-            || !(0..3).all(|_| {
+        if token.len() > MAX_JWT_BYTES
+            || !(0..SIGNED_JWT_SEGMENTS).all(|_| {
                 segments.next().is_some_and(|s| {
                     !s.is_empty()
                         && s.bytes()
@@ -350,21 +363,21 @@ impl Client {
 
     async fn exchange(&self, req: Request) -> Result<Document> {
         let mut res = self.pool.execute(req).await.map_err(transfer)?;
-        let status = res.status().as_u16();
+        let status = res.status();
         if res
             .content_length()
-            .is_some_and(|n| n > MAX_RESPONSE as u64)
+            .is_some_and(|n| n > DEFAULT_RESPONSE_LIMIT_BYTES as u64)
         {
             return Err(Error::ResponseLimit);
         }
         let mut bytes = Zeroizing::new(Vec::new());
         while let Some(chunk) = res.chunk().await.map_err(transfer)? {
-            if chunk.len() > MAX_RESPONSE - bytes.len() {
+            if chunk.len() > DEFAULT_RESPONSE_LIMIT_BYTES - bytes.len() {
                 return Err(Error::ResponseLimit);
             }
             bytes.extend_from_slice(&chunk);
         }
-        if !matches!(status, 200 | 201) {
+        if !matches!(status, StatusCode::OK | StatusCode::CREATED) {
             #[derive(Deserialize)]
             struct Report {
                 #[serde(rename = "type")]
@@ -372,7 +385,10 @@ impl Client {
             }
             let reason =
                 serde_json::from_slice::<Report>(&bytes).map_or(Rejection::Other, |r| r.reason);
-            return Err(Error::Http { status, reason });
+            return Err(Error::Http {
+                status: status.as_u16(),
+                reason,
+            });
         }
         crate::http::response_text(bytes)
             .map(Document)
@@ -503,7 +519,7 @@ impl Client {
             entity: u16,
             vep: model::Form<'a>,
         }
-        if payment_entity > 9999 {
+        if payment_entity > MAX_PAYMENT_ENTITY {
             return Err(Error::Invalid("entidadDePago"));
         }
         let mut request = self.request(Route::Create, qr)?;
@@ -581,7 +597,7 @@ impl Client {
         struct Body<'a> {
             veps: Vec<model::Form<'a>>,
         }
-        if veps.is_empty() || payment_entity > 9999 {
+        if veps.is_empty() || payment_entity > MAX_PAYMENT_ENTITY {
             return Err(Error::Invalid("batch"));
         }
         let key = Lookup::Transaction(transaction_id);
