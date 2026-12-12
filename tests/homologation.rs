@@ -34,3 +34,47 @@ async fn seti_status() {
     assert_eq!(result.appserver, Health::Ok);
     assert_eq!(result.dbserver, Health::Ok);
 }
+
+#[path = "../examples/support/mod.rs"]
+mod support;
+
+#[tokio::test]
+#[ignore = "requires authorized homologación credentials for wsfe"]
+async fn authenticated_catalogs() -> Result<(), Box<dyn std::error::Error>> {
+    use arca_rs::services::wsfev1::{
+        FeParamGetCotizacion, FeParamGetTiposIva, FeParamGetTiposMonedas,
+    };
+    let client = support::sandbox()?;
+    assert_eq!(client.environment(), Environment::Homologation);
+    let currencies = client
+        .execute(&FeParamGetTiposMonedas {})
+        .await?
+        .fe_param_get_tipos_monedas_result
+        .ok_or("missing currency result")?;
+    assert!(currencies.errors.is_none_or(|e| e.err.is_empty()));
+    assert!(
+        currencies
+            .result_get
+            .is_some_and(|items| !items.moneda.is_empty())
+    );
+    let tax = client
+        .execute(&FeParamGetTiposIva {})
+        .await?
+        .fe_param_get_tipos_iva_result
+        .ok_or("missing VAT rates")?;
+    assert!(tax.errors.is_none_or(|e| e.err.is_empty()));
+    assert!(
+        tax.result_get
+            .is_some_and(|items| !items.iva_tipo.is_empty())
+    );
+    let invalid = client
+        .execute(&FeParamGetCotizacion {
+            mon_id: Some("???".into()),
+            fch_cotiz: None,
+        })
+        .await?
+        .fe_param_get_cotizacion_result
+        .ok_or("missing exchange-rate rejection")?;
+    assert!(invalid.errors.is_some_and(|e| !e.err.is_empty()));
+    Ok(())
+}

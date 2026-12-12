@@ -1,0 +1,47 @@
+//! Restricted on-disk sandbox credential layout for local examples.
+use std::{env, fs, io::Read, path::Path};
+
+use arca_rs::{Client, Credentials, Environment};
+use zeroize::Zeroizing;
+
+fn private_file(path: &Path) -> Result<Zeroizing<Vec<u8>>, &'static str> {
+    let mut file = fs::File::open(path).map_err(|_| "missing sandbox credential file")?;
+    let metadata = file.metadata().map_err(|_| "cannot inspect sandbox file")?;
+    if !metadata.is_file() || metadata.len() > 65536 {
+        return Err("expected a regular credential file under 64 KiB");
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if metadata.permissions().mode() & 0o077 != 0 {
+            return Err("restrict access to the sandbox files with chmod 600");
+        }
+    }
+    let mut buf = Zeroizing::new(Vec::with_capacity(metadata.len() as usize));
+    (&mut file)
+        .take(65537)
+        .read_to_end(&mut buf)
+        .map_err(|_| "cannot load sandbox file")?;
+    if buf.len() > 65536 {
+        return Err("sandbox file too large");
+    }
+    Ok(buf)
+}
+
+pub fn sandbox() -> Result<Client, Box<dyn std::error::Error>> {
+    let path = env::var_os("ARCA_HOMO_DIR")
+        .ok_or("set ARCA_HOMO_DIR to a private homologación directory")?;
+    let dir = Path::new(&path);
+    if !dir.is_absolute() {
+        return Err("use an absolute directory outside the checkout".into());
+    }
+    let certificate = private_file(&dir.join("cert.pem"))?;
+    let key = private_file(&dir.join("key.pem"))?;
+    let issuer = private_file(&dir.join("represented.txt"))?;
+    let cuit = std::str::from_utf8(&issuer)
+        .map_err(|_| "invalid represented CUIT")?
+        .trim()
+        .parse()?;
+    let credentials = Credentials::from_pem(Environment::Homologation, &certificate, &key)?;
+    Ok(Client::builder().identity(cuit, credentials).build()?)
+}
