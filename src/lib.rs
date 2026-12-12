@@ -27,3 +27,6 @@ pub mod services;
 
 #[cfg(test)]
 mod contracts;
+
+#[cfg(feature = "seti")]
+pub mod seti;
