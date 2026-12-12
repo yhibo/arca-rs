@@ -8,7 +8,7 @@ An async Rust client for Argentina’s ARCA (formerly AFIP). Send typed requests
 
 > **Pre-release · 0.1.0**
 >
-> Homologación is the default. The SDK has 805 typed operations across 65 services. So far, 62 public status checks and one version query have succeeded in homologación. Authenticated workflows still need live verification. No production API has been tested.
+> Homologación is the default. The SDK has 805 typed operations across 65 services. **75 operations passed in homologación**, including 63 public checks, WSAA login and 11 distinct WSFE queries. No live test submitted an invoice or called a production API.
 
 ## Get started
 

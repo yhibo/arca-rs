@@ -7,14 +7,14 @@ Each named operation appears once per service. Public sources disagree in places
 - **Typed** means the request can be sent using the linked module. For SOAP the last column gives the Rust request type. For SETI it gives the client method. An empty routing entry in the source register requires explicit configuration.
 - **XSD** means the Rust codec passed a synthetic request and response test against independently constructed vectors. See the source notes for normalized and secondary schemas. These tests do not establish fiscal validity.
 - **Manual**, **CMS** and **HTTP** identify separate manual examples, cryptographic checks and loopback exchanges.
-- **Live** records a successfully decoded sandbox reply. The only calls made without credentials were public status checks and the ENYSA version query. A successful exchange does not establish authorization or the health of every downstream system.
+- **Live** records a successfully decoded sandbox reply. The [authenticated test](../tests/homologation.rs) covers WSAA login and WSFE reference queries. It checks both a normal quote and a business error for the same operation, counted once. Other passes are public status or version checks. A response cannot establish broader permissions or downstream availability.
 - **Docs** links to Rust contract definitions or implementation notes. Account permissions and service eligibility remain external requirements.
 
-**811** named operations · **805** typed · **63** public sandbox operations passed. ¹ MTXCA supplemental schema. ² WSCTA manual schema. ³ WSCEC name normalization.
+**811** named operations · **805** typed · **75** passed in homologación (63 public and 12 authenticated). ¹ MTXCA supplemental schema. ² WSCTA manual schema. ³ WSCEC name normalization.
 
 | Service | Operation | Implemented | Offline | Live in homologación | Docs | Evidence or blocker |
 |---|---|---|---|---|---|---|
-| wsaa | loginCms | Typed | CMS | No | Rustdoc | [Automatic ticket](../src/auth.rs) |
+| wsaa | loginCms | Typed | CMS | Pass | Rustdoc | [Automatic ticket](../src/auth.rs) · [Authenticated](verification.md#authenticated-homologación) |
 | wsfev1 | FECAEAConsultar | Typed | XSD | No | Rustdoc | [FeCaeaConsultar](../src/services/wsfev1.rs) |
 | wsfev1 | FECAEARegInformativo | Typed | XSD | No | Rustdoc | [FeCaeaRegInformativo](../src/services/wsfev1.rs) |
 | wsfev1 | FECAEASinMovimientoConsultar | Typed | XSD | No | Rustdoc | [FeCaeaSinMovimientoConsultar](../src/services/wsfev1.rs) |
@@ -22,21 +22,21 @@ Each named operation appears once per service. Public sources disagree in places
 | wsfev1 | FECAEASolicitar | Typed | XSD | No | Rustdoc | [FeCaeaSolicitar](../src/services/wsfev1.rs) |
 | wsfev1 | FECAESolicitar | Typed | XSD | No | Rustdoc | [FeCaeSolicitar](../src/services/wsfev1.rs) |
 | wsfev1 | FECompConsultar | Typed | XSD | No | Rustdoc | [FeCompConsultar](../src/services/wsfev1.rs) |
-| wsfev1 | FECompTotXRequest | Typed | XSD | No | Rustdoc | [FeCompTotXRequest](../src/services/wsfev1.rs) |
+| wsfev1 | FECompTotXRequest | Typed | XSD | Pass | Rustdoc | [FeCompTotXRequest](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
 | wsfev1 | FECompUltimoAutorizado | Typed | XSD | No | Rustdoc | [FeCompUltimoAutorizado](../src/services/wsfev1.rs) |
 | wsfev1 | FEDummy | Typed | XSD | Pass | Rustdoc | [FeDummy](../src/services/wsfev1.rs) |
 | wsfev1 | FEParamGetActividades | Typed | XSD | No | Rustdoc | [FeParamGetActividades](../src/services/wsfev1.rs) |
-| wsfev1 | FEParamGetCondicionIvaReceptor | Typed | XSD | No | Rustdoc | [FeParamGetCondicionIvaReceptor](../src/services/wsfev1.rs) |
-| wsfev1 | FEParamGetCotizacion | Typed | XSD | No | Rustdoc | [FeParamGetCotizacion](../src/services/wsfev1.rs) |
+| wsfev1 | FEParamGetCondicionIvaReceptor | Typed | XSD | Pass | Rustdoc | [FeParamGetCondicionIvaReceptor](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetCotizacion | Typed | XSD | Pass | Rustdoc | [FeParamGetCotizacion](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
 | wsfev1 | FEParamGetPtosVenta | Typed | XSD | No | Rustdoc | [FeParamGetPtosVenta](../src/services/wsfev1.rs) |
-| wsfev1 | FEParamGetTiposCbte | Typed | XSD | No | Rustdoc | [FeParamGetTiposCbte](../src/services/wsfev1.rs) |
-| wsfev1 | FEParamGetTiposConcepto | Typed | XSD | No | Rustdoc | [FeParamGetTiposConcepto](../src/services/wsfev1.rs) |
-| wsfev1 | FEParamGetTiposDoc | Typed | XSD | No | Rustdoc | [FeParamGetTiposDoc](../src/services/wsfev1.rs) |
-| wsfev1 | FEParamGetTiposIva | Typed | XSD | No | Rustdoc | [FeParamGetTiposIva](../src/services/wsfev1.rs) |
-| wsfev1 | FEParamGetTiposMonedas | Typed | XSD | No | Rustdoc | [FeParamGetTiposMonedas](../src/services/wsfev1.rs) |
-| wsfev1 | FEParamGetTiposOpcional | Typed | XSD | No | Rustdoc | [FeParamGetTiposOpcional](../src/services/wsfev1.rs) |
-| wsfev1 | FEParamGetTiposPaises | Typed | XSD | No | Rustdoc | [FeParamGetTiposPaises](../src/services/wsfev1.rs) |
-| wsfev1 | FEParamGetTiposTributos | Typed | XSD | No | Rustdoc | [FeParamGetTiposTributos](../src/services/wsfev1.rs) |
+| wsfev1 | FEParamGetTiposCbte | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposCbte](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetTiposConcepto | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposConcepto](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetTiposDoc | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposDoc](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetTiposIva | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposIva](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetTiposMonedas | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposMonedas](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetTiposOpcional | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposOpcional](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetTiposPaises | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposPaises](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetTiposTributos | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposTributos](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
 | wsseg | SEGAuthorize | Typed | XSD | No | Rustdoc | [SegAuthorize](../src/services/wsseg.rs) |
 | wsseg | SEGDummy | Typed | XSD | Pass | Rustdoc | [SegDummy](../src/services/wsseg.rs) |
 | wsseg | SEGGetCMP | Typed | XSD | No | Rustdoc | [SegGetCmp](../src/services/wsseg.rs) |

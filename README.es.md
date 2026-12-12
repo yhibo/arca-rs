@@ -8,7 +8,7 @@ Cliente asincrónico en Rust para los servicios web de ARCA (antes AFIP). Enviá
 
 > **Versión preliminar · 0.1.0**
 >
-> El ambiente predeterminado es homologación. El SDK ofrece 805 operaciones tipadas en 65 servicios. En homologación se completaron con éxito 62 consultas públicas de estado y una de versión. Queda pendiente probar los flujos con autenticación contra los servicios de ARCA. No se probó ninguna API de producción.
+> El ambiente predeterminado es homologación. El SDK ofrece 805 operaciones tipadas en 65 servicios. **75 operaciones pasaron las pruebas en homologación**, entre ellas 63 consultas públicas, la autenticación en WSAA y 11 consultas distintas de WSFE. Las pruebas no emitieron facturas ni usaron APIs de producción.
 
 ## Primeros pasos
 

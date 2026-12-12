@@ -4,7 +4,7 @@
 
 [Operation matrix](coverage.md) · [Source register](sources.md) · [Enrollment](security.md) · [Reproduce the checks](../CONTRIBUTING.md)
 
-The SDK implements **805 of 811 named operations** discovered in public sources. **63** returned successfully decoded replies from ARCA in homologación. All 63 were public reads. No authenticated operation or production API has been verified live. Do not treat this snapshot as clearance for fiscal use.
+The SDK implements **805 of 811 named operations** discovered in public sources. **75** distinct operations passed in homologación, including **63** public reads and **12** authenticated operations. The authenticated run covered WSAA and read-only WSFE requests. No live invoice submission, other fiscal write or production API was tested. Do not treat this snapshot as clearance for fiscal use.
 
 ## What each count establishes
 
@@ -16,10 +16,10 @@ The SDK implements **805 of 811 named operations** discovered in public sources.
 | SUD restrictions | 3 operations | Handwritten models tested against manual examples. The published WSDL could not be retrieved. |
 | SETI | 7 routes | HTTP exchanges with loopback servers. Includes raw JSON documents for pre-VEP and key-set reads. A separately issued token is required. |
 | Public homologación | 63 passed of 65 attempted | 61 generated SOAP health checks, SETI status and ENYSA version. Two failed endpoints are listed below. |
-| Authenticated homologación | 0 attempted | Dedicated certificate and key verified locally. The new WSFE association is pending. |
+| Authenticated homologación | 12 passed of 12 distinct operations | WSAA login, nine WSFE reference catalogs, batch limit and exchange rate. Also checked a business rejection for the same rate operation. |
 | Production | 0 attempted | Dedicated certificate and encrypted key verified locally. Production API testing is outside this verification plan. |
 
-The 742 implemented operations without a successful live result include two failed public probes and 740 unattempted operations. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
+The 730 implemented operations without a successful live result include two failed public probes and 728 unattempted operations. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
 
 ### Six named gaps
 
@@ -54,7 +54,18 @@ cargo test --all-features --test homologation _status -- --ignored --test-thread
 cargo test --all-features --test homologation enysa_version -- --ignored --exact
 ```
 
-After [sandbox enrollment](security.md#run-the-read-only-checks), run the exact `authenticated_catalogs` test. It requires a valid key pair, a verified represented CUIT, the `wsfe` relationship and a synchronized clock. Check WSAA acceptance of SHA-256, catalog contents and the deliberate invalid-currency rejection. Additional services require their own associations, some with separate agreements. An invoice end-to-end trial needs an eligible synthetic issuer, point of sale and permitted test data. No automated live test creates an invoice, payment or filing.
+### Authenticated homologación
+
+The [read-only integration test](../tests/homologation.rs) ran with defaults disabled and the production feature absent. The new signing identity had a confirmed `wsfe` association. The SDK sent an attached RSA/SHA-256 CMS to WSAA and obtained a ticket accepted by WSFE. All requests shared a single client. The test never exported the ticket or logged fiscal payloads.
+
+| Live evidence | What passed |
+|---|---|
+| WSAA `loginCms` | The SDK decoded the ticket and authenticated subsequent requests. This resolves the digest question for this sandbox integration. |
+| Nine WSFE catalogs | Currency, VAT rate, tax, concept, voucher type, identity document, optional field, country and recipient VAT condition for class C. Every list had at least one non-nil entry and no business errors. |
+| `FECompTotXRequest` | Positive record limit with no business errors. |
+| `FEParamGetCotizacion` | A DOL query returned the expected currency and a positive quote. A deliberately unknown code returned a nonzero business error and no quote. The test does not rely on the wording or assign a specific error cause. |
+
+Each run covered 11 distinct WSFE operations in 12 exchanges. Adding login gives 12 authenticated operations. A second run after the [WSAA duplicate-login window](https://www.arca.gob.ar/ws/WSAA/WSAAmanualDev.pdf) passed with the stricter rate assertion that checks only the significand. Repeated calls do not increase the count of distinct operations. The [sandbox guide](security.md#run-the-read-only-checks) describes prerequisites, the exact test filter and duplicate-login limits. Additional services require their own associations, some with separate agreements. An invoice end-to-end trial needs an eligible synthetic issuer, point of sale and permitted test data. No automated live test creates an invoice, payment or filing.
 
 ## Quality gates
 
@@ -63,9 +74,9 @@ Local runs used Rust 1.99.1 and 1.100.1 with the checked-in lockfile. The six pr
 | Check | Local result |
 |---|---|
 | Formatting, all-target all-feature Clippy with warnings denied, default all-target check | Passed |
-| All features | 858 library tests, 4 integration tests and 8 doctests passed. 68 cases ignored by default, covering live probes and a microbenchmark. |
-| Default and minimal feature sets | 234 and 70 tests passed respectively, including doctests. |
-| Feature isolation | All seven features passed individual test runs with defaults disabled. |
+| All features | 858 library tests, 5 integration tests and 8 doctests passed. 68 cases ignored by default, covering live probes and a microbenchmark. |
+| Default and minimal feature sets | 235 and 71 tests passed respectively, including doctests. |
+| Feature isolation | All seven features passed individual test runs with defaults disabled. All 21 two-feature pairs passed Cargo’s all-targets check on macOS arm64. The all-feature build passed. Intermediate groups of three to six features were not exhaustively tested. |
 | Documentation | Four default doctests passed. Both default and all-feature rustdoc builds passed with warnings denied. Compile-only live examples were never executed as doctests. |
 | Compatibility | Rust 1.90.0 passed a locked all-feature check across all targets, including examples and tests. |
 | Dependencies | The 137 lockfile entries include 136 external packages. Locked and fresh graphs matched. cargo-audit loaded 1,641 advisories and reported no warnings. cargo-deny and cargo-machete passed. [Native verification and duplicate exception](dependencies.md). |
@@ -75,12 +86,13 @@ Local runs used Rust 1.99.1 and 1.100.1 with the checked-in lockfile. The six pr
 
 The final instrumented library run passed 858 tests. LLVM reported **90.16% of lines** (4,629 of 5,134), **88.62% of regions** and **86.29% of functions**. Run `cargo llvm-cov --workspace --lib --all-features --show-missing-lines` to reproduce it. Branch counts were unavailable. The instrumented set includes the contract harness and ignored status probes. Most generated declarations expand through shared macros and do not appear as separate files in LLVM’s totals. The operation matrix is the better measure of contract breadth.
 
-The first successful measurement showed 89.79% line coverage. Inspecting uncovered code led to regression tests for a missing production endpoint, a service-specific ticket name, a SOAP 1.2 fault, XML control characters after long ASCII text and a header-only rejection without diagnostics. The final measurement still misses parts of the cryptographic and task-failure paths, some multipart and SETI error handling, and alternative wire types. The public network probes were run separately without instrumentation.
+The first successful measurement showed 89.79% line coverage. Inspecting uncovered code led to regression tests for a missing production endpoint, a service-specific ticket name, a SOAP 1.2 fault, XML control characters after long ASCII text and a header-only rejection without diagnostics. The final measurement still misses parts of the cryptographic and task-failure paths, some multipart and SETI error handling, and alternative wire types. The live probes were run separately without instrumentation. A separate integration regression checks that exponent digits in a zero quote cannot satisfy a positive-rate assertion.
 
 - The [SOAP contract harness](../src/contracts.rs) checks request elements, namespace qualification, values, order, attributes, credential injection and response round trips. The external generator independently produced 794 pairs. libxml2 validated 1,568 message roots. Twenty requests have no body element. These examples generally exercise one occurrence and a single choice. Dedicated tests cover selected alternate choices, cardinality boundaries and absent, empty and nil values.
 - The [WSAA tests](../src/auth/tests.rs) generate ephemeral keys and certificates, exercise mismatched or expired credentials and verify attached CMS. Tests cover overlapping logins, initiating caller cancellation, isolation, duplicate-ticket cooldowns and permanent failures.
 - [Transport tests](../src/client/tests.rs) simulate dropped replies, malformed XML, SOAP faults, redirects and size limits. A synthetic invoice submission loses its response, then a read confirms the same invoice without a second authorization request. [Invoice tests](../src/invoice/tests.rs) cover contradictory replies, rejections, mismatched identities, amount and issue-window limits.
-- [Property tests](../src/wire.rs) include 1,024 XML injection cases and 1,024 mutations of invoice responses per run. Additional properties exercise CUIT changes, exact amounts and decimal scale. These are bounded randomized tests. Long-running coverage-guided fuzzing remains future work.
+- [Property tests](../src/wire.rs) include 1,024 XML injection cases and 1,024 mutations of invoice responses per run. Additional properties exercise CUIT changes, exact amounts and decimal scale. These are bounded randomized tests.
+- An external mutation run applied 32,768 deterministic byte edits to a synthetic WSAA response and another 32,768 to a synthetic MTOM message. No panic, empty accepted ticket credential, oversized decoded attachment result or tested error-marker disclosure occurred. Some edits preserve valid structure. This run checks specific properties and cannot establish that every accepted message is valid. Long-running coverage-guided fuzzing remains future work.
 - [SETI tests](../src/seti/tests.rs) exercise owner and transaction matching, cancelled payments, query escaping, duplicated or missing sub-order identifiers and uncertain writes. Raw JSON for two routes needs application-level schema validation.
 
 ### Independent evidence
@@ -91,7 +103,7 @@ The separate `arca-rs-verification` workspace contains WSDL hashes, scripts, rep
 |---|---|
 | [Arca SDK](https://github.com/ralcorta/arcasdk), TypeScript | The published `@arcasdk/core` 2.0.2 artifact accepted all 1,540 numeric CUIT candidates, including invalid check digits. Its reported source revision has a 1.2.0 manifest. We pinned the package and make no source-equivalence claim. |
 | [Second TypeScript implementation](https://github.com/ramiidv/arca-sdks) | Rust agreed with `@ramiidv/arca-common` 0.11.0 on all 1,540 numeric cases. Both accepted 139. Rust rejected all ten malformed or noncanonical controls, including punctuation the other client normalizes. This tests syntax, not registration. |
-| Cryptography and schemas | OpenSSL 3.5.10 CLI verified attached SHA-256 signatures for three synthetic audiences. libxml2 validated request, TRA and simulated response structures. The CLI and Rust use OpenSSL, so this cross-check shares the cryptographic provider. WSAA 1.2.2 names SHA-1. The SDK never silently downgrades the digest. |
+| Cryptography and schemas | OpenSSL 3.5.10 CLI verified attached SHA-256 signatures for three synthetic audiences. libxml2 validated request, TRA and simulated response structures. The CLI and Rust use OpenSSL, so this cross-check shares the cryptographic provider. WSAA 1.2.2 names SHA-1. The live sandbox accepted SHA-256. The SDK never silently downgrades the digest. |
 | MTXCA | The public WSDL is incomplete. A supplemental schema matches the service’s 27 operations and 55 messages. Across two manual editions, 49 of 53 nonempty roots per edition had identical field-name sets. Four differences per edition remain. This does not validate every type or field constraint. |
 
 ## Architecture and trade-offs
