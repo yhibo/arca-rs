@@ -22,4 +22,5 @@ mod wire;
 pub use client::{Client, ClientBuilder, Operation};
 pub use wire::Nillable;
 
+pub mod invoice;
 pub mod services;

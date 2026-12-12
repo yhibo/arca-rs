@@ -131,6 +131,12 @@ impl<'a> Fields<'a> {
                 Some("http://ve.tecno.afip.gov.ar/domain/service/ws/types"),
                 tag,
             ),
+            Some(("c", tag)) => (Some("http://core.tecno.afip.gov.ar/model/ws/types"), tag),
+            Some(("i", tag)) => (Some("iata:datamodel:3"), tag),
+            Some(("fm", tag)) => (Some("iata:flightmanifest:1"), tag),
+            Some(("hm", tag)) => (Some("iata:housemanifest:1"), tag),
+            Some(("wb", tag)) => (Some("iata:waybill:1"), tag),
+            Some(("hw", tag)) => (Some("iata:housewaybill:1"), tag),
             Some((_, tag)) => (Some(self.ns), tag),
             None => (None, name),
         };

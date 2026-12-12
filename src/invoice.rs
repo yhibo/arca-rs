@@ -1,0 +1,562 @@
+//! A single domestic **Factura C** for goods, payable in pesos, to a final
+//! consumer identified by DNI. For other regimes use [`crate::services::wsfev1`].
+//!
+//! Allocate the number under an application lock per environment, issuer,
+//! point of sale and invoice type. Save the intended invoice before sending.
+//! ARCA's last-authorized-number query does not reserve the next number.
+//! On timeout, cancellation or a process crash, use [`InvoiceC::reconcile`]
+//! with the same data and issuer. Never treat an unsuccessful lookup as
+//! permission to submit another invoice.
+//!
+//! ```no_run
+//! use arca_rs::{Client, Error, invoice::{Authorization, InvoiceC, Pesos, Reconciliation}};
+//!
+//! async fn submit(client: &Client, issue_date: &str, reserved_number: u32)
+//!     -> Result<Authorization, Error>
+//! {
+//!     let total = Pesos::from_centavos(12_345)?;
+//!     let mut invoice = InvoiceC::products(
+//!         client, 1, reserved_number, 12_345_678, issue_date, total,
+//!     )?;
+//!     match invoice.authorize().await {
+//!         Err(e @ Error::Uncertain { .. }) => match invoice.reconcile().await {
+//!             Ok(Reconciliation::Confirmed(receipt)) => Ok(Authorization::Approved(receipt)),
+//!             _ => Err(e), // Keep pending. A failed read does not settle the write.
+//!         },
+//!         outcome => outcome, // Preserve rejections, warnings and other errors.
+//!     }
+//! }
+//! ```
+
+use std::fmt;
+
+use time::{
+    Date, OffsetDateTime, PrimitiveDateTime,
+    macros::{format_description, offset},
+};
+
+use crate::{Client, Decimal, Error, InvalidValue, Nillable, services::wsfev1 as fe};
+
+const KIND: i32 = 11;
+const GOODS: i32 = 1;
+const DNI: i32 = 96;
+const CONSUMER: i32 = 5;
+
+/// Positive ARS total with a maximum of 13 integer digits and two decimal places.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Pesos(u64);
+
+impl Pesos {
+    /// Constructs an exact amount. For example, 12345 represents ARS 123.45.
+    ///
+    /// # Errors
+    /// Rejects zero or an amount outside this workflow's 13+2 digit range.
+    pub fn from_centavos(value: u64) -> Result<Self, InvalidValue> {
+        if !(1..=999_999_999_999_999).contains(&value) {
+            return Err(InvalidValue::Field("ImpTotal"));
+        }
+        Ok(Self(value))
+    }
+
+    /// The full amount as an integer number of centavos.
+    pub fn centavos(self) -> u64 {
+        self.0
+    }
+}
+
+// The WSDL uses double. Compare decimal values exactly, including exponent
+// notation and non-significant zeros, without ever rounding fractional cents.
+fn centavos(amount: &Decimal) -> Option<u64> {
+    let s = amount.as_str();
+    let (mantissa, exponent) = match s.split_once(['e', 'E']) {
+        Some((m, e)) => (m, e.parse::<i32>().ok()?),
+        None => (s, 0),
+    };
+    let unsigned = mantissa.trim_start_matches(['-', '+']);
+    let (whole, fraction) = unsigned.split_once('.').unwrap_or((unsigned, ""));
+    let fraction = fraction.trim_end_matches('0');
+    // Strip any remaining integral zeros before accumulating the coefficient.
+    // A valid reply can use a long coefficient with a compensating exponent.
+    let significant = if fraction.is_empty() {
+        whole.trim_end_matches('0')
+    } else {
+        whole
+    };
+    let value = significant
+        .bytes()
+        .chain(fraction.bytes())
+        .try_fold(0_u64, |v, digit| {
+            v.checked_mul(10)?.checked_add(u64::from(digit - b'0'))
+        })?;
+    if value == 0 {
+        return Some(0);
+    }
+    if mantissa.starts_with('-') {
+        return None;
+    }
+    let shift = i64::from(exponent) + 2 + i64::try_from(whole.len() - significant.len()).ok()?
+        - i64::try_from(fraction.len()).ok()?;
+    // A negative shift after trimming means there is a nonzero sub-cent digit.
+    value.checked_mul(10_u64.checked_pow(u32::try_from(shift).ok()?)?)
+}
+
+fn date(text: &str) -> Option<Date> {
+    if text.len() != 8 || !text.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    Date::parse(text, format_description!("[year][month][day]"))
+        .ok()
+        .filter(|d| d.year() > 0)
+}
+
+fn valid_processing_time(value: Option<&str>) -> bool {
+    // The v4.8 examples use both YYYYMMDD and YYYYMMDDhhmmss.
+    value.is_some_and(|text| {
+        date(text).is_some()
+            || (text.len() == 14
+                && text.bytes().all(|b| b.is_ascii_digit())
+                && PrimitiveDateTime::parse(
+                    text,
+                    format_description!("[year][month][day][hour][minute][second]"),
+                )
+                .is_ok_and(|v| v.year() > 0))
+    })
+}
+
+/// A business error, observation or service event. Treat text as untrusted
+/// and potentially sensitive. Prefer the numeric code for application logic.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Notice {
+    /// Code assigned by ARCA.
+    pub code: i32,
+    /// Original text, when supplied by ARCA.
+    pub message: Option<String>,
+}
+
+/// Service messages grouped by origin. Approved invoices may have observations.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Notices {
+    /// Request-level business errors.
+    pub errors: Vec<Notice>,
+    /// Invoice-specific messages such as non-blocking warnings.
+    pub observations: Vec<Notice>,
+    /// Service maintenance or informational events.
+    pub events: Vec<Notice>,
+}
+
+fn messages<T>(
+    items: Vec<Nillable<T>>,
+    convert: impl Fn(T) -> Notice,
+) -> Result<Vec<Notice>, Error> {
+    items
+        .into_iter()
+        .map(|item| match item {
+            Nillable::Value(v) => Ok(convert(v)),
+            Nillable::Nil => Err(Error::Malformed("WSFE notice")),
+        })
+        .collect()
+}
+
+impl Notices {
+    fn collect(
+        errors: Option<fe::ArrayOfErr>,
+        observations: Option<fe::ArrayOfObs>,
+        events: Option<fe::ArrayOfEvt>,
+    ) -> Result<Self, Error> {
+        Ok(Self {
+            errors: messages(errors.map(|a| a.err).unwrap_or_default(), |v| Notice {
+                code: v.code,
+                message: v.msg,
+            })?,
+            observations: messages(observations.map(|a| a.obs).unwrap_or_default(), |v| {
+                Notice {
+                    code: v.code,
+                    message: v.msg,
+                }
+            })?,
+            events: messages(events.map(|a| a.evt).unwrap_or_default(), |v| Notice {
+                code: v.code,
+                message: v.msg,
+            })?,
+        })
+    }
+}
+
+/// A validated 14-digit CAE with its expiration date and any non-blocking messages.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Receipt {
+    cae: String,
+    expires: String,
+    /// Observations and events received with this approval.
+    pub notices: Notices,
+}
+
+impl Receipt {
+    /// The original 14 digits, preserving any leading zeros.
+    pub fn cae(&self) -> &str {
+        &self.cae
+    }
+
+    /// The validated expiration date in YYYYMMDD format.
+    pub fn expires_on(&self) -> &str {
+        &self.expires
+    }
+}
+
+/// Terminal answer to one CAE submission. Check the variant before recording success.
+#[derive(Debug, PartialEq, Eq)]
+#[must_use]
+pub enum Authorization {
+    /// ARCA approved the exact invoice and supplied a usable CAE.
+    Approved(Receipt),
+    /// ARCA explicitly rejected the submission.
+    Rejected(Notices),
+}
+
+/// Result of a read-only lookup. Only `Confirmed` establishes an approval.
+#[derive(Debug, PartialEq, Eq)]
+#[must_use]
+pub enum Reconciliation {
+    /// The retrieved record matches the intended invoice.
+    Confirmed(Receipt),
+    /// A record exists but differs from the intended invoice. Investigate manually.
+    Conflict(Notices),
+    /// No matching approval was established. Keep the write pending.
+    Unresolved(Notices),
+}
+
+/// One non-cloneable invoice attempt bound to a client's identity and environment.
+///
+/// This guard is local to the value. It does not replace durable application
+/// coordination of invoice numbers across callers or restarts.
+pub struct InvoiceC {
+    client: Client,
+    point: i32,
+    number: i64,
+    buyer: i64,
+    issued: Date,
+    total: Pesos,
+    read_only: bool,
+}
+
+macro_rules! redacted {
+    ($($ty:ty),+) => {$(
+        impl fmt::Debug for $ty {
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str(concat!(stringify!($ty), "([redacted])"))
+            }
+        }
+    )+};
+}
+redacted!(Pesos, Notice, Receipt, InvoiceC);
+
+impl InvoiceC {
+    /// Prepare an invoice for goods without additional taxes or special regimes.
+    /// The issue date uses YYYYMMDD. Historical dates allow recovery after restarts.
+    /// The buyer's VAT category is final consumer (code 5).
+    ///
+    /// # Errors
+    /// Requires a configured issuer, point of sale 1–99,998, invoice number
+    /// and DNI 1–99,999,999, and a valid calendar date. Registration, eligibility,
+    /// sequencing and the official identifier registry are checked by ARCA.
+    pub fn products(
+        client: &Client,
+        point_of_sale: u32,
+        number: u32,
+        buyer_dni: u32,
+        issue_date: &str,
+        total: Pesos,
+    ) -> Result<Self, Error> {
+        if !(1..=99_998).contains(&point_of_sale) {
+            return Err(InvalidValue::Field("PtoVta").into());
+        }
+        if !(1..=99_999_999).contains(&number) {
+            return Err(InvalidValue::Field("CbteDesde").into());
+        }
+        if !(1..=99_999_999).contains(&buyer_dni) {
+            return Err(InvalidValue::Field("DocNro").into());
+        }
+        let issued = date(issue_date).ok_or(InvalidValue::Field("CbteFch"))?;
+        if client.represented_cuit().is_none() {
+            return Err(Error::Configuration("set a client identity"));
+        }
+        Ok(Self {
+            client: client.clone(),
+            point: i32::try_from(point_of_sale).map_err(|_| InvalidValue::Field("PtoVta"))?,
+            number: number.into(),
+            buyer: buyer_dni.into(),
+            issued,
+            total,
+            read_only: false,
+        })
+    }
+
+    /// Submit once. A started request consumes this instance's write opportunity,
+    /// including when the future is cancelled. No automatic retries occur.
+    ///
+    /// # Errors
+    /// Rejects an issue date outside the current Argentine month or more than
+    /// five days from today (WSFE rule 10016). Authentication and transport
+    /// errors follow [`Client::execute`]. If the outcome is [`Error::Uncertain`],
+    /// [reconcile](Self::reconcile) before taking any other action.
+    pub async fn authorize(&mut self) -> Result<Authorization, Error> {
+        if self.read_only {
+            return Err(Error::Configuration(
+                "invoice is read-only, reconcile the existing attempt",
+            ));
+        }
+        let today = OffsetDateTime::now_utc().to_offset(offset!(-3)).date();
+        let request = self.request(today)?;
+        self.read_only = true;
+        let response = self.client.execute(&request).await?;
+        self.authorization(response)
+    }
+
+    /// Query by issuer, type, point of sale and invoice number, without a write.
+    /// The first lookup also disables authorization on this instance. On a
+    /// fresh process reconstruct the original invoice with the original client
+    /// identity and environment, then call this directly.
+    ///
+    /// # Errors
+    /// Returns transport, authentication or malformed-response errors.
+    /// A failed lookup never proves that resubmission is safe.
+    pub async fn reconcile(&mut self) -> Result<Reconciliation, Error> {
+        self.read_only = true;
+        let request = fe::FeCompConsultar {
+            fe_comp_cons_req: Some(fe::FeCompConsultaReq {
+                cbte_tipo: KIND,
+                cbte_nro: self.number,
+                pto_vta: self.point,
+            }),
+        };
+        self.reconciliation(self.client.execute(&request).await?)
+    }
+
+    fn request(&self, today: Date) -> Result<fe::FeCaeSolicitar, Error> {
+        if (today - self.issued).whole_days().abs() > 5 || today.month() != self.issued.month() {
+            return Err(InvalidValue::Field("CbteFch").into());
+        }
+        let cents = self.total.centavos();
+        let total: Decimal = format!("{}.{:02}", cents / 100, cents % 100).parse()?;
+        let issued = self
+            .issued
+            .format(format_description!("[year][month][day]"))
+            .map_err(|_| InvalidValue::Field("CbteFch"))?;
+        let item = fe::FeCaeDetRequest {
+            concepto: GOODS,
+            doc_tipo: DNI,
+            doc_nro: self.buyer,
+            cbte_desde: self.number,
+            cbte_hasta: self.number,
+            cbte_fch: Some(issued),
+            imp_total: total.clone(),
+            imp_neto: total,
+            imp_tot_conc: 0.into(),
+            imp_op_ex: 0.into(),
+            imp_trib: 0.into(),
+            imp_iva: 0.into(),
+            mon_id: Some("PES".into()),
+            mon_cotiz: Some(1.into()),
+            condicion_iva_receptor_id: Some(CONSUMER),
+            fch_serv_desde: None,
+            fch_serv_hasta: None,
+            fch_vto_pago: None,
+            can_mis_mon_ext: None,
+            cbtes_asoc: None,
+            tributos: None,
+            iva: None,
+            opcionales: None,
+            compradores: None,
+            periodo_asoc: None,
+            actividades: None,
+        };
+        Ok(fe::FeCaeSolicitar {
+            fe_cae_req: Some(fe::FeCaeRequest {
+                fe_cab_req: Some(fe::FeCaeCabRequest {
+                    cant_reg: 1,
+                    pto_vta: self.point,
+                    cbte_tipo: KIND,
+                }),
+                fe_det_req: Some(fe::ArrayOfFecaeDetRequest {
+                    fe_cae_det_request: vec![item.into()],
+                }),
+            }),
+        })
+    }
+
+    fn matches(
+        &self,
+        concept: i32,
+        doc: i32,
+        buyer: i64,
+        from: i64,
+        through: i64,
+        issued: Option<&str>,
+    ) -> bool {
+        concept == GOODS
+            && doc == DNI
+            && buyer == self.buyer
+            && from == self.number
+            && through == self.number
+            && issued.and_then(date) == Some(self.issued)
+    }
+
+    fn receipt(
+        &self,
+        code: Option<String>,
+        expiration: Option<String>,
+        processed: Option<&str>,
+        notices: Notices,
+    ) -> Result<Receipt, Error> {
+        let cae = code
+            .filter(|s| {
+                s.len() == 14 && s.bytes().all(|b| b.is_ascii_digit()) && s != "00000000000000"
+            })
+            .ok_or(Error::Malformed("CAE"))?;
+        let expires = expiration
+            .filter(|s| date(s).is_some_and(|d| d >= self.issued))
+            .ok_or(Error::Malformed("CAEFchVto"))?;
+        if !valid_processing_time(processed) {
+            return Err(Error::Malformed("FchProceso"));
+        }
+        Ok(Receipt {
+            cae,
+            expires,
+            notices,
+        })
+    }
+
+    fn authorization(&self, response: fe::FeCaeSolicitarResponse) -> Result<Authorization, Error> {
+        self.classify(response).map_err(|source| Error::Uncertain {
+            operation: "FECAESolicitar",
+            source: Box::new(source),
+        })
+    }
+
+    fn classify(&self, response: fe::FeCaeSolicitarResponse) -> Result<Authorization, Error> {
+        let r = response
+            .fe_cae_solicitar_result
+            .ok_or(Error::Malformed("FECAESolicitarResult"))?;
+        let header = r.fe_cab_resp.ok_or(Error::Malformed("FeCabResp"))?;
+        let issuer = self
+            .client
+            .represented_cuit()
+            .and_then(|id| id.as_str().parse::<i64>().ok());
+        if Some(header.cuit) != issuer
+            || header.pto_vta != self.point
+            || header.cbte_tipo != KIND
+            || header.cant_reg != 1
+        {
+            return Err(Error::Malformed("FeCabResp"));
+        }
+        let status = header.resultado.as_deref();
+        let mut details = r
+            .fe_det_resp
+            .map(|items| items.fe_cae_det_response)
+            .unwrap_or_default();
+        if details.is_empty() && status == Some("R") {
+            let notices = Notices::collect(r.errors, None, r.events)?;
+            if !notices.errors.is_empty() {
+                return Ok(Authorization::Rejected(notices));
+            }
+        } else if details.len() == 1
+            && let Some(Nillable::Value(item)) = details.pop()
+        {
+            if !self.matches(
+                item.concepto,
+                item.doc_tipo,
+                item.doc_nro,
+                item.cbte_desde,
+                item.cbte_hasta,
+                item.cbte_fch.as_deref(),
+            ) || status != item.resultado.as_deref()
+            {
+                return Err(Error::Malformed("FECAEDetResponse"));
+            }
+            let notices = Notices::collect(r.errors, item.observaciones, r.events)?;
+            match status {
+                Some("A") if notices.errors.is_empty() => {
+                    return Ok(Authorization::Approved(self.receipt(
+                        item.cae,
+                        item.cae_fch_vto,
+                        header.fch_proceso.as_deref(),
+                        notices,
+                    )?));
+                }
+                Some("R")
+                    if item.cae.as_deref().is_none_or(str::is_empty)
+                        && item.cae_fch_vto.as_deref().is_none_or(str::is_empty) =>
+                {
+                    return Ok(Authorization::Rejected(notices));
+                }
+                _ => {}
+            }
+        }
+        Err(Error::Malformed("FECAESolicitar outcome"))
+    }
+
+    fn reconciliation(
+        &self,
+        response: fe::FeCompConsultarResponse,
+    ) -> Result<Reconciliation, Error> {
+        let r = response
+            .fe_comp_consultar_result
+            .ok_or(Error::Malformed("FECompConsultarResult"))?;
+        let Some(item) = r.result_get else {
+            return Ok(Reconciliation::Unresolved(Notices::collect(
+                r.errors, None, r.events,
+            )?));
+        };
+        let notices = Notices::collect(r.errors, item.observaciones, r.events)?;
+        if !notices.errors.is_empty() || item.resultado.as_deref() != Some("A") {
+            return Ok(Reconciliation::Unresolved(notices));
+        }
+        if !self.matches(
+            item.concepto,
+            item.doc_tipo,
+            item.doc_nro,
+            item.cbte_desde,
+            item.cbte_hasta,
+            item.cbte_fch.as_deref(),
+        ) || item.cbte_tipo != KIND
+            || item.pto_vta != self.point
+            || item.emision_tipo.as_deref() != Some("CAE")
+            || item.condicion_iva_receptor_id != Some(CONSUMER)
+            || item.mon_id.as_deref() != Some("PES")
+            || item.mon_cotiz.as_ref().and_then(centavos) != Some(100)
+            || centavos(&item.imp_total) != Some(self.total.0)
+            || centavos(&item.imp_neto) != Some(self.total.0)
+            || [
+                &item.imp_iva,
+                &item.imp_trib,
+                &item.imp_tot_conc,
+                &item.imp_op_ex,
+            ]
+            .into_iter()
+            .any(|v| centavos(v) != Some(0))
+            || item.compradores.is_some_and(|v| !v.comprador.is_empty())
+            || item.tributos.is_some_and(|v| !v.tributo.is_empty())
+            || item.iva.is_some_and(|v| !v.alic_iva.is_empty())
+            || item.cbtes_asoc.is_some_and(|v| !v.cbte_asoc.is_empty())
+            || item.opcionales.is_some_and(|v| !v.opcional.is_empty())
+            || item.actividades.is_some_and(|v| !v.actividad.is_empty())
+            || item.periodo_asoc.is_some()
+            || [item.fch_serv_desde, item.fch_serv_hasta, item.fch_vto_pago]
+                .into_iter()
+                .flatten()
+                .any(|v| !v.is_empty())
+            || !matches!(item.can_mis_mon_ext.as_deref(), None | Some("" | "N"))
+        {
+            return Ok(Reconciliation::Conflict(notices));
+        }
+        Ok(Reconciliation::Confirmed(self.receipt(
+            item.cod_autorizacion,
+            item.fch_vto,
+            item.fch_proceso.as_deref(),
+            notices,
+        )?))
+    }
+}
+
+#[cfg(test)]
+mod tests;

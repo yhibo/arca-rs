@@ -9,6 +9,8 @@ use crate::{
 
 #[derive(Clone, Copy)]
 pub struct Service {
+    pub extra_namespaces: &'static str,
+    pub soap12: bool,
     pub id: &'static str,
     pub namespace: &'static str,
     pub sandbox: &'static str,
@@ -162,6 +164,10 @@ impl Client {
         self.0.environment
     }
 
+    pub(crate) fn represented_cuit(&self) -> Option<&Cuit> {
+        self.0.identity.as_ref().map(|(id, _)| id)
+    }
+
     /// Execute a typed request exactly once using the current Tokio runtime.
     ///
     /// An HTTP success may still contain business errors, warnings or partial
@@ -212,7 +218,11 @@ impl Client {
         let result = self
             .0
             .http
-            .post(endpoint, route.action, envelope)
+            .exchange(
+                endpoint,
+                (!service.soap12).then_some(route.action),
+                envelope,
+            )
             .await
             .and_then(|xml| wire::decode(&xml, service.namespace, route.output));
         match result {
@@ -231,8 +241,16 @@ pub(crate) fn encode<R: Operation>(
 ) -> Result<String, Error> {
     let route = R::ROUTE;
     let ns = route.service.namespace;
+    let soap = if route.service.soap12 {
+        crate::http::SOAP12
+    } else {
+        SOAP
+    };
+    let extra = route.service.extra_namespaces;
     let mut w = Writer {
-        xml: format!(r#"<s:Envelope xmlns:s="{SOAP}" xmlns:m="{ns}" xmlns:xsi="{XSI}"><s:Body>"#),
+        xml: format!(
+            r#"<s:Envelope xmlns:s="{soap}" xmlns:m="{ns}" xmlns:xsi="{XSI}"{extra}><s:Body>"#
+        ),
         session,
     };
     if !route.input.is_empty() {

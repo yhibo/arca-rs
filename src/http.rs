@@ -3,6 +3,7 @@ use std::time::Duration;
 use crate::{Error, Fault};
 use roxmltree::{Document, Node, ParsingOptions};
 
+pub(crate) const SOAP12: &str = "http://www.w3.org/2003/05/soap-envelope";
 pub(crate) const SOAP: &str = "http://schemas.xmlsoap.org/soap/envelope/";
 
 #[derive(Clone)]
@@ -48,17 +49,28 @@ impl Http {
         action: &str,
         envelope: String,
     ) -> Result<String, Error> {
+        self.exchange(endpoint, Some(action), envelope).await
+    }
+
+    pub(crate) async fn exchange(
+        &self,
+        endpoint: &str,
+        action: Option<&str>,
+        envelope: String,
+    ) -> Result<String, Error> {
         #[cfg(test)]
         let endpoint = self.fixture.as_deref().unwrap_or(endpoint);
-        let mut response = self
-            .client
-            .post(endpoint)
-            .header("Content-Type", "text/xml; charset=utf-8")
-            .header("SOAPAction", format!("\"{action}\""))
-            .body(envelope)
-            .send()
-            .await
-            .map_err(transport)?;
+        let request = self.client.post(endpoint);
+        let mut response = match action {
+            Some(action) => request
+                .header("Content-Type", "text/xml; charset=utf-8")
+                .header("SOAPAction", format!("\"{action}\"")),
+            None => request.header("Content-Type", "application/soap+xml; charset=utf-8"),
+        }
+        .body(envelope)
+        .send()
+        .await
+        .map_err(transport)?;
         let status = response.status();
         if response
             .content_length()
@@ -102,20 +114,29 @@ pub(crate) fn document(input: &str) -> Result<Document<'_>, Error> {
 
 pub(crate) fn payload<'a>(doc: &'a Document<'_>) -> Result<Node<'a, 'a>, Error> {
     let root = doc.root_element();
-    if !root.has_tag_name((SOAP, "Envelope")) {
+    let soap = if root.has_tag_name((SOAP12, "Envelope")) {
+        SOAP12
+    } else {
+        SOAP
+    };
+    if !root.has_tag_name((soap, "Envelope")) {
         return Err(Error::Malformed("Envelope"));
     }
-    let mut bodies = root.children().filter(|n| n.has_tag_name((SOAP, "Body")));
+    let mut bodies = root.children().filter(|n| n.has_tag_name((soap, "Body")));
     let body = bodies.next().ok_or(Error::Malformed("Body"))?;
     let mut items = body.children().filter(Node::is_element);
     let item = items.next().ok_or(Error::Malformed("Body"))?;
     if bodies.next().is_some() || items.next().is_some() {
         return Err(Error::Malformed("ambiguous Body"));
     }
-    if item.has_tag_name((SOAP, "Fault")) {
+    if item.has_tag_name((soap, "Fault")) {
         let code = item
             .children()
             .find(|n| n.has_tag_name("faultcode"))
+            .or_else(|| {
+                item.descendants()
+                    .find(|n| n.has_tag_name((SOAP12, "Value")))
+            })
             .and_then(|n| n.text())
             .and_then(|s| s.trim().rsplit(':').next())
             .filter(|s| {

@@ -7,6 +7,8 @@ const SERVICE: crate::client::Service = crate::client::Service {
     sandbox: "https://wswhomo.afip.gov.ar/wsfev1/service.asmx",
     production: "https://servicios1.afip.gov.ar/wsfev1/service.asmx",
     ticket: "wsfe",
+    extra_namespaces: "",
+    soap12: false,
 };
 
 record!(FeCaeSolicitar "FECAESolicitar" ["m:Auth" => "open", "m:Token" => "nestedtoken", "m:Sign" => "nestedsign", "m:Cuit" => "nestedcuit", "m:Auth" => "close"] {

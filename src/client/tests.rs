@@ -389,3 +389,78 @@ async fn response_limit_applies_to_declared_and_streamed_lengths() {
     }
     server.assert_finished();
 }
+
+#[tokio::test]
+async fn invoice_lost_reply_is_recovered_by_exact_number_without_resubmission() {
+    use crate::invoice::{InvoiceC, Pesos, Reconciliation};
+    use time::{
+        OffsetDateTime,
+        macros::{format_description, offset},
+    };
+
+    let date = OffsetDateTime::now_utc().to_offset(offset!(-3)).date();
+    let fmt = format_description!("[year][month][day]");
+    let issued = date.format(fmt).unwrap();
+    let expiry = (date + time::Duration::days(10)).format(fmt).unwrap();
+    let lookup = business(&format!(
+        "<FECompConsultarResponse><FECompConsultarResult><ResultGet>
+            <Concepto>1</Concepto><DocTipo>96</DocTipo><DocNro>12345678</DocNro>
+            <CbteDesde>42</CbteDesde><CbteHasta>42</CbteHasta><CbteFch>{issued}</CbteFch>
+            <ImpTotal>123.05</ImpTotal><ImpTotConc>0</ImpTotConc><ImpNeto>123.05</ImpNeto>
+            <ImpOpEx>0</ImpOpEx><ImpTrib>0</ImpTrib><ImpIVA>0</ImpIVA>
+            <MonId>PES</MonId><MonCotiz>1</MonCotiz><CondicionIVAReceptorId>5</CondicionIVAReceptorId>
+            <Resultado>A</Resultado><CodAutorizacion>01234567891234</CodAutorizacion>
+            <EmisionTipo>CAE</EmisionTipo><FchVto>{expiry}</FchVto><FchProceso>{issued}120000</FchProceso>
+            <PtoVta>7</PtoVta><CbteTipo>11</CbteTipo>
+        </ResultGet></FECompConsultarResult></FECompConsultarResponse>"
+    ));
+    let mut server = Fixture::new(
+        identity(),
+        vec![reply(200, test_response()), Reply::Disconnect, lookup],
+    )
+    .await;
+    let mut invoice = InvoiceC::products(
+        &server.client,
+        7,
+        42,
+        12_345_678,
+        &issued,
+        Pesos::from_centavos(12_305).unwrap(),
+    )
+    .unwrap();
+    assert!(matches!(
+        invoice.authorize().await,
+        Err(Error::Uncertain { .. })
+    ));
+    assert!(matches!(
+        invoice.authorize().await,
+        Err(Error::Configuration(_))
+    ));
+    let Reconciliation::Confirmed(receipt) = invoice.reconcile().await.unwrap() else {
+        panic!("expected confirmation from lookup")
+    };
+    assert_eq!(receipt.cae(), "01234567891234");
+    assert_eq!(receipt.expires_on(), expiry);
+    assert!(matches!(
+        invoice.authorize().await,
+        Err(Error::Configuration(_))
+    ));
+    server.next("");
+    let write = server.next("http://ar.gov.afip.dif.FEV1/FECAESolicitar");
+    let read = server.next("http://ar.gov.afip.dif.FEV1/FECompConsultar");
+    for body in [&write, &read] {
+        let doc = Document::parse(body).unwrap();
+        for (tag, expected) in [("Cuit", CUIT), ("PtoVta", "7"), ("CbteTipo", "11")] {
+            assert_eq!(
+                doc.descendants()
+                    .find(|n| n.has_tag_name((WSFE, tag)))
+                    .unwrap()
+                    .text(),
+                Some(expected)
+            );
+        }
+    }
+    assert!(write.contains("<m:CbteDesde>42</m:CbteDesde>"));
+    assert!(read.contains("<m:CbteNro>42</m:CbteNro>"));
+    server.assert_finished();
+}
