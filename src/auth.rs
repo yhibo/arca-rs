@@ -125,18 +125,21 @@ impl Credentials {
         Self::load(environment, certificate, key, None)
     }
 
-    /// Loads PEM credentials using an in-memory passphrase.
+    /// Loads an encrypted PEM private key using a nonempty in-memory passphrase.
     ///
     /// # Errors
     ///
-    /// In addition to [`Self::from_pem`] checks, a missing or incorrect passphrase
-    /// for an encrypted key yields [`AuthError::InvalidPrivateKey`].
+    /// In addition to [`Self::from_pem`] checks, an unencrypted key or an empty
+    /// or incorrect passphrase yields [`AuthError::InvalidPrivateKey`].
     pub fn from_encrypted_pem(
         environment: Environment,
         certificate: &[u8],
         key: &[u8],
         passphrase: &[u8],
     ) -> Result<Self, AuthError> {
+        if passphrase.is_empty() {
+            return Err(AuthError::InvalidPrivateKey);
+        }
         Self::load(environment, certificate, key, Some(passphrase))
     }
 
@@ -144,7 +147,7 @@ impl Credentials {
         environment: Environment,
         certificate: &[u8],
         key: &[u8],
-        passphrase: Option<&[u8]>,
+        mut passphrase: Option<&[u8]>,
     ) -> Result<Self, AuthError> {
         // OpenSSL's memory BIO uses a signed int for the input length.
         if certificate.len() > i32::MAX as usize {
@@ -157,13 +160,18 @@ impl Credentials {
         // The default OpenSSL callback may prompt on stdin. Refuse to prompt,
         // truncate long passphrases or turn arbitrary input into a C string.
         let key = PKey::private_key_from_pem_callback(key, |dst| {
-            let secret = passphrase.ok_or_else(ErrorStack::get)?;
+            let secret = passphrase.take().ok_or_else(ErrorStack::get)?;
             dst.get_mut(..secret.len())
                 .ok_or_else(ErrorStack::get)?
                 .copy_from_slice(secret);
             Ok(secret.len())
         })
         .map_err(|_| AuthError::InvalidPrivateKey)?;
+        // OpenSSL skips the callback for plaintext keys. An unused passphrase
+        // therefore signals a mode mismatch without a second PEM parse.
+        if passphrase.is_some() {
+            return Err(AuthError::InvalidPrivateKey);
+        }
         if key.id() != Id::RSA || key.bits() < MIN_RSA_BITS {
             return Err(AuthError::UnsupportedKey);
         }

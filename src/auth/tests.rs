@@ -68,9 +68,16 @@ fn encrypted_keys_do_not_prompt_or_expose_input() {
     let pem = key
         .private_key_to_pem_pkcs8_passphrase(Cipher::aes_256_cbc(), secret)
         .unwrap();
+    let plain = Zeroizing::new(key.private_key_to_pem_pkcs8().unwrap());
+    let empty_password = key
+        .private_key_to_pem_pkcs8_passphrase(Cipher::aes_256_cbc(), b"")
+        .unwrap();
     let env = Environment::Homologation;
+    assert!(Credentials::from_pem(env, &cert, &plain).is_ok());
     for invalid in [
         Credentials::from_pem(env, &cert, &pem),
+        Credentials::from_encrypted_pem(env, &cert, &plain, secret),
+        Credentials::from_encrypted_pem(env, &cert, &empty_password, b""),
         Credentials::from_encrypted_pem(env, &cert, &pem, b"wrong"),
         Credentials::from_encrypted_pem(env, &cert, &pem, b"synthetic-passphrase\0junk"),
         Credentials::from_encrypted_pem(env, &cert, &pem, &[0x61; 8192]),

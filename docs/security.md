@@ -12,7 +12,7 @@ A key pair, an issued certificate, a service association and a successful busine
 | Enrollment | WSASS | Administración de Certificados Digitales |
 | Authorization | WSASS association for the service and represented CUIT | Administrador de Relaciones de Clave Fiscal |
 | SOAP selection | Default client and `Environment::Homologation` | Cargo feature `production`, builder `.production()` and matching credentials |
-| Verification here | Certificate, chain and key checked offline. WSAA login and WSFE reference queries passed. | Certificate, chain and encrypted key checked offline. No service changes or production calls. |
+| Verification here | Certificate, chain and key checked offline. WSAA login and WSFE reference queries passed. | Offline checks only. No service changes or production calls. |
 
 Use [ARCA’s certificate directory](https://www.arca.gob.ar/ws/documentacion/certificados.asp) for current prerequisites, enrollment applications and separate trust chains. Sign in personally through the [official portal](https://www.arca.gob.ar/clavefiscal/). Never send your password or one-time code to an integrator.
 
@@ -34,7 +34,9 @@ openssl x509 -in cert.pem -checkend 0 -noout
 openssl pkey -in key.pem -check -noout
 ```
 
-`Credentials::from_pem` and `Credentials::from_encrypted_pem` check the RSA type, key strength, matching public key and current validity window. The leaf comes first. Inspect `expires_at()` locally to plan renewal. These constructors trust the caller’s environment label. They do not validate ARCA’s chain, revocation status, represented identity or authorization. Never relabel a certificate to bypass an environment mismatch.
+Use `Credentials::from_encrypted_pem` with an encrypted key and a nonempty passphrase. Plaintext input now returns `AuthError::InvalidPrivateKey` even if the passphrase is valid for another file. For deliberately unencrypted keys use `Credentials::from_pem` explicitly. Never retry automatically with the other constructor.
+
+Both constructors check the RSA type, key strength, matching public key and current validity window. The leaf comes first. Inspect `expires_at()` locally to plan renewal. These constructors trust the caller’s environment label. They do not validate ARCA’s chain, revocation status, represented identity or authorization. Never relabel a certificate to bypass an environment mismatch.
 
 ## Run the read-only checks
 
