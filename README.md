@@ -1,0 +1,119 @@
+# arca-rs
+
+English | [Español](README.es.md)
+
+An async Rust client for Argentina’s ARCA (formerly AFIP). Send typed requests, reuse WSAA tickets and reconcile an invoice when the connection drops before you receive the result.
+
+[Operation matrix](docs/coverage.md) · [Certificates and environments](docs/security.md) · [Verification results](docs/verification.md) · [Source register](docs/sources.md)
+
+> **Pre-release · 0.1.0**
+>
+> Homologación is the default. The SDK has 805 typed operations across 65 services. So far, 62 public status checks and one version query have succeeded in homologación. Authenticated workflows still need live verification. No production API has been tested.
+
+## Get started
+
+Use Rust **1.90** or newer, a C toolchain, OpenSSL development headers and `pkg-config`. On macOS, install the Xcode command line tools, `openssl@3` and `pkg-config`. See [Contributing](CONTRIBUTING.md) for Linux prerequisites.
+
+The crate is unpublished. Add the local checkout to a neighboring application’s `Cargo.toml`.
+
+```toml
+[dependencies]
+arca-rs = { path = "../arca-rs" }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+```
+
+### Check WSFE without credentials
+
+Run `cargo run --example status` from this repository or copy the example into your application. This contacts the public homologación endpoint. A true result means all three WSFE components reported OK at the time of the check.
+
+```rust
+use arca_rs::{Client, Environment, services::wsfev1::FeDummy};
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = Client::builder().build()?;
+    assert_eq!(client.environment(), Environment::Homologation);
+    let reply = client.execute(&FeDummy {}).await?;
+    let status = reply.fe_dummy_result.ok_or("missing WSFE status")?;
+    let ready = [status.app_server, status.db_server, status.auth_server]
+        .iter()
+        .all(|v| v.as_deref() == Some("OK"));
+    println!("WSFE homologación ready = {ready}");
+    Ok(())
+}
+```
+
+### Read the currency catalog
+
+1. In WSASS, obtain a homologación certificate and associate the represented CUIT with the `wsfe` service. Follow the [enrollment guide](docs/security.md) before making a request.
+2. Keep `cert.pem`, `key.pem` and `represented.txt` in a private directory outside the checkout. The text file holds the represented CUIT as 11 digits. For these examples the key must be unencrypted. Restrict the directory to mode 700 and each file to 600 on Unix.
+3. Set `ARCA_HOMO_DIR` to the absolute directory path. Run `cargo run --example currencies`. The [example](examples/currencies.rs) checks for WSFE errors and prints only the number of currencies.
+
+In an application, load the PEM buffers from your own secret store. The client validates the key pair locally and requests a ticket on the first authenticated call.
+
+```rust
+use arca_rs::{Client, Credentials, Cuit, Environment};
+
+fn sandbox(
+    represented: Cuit,
+    cert: &[u8],
+    key: &[u8],
+) -> Result<Client, arca_rs::Error> {
+    let credentials = Credentials::from_pem(Environment::Homologation, cert, key)?;
+    Client::builder().identity(represented, credentials).build()
+}
+```
+
+Use `Credentials::from_encrypted_pem` for a passphrase-protected key. Keep keys, raw replies, CAEs and tickets out of logs. Share a client by cloning it within one environment, represented CUIT and identity. Clones reuse connections and coordinate ticket renewal per service. Independent processes need their own coordination.
+
+## Choose a service
+
+Start with the [source register](docs/sources.md) for each service’s feature, manual, WSAA identifier and endpoint availability. Find the request type in the [operation matrix](docs/coverage.md), then pass it to `client.execute(&request).await`. SETI has its own REST client. Use `cargo doc --all-features --no-deps --open` for field definitions.
+
+| Cargo feature | Included interfaces | Default |
+|---|---|---|
+| Always available | WSAA, WSFEv1 and the Factura C workflow | Yes |
+| `invoicing` | Export, tourism, credit invoices, bonds and itemized billing | Yes |
+| `registry` | Taxpayer records and registration status | Yes |
+| `agriculture` | Grain, livestock, transport and delivery records | No |
+| `customs` | Declarations, shipment notices and manifests | No |
+| `tax` | Withholdings, communications, social security and agency services | No |
+| `seti` | VEP creation and queries with an external WSAUTH JWT, public status without credentials | No |
+| `production` | Allows explicit production selection | No |
+
+Set `default-features = false` for WSAA and WSFEv1 alone. Add individual features as needed. The SOAP builder defaults to a 5-second connection timeout, a 30-second exchange deadline and an 8 MiB reply limit. Adjust these with `timeouts` and `response_limit`. For 19 bindings with no confirmed WSAA name, supply the association with `ticket_service` before authenticated use.
+
+Production requires the `production` feature and `Client::builder().production()`. Use a separate certificate tagged `Environment::Production`. With SETI, select that environment explicitly and supply its own JWT. There is no fallback between environments.
+
+## Handle an invoice safely
+
+The [Factura C workflow](src/invoice.rs) covers one domestic sale of goods in pesos to a final consumer identified by DNI. Use `Pesos::from_centavos` for the total and `YYYYMMDD` for the issue date. For other regimes, use the [WSFEv1 contract](src/services/wsfev1.rs) and apply the relevant business rules.
+
+1. Serialize number allocation by environment, issuer, point of sale and invoice type. The last authorized number query reserves nothing. Persist the intended invoice before sending.
+2. Build `InvoiceC::products` and call `authorize` once. Record an approval and its CAE securely. Inspect notices on both approval and rejection.
+3. On `Error::Uncertain`, cancellation or a crash, keep the attempt pending. Call `reconcile` using the same identity and original details. Only `Reconciliation::Confirmed` establishes a match. Investigate a conflict. An unresolved or failed lookup never authorizes a retry.
+
+The single-attempt guard belongs to the invoice instance. Coordinate across workers and restarts in your application. The client does not retry automatically.
+
+### Interpret other results
+
+| Observation | What to do |
+|---|---|
+| `Ok(response)` | Inspect business errors, events, warnings and individual results. Batches can partially succeed. |
+| Configuration or authentication error | Check the environment, certificate dates, clock and association. Honor any login cooldown. |
+| Fault, timeout or invalid reply | Check the operation’s effects. Retry only a known safe read with bounded backoff. Reconcile writes first. |
+| SETI receipt | Match owner, transaction, amount and currency. Check the cancellation date before treating a payment as settled. |
+
+## Scope and verification
+
+The [inventory](docs/coverage.md) lists 811 named operations. Six lack bindings. Four belong to retired WSCREATEVEP and two have incomplete public contracts. Seven additional service entries lack a reliable method list. Private agreements and role restrictions can further limit access.
+
+Generated bindings check structure, selected cardinalities and choices. `Decimal` and `FixedDecimal` preserve the original digits. `Option` and `Nillable` distinguish omitted values and explicit nulls where supported. Some identifiers, dates, codes and binary fields remain strings. Validate service-specific rules, limits and eligibility separately. Outbound MTOM and WSAUTH token issuance are unavailable. Pre-1.0 types may change as ARCA updates contracts.
+
+```sh
+cargo test --workspace --all-features
+cargo test --workspace --doc
+cargo test --test homologation wsfe_status -- --ignored --exact
+```
+
+The first two commands run offline tests once dependencies are available. The third contacts homologación without credentials. See [verification](docs/verification.md) for independent checks, live prerequisites and outstanding gaps. Read [Contributing](CONTRIBUTING.md) before updating a contract or reporting an issue.

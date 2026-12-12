@@ -1,0 +1,119 @@
+# arca-rs
+
+[English](README.md) | Español
+
+Cliente asincrónico en Rust para los servicios web de ARCA (antes AFIP). Enviá solicitudes tipadas, reutilizá los tickets de WSAA y verificá si ARCA autorizó una factura cuando se corta la conexión antes de recibir la respuesta.
+
+[Matriz de operaciones](docs/coverage.md) · [Certificados y ambientes](docs/security.md) · [Resultados de las pruebas](docs/verification.md) · [Fuentes](docs/sources.md)
+
+> **Versión preliminar · 0.1.0**
+>
+> El ambiente predeterminado es homologación. El SDK ofrece 805 operaciones tipadas en 65 servicios. En homologación se completaron con éxito 62 consultas públicas de estado y una de versión. Queda pendiente probar los flujos con autenticación contra los servicios de ARCA. No se probó ninguna API de producción.
+
+## Primeros pasos
+
+Usá Rust **1.90** o posterior, un compilador de C y sus herramientas, los archivos de cabecera de OpenSSL y `pkg-config`. En macOS, instalá las herramientas de línea de comandos de Xcode, `openssl@3` y `pkg-config`. Para Linux, consultá los requisitos de la [guía de contribución](CONTRIBUTING.md).
+
+El paquete todavía no está publicado. Si la carpeta de tu aplicación y la de arca-rs están en el mismo directorio, agregá la dependencia local al `Cargo.toml` de tu aplicación.
+
+```toml
+[dependencies]
+arca-rs = { path = "../arca-rs" }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+```
+
+### Consultá el estado de WSFE sin credenciales
+
+Ejecutá `cargo run --example status` desde este repositorio o copiá el ejemplo en tu aplicación. El código consulta el servicio público de homologación. Si el resultado es verdadero, los tres componentes de WSFE informaron que funcionaban correctamente en el momento de la consulta.
+
+```rust
+use arca_rs::{Client, Environment, services::wsfev1::FeDummy};
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = Client::builder().build()?;
+    assert_eq!(client.environment(), Environment::Homologation);
+    let reply = client.execute(&FeDummy {}).await?;
+    let status = reply.fe_dummy_result.ok_or("missing WSFE status")?;
+    let ready = [status.app_server, status.db_server, status.auth_server]
+        .iter()
+        .all(|v| v.as_deref() == Some("OK"));
+    println!("WSFE homologación ready = {ready}");
+    Ok(())
+}
+```
+
+### Consultá el catálogo de monedas
+
+1. En WSASS, obtené un certificado de homologación y asociá la CUIT representada al servicio `wsfe`. Antes de enviar una solicitud, seguí la [guía de alta](docs/security.md).
+2. Guardá `cert.pem`, `key.pem` y `represented.txt` en un directorio privado fuera del repositorio. El archivo de texto debe contener los 11 dígitos de la CUIT representada. Estos ejemplos requieren una clave privada sin cifrar. En Unix, asignale permisos 700 al directorio y 600 a cada archivo.
+3. Configurá `ARCA_HOMO_DIR` con la ruta absoluta del directorio. Ejecutá `cargo run --example currencies`. El [ejemplo](examples/currencies.rs) verifica si WSFE devolvió errores y muestra únicamente la cantidad de monedas.
+
+En tu aplicación, cargá los datos en formato PEM desde tu gestor de secretos. El cliente comprueba localmente que la clave privada corresponda al certificado y solicita un ticket en la primera llamada que requiere autenticación.
+
+```rust
+use arca_rs::{Client, Credentials, Cuit, Environment};
+
+fn sandbox(
+    represented: Cuit,
+    cert: &[u8],
+    key: &[u8],
+) -> Result<Client, arca_rs::Error> {
+    let credentials = Credentials::from_pem(Environment::Homologation, cert, key)?;
+    Client::builder().identity(represented, credentials).build()
+}
+```
+
+Si la clave está protegida con una contraseña, usá `Credentials::from_encrypted_pem`. No guardes claves, respuestas completas, códigos de autorización electrónica (CAE) ni tickets en los registros de la aplicación. Compartí clones del cliente solo si coinciden el ambiente, la CUIT representada y la identidad firmante. Los clones reutilizan las conexiones y coordinan la renovación de tickets por servicio. Si usás procesos independientes, coordiná la renovación entre ellos.
+
+## Elegí un servicio
+
+En el [registro de fuentes](docs/sources.md) podés consultar la opción de Cargo, el manual, el identificador de WSAA y los ambientes disponibles para cada servicio. Buscá el tipo de solicitud en la [matriz de operaciones](docs/coverage.md) y pasáselo a `client.execute(&request).await`. SETI tiene su propio cliente REST. Para ver la definición de los campos, ejecutá `cargo doc --all-features --no-deps --open`.
+
+| Opción de Cargo | Interfaces incluidas | Activada por defecto |
+|---|---|---|
+| Siempre disponible | WSAA, WSFEv1 y emisión de facturas C | Sí |
+| `invoicing` | Exportación, turismo, facturas de crédito, bonos fiscales y facturación con detalle | Sí |
+| `registry` | Consultas al padrón de contribuyentes y constancias de inscripción | Sí |
+| `agriculture` | Granos, ganadería, cartas de porte y remitos | No |
+| `customs` | Declaraciones aduaneras, comunicaciones de embarque y manifiestos | No |
+| `tax` | Retenciones, comunicaciones, seguridad social y servicios para organismos | No |
+| `seti` | Generación y consulta de VEP con un JWT externo de WSAUTH, y consulta pública de estado sin credenciales | No |
+| `production` | Permite seleccionar explícitamente el ambiente de producción | No |
+
+Para usar solo WSAA y WSFEv1, configurá `default-features = false`. Activá las demás opciones según lo que necesites. Por defecto, el cliente SOAP espera hasta 5 segundos para conectarse y hasta 30 segundos para completar cada intercambio. El tamaño máximo de la respuesta es de 8 MiB. Ajustá estos límites con `timeouts` y `response_limit`. Hay 19 servicios cuyo identificador de WSAA todavía no está confirmado. Antes de enviar una solicitud autenticada a uno de ellos, configurá la asociación con `ticket_service`.
+
+Para usar producción, activá la opción `production` y seleccioná `Client::builder().production()`. Usá un certificado aparte y cargalo con `Environment::Production`. En SETI, elegí explícitamente ese ambiente y proporcioná el JWT correspondiente. El cliente nunca cambia de ambiente en forma automática.
+
+## Emití una factura de forma segura
+
+El [flujo de factura C](src/invoice.rs) cubre una venta de bienes en el mercado interno, en pesos, a un consumidor final identificado con DNI. Indicá el importe total con `Pesos::from_centavos` y la fecha de emisión en formato `YYYYMMDD`. Para otros regímenes, usá el [contrato de WSFEv1](src/services/wsfev1.rs) y aplicá las reglas de negocio que correspondan.
+
+1. Asigná los números de comprobante de a uno por cada combinación de ambiente, emisor, punto de venta y tipo de comprobante. Consultar el último número autorizado no reserva el siguiente. Guardá los datos de la factura antes de enviarla.
+2. Creá la factura con `InvoiceC::products` y llamá a `authorize` una sola vez. Si ARCA la aprueba, guardá la autorización y el CAE de forma segura. Revisá los avisos tanto si la aprueba como si la rechaza.
+3. Si recibís `Error::Uncertain`, se cancela la operación o se interrumpe el proceso, dejá el intento pendiente. Llamá a `reconcile` con la misma identidad y los datos originales. Solo podés dar por verificada la coincidencia si recibís `Reconciliation::Confirmed`. Si hay un conflicto, investigalo. Una consulta fallida o sin resultado concluyente no habilita un reintento.
+
+El límite de un intento se aplica a cada instancia de la factura. Tu aplicación debe coordinar los intentos entre procesos y después de un reinicio. El cliente no hace reintentos automáticos.
+
+### Interpretá los demás resultados
+
+| Resultado | Cómo actuar |
+|---|---|
+| `Ok(response)` | Revisá los errores de negocio, los eventos, las advertencias y los resultados individuales. Un lote puede tener aprobaciones parciales. |
+| Error de configuración o autenticación | Verificá el ambiente, la vigencia del certificado, el reloj del sistema y la asociación al servicio. Respetá el tiempo de espera antes de volver a autenticarte. |
+| Falla del servicio, tiempo de espera agotado o respuesta inválida | Verificá qué efectos pudo tener la operación. Reintentá solo las consultas que sepas que son seguras, con esperas progresivas y acotadas. Si la operación pudo modificar datos, primero conciliá el resultado. |
+| Comprobante de pago de SETI | Verificá que coincidan la CUIT del organismo, la transacción, el importe y la moneda. Antes de dar el pago por acreditado, revisá si tiene fecha de anulación. |
+
+## Alcance y verificación
+
+El [inventario](docs/coverage.md) reúne 811 operaciones identificadas por nombre. Seis no tienen implementación en el SDK. Cuatro pertenecen a WSCREATEVEP, dado de baja, y las otras dos tienen contratos públicos incompletos. Para otros siete servicios no se pudo confirmar la lista de métodos. Los convenios privados y los permisos de cada perfil también pueden limitar el acceso.
+
+El código generado verifica la estructura y algunas restricciones sobre la cantidad de elementos y las alternativas permitidas. `Decimal` y `FixedDecimal` conservan los dígitos originales. Cuando el contrato lo admite, `Option` y `Nillable` distinguen los valores omitidos de los nulos explícitos. Algunos identificadores, fechas, códigos y campos binarios siguen representados como cadenas de texto. Validá por separado las reglas, los límites y los requisitos de acceso de cada servicio. El SDK no admite el envío de adjuntos por MTOM ni la emisión de tokens de WSAUTH. Antes de la versión 1.0, los tipos pueden cambiar a medida que ARCA actualice los contratos.
+
+```sh
+cargo test --workspace --all-features
+cargo test --workspace --doc
+cargo test --test homologation wsfe_status -- --ignored --exact
+```
+
+Una vez descargadas las dependencias, los dos primeros comandos ejecutan pruebas sin conexión. El tercero consulta homologación sin credenciales. En los [resultados de las pruebas](docs/verification.md) vas a encontrar las verificaciones independientes, los requisitos para probar contra los servicios de ARCA y los puntos pendientes. Antes de actualizar un contrato o informar un problema, leé la [guía de contribución](CONTRIBUTING.md).

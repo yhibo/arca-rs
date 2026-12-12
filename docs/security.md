@@ -1,0 +1,62 @@
+# Certificates, environments and recovery
+
+[Getting started](../README.md) · [Service associations](sources.md) · [Test evidence](verification.md)
+
+A key pair, an issued certificate, a service association and a successful business call are four separate checks. A public status response establishes none of them.
+
+## Choose the identity first
+
+| Boundary | Homologación | Production |
+|---|---|---|
+| Purpose | Development and controlled tests | Real operations |
+| Enrollment | WSASS | Administración de Certificados Digitales |
+| Authorization | WSASS association for the service and represented CUIT | Administrador de Relaciones de Clave Fiscal |
+| SOAP selection | Default client and `Environment::Homologation` | Cargo feature `production`, builder `.production()` and matching credentials |
+| Verification here | Public probes only. No account certificate validated. | No account certificate validated. No production calls. |
+
+Use [ARCA’s certificate directory](https://www.arca.gob.ar/ws/documentacion/certificados.asp) for current prerequisites, enrollment applications and separate trust chains. Sign in personally through the [official portal](https://www.arca.gob.ar/clavefiscal/). Never send your password or one-time code to an integrator.
+
+Before issuing anything, confirm the represented person or organization, signing identity, service name, environment and delegated rights. A developer’s identity can differ from the represented CUIT. Resolve ambiguity with the account owner. Check for an existing suitable certificate and corresponding locally controlled key. Preserve existing keys, relationships and integrations.
+
+## Enroll a dedicated identity
+
+1. Create separate private directories in access-controlled storage outside the repository, CI and cloud-synced folders. On Unix, use a restrictive umask such as `077`, mode `700` for directories and `600` for files. Never reuse a private key between environments.
+2. When a key is needed, generate an RSA key locally with at least 2048 bits. Follow [ARCA’s CSR instructions](https://www.arca.gob.ar/ws/WSASS/html/generarcsr.html) for the organization, system name and CUIT. Keep personalized subjects out of shell history and logs. Use a restricted OpenSSL configuration or interactive input. Submit only the CSR and required enrollment information to ARCA.
+3. **Homologación** — ARCA describes WSASS enrollment through the relationships administrator under an individual’s Clave Fiscal. Use [WSASS](https://www.arca.gob.ar/ws/WSASS/WSASS_manual.pdf) to register the signing identity, retrieve its certificate and associate the represented identity with the correct web service. For the catalog example, the service is `wsfe`.
+4. **Production** — use the separate [certificate issuance procedure](https://www.arca.gob.ar/ws/WSAA/wsaa_obtener_certificado_produccion.pdf). Confirm any required [service association](https://www.arca.gob.ar/ws/WSAA/wsaa_asociar_certificado_a_wsn_produccion.pdf) with the account owner. Avoid changes to existing authorizations. A production certificate can be checked entirely offline.
+5. Verify the leaf against the correct ARCA chain, check the validity dates and confirm the subject and issuer privately. Compare its public key with the key derived from the local private key. Keep the certificate and CSR private too. Retain only the expiry and a non-sensitive readiness status in operational records.
+
+The following are local OpenSSL checks in the relevant private directory. Replace the chain files with the correct files obtained from ARCA. Omit the `-untrusted intermediates.pem` option for a directly issued leaf. OpenSSL can prompt on the terminal for an encrypted key. No network requests are involved.
+
+```sh
+openssl verify -CAfile roots.pem -untrusted intermediates.pem cert.pem
+openssl x509 -in cert.pem -checkend 0 -noout
+openssl pkey -in key.pem -check -noout
+```
+
+`Credentials::from_pem` and `Credentials::from_encrypted_pem` check the RSA type, key strength, matching public key and current validity window. The leaf comes first. Inspect `expires_at()` locally to plan renewal. These constructors trust the caller’s environment label. They do not validate ARCA’s chain, revocation status, represented identity or authorization. Never relabel a certificate to bypass an environment mismatch.
+
+## Run the read-only checks
+
+Use the [sandbox loader](../examples/support/mod.rs) only with a private absolute directory outside this checkout. Set `ARCA_HOMO_DIR` to that directory. Store the homologación leaf as `cert.pem`, matching unencrypted key as `key.pem` and represented CUIT as `represented.txt`. The loader rejects symbolic links for these files and applies a 64 KiB size cap per file. On Unix, it checks group and other permission bits. Check ownership, parent directories and ACLs yourself. Use a secret store and encrypted keys for deployed applications.
+
+```sh
+cargo test --test homologation wsfe_status -- --ignored --exact
+cargo test --test homologation authenticated_catalogs -- --ignored --exact
+```
+
+The second command performs a WSAA login, two WSFE catalog reads and one deliberately invalid currency query to test business rejection. It has no write path. Run it once with the correct association and a synchronized clock. Do not start multiple login processes with the same certificate and service. If a previous run obtained a ticket, wait for the applicable WSAA duplicate-ticket window before starting another process.
+
+## Ticket lifecycle
+
+- Build one long-lived client per environment, credential and represented CUIT. The pool and in-memory ticket slots are shared by clones. A slot is keyed by the WSAA audience. For the 19 bindings marked **supply ID** in the [register](sources.md), pass the documented value for your own profile through `ticket_service`. Known mappings take precedence.
+- Each service serializes its own login attempts. A cancelled waiter does not cancel the in-flight login. Signing runs off the async worker. An expired certificate prevents further use. Ticket reuse checks both a wall-clock expiration and a monotonic deadline. The next request after expiration triggers renewal.
+- Transient failures impose a 60-second delay. A duplicate-login fault imposes a 600-second wait in homologación or 120 seconds in production. Honor `AuthError::CoolingDown`. Repair a terminal fault and rebuild the client on `AuthError::Blocked`. Never retry by changing the selected environment.
+- There is no disk cache or cross-process lock. Coordinate multiple replicas outside the SDK. Renew keys through a planned credential change. Replace the affected client only after validating its new identity.
+- SETI uses a separately issued WSAUTH JWT and a represented CUIT. Supply them with `seti::Client::with_token`. Verify audience, owner, expiry and environment when acquiring the token. The SDK neither issues nor renews it. No WSAA ticket can substitute for it.
+
+## Failure and disclosure boundaries
+
+Use operation identifiers, elapsed time and local error categories for telemetry. Keep raw JSON, XML, business messages, fault codes, HTTP headers, URLs with query parameters and identifiers out of logs. Redacted debug implementations protect many top-level types. Extracted strings, individual fields, errors from your storage layer and tracing middleware can still reveal data. The SDK clears selected credential buffers on drop. TLS, parser and allocator copies may remain in memory.
+
+The SOAP and SETI clients disable redirects, automatic retries and proxy discovery. Bound total and connection timeouts independently from your end-to-end application deadline. SOAP authentication and the business exchange each have their own deadline. An interrupted write may already have taken effect. Persist the original intent and coordinate reconciliation as described in the [invoice workflow](../README.md#handle-an-invoice-safely). Never infer rejection from a dropped connection or an unsuccessful read.
