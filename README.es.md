@@ -1,20 +1,37 @@
-# arca-rs
+<h1 align="center">
+  <img src="docs/assets/banner.svg" alt="arca-rs" width="100%">
+</h1>
 
-[English](README.md) | Español
+<p align="center">
+  <strong>SDK asíncrono en Rust para los servicios web de ARCA (antes AFIP)</strong>
+</p>
 
-Cliente asincrónico en Rust para los servicios web de ARCA (antes AFIP). Enviá solicitudes tipadas, reutilizá los tickets de WSAA y verificá si ARCA autorizó una factura cuando se corta la conexión antes de recibir la respuesta.
+<p align="center">
+  <a href=".github/workflows/ci.yml"><img src="docs/assets/badges/ci-es.svg" alt="CI configurada"></a>
+  <a href="Cargo.toml"><img src="docs/assets/badges/crates-es.svg" alt="Sin publicar en crates.io"></a>
+  <a href="CONTRIBUTING.md#prepare-a-checkout"><img src="docs/assets/badges/rust.svg" alt="Rust 1.90 o posterior"></a>
+  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests-es.svg" alt="871 pruebas locales exitosas"></a>
+  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage-es.svg" alt="90,16 % de cobertura de líneas de la biblioteca"></a>
+</p>
 
-[Matriz de operaciones](docs/coverage.md) · [Certificados y ambientes](docs/security.md) · [Resultados de las pruebas](docs/verification.md) · [Fuentes](docs/sources.md)
+<div align="center">
 
-> **Versión preliminar · 0.1.0**
->
-> El ambiente predeterminado es homologación. El SDK ofrece 805 operaciones tipadas en 65 servicios. **75 operaciones pasaron las pruebas en homologación**, entre ellas 63 consultas públicas, la autenticación en WSAA y 11 consultas distintas de WSFE. Las pruebas no emitieron facturas ni usaron APIs de producción.
+[English](README.md) | Español &nbsp; · &nbsp; [Ejemplo](examples/status.rs) · [Operaciones](docs/coverage.md) · [Certificados](docs/security.md) · [Verificación](docs/verification.md) · [Fuentes](docs/sources.md)
+
+</div>
+
+Accedé a **805 operaciones tipadas en 65 servicios**. El cliente reutiliza los tickets de WSAA y te permite verificar si ARCA autorizó una factura cuando se corta la conexión.
+
+**Versión preliminar 0.1.0** · Empezás en homologación. El acceso a producción viene desactivado.
 
 ## Primeros pasos
 
-Usá Rust **1.90** o posterior, un compilador de C y sus herramientas, los archivos de cabecera de OpenSSL y `pkg-config`. En macOS, instalá las herramientas de línea de comandos de Xcode, `openssl@3` y `pkg-config`. Antes de compilar, verificá los [parches de seguridad de las bibliotecas nativas](docs/dependencies.md#native-patch-verification). Para Linux, consultá los requisitos de la [guía de contribución](CONTRIBUTING.md).
+Necesitás Rust **1.90** o posterior, herramientas de compilación de C, las cabeceras de OpenSSL y `pkg-config`. Antes de compilar, verificá los [parches de seguridad de las bibliotecas nativas](docs/dependencies.md#native-patch-verification).
 
-El paquete todavía no está publicado. Si la carpeta de tu aplicación y la de arca-rs están en el mismo directorio, agregá la dependencia local al `Cargo.toml` de tu aplicación.
+- **macOS** · Instalá las herramientas de línea de comandos de Xcode, `openssl@3` y `pkg-config`.
+- **Linux** · Consultá los [paquetes necesarios para Debian y Ubuntu](CONTRIBUTING.md#prepare-a-checkout).
+
+Para usar la versión local, ubicá tu aplicación junto a la carpeta de arca-rs y agregá esto a tu `Cargo.toml`.
 
 ```toml
 [dependencies]
@@ -64,7 +81,9 @@ fn sandbox(
 }
 ```
 
-Si la clave está protegida con una contraseña, usá `Credentials::from_encrypted_pem`. No guardes claves, respuestas completas, códigos de autorización electrónica (CAE) ni tickets en los registros de la aplicación. Compartí clones del cliente solo si coinciden el ambiente, la CUIT representada y la identidad firmante. Los clones reutilizan las conexiones y coordinan la renovación de tickets por servicio. Si usás procesos independientes, coordiná la renovación entre ellos.
+Si la clave está protegida con una contraseña, usá `Credentials::from_encrypted_pem`. No guardes claves, respuestas completas, códigos de autorización electrónica (CAE) ni tickets en los registros de la aplicación.
+
+Compartí clones del cliente solo si coinciden el ambiente, la CUIT representada y la identidad firmante. Los clones reutilizan las conexiones y coordinan la renovación de tickets por servicio. Si usás procesos independientes, coordiná la renovación entre ellos.
 
 ## Elegí un servicio
 
@@ -81,9 +100,15 @@ En el [registro de fuentes](docs/sources.md) podés consultar la opción de Carg
 | `seti` | Generación y consulta de VEP con un JWT externo de WSAUTH, y consulta pública de estado sin credenciales | No |
 | `production` | Permite seleccionar explícitamente el ambiente de producción | No |
 
-Para usar solo WSAA y WSFEv1, configurá `default-features = false`. Activá las demás opciones según lo que necesites. Por defecto, el cliente SOAP espera hasta 5 segundos para conectarse y hasta 30 segundos para completar cada intercambio. El tamaño máximo de la respuesta es de 8 MiB. Ajustá estos límites con `timeouts` y `response_limit`. Si falta confirmar el identificador de WSAA, configurá la asociación con `ticket_service` antes de autenticarte. Esto se aplica a 2 servicios en homologación y a 19 en producción. Los destinos deshabilitados siguen sin estar disponibles. Consultá los [criterios de selección de dependencias y proveedores](docs/dependencies.md).
+Para usar solo WSAA y WSFEv1, configurá `default-features = false`. Activá las demás opciones según lo que necesites.
 
-Para usar producción, activá la opción `production` y seleccioná `Client::builder().production()`. Usá un certificado aparte y cargalo con `Environment::Production`. En SETI, elegí explícitamente ese ambiente y proporcioná el JWT correspondiente. El cliente nunca cambia de ambiente en forma automática.
+### Configurá el cliente
+
+**Límites de SOAP** · Por defecto, el cliente SOAP espera hasta 5 segundos para conectarse y hasta 30 segundos para completar cada intercambio. El tamaño máximo de la respuesta es de 8 MiB. Ajustá estos límites con `timeouts` y `response_limit`.
+
+**Autenticación** · Si falta confirmar el identificador de WSAA, configurá la asociación con `ticket_service` antes de autenticarte. Esto se aplica a 2 servicios en homologación y a 19 en producción. Los destinos deshabilitados siguen sin estar disponibles. Consultá los [criterios de selección de dependencias y proveedores](docs/dependencies.md).
+
+**Producción** · Activá la opción `production` y seleccioná `Client::builder().production()`. Usá un certificado aparte y cargalo con `Environment::Production`. En SETI, elegí explícitamente ese ambiente y proporcioná el JWT correspondiente. El cliente nunca cambia de ambiente en forma automática.
 
 ## Emití una factura de forma segura
 
@@ -106,9 +131,20 @@ El límite de un intento se aplica a cada instancia de la factura. Tu aplicació
 
 ## Alcance y verificación
 
-El [inventario](docs/coverage.md) reúne 811 operaciones identificadas por nombre. Seis no tienen implementación en el SDK. Cuatro pertenecen a WSCREATEVEP, dado de baja, y las otras dos tienen contratos públicos incompletos. Para otros siete servicios no se pudo confirmar la lista de métodos. Los convenios privados y los permisos de cada perfil también pueden limitar el acceso.
+| Alcance | Resultado |
+|---|---|
+| Pruebas locales | 871 pruebas exitosas con todas las opciones de Cargo activadas. Cobertura de líneas de la biblioteca del 90,16 %. |
+| Homologación | **75 operaciones pasaron las pruebas**. Se verificaron 63 consultas públicas, el inicio de sesión en WSAA y 11 consultas distintas de WSFE. |
+| Pendientes | Fallaron 2 consultas públicas y quedaron 728 operaciones implementadas sin probar en homologación. |
+| Producción | Las pruebas no emitieron facturas ni llamaron a las API de producción. |
 
-El código generado verifica la estructura y algunas restricciones sobre la cantidad de elementos y las alternativas permitidas. `Decimal` y `FixedDecimal` conservan los dígitos originales. Cuando el contrato lo admite, `Option` y `Nillable` distinguen los valores omitidos de los nulos explícitos. Algunos identificadores, fechas, códigos y campos binarios siguen representados como cadenas de texto. Validá por separado las reglas, los límites y los requisitos de acceso de cada servicio. El SDK no admite el envío de adjuntos por MTOM ni la emisión de tokens de WSAUTH. Antes de la versión 1.0, los tipos pueden cambiar a medida que ARCA actualice los contratos.
+El SDK implementa 805 de las 811 operaciones del [inventario](docs/coverage.md). Faltan seis. Cuatro pertenecen a WSCREATEVEP, dado de baja, y las otras dos tienen contratos públicos incompletos. Para otros siete servicios no se pudo confirmar la lista de métodos. Los convenios privados y los permisos de cada perfil también pueden limitar el acceso.
+
+El código generado verifica la estructura y algunas restricciones sobre la cantidad de elementos y las alternativas permitidas. `Decimal` y `FixedDecimal` conservan los dígitos originales. Cuando el contrato lo admite, `Option` y `Nillable` distinguen los valores omitidos de los nulos explícitos. Algunos identificadores, fechas, códigos y campos binarios siguen representados como cadenas de texto.
+
+Validá por separado las reglas, los límites y los requisitos de acceso de cada servicio. El SDK no admite el envío de adjuntos por MTOM ni la emisión de tokens de WSAUTH. Antes de la versión 1.0, los tipos pueden cambiar a medida que ARCA actualice los contratos.
+
+### Repetí las pruebas
 
 ```sh
 cargo test --workspace --all-features

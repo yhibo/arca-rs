@@ -88,6 +88,12 @@ cargo +stable test --locked --test homologation wsfe_status -- --ignored --exact
 
 Keep all live checks local, read-only and restricted to homologación. Never fall back to production. Building with `--all-features` compiles production support without selecting it. Keep credentials and account records outside the checkout, separated by environment. Never include them in CI, logs, fixtures, screenshots, issues or commits. Keep raw captures and comparison tools in the external verification workspace.
 
+## Maintain the READMEs
+
+The [logo](docs/assets/logo.svg), [banner](docs/assets/banner.svg) and [badges](docs/assets/badges/) render offline. Keep the visible labels and alt text in both languages in sync with [Cargo.toml](Cargo.toml) and the [local verification results](docs/verification.md#quality-gates). Check the layout at phone width and on light and dark backgrounds.
+
+The CI badge links to the workflow definition. Switch it to the hosted workflow badge after the first run. Link to a crates.io version only once the crate has been published.
+
 ## Submit a change
 
 Keep each commit focused. Check `git diff --cached` for unrelated files and sensitive content. Describe the behavior, applicable contract, commands run and remaining verification gaps in the pull request. Report security concerns privately to the maintainers with a synthetic reproduction.

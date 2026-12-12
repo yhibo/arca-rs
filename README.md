@@ -1,20 +1,37 @@
-# arca-rs
+<h1 align="center">
+  <img src="docs/assets/banner.svg" alt="arca-rs" width="100%">
+</h1>
 
-English | [Español](README.es.md)
+<p align="center">
+  <strong>Async Rust SDK for ARCA (formerly AFIP), Argentina’s tax agency</strong>
+</p>
 
-An async Rust client for Argentina’s ARCA (formerly AFIP). Send typed requests, reuse WSAA tickets and reconcile an invoice when the connection drops before you receive the result.
+<p align="center">
+  <a href=".github/workflows/ci.yml"><img src="docs/assets/badges/ci.svg" alt="CI configured"></a>
+  <a href="Cargo.toml"><img src="docs/assets/badges/crates.svg" alt="Unpublished on crates.io"></a>
+  <a href="CONTRIBUTING.md#prepare-a-checkout"><img src="docs/assets/badges/rust.svg" alt="Rust 1.90 or newer"></a>
+  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests.svg" alt="871 local tests passed"></a>
+  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage.svg" alt="90.16% library line coverage"></a>
+</p>
 
-[Operation matrix](docs/coverage.md) · [Certificates and environments](docs/security.md) · [Verification results](docs/verification.md) · [Source register](docs/sources.md)
+<div align="center">
 
-> **Pre-release · 0.1.0**
->
-> Homologación is the default. The SDK has 805 typed operations across 65 services. **75 operations passed in homologación**, including 63 public checks, WSAA login and 11 distinct WSFE queries. No live test submitted an invoice or called a production API.
+English | [Español](README.es.md) &nbsp; · &nbsp; [Example](examples/status.rs) · [Operations](docs/coverage.md) · [Certificates](docs/security.md) · [Verification](docs/verification.md) · [Sources](docs/sources.md)
+
+</div>
+
+Access **805 typed operations across 65 services**. The client reuses WSAA tickets and lets you check whether ARCA authorized an invoice if the connection drops.
+
+**Pre-release 0.1.0** · Start in homologación with production access disabled by default.
 
 ## Get started
 
-Use Rust **1.90** or newer, a C toolchain, OpenSSL development headers and `pkg-config`. On macOS, install the Xcode command line tools, `openssl@3` and `pkg-config`. Verify your [native security patches](docs/dependencies.md#native-patch-verification) before building. See [Contributing](CONTRIBUTING.md) for Linux prerequisites.
+Use Rust **1.90** or newer, a C toolchain, OpenSSL development headers and `pkg-config`. Verify your [native security patches](docs/dependencies.md#native-patch-verification) before building.
 
-The crate is unpublished. Add the local checkout to a neighboring application’s `Cargo.toml`.
+- **macOS** · Install the Xcode command line tools, `openssl@3` and `pkg-config`.
+- **Linux** · See the [required packages for Debian and Ubuntu](CONTRIBUTING.md#prepare-a-checkout).
+
+To use the local checkout, place your application next to the arca-rs directory and add this to your `Cargo.toml`.
 
 ```toml
 [dependencies]
@@ -64,7 +81,9 @@ fn sandbox(
 }
 ```
 
-Use `Credentials::from_encrypted_pem` for a passphrase-protected key. Keep keys, raw replies, CAEs and tickets out of logs. Share a client by cloning it within one environment, represented CUIT and identity. Clones reuse connections and coordinate ticket renewal per service. Independent processes need their own coordination.
+Use `Credentials::from_encrypted_pem` for a passphrase-protected key. Keep keys, raw replies, CAEs and tickets out of logs.
+
+Share a client by cloning it within one environment, represented CUIT and identity. Clones reuse connections and coordinate ticket renewal per service. Independent processes need their own coordination.
 
 ## Choose a service
 
@@ -81,9 +100,15 @@ Start with the [source register](docs/sources.md) for each service’s feature, 
 | `seti` | VEP creation and queries with an external WSAUTH JWT, public status without credentials | No |
 | `production` | Allows explicit production selection | No |
 
-Set `default-features = false` for WSAA and WSFEv1 alone. Add individual features as needed. The SOAP builder defaults to a 5-second connection timeout, a 30-second exchange deadline and an 8 MiB reply limit. Adjust these with `timeouts` and `response_limit`. For bindings with no confirmed WSAA name, set `ticket_service` before authentication. This applies to 2 bindings in homologación and 19 in production. Disabled endpoints remain unavailable. See [dependency and provider choices](docs/dependencies.md).
+Set `default-features = false` for WSAA and WSFEv1 alone. Add individual features as needed.
 
-Production requires the `production` feature and `Client::builder().production()`. Use a separate certificate tagged `Environment::Production`. With SETI, select that environment explicitly and supply its own JWT. There is no fallback between environments.
+### Configure the client
+
+**SOAP limits** · The builder defaults to a 5-second connection timeout, a 30-second exchange deadline and an 8 MiB reply limit. Adjust these with `timeouts` and `response_limit`.
+
+**Authentication** · For bindings with no confirmed WSAA name, set `ticket_service` before authentication. This applies to 2 bindings in homologación and 19 in production. Disabled endpoints remain unavailable. See [dependency and provider choices](docs/dependencies.md).
+
+**Production** · Enable the `production` feature and call `Client::builder().production()`. Use a separate certificate tagged `Environment::Production`. With SETI, select that environment explicitly and supply its own JWT. There is no fallback between environments.
 
 ## Handle an invoice safely
 
@@ -106,9 +131,20 @@ The single-attempt guard belongs to the invoice instance. Coordinate across work
 
 ## Scope and verification
 
-The [inventory](docs/coverage.md) lists 811 named operations. Six lack bindings. Four belong to retired WSCREATEVEP and two have incomplete public contracts. Seven additional service entries lack a reliable method list. Private agreements and role restrictions can further limit access.
+| Scope | Result |
+|---|---|
+| Local tests | 871 tests passed with all features enabled. Library line coverage reached 90.16%. |
+| Homologación | **75 operations passed**, including 63 public reads, WSAA login and 11 distinct WSFE queries. |
+| Outstanding | 2 public checks failed and 728 implemented operations remain untested in homologación. |
+| Production | No live test submitted an invoice or called a production API. |
 
-Generated bindings check structure, selected cardinalities and choices. `Decimal` and `FixedDecimal` preserve the original digits. `Option` and `Nillable` distinguish omitted values and explicit nulls where supported. Some identifiers, dates, codes and binary fields remain strings. Validate service-specific rules, limits and eligibility separately. Outbound MTOM and WSAUTH token issuance are unavailable. Pre-1.0 types may change as ARCA updates contracts.
+The SDK implements 805 of the 811 named operations in the [inventory](docs/coverage.md). Six lack bindings. Four belong to retired WSCREATEVEP and two have incomplete public contracts. Seven additional service entries lack a reliable method list. Private agreements and role restrictions can further limit access.
+
+Generated bindings check structure, selected cardinalities and choices. `Decimal` and `FixedDecimal` preserve the original digits. `Option` and `Nillable` distinguish omitted values and explicit nulls where supported. Some identifiers, dates, codes and binary fields remain strings.
+
+Validate service-specific rules, limits and eligibility separately. Outbound MTOM and WSAUTH token issuance are unavailable. Pre-1.0 types may change as ARCA updates contracts.
+
+### Repeat the checks
 
 ```sh
 cargo test --workspace --all-features
