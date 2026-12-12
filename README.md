@@ -12,7 +12,7 @@ An async Rust client for Argentina’s ARCA (formerly AFIP). Send typed requests
 
 ## Get started
 
-Use Rust **1.90** or newer, a C toolchain, OpenSSL development headers and `pkg-config`. On macOS, install the Xcode command line tools, `openssl@3` and `pkg-config`. See [Contributing](CONTRIBUTING.md) for Linux prerequisites.
+Use Rust **1.90** or newer, a C toolchain, OpenSSL development headers and `pkg-config`. On macOS, install the Xcode command line tools, `openssl@3` and `pkg-config`. Verify your [native security patches](docs/dependencies.md#native-patch-verification) before building. See [Contributing](CONTRIBUTING.md) for Linux prerequisites.
 
 The crate is unpublished. Add the local checkout to a neighboring application’s `Cargo.toml`.
 
@@ -81,7 +81,7 @@ Start with the [source register](docs/sources.md) for each service’s feature, 
 | `seti` | VEP creation and queries with an external WSAUTH JWT, public status without credentials | No |
 | `production` | Allows explicit production selection | No |
 
-Set `default-features = false` for WSAA and WSFEv1 alone. Add individual features as needed. The SOAP builder defaults to a 5-second connection timeout, a 30-second exchange deadline and an 8 MiB reply limit. Adjust these with `timeouts` and `response_limit`. For 19 bindings with no confirmed WSAA name, supply the association with `ticket_service` before authenticated use.
+Set `default-features = false` for WSAA and WSFEv1 alone. Add individual features as needed. The SOAP builder defaults to a 5-second connection timeout, a 30-second exchange deadline and an 8 MiB reply limit. Adjust these with `timeouts` and `response_limit`. For bindings with no confirmed WSAA name, set `ticket_service` before authentication. This applies to 2 bindings in homologación and 19 in production. Disabled endpoints remain unavailable. See [dependency and provider choices](docs/dependencies.md).
 
 Production requires the `production` feature and `Client::builder().production()`. Use a separate certificate tagged `Environment::Production`. With SETI, select that environment explicitly and supply its own JWT. There is no fallback between environments.
 

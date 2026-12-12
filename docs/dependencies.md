@@ -1,0 +1,56 @@
+# Dependency and provider decisions
+
+[Feature table](../README.md#choose-a-service) · [Security checks](../CONTRIBUTING.md#review-dependency-changes) · [Test evidence](verification.md)
+
+Reviewed 2026-12-12 on macOS arm64. The root package is unpublished. Release decisions require a new review of the consuming application's dependency graph, runtime libraries, operating system and trust store.
+
+## Supported configurations
+
+The [seven public switches](../Cargo.toml) are additive. The core includes WSAA and WSFEv1 even with defaults disabled. Only `seti` adds direct optional packages, using Cargo’s `dep:` syntax. Compiling `production` exposes an explicit selection API. Homologación remains the default if another crate enables every feature.
+
+Follow the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/naming.html#feature-names-are-free-of-placeholder-words-c-feature) and [Cargo feature unification rules](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification). Use lowercase kebab-case for future compound names. [Quinn](https://docs.rs/crate/quinn/0.11.12/features) names transport and provider combinations. [Sequoia](https://docs.rs/crate/sequoia-openpgp/2.6.0/features) distinguishes cryptographic implementations. This library currently has one implementation per role. Adding another would require independent transport and signing selection, deterministic behavior when both compile, and interoperability tests.
+
+| Role | Choice and trade-off |
+|---|---|
+| HTTPS | [reqwest](https://docs.rs/reqwest/0.13.5/reqwest/struct.ClientBuilder.html#method.tls_backend_native) with native TLS, HTTP/1 and no ALPN. Both clients select the backend explicitly and disable redirects, automatic retries, proxies and response decompression. This limits behavior changes when a consuming application enables additional reqwest features. TLS and trust policy depend on the platform. |
+| WSAA signing | OpenSSL produces attached CMS and handles encrypted keys. Switching HTTPS to Rustls would leave this native dependency in place. The SDK never installs a process-wide provider. |
+| Parsing | roxmltree borrows XML text and supplies the positions required by MTOM. JSON numbers and raw documents use serde_json with explicit features. Enforce byte and node limits before trusting response contents. |
+| Time | The existing time crate covers date arithmetic, fixed offsets and ticket timestamps. Jiff would be worth reconsidering for named time zones. In isolated manifests Jiff with only std and the current time configuration each resolved 12 external packages. |
+| Tests | proptest with std retains the current strategies and shrinking. The suite has no dependency on subprocess isolation or bit sets. |
+
+### Why this signer
+
+[RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071.html) covers RSA timing leakage. The advisory lists 0.10.0 as the first patched release. The [RustCrypto CMS 0.2.3 builder](https://docs.rs/crate/cms/0.2.3/features) enables a dependency on `rsa ^0.9.6`, which excludes that fix. Neither crate appears in any target or feature of the audited resolution. [Policy](../deny.toml) blocks affected RSA versions independently of the general RustSec gate. Reassess the builder when upstream changes its requirements.
+
+## Native patch verification
+
+Verify the actual linked library separately from the Rust wrapper. Consult the [OpenSSL advisories](https://openssl-library.org/news/vulnerabilities/) and the distribution's security records for backports. For example, the [December 1 bulletin](https://openssl-library.org/news/secadv/20261201.txt) required replacing unpatched upstream 4.1.0 or 3.5.9 with fixed builds. The local verification run used 3.5.10 LTS. Check for newer fixes before building.
+
+For a private prefix with patched static libraries, run the following after setting `OPENSSL_DIR` to its absolute path.
+
+```sh
+export OPENSSL_DIR="${OPENSSL_DIR:?select a patched OpenSSL prefix}"
+export OPENSSL_STATIC=1
+export PATH="$OPENSSL_DIR/bin:$PATH"
+openssl version
+cargo test --locked --workspace --all-features
+```
+
+Check openssl-sys build output for the expected search path, version and static link directives. A CLI version alone cannot identify the library inside an application. Rebuild and redeploy statically linked applications after a patch. Verify dynamically linked libraries again in the deployment image. On macOS and Windows also check the operating system TLS implementation. Keep certificate verification enabled.
+
+## Auditable costs and exceptions
+
+The [lockfile](../Cargo.lock) covers 136 external packages across run, build, development and platform-specific edges. Consolidating base64 and disabling unused proptest defaults removed 18 entries. Other HTTP dependencies still enable base64's default features, including `simd-unsafe`. The SDK uses the general-purpose engine. The crate forbids unsafe Rust in its own code. Native code, build scripts, procedural macros and dependencies have separate trust boundaries.
+
+The only allowed duplicate is `syn 2.0.119` for `openssl-macros 0.1.1` alongside syn 3. Reassess by 2027-03-12 or at the next relevant upstream change. There are no advisory exceptions. The license policy covers third-party packages including development dependencies. Distribution licensing for the unpublished SDK and notices for system libraries still require review.
+
+The [workflow](../.github/workflows/dependencies.yml) audits locked and fresh resolutions. Matching graphs share results. It checks vulnerability, maintenance, unsoundness, yank, license, source and duplicate findings and rejects unused direct dependencies. The [contributor guide](../CONTRIBUTING.md) describes reproduction and remediation. A successful run only covers known issues and the checked resolution.
+
+### Additional tools evaluated
+
+- Cargo-vet could add independent source audits. Introduce it with reviewed trust roots and a plan to audit missing coverage. No blanket exemptions or audit attestations are included.
+- Cargo-geiger counts unsafe constructs. Its counts cannot establish reachability, FFI safety or correctness. Native linkage and critical call sites need separate review.
+- Cargo-outdated reports available releases. Fresh compatible resolution and Dependabot already check update opportunities. Major changes need manual review.
+- Cargo-semver-checks becomes useful once a public API baseline exists. The SDK has no published baseline yet.
+
+These four tools were evaluated for fit and were not run as verification gates.

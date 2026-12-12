@@ -12,7 +12,7 @@ Cliente asincrónico en Rust para los servicios web de ARCA (antes AFIP). Enviá
 
 ## Primeros pasos
 
-Usá Rust **1.90** o posterior, un compilador de C y sus herramientas, los archivos de cabecera de OpenSSL y `pkg-config`. En macOS, instalá las herramientas de línea de comandos de Xcode, `openssl@3` y `pkg-config`. Para Linux, consultá los requisitos de la [guía de contribución](CONTRIBUTING.md).
+Usá Rust **1.90** o posterior, un compilador de C y sus herramientas, los archivos de cabecera de OpenSSL y `pkg-config`. En macOS, instalá las herramientas de línea de comandos de Xcode, `openssl@3` y `pkg-config`. Antes de compilar, verificá los [parches de seguridad de las bibliotecas nativas](docs/dependencies.md#native-patch-verification). Para Linux, consultá los requisitos de la [guía de contribución](CONTRIBUTING.md).
 
 El paquete todavía no está publicado. Si la carpeta de tu aplicación y la de arca-rs están en el mismo directorio, agregá la dependencia local al `Cargo.toml` de tu aplicación.
 
@@ -81,7 +81,7 @@ En el [registro de fuentes](docs/sources.md) podés consultar la opción de Carg
 | `seti` | Generación y consulta de VEP con un JWT externo de WSAUTH, y consulta pública de estado sin credenciales | No |
 | `production` | Permite seleccionar explícitamente el ambiente de producción | No |
 
-Para usar solo WSAA y WSFEv1, configurá `default-features = false`. Activá las demás opciones según lo que necesites. Por defecto, el cliente SOAP espera hasta 5 segundos para conectarse y hasta 30 segundos para completar cada intercambio. El tamaño máximo de la respuesta es de 8 MiB. Ajustá estos límites con `timeouts` y `response_limit`. Hay 19 servicios cuyo identificador de WSAA todavía no está confirmado. Antes de enviar una solicitud autenticada a uno de ellos, configurá la asociación con `ticket_service`.
+Para usar solo WSAA y WSFEv1, configurá `default-features = false`. Activá las demás opciones según lo que necesites. Por defecto, el cliente SOAP espera hasta 5 segundos para conectarse y hasta 30 segundos para completar cada intercambio. El tamaño máximo de la respuesta es de 8 MiB. Ajustá estos límites con `timeouts` y `response_limit`. Si falta confirmar el identificador de WSAA, configurá la asociación con `ticket_service` antes de autenticarte. Esto se aplica a 2 servicios en homologación y a 19 en producción. Los destinos deshabilitados siguen sin estar disponibles. Consultá los [criterios de selección de dependencias y proveedores](docs/dependencies.md).
 
 Para usar producción, activá la opción `production` y seleccioná `Client::builder().production()`. Usá un certificado aparte y cargalo con `Environment::Production`. En SETI, elegí explícitamente ese ambiente y proporcioná el JWT correspondiente. El cliente nunca cambia de ambiente en forma automática.
 

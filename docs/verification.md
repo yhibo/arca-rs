@@ -16,7 +16,7 @@ The SDK implements **805 of 811 named operations** discovered in public sources.
 | SUD restrictions | 3 operations | Handwritten models tested against manual examples. The published WSDL could not be retrieved. |
 | SETI | 7 routes | HTTP exchanges with loopback servers. Includes raw JSON documents for pre-VEP and key-set reads. A separately issued token is required. |
 | Public homologación | 63 passed of 65 attempted | 61 generated SOAP health checks, SETI status and ENYSA version. Two failed endpoints are listed below. |
-| Authenticated homologación | 0 attempted | No account certificate, represented identity or service association has yet been confirmed. |
+| Authenticated homologación | 0 attempted | A dedicated certificate, matching key and confirmed service association are prerequisites for the credentialed catalog test. |
 | Production | 0 attempted | Separate certificate provisioning remains pending. Production API testing is outside this verification plan. |
 
 The 742 implemented operations without a successful live result include two failed public probes and 740 unattempted operations. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
@@ -31,7 +31,7 @@ The seven entries without reliable operation lists include four replaced interfa
 
 ## Live evidence
 
-The probes assert homologación before sending. Each generated status probe also checks the selected host against the test-host list. Success means the operation decoded. Some services can report a degraded component in a valid response. The dedicated WSFE and SETI tests additionally check the returned health values.
+Rerunning the public probes after the transport and dependency changes reproduced the same 63 successful operations, HTTP 404 and connection failure. The probes assert homologación before sending. Each generated status probe also checks the selected host against the test-host list. Success means the operation decoded. Some services can report a degraded component in a valid response. The dedicated WSFE and SETI tests additionally check the returned health values.
 
 | Observation | Outcome |
 |---|---|
@@ -59,17 +59,17 @@ Local runs used Rust 1.99.1 and 1.100.1 with the checked-in lockfile. The six pr
 | Check | Local result |
 |---|---|
 | Formatting, all-target all-feature Clippy with warnings denied, default all-target check | Passed |
-| All features | 856 library tests, 4 integration tests and 8 doctests passed. 68 cases ignored by default, covering live probes and a microbenchmark. |
-| Default and minimal feature sets | 232 and 68 tests passed respectively, including doctests. |
-| Feature isolation | All seven individual features passed all-target checks with defaults disabled. |
+| All features | 858 library tests, 4 integration tests and 8 doctests passed. 68 cases ignored by default, covering live probes and a microbenchmark. |
+| Default and minimal feature sets | 234 and 70 tests passed respectively, including doctests. |
+| Feature isolation | All seven features passed individual test runs with defaults disabled. |
 | Documentation | Four default doctests passed. Both default and all-feature rustdoc builds passed with warnings denied. Compile-only live examples were never executed as doctests. |
 | Compatibility | Rust 1.90.0 passed a locked all-feature check across all targets, including examples and tests. |
-| Dependencies | cargo-audit checked 155 locked dependencies against 1,641 cached RustSec advisories. No warnings were reported. This is a dated advisory check. |
+| Dependencies | The 137 lockfile entries include 136 external packages. Locked and fresh graphs matched. cargo-audit loaded 1,641 advisories and reported no warnings. cargo-deny and cargo-machete passed. [Native verification and duplicate exception](dependencies.md). |
 | Credential example | Six unsafe configurations rejected, covering relative paths, in-tree storage, directory permissions, file permissions, symlinks and oversized files. |
 
 ### Coverage and test design
 
-The final instrumented library run passed 856 tests. LLVM reported **90.08% of lines** (4,561 of 5,063), **88.57% of regions** and **86.39% of functions**. Run `cargo llvm-cov --workspace --lib --all-features --show-missing-lines` to reproduce it. Branch counts were unavailable. The instrumented set includes the contract harness and ignored status probes. Most generated declarations expand through shared macros and do not appear as separate files in LLVM’s totals. The operation matrix is the better measure of contract breadth.
+The final instrumented library run passed 858 tests. LLVM reported **90.16% of lines** (4,629 of 5,134), **88.62% of regions** and **86.29% of functions**. Run `cargo llvm-cov --workspace --lib --all-features --show-missing-lines` to reproduce it. Branch counts were unavailable. The instrumented set includes the contract harness and ignored status probes. Most generated declarations expand through shared macros and do not appear as separate files in LLVM’s totals. The operation matrix is the better measure of contract breadth.
 
 The first successful measurement showed 89.79% line coverage. Inspecting uncovered code led to regression tests for a missing production endpoint, a service-specific ticket name, a SOAP 1.2 fault, XML control characters after long ASCII text and a header-only rejection without diagnostics. The final measurement still misses parts of the cryptographic and task-failure paths, some multipart and SETI error handling, and alternative wire types. The public network probes were run separately without instrumentation.
 
@@ -87,12 +87,12 @@ The separate `arca-rs-verification` workspace contains WSDL hashes, scripts, rep
 |---|---|
 | [Arca SDK](https://github.com/ralcorta/arcasdk), TypeScript | The published `@arcasdk/core` 2.0.2 artifact accepted all 1,540 numeric CUIT candidates, including invalid check digits. Its reported source revision has a 1.2.0 manifest. We pinned the package and make no source-equivalence claim. |
 | [Second TypeScript implementation](https://github.com/ramiidv/arca-sdks) | Rust agreed with `@ramiidv/arca-common` 0.11.0 on all 1,540 numeric cases. Both accepted 139. Rust rejected all ten malformed or noncanonical controls, including punctuation the other client normalizes. This tests syntax, not registration. |
-| Cryptography and schemas | OpenSSL CLI verified attached SHA-256 signatures for three synthetic audiences. libxml2 validated request, TRA and simulated response structures. The CLI and Rust use OpenSSL, so this cross-check shares the cryptographic provider. WSAA 1.2.2 names SHA-1. The SDK never silently downgrades the digest. |
+| Cryptography and schemas | OpenSSL 3.5.10 CLI verified attached SHA-256 signatures for three synthetic audiences. libxml2 validated request, TRA and simulated response structures. The CLI and Rust use OpenSSL, so this cross-check shares the cryptographic provider. WSAA 1.2.2 names SHA-1. The SDK never silently downgrades the digest. |
 | MTXCA | The public WSDL is incomplete. A supplemental schema matches the service’s 27 operations and 55 messages. Across two manual editions, 49 of 53 nonempty roots per edition had identical field-name sets. Four differences per edition remain. This does not validate every type or field constraint. |
 
 ## Architecture and trade-offs
 
-**Typed SOAP operations.** A sealed trait ties every request to one response, a fixed endpoint and the declared write policy. The generated models are checked in so ordinary builds require no generator or network discovery. Regenerating all bindings and fixtures in a disposable checkout and applying the documented formatting steps reproduced the source and tests byte for byte. Features limit the number of service types a client must compile. On this target, Cargo listed 99 unique direct and transitive normal dependencies for both the minimal and default builds, and 104 with all features. This count excludes development and build edges. The SETI feature enables direct Serde and JSON support. The trade-off is a large source tree. Nineteen bindings need an explicit WSAA service name before authenticated use. SOAP dates and identifiers can still be strings or integer fields according to the schema. General pattern, scale, enumeration and fiscal checks are incomplete. Outbound MTOM is unavailable.
+**Typed SOAP operations.** A sealed trait ties every request to one response, a fixed endpoint and the declared write policy. The generated models are checked in so ordinary builds require no generator or network discovery. Regenerating all bindings and fixtures in a disposable checkout and applying the documented formatting steps reproduced the source and tests byte for byte. Features limit the number of service types a client must compile. On this target, Cargo listed 98 unique direct and transitive normal dependencies for both the minimal and default builds, and 103 with all features. This count excludes development and build edges. The SETI feature enables direct Serde and JSON support. The trade-off is a large source tree. Two bindings need an explicit WSAA service name in homologación. Nineteen lack a production default. See the [environment-specific mappings](sources.md). SOAP dates and identifiers can still be strings or integer fields according to the schema. General pattern, scale, enumeration and fiscal checks are incomplete. Outbound MTOM is unavailable.
 
 **Authentication and transport.** Immutable client identity scopes ticket storage more narrowly than a shared cache keyed only by service. Clones share an HTTP pool and independent service locks. Queued tasks reuse the first successful login. The client keeps no disk cache. The parser bounds response bytes and XML node counts. It retains the reply during decoding. Size limits do not cap total process memory. See [security](security.md) for ownership, timeouts and recovery.
 
@@ -100,7 +100,7 @@ The separate `arca-rs-verification` workspace contains WSDL hashes, scripts, rep
 
 ### Local performance
 
-Release measurements on arm64, without a network. The WSFE benchmark used seven alternating pairs of runs. Each run reports the median of 21 batches of 1,000 operations. The first series ran during other builds. The repeat used the same two binaries after the project builds finished. Use the results to identify hot paths, not as latency guarantees.
+Release measurements on arm64, without a network. The WSFE benchmark preceded the dependency changes and used seven alternating pairs of runs. Each run reports the median of 21 batches of 1,000 operations. The first series ran during other builds. The repeat used the same two binaries after the project builds finished. Use the results to identify hot paths, not as latency guarantees.
 
 | Workload | Baseline | After optimization |
 |---|---:|---:|
@@ -111,6 +111,6 @@ Release measurements on arm64, without a network. The WSFE benchmark used seven 
 
 Reserving space for credentials and copying long safe ASCII spans reduced median encoding time by about 68%. The decode algorithm was unchanged in this comparison. Its measured time rose about 13%. The repeat showed a 67% encoding reduction and essentially unchanged decoding. The initial decoding slowdown did not reproduce. See the [benchmark](../benches/codec.rs). No heap-allocation counts or network throughput estimates were collected.
 
-A separate 21-batch median measured **1.584 ms** for a synthetic RSA-2048 TRA, CMS and envelope, **82.22 µs** for ticket parsing and **1.35 µs** for an uncontended cache hit. The signing workload starts with parsed credentials. This supports reusing tickets and moving signing off the async worker. It excludes server response time, TLS, process startup and contention.
+A separate run with the updated lockfile, Rust 1.100.1 and static OpenSSL 3.5.10 measured 21-batch medians of **699.86 µs** for a synthetic RSA-2048 TRA, CMS and envelope, **36.96 µs** for ticket parsing and **0.389 µs** for an uncontended cache hit. The signing workload starts with parsed credentials. This supports reusing tickets and moving signing off the async worker. It excludes server response time, TLS, process startup and contention.
 
-The project uses a small in-crate timing harness to measure private codecs, with no Criterion dependency. Standard Cargo runs include doctests. Nextest is optional. RustSec and the locked dependency graph cover the current advisory workflow. A cargo-deny license policy requires a distribution decision. The crate forbids unsafe Rust. Full Miri runs would cross OpenSSL FFI and real socket boundaries, so they are outside the current gates.
+The project uses a small in-crate timing harness to measure private codecs, with no Criterion dependency. Standard Cargo runs include doctests. Nextest is optional. The [dependency checks](../CONTRIBUTING.md#review-dependency-changes) include license enforcement. Distribution of the SDK still requires a license decision. The crate forbids unsafe Rust. Full Miri runs would cross OpenSSL FFI and real socket boundaries, so they are outside the current gates.
