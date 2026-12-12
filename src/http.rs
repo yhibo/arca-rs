@@ -1,3 +1,5 @@
+mod mtom;
+
 use std::time::Duration;
 
 use crate::{Error, Fault};
@@ -85,7 +87,20 @@ impl Http {
             }
             bytes.extend_from_slice(&chunk);
         }
-        let text = String::from_utf8(bytes).map_err(|_| Error::Malformed("encoding"))?;
+        let content_type = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|h| h.to_str().ok())
+            .unwrap_or("");
+        let text = if content_type
+            .split(';')
+            .next()
+            .is_some_and(|kind| kind.trim().eq_ignore_ascii_case("multipart/related"))
+        {
+            mtom::decode(content_type, &bytes, self.limit)?
+        } else {
+            String::from_utf8(bytes).map_err(|_| Error::Malformed("encoding"))?
+        };
         // Preserve SOAP faults sent with HTTP 500, without retaining HTML error pages.
         if !status.is_success() {
             if let Ok(doc) = document(&text)

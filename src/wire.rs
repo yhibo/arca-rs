@@ -107,6 +107,7 @@ fn nil(node: Node<'_, '_>) -> Result<bool, Error> {
 /// Element order is significant in the WSDL's sequences.
 pub(crate) struct Fields<'a> {
     next: Option<Node<'a, 'a>>,
+    unordered: Vec<Node<'a, 'a>>,
     ns: &'a str,
 }
 
@@ -118,14 +119,34 @@ impl<'a> Fields<'a> {
         {
             return Err(Error::Malformed("complex content"));
         }
-        Ok(Self {
-            next: n.first_element_child(),
-            ns,
-        })
+        // WSLPG permits xs:all. WSCCOMU homologación returns appserver
+        // before dbserver, reversing the sequence in its public contract.
+        let unordered = (ns == "http://serviciosjava.afip.gob.ar/wslpg/"
+            && n.has_tag_name("oReturn"))
+            || n.has_tag_name((
+                "http://ve.tecno.afip.gov.ar/domain/service/ws",
+                "DummyResult",
+            ));
+        if unordered {
+            let nodes: Vec<_> = n.children().filter(Node::is_element).take(33).collect();
+            if nodes.len() > 32 {
+                return Err(Error::Malformed("unordered group"));
+            }
+            Ok(Self {
+                next: None,
+                unordered: nodes,
+                ns,
+            })
+        } else {
+            Ok(Self {
+                next: n.first_element_child(),
+                unordered: Vec::new(),
+                ns,
+            })
+        }
     }
 
     pub(crate) fn take(&mut self, name: &'static str) -> Option<Node<'a, 'a>> {
-        let node = self.next?;
         let (ns, tag) = match name.split_once(':') {
             Some(("t", tag)) => (
                 Some("http://ve.tecno.afip.gov.ar/domain/service/ws/types"),
@@ -140,6 +161,14 @@ impl<'a> Fields<'a> {
             Some((_, tag)) => (Some(self.ns), tag),
             None => (None, name),
         };
+        if !self.unordered.is_empty() {
+            let i = self
+                .unordered
+                .iter()
+                .position(|n| n.tag_name().namespace() == ns && n.tag_name().name() == tag)?;
+            return Some(self.unordered.swap_remove(i));
+        }
+        let node = self.next?;
         if node.tag_name().name() == tag && node.tag_name().namespace() == ns {
             self.next = node.next_sibling_element();
             Some(node)
@@ -162,7 +191,7 @@ impl<'a> Fields<'a> {
     }
 
     pub(crate) fn finish(self) -> Result<(), Error> {
-        if self.next.is_some() {
+        if self.next.is_some() || !self.unordered.is_empty() {
             return Err(Error::Malformed(
                 "unexpected, duplicate or misordered field",
             ));
