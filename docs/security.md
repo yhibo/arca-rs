@@ -12,7 +12,7 @@ A key pair, an issued certificate, a service association and a successful busine
 | Enrollment | WSASS | Administración de Certificados Digitales |
 | Authorization | WSASS association for the service and represented CUIT | Administrador de Relaciones de Clave Fiscal |
 | SOAP selection | Default client and `Environment::Homologation` | Cargo feature `production`, builder `.production()` and matching credentials |
-| Verification here | Public probes only. No account certificate validated. | No account certificate validated. No production calls. |
+| Verification here | Public probes only. Dedicated certificate and service authorization pending. | Dedicated certificate pending. No production calls. |
 
 Use [ARCA’s certificate directory](https://www.arca.gob.ar/ws/documentacion/certificados.asp) for current prerequisites, enrollment applications and separate trust chains. Sign in personally through the [official portal](https://www.arca.gob.ar/clavefiscal/). Never send your password or one-time code to an integrator.
 
@@ -49,7 +49,7 @@ The second command performs a WSAA login, two WSFE catalog reads and one deliber
 
 ## Ticket lifecycle
 
-- Build one long-lived client per environment, credential and represented CUIT. The pool and in-memory ticket slots are shared by clones. A slot is keyed by the WSAA audience. For the 19 bindings marked **supply ID** in the [register](sources.md), pass the documented value for your own profile through `ticket_service`. Known mappings take precedence.
+- Build one long-lived client per environment, credential and represented CUIT. The pool and in-memory ticket slots are shared by clones. A slot is keyed by the WSAA audience. When the [register](sources.md) says **supply ID** for your environment, pass your confirmed association through `ticket_service`. This applies to 2 bindings in homologación and 19 in production. A profile setting overrides a directory-only default. A fixed contract mapping takes precedence. Supplying a name cannot enable a disabled route.
 - Each service serializes its own login attempts. A cancelled waiter does not cancel the in-flight login. Signing runs off the async worker. An expired certificate prevents further use. Ticket reuse checks both a wall-clock expiration and a monotonic deadline. The next request after expiration triggers renewal.
 - Transient failures impose a 60-second delay. A duplicate-login fault imposes a 600-second wait in homologación or 120 seconds in production. Honor `AuthError::CoolingDown`. Repair a terminal fault and rebuild the client on `AuthError::Blocked`. Never retry by changing the selected environment.
 - There is no disk cache or cross-process lock. Coordinate multiple replicas outside the SDK. Renew keys through a planned credential change. Replace the affected client only after validating its new identity.
