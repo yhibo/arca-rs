@@ -112,10 +112,10 @@ Para usar solo WSAA y WSFEv1, configurá `default-features = false`. Activá las
 
 ## Emití una factura de forma segura
 
-El [flujo de factura C](src/invoice.rs) cubre una venta de bienes en el mercado interno, en pesos, a un consumidor final identificado con DNI. Indicá el importe total con `Pesos::from_centavos` y la fecha de emisión en formato `YYYYMMDD`. Para otros regímenes, usá el [contrato de WSFEv1](src/services/wsfev1.rs) y aplicá las reglas de negocio que correspondan.
+El [flujo de factura C](src/invoice.rs) cubre una venta de bienes en el mercado interno, en pesos, a un consumidor final con DNI, CUIT, CUIL o CDI. Usá `InvoiceC::products_for` con un `Buyer` validado. Este flujo solo admite `Buyer::unidentified()` (99/0) en homologación. Tu aplicación decide cuándo exigir identificación. Indicá el importe total con `Pesos::from_centavos` y la fecha de emisión en formato `YYYYMMDD`. Para otros regímenes, usá el [contrato de WSFEv1](src/services/wsfev1.rs) y aplicá las reglas de negocio que correspondan.
 
 1. Asigná los números de comprobante de a uno por cada combinación de ambiente, emisor, punto de venta y tipo de comprobante. Consultar el último número autorizado no reserva el siguiente. Guardá los datos de la factura antes de enviarla.
-2. Creá la factura con `InvoiceC::products` y llamá a `authorize` una sola vez. Si ARCA la aprueba, guardá la autorización y el CAE de forma segura. Revisá los avisos tanto si la aprueba como si la rechaza.
+2. Para DNI, también podés usar `InvoiceC::products`. Luego llamá a `authorize` una sola vez. Si ARCA la aprueba, guardá la autorización y el CAE de forma segura. Revisá los avisos tanto si la aprueba como si la rechaza.
 3. Si recibís `Error::Uncertain`, se cancela la operación o se interrumpe el proceso, dejá el intento pendiente. Llamá a `reconcile` con la misma identidad y los datos originales. Solo podés dar por verificada la coincidencia si recibís `Reconciliation::Confirmed`. Si hay un conflicto, investigalo. Una consulta fallida o sin resultado concluyente no habilita un reintento.
 
 El límite de un intento se aplica a cada instancia de la factura. Tu aplicación debe coordinar los intentos entre procesos y después de un reinicio. El cliente no hace reintentos automáticos.

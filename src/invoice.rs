@@ -1,5 +1,7 @@
 //! A single domestic **Factura C** for goods, payable in pesos, to a final
-//! consumer identified by DNI. For other regimes use [`crate::services::wsfev1`].
+//! consumer. Use [`InvoiceC::products`] for a DNI or [`InvoiceC::products_for`]
+//! with a [`Buyer`] for explicit identification. The unidentified case is
+//! limited to homologación. For other regimes use [`crate::services::wsfev1`].
 //!
 //! Allocate the number under an application lock per environment, issuer,
 //! point of sale and invoice type. Save the intended invoice before sending.
@@ -34,16 +36,22 @@ use time::{
     Date, OffsetDateTime, PrimitiveDateTime, UtcOffset,
     macros::{format_description, offset},
 };
+use zeroize::Zeroize;
 
 use crate::{
-    Client, Decimal, Error, InvalidValue, Nillable, domain::CENTAVOS_PER_PESO,
+    Client, Cuit, Decimal, Environment, Error, InvalidValue, Nillable,
+    domain::{CENTAVOS_PER_PESO, valid_tax_number},
     services::wsfev1 as fe,
 };
 
 // WSFE codes used both to request a Factura C and to verify the reply.
 const FACTURA_C: i32 = 11;
 const GOODS: i32 = 1;
+const CUIT: i32 = 80;
+const CUIL: i32 = 86;
+const CDI: i32 = 87;
 const DNI: i32 = 96;
+const UNIDENTIFIED: i32 = 99;
 const CONSUMER: i32 = 5;
 const PESO_CODE: &str = "PES";
 const APPROVED: &str = "A";
@@ -58,6 +66,104 @@ const DATE_DIGITS: usize = 8;
 const TIMESTAMP_DIGITS: usize = 14;
 const ARGENTINA_OFFSET: UtcOffset = offset!(-3);
 const MAX_ISSUE_DATE_DIFFERENCE_DAYS: i64 = 5; // WSFE rule 10016 for goods.
+
+/// Identification of a final consumer for [`InvoiceC::products_for`].
+///
+/// The application decides when identification is required. Persist the
+/// selected document type and number with the invoice for reconciliation.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Buyer {
+    document_type: i32,
+    document_number: i64,
+}
+
+impl Buyer {
+    /// Identify a final consumer by DNI (WSFE type 96).
+    ///
+    /// # Errors
+    /// Rejects numbers outside 1–99,999,999.
+    pub fn dni(number: u32) -> Result<Self, InvalidValue> {
+        if !(1..=MAX_BUYER_DNI).contains(&number) {
+            return Err(InvalidValue::Field("DocNro"));
+        }
+        Ok(Self {
+            document_type: DNI,
+            document_number: number.into(),
+        })
+    }
+
+    /// Identify a final consumer by a checksum-validated CUIT (WSFE type 80).
+    ///
+    /// # Errors
+    /// Rejects a leading zero because the numeric WSFE field would lose it.
+    pub fn cuit(cuit: &Cuit) -> Result<Self, InvalidValue> {
+        Self::tax_document(CUIT, cuit.as_str())
+    }
+
+    /// Identify a final consumer by CUIL (WSFE type 86).
+    ///
+    /// # Errors
+    /// Requires eleven digits with a valid checksum and no leading zero.
+    pub fn cuil(digits: &str) -> Result<Self, InvalidValue> {
+        Self::parse_tax_document(CUIL, digits)
+    }
+
+    /// Identify a final consumer by CDI (WSFE type 87).
+    ///
+    /// # Errors
+    /// Requires eleven digits with a valid checksum and no leading zero.
+    pub fn cdi(digits: &str) -> Result<Self, InvalidValue> {
+        Self::parse_tax_document(CDI, digits)
+    }
+
+    fn parse_tax_document(kind: i32, digits: &str) -> Result<Self, InvalidValue> {
+        if !valid_tax_number(digits) {
+            return Err(InvalidValue::Field("DocNro"));
+        }
+        Self::tax_document(kind, digits)
+    }
+
+    fn tax_document(kind: i32, digits: &str) -> Result<Self, InvalidValue> {
+        if digits.starts_with('0') {
+            return Err(InvalidValue::Field("DocNro"));
+        }
+        Ok(Self {
+            document_type: kind,
+            document_number: digits.parse().map_err(|_| InvalidValue::Field("DocNro"))?,
+        })
+    }
+
+    /// Select an unidentified consumer (WSFE type 99, number 0).
+    /// [`InvoiceC::products_for`] accepts this only in homologación.
+    #[must_use]
+    pub fn unidentified() -> Self {
+        Self {
+            document_type: UNIDENTIFIED,
+            document_number: 0,
+        }
+    }
+
+    /// The WSFE `DocTipo` code.
+    pub fn document_type(&self) -> i32 {
+        self.document_type
+    }
+
+    /// The unmasked WSFE `DocNro`. Treat this value as sensitive.
+    pub fn document_number(&self) -> i64 {
+        self.document_number
+    }
+
+    /// The WSFE `CondicionIVAReceptorId` for a final consumer.
+    pub fn vat_condition(&self) -> i32 {
+        CONSUMER
+    }
+}
+
+impl Drop for Buyer {
+    fn drop(&mut self) {
+        self.document_number.zeroize();
+    }
+}
 
 /// Positive ARS total with a maximum of 13 integer digits and two decimal places.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -253,7 +359,7 @@ pub struct InvoiceC {
     client: Client,
     point: i32,
     number: i64,
-    buyer: i64,
+    buyer: Buyer,
     issued: Date,
     total: Pesos,
     read_only: bool,
@@ -268,7 +374,7 @@ macro_rules! redacted {
         }
     )+};
 }
-redacted!(Pesos, Notice, Receipt, InvoiceC);
+redacted!(Pesos, Buyer, Notice, Receipt, InvoiceC);
 
 impl InvoiceC {
     /// Prepare an invoice for goods without additional taxes or special regimes.
@@ -287,16 +393,68 @@ impl InvoiceC {
         issue_date: &str,
         total: Pesos,
     ) -> Result<Self, Error> {
+        Self::prepare(
+            client,
+            point_of_sale,
+            number,
+            Buyer::dni(buyer_dni),
+            issue_date,
+            total,
+        )
+    }
+
+    /// Prepare a goods invoice for a final consumer with the supplied identification.
+    ///
+    /// The application must check whether the chosen identification is allowed
+    /// for the entire transaction. No amount threshold is applied here.
+    ///
+    /// ```no_run
+    /// # use arca_rs::{Client, Cuit, Error, invoice::{Buyer, InvoiceC, Pesos}};
+    /// # fn prepare(client: &Client, number: u32, date: &str, total: Pesos, cuit: &Cuit)
+    /// #     -> Result<InvoiceC, Error> {
+    /// let buyer = Buyer::cuit(cuit)?;
+    /// InvoiceC::products_for(client, 1, number, buyer, date, total)
+    /// # }
+    /// ```
+    ///
+    /// # Errors
+    /// Uses the same issuer, point of sale, invoice number and YYYYMMDD date
+    /// checks as [`Self::products`]. Rejects [`Buyer::unidentified`] outside
+    /// homologación before any network activity.
+    pub fn products_for(
+        client: &Client,
+        point_of_sale: u32,
+        number: u32,
+        buyer: Buyer,
+        issue_date: &str,
+        total: Pesos,
+    ) -> Result<Self, Error> {
+        Self::prepare(client, point_of_sale, number, Ok(buyer), issue_date, total)
+    }
+
+    // Keep the original validation order for callers of products.
+    fn prepare(
+        client: &Client,
+        point_of_sale: u32,
+        number: u32,
+        buyer: Result<Buyer, InvalidValue>,
+        issue_date: &str,
+        total: Pesos,
+    ) -> Result<Self, Error> {
         if !(1..=MAX_POINT_OF_SALE).contains(&point_of_sale) {
             return Err(InvalidValue::Field("PtoVta").into());
         }
         if !(1..=MAX_INVOICE_NUMBER).contains(&number) {
             return Err(InvalidValue::Field("CbteDesde").into());
         }
-        if !(1..=MAX_BUYER_DNI).contains(&buyer_dni) {
-            return Err(InvalidValue::Field("DocNro").into());
-        }
+        let buyer = buyer?;
         let issued = date(issue_date).ok_or(InvalidValue::Field("CbteFch"))?;
+        if buyer.document_type == UNIDENTIFIED && client.environment() != Environment::Homologation
+        {
+            return Err(Error::Configuration(
+                "unidentified buyers require homologation",
+            ));
+        }
         if client.represented_cuit().is_none() {
             return Err(Error::Configuration("set a client identity"));
         }
@@ -304,7 +462,7 @@ impl InvoiceC {
             client: client.clone(),
             point: i32::try_from(point_of_sale).map_err(|_| InvalidValue::Field("PtoVta"))?,
             number: number.into(),
-            buyer: buyer_dni.into(),
+            buyer,
             issued,
             total,
             read_only: false,
@@ -371,8 +529,8 @@ impl InvoiceC {
             .map_err(|_| InvalidValue::Field("CbteFch"))?;
         let item = fe::FeCaeDetRequest {
             concepto: GOODS,
-            doc_tipo: DNI,
-            doc_nro: self.buyer,
+            doc_tipo: self.buyer.document_type(),
+            doc_nro: self.buyer.document_number(),
             cbte_desde: self.number,
             cbte_hasta: self.number,
             cbte_fch: Some(issued),
@@ -384,7 +542,7 @@ impl InvoiceC {
             imp_iva: 0.into(),
             mon_id: Some(PESO_CODE.into()),
             mon_cotiz: Some(1.into()),
-            condicion_iva_receptor_id: Some(CONSUMER),
+            condicion_iva_receptor_id: Some(self.buyer.vat_condition()),
             fch_serv_desde: None,
             fch_serv_hasta: None,
             fch_vto_pago: None,
@@ -421,8 +579,8 @@ impl InvoiceC {
         issued: Option<&str>,
     ) -> bool {
         concept == GOODS
-            && doc == DNI
-            && buyer == self.buyer
+            && doc == self.buyer.document_type()
+            && buyer == self.buyer.document_number()
             && from == self.number
             && through == self.number
             && issued.and_then(date) == Some(self.issued)
@@ -550,7 +708,7 @@ impl InvoiceC {
         ) || item.cbte_tipo != FACTURA_C
             || item.pto_vta != self.point
             || item.emision_tipo.as_deref() != Some("CAE")
-            || item.condicion_iva_receptor_id != Some(CONSUMER)
+            || item.condicion_iva_receptor_id != Some(self.buyer.vat_condition())
             || item.mon_id.as_deref() != Some(PESO_CODE)
             || item.mon_cotiz.as_ref().and_then(centavos) != Some(CENTAVOS_PER_PESO)
             || centavos(&item.imp_total) != Some(self.total.0)

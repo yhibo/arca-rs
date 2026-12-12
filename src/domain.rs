@@ -40,22 +40,27 @@ impl Cuit {
     }
 }
 
+// CUIT, CUIL and CDI use the same length and modulo-11 checksum.
+pub(crate) fn valid_tax_number(input: &str) -> bool {
+    if input.len() != CUIT_WEIGHTS.len()
+        || !input.bytes().all(|b| b.is_ascii_digit())
+        || input.bytes().all(|b| b == b'0')
+    {
+        return false;
+    }
+    let sum: u32 = input
+        .bytes()
+        .zip(CUIT_WEIGHTS)
+        .map(|(b, weight)| u32::from(b - b'0') * weight)
+        .sum();
+    sum.is_multiple_of(CUIT_MODULUS)
+}
+
 impl FromStr for Cuit {
     type Err = InvalidValue;
 
     fn from_str(input: &str) -> Result<Self, Self::Err> {
-        if input.len() != CUIT_WEIGHTS.len()
-            || !input.bytes().all(|b| b.is_ascii_digit())
-            || input.bytes().all(|b| b == b'0')
-        {
-            return Err(InvalidValue::Cuit);
-        }
-        let sum: u32 = input
-            .bytes()
-            .zip(CUIT_WEIGHTS)
-            .map(|(b, weight)| u32::from(b - b'0') * weight)
-            .sum();
-        if !sum.is_multiple_of(CUIT_MODULUS) {
+        if !valid_tax_number(input) {
             return Err(InvalidValue::Cuit);
         }
         Ok(Self(input.into()))

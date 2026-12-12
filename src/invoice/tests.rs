@@ -30,6 +30,33 @@ fn invoice() -> InvoiceC {
     .unwrap()
 }
 
+fn buyers() -> [(Buyer, i32, i64); 5] {
+    // Use the same synthetic digits across types so they cannot substitute for one another.
+    let digits = "30000000007";
+    [
+        (Buyer::dni(12_345_678).unwrap(), 96, 12_345_678),
+        (
+            Buyer::cuit(&digits.parse().unwrap()).unwrap(),
+            80,
+            30_000_000_007,
+        ),
+        (Buyer::cuil(digits).unwrap(), 86, 30_000_000_007),
+        (Buyer::cdi(digits).unwrap(), 87, 30_000_000_007),
+        (Buyer::unidentified(), 99, 0),
+    ]
+}
+
+fn invoice_for(client: &Client, buyer: Buyer) -> Result<InvoiceC, Error> {
+    InvoiceC::products_for(
+        client,
+        7,
+        42,
+        buyer,
+        "20240229",
+        Pesos::from_centavos(12_305).unwrap(),
+    )
+}
+
 fn envelope(name: &str, inner: &str) -> String {
     format!(
         r#"<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>
@@ -118,8 +145,59 @@ fn issue_window_and_invoice_bounds() {
 }
 
 #[test]
+fn buyer_validation_preserves_numeric_document_identity() {
+    assert!(Buyer::dni(0).is_err());
+    assert!(Buyer::dni(100_000_000).is_err());
+    let leading_zero = "01000000007";
+    assert!(Buyer::cuit(&leading_zero.parse().unwrap()).is_err());
+    for digits in [
+        leading_zero,
+        "00000000000",
+        "30000000008",
+        "3000000007",
+        "300000000007",
+        "30-00000000-7",
+        "3000000000X",
+        "300000000٧",
+    ] {
+        assert_eq!(Buyer::cuil(digits), Err(InvalidValue::Field("DocNro")));
+        assert_eq!(Buyer::cdi(digits), Err(InvalidValue::Field("DocNro")));
+    }
+}
+
+#[cfg(feature = "production")]
+#[test]
+fn unidentified_buyer_is_blocked_before_production_credentials_are_needed() {
+    let production = Client::builder().production().build().unwrap();
+    assert!(matches!(
+        invoice_for(&production, Buyer::unidentified()),
+        Err(Error::Configuration(
+            "unidentified buyers require homologation"
+        ))
+    ));
+    assert!(matches!(
+        invoice_for(&production, Buyer::dni(1).unwrap()),
+        Err(Error::Configuration("set a client identity"))
+    ));
+}
+
+#[test]
 fn serialized_goods_invoice_has_one_number_and_no_service_or_tax_lines() {
-    let request = invoice().request(date!(2024 - 02 - 28)).unwrap();
+    assert_goods_invoice(&invoice(), 96, 12_345_678);
+    let client = client();
+    for (buyer, kind, number) in buyers() {
+        assert_eq!(buyer.document_type(), kind);
+        assert_eq!(buyer.document_number(), number);
+        assert_eq!(buyer.vat_condition(), 5);
+        assert_eq!(format!("{buyer:?}"), "Buyer([redacted])");
+        let invoice = invoice_for(&client, buyer).unwrap();
+        assert_eq!(format!("{invoice:?}"), "InvoiceC([redacted])");
+        assert_goods_invoice(&invoice, kind, number);
+    }
+}
+
+fn assert_goods_invoice(invoice: &InvoiceC, kind: i32, number: i64) {
+    let request = invoice.request(date!(2024 - 02 - 28)).unwrap();
     let xml = encode(
         &request,
         Some(Session {
@@ -130,19 +208,16 @@ fn serialized_goods_invoice_has_one_number_and_no_service_or_tax_lines() {
     )
     .unwrap();
     let doc = roxmltree::Document::parse(&xml).unwrap();
-    let value = |name: &str| {
-        doc.descendants()
-            .find(|node| node.has_tag_name((NS, name)))
-            .and_then(|node| node.text())
-    };
+    let kind = kind.to_string();
+    let number = number.to_string();
     for (name, expected) in [
         ("Cuit", ISSUER),
         ("CantReg", "1"),
         ("PtoVta", "7"),
         ("CbteTipo", "11"),
         ("Concepto", "1"),
-        ("DocTipo", "96"),
-        ("DocNro", "12345678"),
+        ("DocTipo", kind.as_str()),
+        ("DocNro", number.as_str()),
         ("CbteDesde", "42"),
         ("CbteHasta", "42"),
         ("CbteFch", "20240229"),
@@ -156,7 +231,15 @@ fn serialized_goods_invoice_has_one_number_and_no_service_or_tax_lines() {
         ("MonCotiz", "1"),
         ("CondicionIVAReceptorId", "5"),
     ] {
-        assert_eq!(value(name), Some(expected), "{name}");
+        let mut values = doc
+            .descendants()
+            .filter(|node| node.has_tag_name((NS, name)));
+        assert_eq!(
+            values.next().and_then(|node| node.text()),
+            Some(expected),
+            "{name}"
+        );
+        assert!(values.next().is_none(), "duplicate {name}");
     }
     for tag in [
         "FchServDesde",
@@ -169,6 +252,41 @@ fn serialized_goods_invoice_has_one_number_and_no_service_or_tax_lines() {
             !doc.descendants().any(|n| n.has_tag_name((NS, tag))),
             "{tag}"
         );
+    }
+}
+
+#[test]
+fn approval_and_reconciliation_require_both_buyer_fields() {
+    let client = client();
+    let approval = approved();
+    let lookup = format!("<ResultGet>{DETAILS}{TOTALS}{LOOKUP}</ResultGet>");
+    let original = "<DocTipo>96</DocTipo><DocNro>12345678</DocNro>";
+    for (buyer, kind, number) in buyers() {
+        let invoice = invoice_for(&client, buyer).unwrap();
+        let replies = |kind, number| {
+            let document = format!("<DocTipo>{kind}</DocTipo><DocNro>{number}</DocNro>");
+            (
+                invoice.authorization(submit_reply(&approval.replace(original, &document))),
+                invoice.reconciliation(lookup_reply(&lookup.replace(original, &document))),
+            )
+        };
+        assert!(matches!(
+            replies(kind, number),
+            (
+                Ok(Authorization::Approved(_)),
+                Ok(Reconciliation::Confirmed(_))
+            )
+        ));
+        let other_kind = if kind == 80 { 86 } else { 80 };
+        for (wrong_kind, wrong_number) in [(other_kind, number), (kind, number + 1)] {
+            assert!(matches!(
+                replies(wrong_kind, wrong_number),
+                (
+                    Err(Error::Uncertain { .. }),
+                    Ok(Reconciliation::Conflict(_))
+                )
+            ));
+        }
     }
 }
 

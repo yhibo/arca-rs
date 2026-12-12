@@ -112,10 +112,10 @@ Set `default-features = false` for WSAA and WSFEv1 alone. Add individual feature
 
 ## Handle an invoice safely
 
-The [Factura C workflow](src/invoice.rs) covers one domestic sale of goods in pesos to a final consumer identified by DNI. Use `Pesos::from_centavos` for the total and `YYYYMMDD` for the issue date. For other regimes, use the [WSFEv1 contract](src/services/wsfev1.rs) and apply the relevant business rules.
+The [Factura C workflow](src/invoice.rs) covers one domestic sale of goods in pesos to a final consumer with a DNI, CUIT, CUIL or CDI. Use `InvoiceC::products_for` with a validated `Buyer`. Only homologación accepts `Buyer::unidentified()` (99/0) in this workflow. Your application decides when identification is required. Use `Pesos::from_centavos` for the total and `YYYYMMDD` for the issue date. For other regimes, use the [WSFEv1 contract](src/services/wsfev1.rs) and apply the relevant business rules.
 
 1. Serialize number allocation by environment, issuer, point of sale and invoice type. The last authorized number query reserves nothing. Persist the intended invoice before sending.
-2. Build `InvoiceC::products` and call `authorize` once. Record an approval and its CAE securely. Inspect notices on both approval and rejection.
+2. For DNI, you can also use `InvoiceC::products`. Then call `authorize` once. Record an approval and its CAE securely. Inspect notices on both approval and rejection.
 3. On `Error::Uncertain`, cancellation or a crash, keep the attempt pending. Call `reconcile` using the same identity and original details. Only `Reconciliation::Confirmed` establishes a match. Investigate a conflict. An unresolved or failed lookup never authorizes a retry.
 
 The single-attempt guard belongs to the invoice instance. Coordinate across workers and restarts in your application. The client does not retry automatically.
