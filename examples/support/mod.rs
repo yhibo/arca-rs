@@ -16,12 +16,17 @@ fn private_file(path: &Path) -> Result<Zeroizing<Vec<u8>>, &'static str> {
     }
     #[cfg(unix)]
     {
-        use std::os::unix::fs::PermissionsExt;
+        use std::os::unix::fs::{MetadataExt, PermissionsExt};
+        // Validate the opened file before reading any of it. A different
+        // inode or another hard link defeats the private-file contract.
+        if kind.dev() != metadata.dev() || kind.ino() != metadata.ino() || metadata.nlink() != 1 {
+            return Err("credential files must be private, single-link files");
+        }
         if metadata.permissions().mode() & 0o077 != 0 {
             return Err("restrict access to the sandbox files with chmod 600");
         }
     }
-    let mut buf = Zeroizing::new(Vec::with_capacity(metadata.len() as usize));
+    let mut buf = Zeroizing::new(Vec::with_capacity(65537));
     (&mut file)
         .take(65537)
         .read_to_end(&mut buf)

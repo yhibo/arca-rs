@@ -26,7 +26,7 @@ Before issuing anything, confirm the represented person or organization, signing
 4. **Production** — use the separate [certificate issuance procedure](https://www.arca.gob.ar/ws/WSAA/wsaa_obtener_certificado_produccion.pdf). Confirm any required [service association](https://www.arca.gob.ar/ws/WSAA/wsaa_asociar_certificado_a_wsn_produccion.pdf) with the account owner. Avoid changes to existing authorizations. A production certificate can be checked entirely offline.
 5. Verify the leaf against the correct ARCA chain, check the validity dates and confirm the subject and issuer privately. Compare its public key with the key derived from the local private key. Keep the certificate and CSR private too. Retain only the expiry and a non-sensitive readiness status in operational records.
 
-The following are local OpenSSL checks in the relevant private directory. Replace the chain files with the correct files obtained from ARCA. Omit the `-untrusted intermediates.pem` option for a directly issued leaf. OpenSSL can prompt on the terminal for an encrypted key. No network requests are involved.
+Run these local OpenSSL checks in the private directory. Keep terminal output private, including failures that can print a certificate subject. Replace the chain files with the correct files obtained from ARCA. Omit the `-untrusted intermediates.pem` option for a directly issued leaf. OpenSSL can prompt on the terminal for an encrypted key. No network requests are involved.
 
 ```sh
 openssl verify -CAfile roots.pem -untrusted intermediates.pem cert.pem
@@ -38,7 +38,7 @@ openssl pkey -in key.pem -check -noout
 
 ## Run the read-only checks
 
-Use the [sandbox loader](../examples/support/mod.rs) only with a private absolute directory outside this checkout. Set `ARCA_HOMO_DIR` to that directory. Store the homologación leaf as `cert.pem`, matching unencrypted key as `key.pem` and represented CUIT as `represented.txt`. The loader rejects symbolic links for these files and applies a 64 KiB size cap per file. On Unix, it checks group and other permission bits. Check ownership, parent directories and ACLs yourself. Use a secret store and encrypted keys for deployed applications.
+Use the [sandbox loader](../examples/support/mod.rs) only with a private absolute directory outside this checkout. Set `ARCA_HOMO_DIR` to that directory. Store the homologación leaf as `cert.pem`, matching unencrypted key as `key.pem` and represented CUIT as `represented.txt`. The loader rejects symbolic links for these files and applies a 64 KiB size cap per file. On Unix, it checks group and other permission bits, compares the opened file's device and inode and rejects multiple hard links. Keep the entire directory hierarchy under trusted control. Check ownership and ACLs yourself. Use a secret store and encrypted keys for deployed applications.
 
 ```sh
 cargo test --test homologation wsfe_status -- --ignored --exact

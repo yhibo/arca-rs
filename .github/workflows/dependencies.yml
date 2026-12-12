@@ -46,7 +46,7 @@ jobs:
                 echo "::endgroup::"
                 continue
               fi
-              git diff -- Cargo.lock
+              git diff --stat -- Cargo.lock
             fi
             cargo fetch --locked
             cargo tree --frozen --workspace --all-features --target all --duplicates
