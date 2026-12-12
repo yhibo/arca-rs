@@ -12,7 +12,7 @@
 //! assert_eq!(client.environment(), Environment::Homologation);
 //! let response = client.execute(&FeDummy {}).await?;
 //! let status = response.fe_dummy_result.ok_or("missing WSFE status")?;
-//! assert_eq!(status.app_server.as_deref(), Some("OK"));
+//! assert!(status.app_server.as_deref() == Some("OK"), "WSFE unavailable");
 //! # Ok(()) }
 //! ```
 //!

@@ -9,7 +9,7 @@ async fn wsfe_status() {
     let reply = client.execute(&FeDummy {}).await.unwrap();
     let servers = reply.fe_dummy_result.expect("missing server status");
     for value in [servers.app_server, servers.db_server, servers.auth_server] {
-        assert_eq!(value.as_deref(), Some("OK"));
+        assert!(value.as_deref() == Some("OK"), "WSFE component unavailable");
     }
 }
 

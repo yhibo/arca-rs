@@ -1,5 +1,5 @@
 //! Check privacy and numeric invariants at the public boundary.
-use arca_rs::{Cuit, Decimal};
+use arca_rs::{Cuit, Decimal, Nillable};
 use proptest::prelude::*;
 
 #[test]
@@ -15,6 +15,18 @@ fn invalid_tax_ids_and_private_debug_output() {
     }
     let cuit = "20123456786".parse::<Cuit>().unwrap();
     assert!(!format!("{cuit:?}").contains(cuit.as_str()));
+
+    // Some service contracts expose identifiers as nullable numbers or text.
+    // Inspecting an extracted field must not undo the parent record's masking.
+    let ids = [
+        Nillable::Nil,
+        Nillable::Value(cuit.as_str().parse::<i64>().unwrap()),
+    ];
+    let field = Some(Nillable::Value(cuit.as_str()));
+    for view in [format!("{ids:?} {field:?}"), format!("{ids:#?} {field:#?}")] {
+        assert!(!view.contains(cuit.as_str()));
+        assert!(view.contains("Nil") && view.contains("[redacted]"));
+    }
 }
 
 #[test]

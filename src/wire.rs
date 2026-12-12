@@ -7,13 +7,23 @@ use roxmltree::Node;
 use crate::{Decimal, Error, InvalidValue, http};
 
 /// An explicitly nillable XML element. `Option<Nillable<T>>` distinguishes
-/// absent, present-but-nil and present-with-value fields.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// absent, present-but-nil and present-with-value fields. Debug output
+/// preserves the distinction without exposing the payload.
+#[derive(Clone, PartialEq, Eq)]
 pub enum Nillable<T> {
     /// An explicit XML Schema nil value.
     Nil,
     /// A present value, possibly an empty string.
     Value(T),
+}
+
+impl<T> std::fmt::Debug for Nillable<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Nil => "Nil",
+            Self::Value(_) => "Value([redacted])",
+        })
+    }
 }
 
 impl<T> From<T> for Nillable<T> {
