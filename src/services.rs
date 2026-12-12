@@ -121,3 +121,5 @@ pub mod wstabaco;
 pub mod wutidestinaciones;
 #[cfg(feature = "customs")]
 pub mod wutigopdeclaraciones;
+#[cfg(feature = "tax")]
+pub mod sud_restricciones;
