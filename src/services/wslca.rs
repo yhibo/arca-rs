@@ -186,7 +186,10 @@ record!(GenerarLiquidacionSolicitud "GenerarLiquidacionSolicitud" [] {
     detalle: Vec<DetalleLiquidacionSolicitud> => "detalle",
     otro_concepto: Vec<OtroConceptoSolicitud> => "otroConcepto",
     tributo: Vec<TributoSolicitud> => "tributo",
-} []);
+} [] validate_cardinality {
+    occurs(remito, 1..);
+    occurs(detalle, 1..);
+});
 
 record!(EmisorSolicitud "EmisorSolicitud" [] {
     comprobante: Comprobante => "comprobante",
@@ -212,7 +215,10 @@ record!(DatosGeneralesSolicitud "DatosGeneralesSolicitud" [] {
     fecha_comprobante: String => "fechaComprobante",
     condicion_venta: Vec<CondicionVentaSolicitud> => "condicionVenta",
     medio_pago: Vec<MedioPagoSolicitud> => "medioPago",
-} []);
+} [] validate_cardinality {
+    occurs(condicion_venta, 1..);
+    occurs(medio_pago, 1..);
+});
 
 record!(CondicionVentaSolicitud "CondicionVentaSolicitud" [] {
     codigo: i32 => "codigo",
@@ -233,25 +239,25 @@ record!(DetalleLiquidacionSolicitud "DetalleLiquidacionSolicitud" [] {
     producto: i16 => "producto",
     cantidad: i64 => "cantidad",
     unidad_medida: i16 => "unidadMedida",
-    precio_unitario: crate::Decimal => "precioUnitario",
-    alicuota_iva: crate::Decimal => "alicuotaIVA",
+    precio_unitario: crate::FixedDecimal => "precioUnitario",
+    alicuota_iva: crate::FixedDecimal => "alicuotaIVA",
 } []);
 
 record!(OtroConceptoSolicitud "OtroConceptoSolicitud" [] {
     cod_concepto: i32 => "codConcepto",
     detalle: Option<String> => "detalle",
-    base_imponible: Option<crate::Decimal> => "baseImponible",
-    alicuota: Option<crate::Decimal> => "alicuota",
-    alicuota_iva: crate::Decimal => "alicuotaIVA",
-    importe: Option<crate::Decimal> => "importe",
+    base_imponible: Option<crate::FixedDecimal> => "baseImponible",
+    alicuota: Option<crate::FixedDecimal> => "alicuota",
+    alicuota_iva: crate::FixedDecimal => "alicuotaIVA",
+    importe: Option<crate::FixedDecimal> => "importe",
 } []);
 
 record!(TributoSolicitud "TributoSolicitud" [] {
     cod_tributo: i32 => "codTributo",
     detalle: Option<String> => "detalle",
-    base_imponible: Option<crate::Decimal> => "baseImponible",
-    alicuota: Option<crate::Decimal> => "alicuota",
-    importe: Option<crate::Decimal> => "importe",
+    base_imponible: Option<crate::FixedDecimal> => "baseImponible",
+    alicuota: Option<crate::FixedDecimal> => "alicuota",
+    importe: Option<crate::FixedDecimal> => "importe",
 } []);
 
 record!(GenerarLiquidacionResponse "GenerarLiquidacionResp" [] {
@@ -329,13 +335,13 @@ record!(RemitoLiquidacionRespuesta "RemitoLiquidacionRespuesta" [] {
 record!(DetalleLiquidacionRespuesta "DetalleLiquidacionRespuesta" [] {
     nro_orden: Option<i32> => "nroOrden",
     producto: Option<i32> => "producto",
-    cantidad: Option<crate::Decimal> => "cantidad",
+    cantidad: Option<crate::FixedDecimal> => "cantidad",
     unidad_medida: Option<i32> => "unidadMedida",
-    precio_unitario: Option<crate::Decimal> => "precioUnitario",
-    importe_subtotal: Option<crate::Decimal> => "importeSubtotal",
-    alicuota_iva: Option<crate::Decimal> => "alicuotaIVA",
-    importe_iva: Option<crate::Decimal> => "importeIVA",
-    importe_total: Option<crate::Decimal> => "importeTotal",
+    precio_unitario: Option<crate::FixedDecimal> => "precioUnitario",
+    importe_subtotal: Option<crate::FixedDecimal> => "importeSubtotal",
+    alicuota_iva: Option<crate::FixedDecimal> => "alicuotaIVA",
+    importe_iva: Option<crate::FixedDecimal> => "importeIVA",
+    importe_total: Option<crate::FixedDecimal> => "importeTotal",
     detalle_ajuste: Option<DetalleAjusteRespuesta> => "detalleAjuste",
 } []);
 
@@ -347,29 +353,29 @@ record!(DetalleAjusteRespuesta "DetalleAjusteRespuesta" [] {
 record!(OtroConceptoRespuesta "OtroConceptoRespuesta" [] {
     cod_concepto: i32 => "codConcepto",
     detalle: Option<String> => "detalle",
-    base_imponible: Option<crate::Decimal> => "baseImponible",
-    alicuota: Option<crate::Decimal> => "alicuota",
-    alicuota_iva: crate::Decimal => "alicuotaIVA",
-    importe: Option<crate::Decimal> => "importe",
-    importe_iva: Option<crate::Decimal> => "importeIVA",
+    base_imponible: Option<crate::FixedDecimal> => "baseImponible",
+    alicuota: Option<crate::FixedDecimal> => "alicuota",
+    alicuota_iva: crate::FixedDecimal => "alicuotaIVA",
+    importe: Option<crate::FixedDecimal> => "importe",
+    importe_iva: Option<crate::FixedDecimal> => "importeIVA",
 } []);
 
 record!(TributoRespuesta "TributoRespuesta" [] {
     cod_tributo: Option<i32> => "codTributo",
     detalle: Option<String> => "detalle",
-    base_imponible: Option<crate::Decimal> => "baseImponible",
-    alicuota: Option<crate::Decimal> => "alicuota",
-    importe: Option<crate::Decimal> => "importe",
+    base_imponible: Option<crate::FixedDecimal> => "baseImponible",
+    alicuota: Option<crate::FixedDecimal> => "alicuota",
+    importe: Option<crate::FixedDecimal> => "importe",
 } []);
 
 record!(ResumenTotalesRespuesta "ResumenTotalesRespuesta" [] {
-    importe_subtotal: Option<crate::Decimal> => "importeSubtotal",
-    importe_otros_conceptos: Option<crate::Decimal> => "importeOtrosConceptos",
-    importe_neto_gravado: Option<crate::Decimal> => "importeNetoGravado",
-    importe_iva: Option<crate::Decimal> => "importeIVA",
-    importe_subtotal_general: Option<crate::Decimal> => "importeSubtotalGeneral",
-    importe_tributos: Option<crate::Decimal> => "importeTributos",
-    importe_total: Option<crate::Decimal> => "importeTotal",
+    importe_subtotal: Option<crate::FixedDecimal> => "importeSubtotal",
+    importe_otros_conceptos: Option<crate::FixedDecimal> => "importeOtrosConceptos",
+    importe_neto_gravado: Option<crate::FixedDecimal> => "importeNetoGravado",
+    importe_iva: Option<crate::FixedDecimal> => "importeIVA",
+    importe_subtotal_general: Option<crate::FixedDecimal> => "importeSubtotalGeneral",
+    importe_tributos: Option<crate::FixedDecimal> => "importeTributos",
+    importe_total: Option<crate::FixedDecimal> => "importeTotal",
 } []);
 
 record!(ConsultarLiquidacionPorNroComprobante "ConsultarLiquidacionPorNroComprobanteReq" ["auth" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuitRepresentada" => "nestedcuit", "auth" => "close"] {
@@ -394,7 +400,9 @@ record!(GenerarAjustePrecioSolicitud "GenerarAjustePrecioSolicitud" [] {
     detalle: Vec<DetalleAjustePrecioSolicitud> => "detalle",
     otro_concepto: Vec<OtroConceptoSolicitud> => "otroConcepto",
     tributo: Vec<TributoSolicitud> => "tributo",
-} []);
+} [] validate_cardinality {
+    occurs(detalle, 1..);
+});
 
 record!(EmisorAjustePrecioSolicitud "EmisorAjustePrecioSolicitud" [] {
     comprobante: Comprobante => "comprobante",
@@ -404,7 +412,7 @@ record!(EmisorAjustePrecioSolicitud "EmisorAjustePrecioSolicitud" [] {
 record!(DetalleAjustePrecioSolicitud "DetalleAjustePrecioSolicitud" [] {
     comprobante_ajustado: Comprobante => "comprobanteAjustado",
     nro_orden_item_ajustado: i32 => "nroOrdenItemAjustado",
-    diferencia_precio: crate::Decimal => "diferenciaPrecio",
+    diferencia_precio: crate::FixedDecimal => "diferenciaPrecio",
 } []);
 
 record!(GenerarAjustePrecioResponse "GenerarAjustePrecioResp" [] {

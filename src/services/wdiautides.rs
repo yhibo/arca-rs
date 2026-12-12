@@ -212,11 +212,11 @@ record!(WsDummyResponse "WsDummyResponse" [] {
     authserver: Option<String> => "m:authserver",
 } []);
 
-operation!(ConsultaDispositivo => ConsultaDispositivoResponse, "ConsultaDispositivo", "m:ConsultaDispositivo", "ConsultaDispositivoResponse", "ar.gov.afip.dia.serviciosWeb.WDiaUtiDES/ConsultaDispositivo", true, true);
-operation!(ConsultaContenedor => ConsultaContenedorResponse, "ConsultaContenedor", "m:ConsultaContenedor", "ConsultaContenedorResponse", "ar.gov.afip.dia.serviciosWeb.WDiaUtiDES/ConsultaContenedor", true, true);
+operation!(ConsultaDispositivo => ConsultaDispositivoResponse, "ConsultaDispositivo", "m:ConsultaDispositivo", "ConsultaDispositivoResponse", "ar.gov.afip.dia.serviciosWeb.WDiaUtiDES/ConsultaDispositivo", true, false);
+operation!(ConsultaContenedor => ConsultaContenedorResponse, "ConsultaContenedor", "m:ConsultaContenedor", "ConsultaContenedorResponse", "ar.gov.afip.dia.serviciosWeb.WDiaUtiDES/ConsultaContenedor", true, false);
 operation!(ActualizaDispositivo => ActualizaDispositivoResponse, "ActualizaDispositivo", "m:ActualizaDispositivo", "ActualizaDispositivoResponse", "ar.gov.afip.dia.serviciosWeb.WDiaUtiDES/ActualizaDispositivo", true, true);
 operation!(InicioCargaSuelta => InicioCargaSueltaResponse, "InicioCargaSuelta", "m:InicioCargaSuelta", "InicioCargaSueltaResponse", "ar.gov.afip.dia.serviciosWeb.WDiaUtiDES/InicioCargaSuelta", true, true);
-operation!(ConsultaDatosAta => ConsultaDatosAtaResponse, "ConsultaDatosATA", "m:ConsultaDatosATA", "ConsultaDatosATAResponse", "ar.gov.afip.dia.serviciosWeb.WDiaUtiDES/ConsultaDatosATA", true, true);
+operation!(ConsultaDatosAta => ConsultaDatosAtaResponse, "ConsultaDatosATA", "m:ConsultaDatosATA", "ConsultaDatosATAResponse", "ar.gov.afip.dia.serviciosWeb.WDiaUtiDES/ConsultaDatosATA", true, false);
 operation!(NovedadDispositivo => NovedadDispositivoResponse, "NovedadDispositivo", "m:NovedadDispositivo", "NovedadDispositivoResponse", "ar.gov.afip.dia.serviciosWeb.WDiaUtiDES/NovedadDispositivo", true, true);
-operation!(ConsultaPemaPadron => ConsultaPemaPadronResponse, "ConsultaPemaPadron", "m:ConsultaPemaPadron", "ConsultaPemaPadronResponse", "ar.gov.afip.dia.serviciosWeb.WDiaUtiDES/ConsultaPemaPadron", true, true);
+operation!(ConsultaPemaPadron => ConsultaPemaPadronResponse, "ConsultaPemaPadron", "m:ConsultaPemaPadron", "ConsultaPemaPadronResponse", "ar.gov.afip.dia.serviciosWeb.WDiaUtiDES/ConsultaPemaPadron", true, false);
 operation!(Dummy => DummyResponse, "Dummy", "m:Dummy", "DummyResponse", "ar.gov.afip.dia.serviciosWeb.WDiaUtiDES/Dummy", false, false);

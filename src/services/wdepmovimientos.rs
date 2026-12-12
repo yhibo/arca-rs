@@ -233,7 +233,7 @@ record!(WdepBaseSalida "wdepBaseSalida" [] {
     transporte: Option<WdepBaseTransporte> => "m:Transporte",
     precintos: Option<String> => "m:Precintos",
     conductor: Option<WdepBaseConductor> => "m:Conductor",
-    peso_egresado: crate::Decimal => "m:PesoEgresado",
+    peso_egresado: crate::FixedDecimal => "m:PesoEgresado",
 } []);
 
 record!(WdepBaseTipNumSal "wdepBaseTipNumSal" [] {
@@ -297,8 +297,8 @@ record!(WdepBaseLineaMercaderia "wdepBaseLineaMercaderia" [] {
     nro_linea: i64 => "m:NroLinea",
     cod_embalaje: Option<String> => "m:CodEmbalaje",
     tipo_embalaje: Option<String> => "m:TipoEmbalaje",
-    cantidad_egresada: crate::Decimal => "m:CantidadEgresada",
-    peso_egresado: crate::Decimal => "m:PesoEgresado",
+    cantidad_egresada: crate::FixedDecimal => "m:CantidadEgresada",
+    peso_egresado: crate::FixedDecimal => "m:PesoEgresado",
 } []);
 
 record!(ArrayOfWdepBaseContenedor "ArrayOfWdepBaseContenedor" [] {
@@ -308,7 +308,7 @@ record!(ArrayOfWdepBaseContenedor "ArrayOfWdepBaseContenedor" [] {
 record!(WdepBaseContenedor "wdepBaseContenedor" [] {
     id_contenedor: Option<String> => "m:IdContenedor",
     precintos: Option<String> => "m:Precintos",
-    peso_egresado: crate::Decimal => "m:PesoEgresado",
+    peso_egresado: crate::FixedDecimal => "m:PesoEgresado",
     declaraciones: Option<ArrayOfWdepBaseContenedorDeclaracion> => "m:Declaraciones",
 } []);
 
@@ -327,7 +327,7 @@ record!(ArrayOfWdepBaseContenedorDeclaracionTitulo "ArrayOfWdepBaseContenedorDec
 
 record!(WdepBaseContenedorDeclaracionTitulo "wdepBaseContenedorDeclaracionTitulo" [] {
     id_titulo: Option<String> => "m:IdTitulo",
-    peso: crate::Decimal => "m:Peso",
+    peso: crate::FixedDecimal => "m:Peso",
 } []);
 
 record!(WdepSalidasPorMtResponse "WdepSalidasPorMTResponse" [] {
@@ -424,6 +424,6 @@ record!(WsDummyResponse "WsDummyResponse" [] {
 operation!(WdepIngresos => WdepIngresosResponse, "WdepIngresos", "m:WdepIngresos", "WdepIngresosResponse", "ar.gov.afip.dia.serviciosweb.wdepMovimientos.wdepMovimientos/WdepIngresos", true, true);
 operation!(WdepSalidas => WdepSalidasResponse, "WdepSalidas", "m:WdepSalidas", "WdepSalidasResponse", "ar.gov.afip.dia.serviciosweb.wdepMovimientos.wdepMovimientos/WdepSalidas", true, true);
 operation!(WdepSalidasPorMt => WdepSalidasPorMtResponse, "WdepSalidasPorMT", "m:WdepSalidasPorMT", "WdepSalidasPorMTResponse", "ar.gov.afip.dia.serviciosweb.wdepMovimientos.wdepMovimientos/WdepSalidasPorMT", true, true);
-operation!(WdepListarRutas => WdepListarRutasResponse, "WdepListarRutas", "m:WdepListarRutas", "WdepListarRutasResponse", "ar.gov.afip.dia.serviciosweb.wdepMovimientos.wdepMovimientos/WdepListarRutas", true, true);
-operation!(WdepListaTitulosPorContenedor => WdepListaTitulosPorContenedorResponse, "WdepListaTitulosPorContenedor", "m:WdepListaTitulosPorContenedor", "WdepListaTitulosPorContenedorResponse", "ar.gov.afip.dia.serviciosweb.wdepMovimientos.wdepMovimientos/WdepListaTitulosPorContenedor", true, true);
+operation!(WdepListarRutas => WdepListarRutasResponse, "WdepListarRutas", "m:WdepListarRutas", "WdepListarRutasResponse", "ar.gov.afip.dia.serviciosweb.wdepMovimientos.wdepMovimientos/WdepListarRutas", true, false);
+operation!(WdepListaTitulosPorContenedor => WdepListaTitulosPorContenedorResponse, "WdepListaTitulosPorContenedor", "m:WdepListaTitulosPorContenedor", "WdepListaTitulosPorContenedorResponse", "ar.gov.afip.dia.serviciosweb.wdepMovimientos.wdepMovimientos/WdepListaTitulosPorContenedor", true, false);
 operation!(Dummy => DummyResponse, "Dummy", "m:Dummy", "DummyResponse", "ar.gov.afip.dia.serviciosweb.wdepMovimientos.wdepMovimientos/Dummy", false, false);

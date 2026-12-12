@@ -707,7 +707,9 @@ record!(TransporteFerroviariaSolicitud "TransporteFerroviariaSolicitud" [] {
     km_recorrer: i32 => "kmRecorrer",
     cuit_pagador_flete: Option<i64> => "cuitPagadorFlete",
     mercaderia_fumigada: bool => "mercaderiaFumigada",
-} []);
+} [] validate_cardinality {
+    occurs(nro_precinto, 1..);
+});
 
 record!(Ramal "Ramal" [] {
     codigo: i16 => "codigo",
@@ -878,10 +880,12 @@ record!(TransporteFerroviariaDgSolicitud "TransporteFerroviariaDGSolicitud" [] {
     km_recorrer: i32 => "kmRecorrer",
     cuit_conductor: Option<i64> => "cuitConductor",
     cuit_conductor_tramo2: Option<i64> => "cuitConductorTramo2",
-    tarifa: Option<crate::Decimal> => "tarifa",
+    tarifa: Option<crate::FixedDecimal> => "tarifa",
     cuit_pagador_flete: i64 => "cuitPagadorFlete",
     cuit_intermediario_flete: Option<i64> => "cuitIntermediarioFlete",
-} []);
+} [] validate_cardinality {
+    occurs(nro_precinto, 1..);
+});
 
 record!(AutorizarCpeFerroviariaDgResponse "AutorizarCPEFerroviariaDGResp" [] {
     respuesta: DetalleFerroviariaDgRespuesta => "respuesta",
@@ -995,8 +999,8 @@ record!(TransporteAutomotorDgRespuesta "TransporteAutomotorDGRespuesta" [] {
     fecha_hora_partida: String => "fechaHoraPartida",
     km_recorrer: i32 => "kmRecorrer",
     cuit_chofer: i64 => "cuitChofer",
-    tarifa: Option<crate::Decimal> => "tarifa",
-    tarifa_referencia: Option<crate::Decimal> => "tarifaReferencia",
+    tarifa: Option<crate::FixedDecimal> => "tarifa",
+    tarifa_referencia: Option<crate::FixedDecimal> => "tarifaReferencia",
     cuit_pagador_flete: Option<i64> => "cuitPagadorFlete",
     cuit_intermediario_flete: Option<i64> => "cuitIntermediarioFlete",
 } []);
@@ -1413,13 +1417,15 @@ record!(EditarActivaDgFerroviariaSolicitud "EditarActivaDGFerroviariaSolicitud" 
     intervinientes: Option<IntervinientesFerroviariaDgSolicitud> => "intervinientes",
     cuit_destinatario: Option<i64> => "cuitDestinatario",
     destino: Option<DestinoFerroviariaDgSolicitud> => "destino",
-    tarifa: Option<crate::Decimal> => "tarifa",
+    tarifa: Option<crate::FixedDecimal> => "tarifa",
     cuit_pagador_flete: i64 => "cuitPagadorFlete",
     cuit_intermediario_flete: Option<i64> => "cuitIntermediarioFlete",
     km_recorrer: i32 => "kmRecorrer",
     peso_bruto: Option<i32> => "pesoBruto",
     observaciones: Option<String> => "observaciones",
-} []);
+} [] validate_cardinality {
+    occurs(nro_precinto, 1..);
+});
 
 record!(EditarCpedgFerroviariaResponse "EditarCPEDGFerroviariaResp" [] {
     respuesta: CartaPorteRespuesta => "respuesta",
@@ -1443,7 +1449,7 @@ record!(EditarActivaDgAutomotorSolicitud "EditarActivaDGAutomotorSolicitud" [] {
     intervinientes: Option<IntervinientesAutomotorDgSolicitud> => "intervinientes",
     destino: Option<DestinoAutomotorDgSolicitud> => "destino",
     cuit_destinatario: Option<i64> => "cuitDestinatario",
-    tarifa: Option<crate::Decimal> => "tarifa",
+    tarifa: Option<crate::FixedDecimal> => "tarifa",
     cuit_pagador_flete: i64 => "cuitPagadorFlete",
     cuit_intermediario_flete: Option<i64> => "cuitIntermediarioFlete",
     km_recorrer: i32 => "kmRecorrer",
@@ -1586,11 +1592,13 @@ record!(TransporteAutomotorSolicitud "TransporteAutomotorSolicitud" [] {
     km_recorrer: i32 => "kmRecorrer",
     codigo_turno: Option<String> => "codigoTurno",
     cuit_chofer: i64 => "cuitChofer",
-    tarifa: Option<crate::Decimal> => "tarifa",
+    tarifa: Option<crate::FixedDecimal> => "tarifa",
     cuit_pagador_flete: i64 => "cuitPagadorFlete",
     cuit_intermediario_flete: Option<i64> => "cuitIntermediarioFlete",
     mercaderia_fumigada: bool => "mercaderiaFumigada",
-} []);
+} [] validate_cardinality {
+    occurs(dominio, 1..);
+});
 
 record!(AutorizarCpeAutomotorResponse "AutorizarCPEAutomotorResp" [] {
     respuesta: DetalleAutomotorRespuesta => "respuesta",
@@ -1662,8 +1670,8 @@ record!(TransporteAutomotorRespuesta "TransporteAutomotorRespuesta" [] {
     km_recorrer: Option<i32> => "kmRecorrer",
     codigo_turno: Option<String> => "codigoTurno",
     cuit_chofer: Option<i64> => "cuitChofer",
-    tarifa_referencia: Option<crate::Decimal> => "tarifaReferencia",
-    tarifa: Option<crate::Decimal> => "tarifa",
+    tarifa_referencia: Option<crate::FixedDecimal> => "tarifaReferencia",
+    tarifa: Option<crate::FixedDecimal> => "tarifa",
     cuit_pagador_flete: Option<i64> => "cuitPagadorFlete",
     cuit_intermediario_flete: Option<i64> => "cuitIntermediarioFlete",
     mercaderia_fumigada: Option<bool> => "mercaderiaFumigada",
@@ -1717,10 +1725,12 @@ record!(TransporteAutomotorDgSolicitud "TransporteAutomotorDGSolicitud" [] {
     fecha_hora_partida: String => "fechaHoraPartida",
     km_recorrer: i32 => "kmRecorrer",
     cuit_chofer: i64 => "cuitChofer",
-    tarifa: Option<crate::Decimal> => "tarifa",
+    tarifa: Option<crate::FixedDecimal> => "tarifa",
     cuit_pagador_flete: i64 => "cuitPagadorFlete",
     cuit_intermediario_flete: Option<i64> => "cuitIntermediarioFlete",
-} []);
+} [] validate_cardinality {
+    occurs(dominio, 1..);
+});
 
 record!(AutorizarCpeAutomotorDgResponse "AutorizarCPEAutomotorDGResp" [] {
     respuesta: DetalleAutomotorDgRespuesta => "respuesta",
@@ -1971,7 +1981,7 @@ record!(EditarActivaAutomotorSolicitud "EditarActivaAutomotorSolicitud" [] {
     cod_grano: i16 => "codGrano",
     dominio: Vec<String> => "dominio",
     km_recorrer: Option<i32> => "kmRecorrer",
-    tarifa: Option<crate::Decimal> => "tarifa",
+    tarifa: Option<crate::FixedDecimal> => "tarifa",
     observaciones: Option<String> => "observaciones",
 } []);
 
@@ -2125,7 +2135,7 @@ operation!(ConfirmacionDefinitivaCpeFerroviaria => ConfirmacionDefinitivaCpeFerr
 operation!(ConfirmacionDefinitivaCpeFerroviariaDg => ConfirmacionDefinitivaCpeFerroviariaDgResponse, "confirmacionDefinitivaCPEFerroviariaDG", "m:ConfirmacionDefinitivaCPEFerroviariaDGReq", "ConfirmacionDefinitivaCPEFerroviariaDGResp", "https://serviciosjava.afip.gob.ar/wscpe/confirmacionDefinitivaCPEFerroviariaDG", true, true);
 operation!(ConfirmacionDefinitivaCpeAutomotorDg => ConfirmacionDefinitivaCpeAutomotorDgResponse, "confirmacionDefinitivaCPEAutomotorDG", "m:ConfirmacionDefinitivaCPEAutomotorDGReq", "ConfirmacionDefinitivaCPEAutomotorDGResp", "https://serviciosjava.afip.gob.ar/wscpe/confirmacionDefinitivaCPEAutomotorDG", true, true);
 operation!(ConfirmacionDefinitivaCpeDuctosDg => ConfirmacionDefinitivaCpeDuctosDgResponse, "confirmacionDefinitivaCPEDuctosDG", "m:ConfirmacionDefinitivaCPEDuctosDGReq", "ConfirmacionDefinitivaCPEDuctosDGResp", "https://serviciosjava.afip.gob.ar/wscpe/confirmacionDefinitivaCPEDuctosDG", true, true);
-operation!(ConsultaCpeFerroviariaPorNroOperativo => ConsultaCpeFerroviariaPorNroOperativoResponse, "consultaCPEFerroviariaPorNroOperativo", "m:ConsultaCPEFerroviariaPorNroOperativoReq", "ConsultaCPEFerroviariaPorNroOperativoResp", "https://serviciosjava.afip.gob.ar/wscpe/consultaCPEFerroviariaPorNroOperativo", true, true);
+operation!(ConsultaCpeFerroviariaPorNroOperativo => ConsultaCpeFerroviariaPorNroOperativoResponse, "consultaCPEFerroviariaPorNroOperativo", "m:ConsultaCPEFerroviariaPorNroOperativoReq", "ConsultaCPEFerroviariaPorNroOperativoResp", "https://serviciosjava.afip.gob.ar/wscpe/consultaCPEFerroviariaPorNroOperativo", true, false);
 operation!(EditarCpeFerroviaria => EditarCpeFerroviariaResponse, "editarCPEFerroviaria", "m:EditarCPEFerroviariaReq", "EditarCPEFerroviariaResp", "https://serviciosjava.afip.gob.ar/wscpe/editarCPEFerroviaria", true, true);
 operation!(EditarCpedgFerroviaria => EditarCpedgFerroviariaResponse, "editarCPEDGFerroviaria", "m:EditarCPEDGFerroviariaReq", "EditarCPEDGFerroviariaResp", "https://serviciosjava.afip.gob.ar/wscpe/editarCPEDGFerroviaria", true, true);
 operation!(EditarCpedgAutomotor => EditarCpedgAutomotorResponse, "editarCPEDGAutomotor", "m:EditarCPEDGAutomotorReq", "EditarCPEDGAutomotorResp", "https://serviciosjava.afip.gob.ar/wscpe/editarCPEDGAutomotor", true, true);

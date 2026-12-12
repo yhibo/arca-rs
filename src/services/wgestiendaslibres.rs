@@ -39,8 +39,8 @@ record!(MercaderiaIngresada "MercaderiaIngresada" [] {
     ncm: Option<String> => "m:NCM",
     cod_producto: Option<String> => "m:codProducto",
     desc_producto: Option<String> => "m:descProducto",
-    cantidad: crate::Decimal => "m:cantidad",
-    valor_unitario_dol: crate::Decimal => "m:valorUnitarioDol",
+    cantidad: crate::FixedDecimal => "m:cantidad",
+    valor_unitario_dol: crate::FixedDecimal => "m:valorUnitarioDol",
 } []);
 
 record!(IngresarMercaderiaResponse "IngresarMercaderiaResponse" [] {
@@ -101,8 +101,8 @@ record!(MercaderiaVendida "MercaderiaVendida" [] {
     cod_producto: Option<String> => "m:codProducto",
     desc_producto: Option<String> => "m:descProducto",
     origen: Option<String> => "m:origen",
-    cantidad: crate::Decimal => "m:cantidad",
-    valor_unitario_dol: crate::Decimal => "m:valorUnitarioDol",
+    cantidad: crate::FixedDecimal => "m:cantidad",
+    valor_unitario_dol: crate::FixedDecimal => "m:valorUnitarioDol",
 } []);
 
 record!(VentaMercaderiaResponse "VentaMercaderiaResponse" [] {
@@ -126,7 +126,7 @@ record!(TrasladarMercaderiaParams "TrasladarMercaderiaParams" [] {
     lugar_operativo_origen: Option<String> => "m:lugarOperativoOrigen",
     aduana_destino: Option<String> => "m:aduanaDestino",
     lugar_operativo_destino: Option<String> => "m:lugarOperativoDestino",
-    valor_total_mercaderia: crate::Decimal => "m:valorTotalMercaderia",
+    valor_total_mercaderia: crate::FixedDecimal => "m:valorTotalMercaderia",
     nro_poliza: Option<String> => "m:nroPoliza",
     nro_carro: Option<String> => "m:nroCarro",
     tipo_traslado: Option<String> => "m:tipoTraslado",
@@ -143,7 +143,7 @@ record!(MercaderiaRetl "MercaderiaRETL" [] {
     cod_producto: Option<String> => "m:codProducto",
     desc_producto: Option<String> => "m:descProducto",
     origen: Option<String> => "m:origen",
-    cantidad: crate::Decimal => "m:cantidad",
+    cantidad: crate::FixedDecimal => "m:cantidad",
 } []);
 
 record!(TrasladarMercaderiaResponse "TrasladarMercaderiaResponse" [] {
@@ -180,7 +180,7 @@ record!(MercaderiaDestruida "MercaderiaDestruida" [] {
     cod_producto: Option<String> => "m:codProducto",
     desc_producto: Option<String> => "m:descProducto",
     origen: Option<String> => "m:origen",
-    cantidad: crate::Decimal => "m:cantidad",
+    cantidad: crate::FixedDecimal => "m:cantidad",
 } []);
 
 record!(DestruirMercaderiaResponse "DestruirMercaderiaResponse" [] {
@@ -217,7 +217,7 @@ record!(MercaderiaDevuelta "MercaderiaDevuelta" [] {
     ncm: Option<String> => "m:NCM",
     cod_producto: Option<String> => "m:codProducto",
     desc_producto: Option<String> => "m:descProducto",
-    cantidad: crate::Decimal => "m:cantidad",
+    cantidad: crate::FixedDecimal => "m:cantidad",
 } []);
 
 record!(DevolverMercaderiaResponse "DevolverMercaderiaResponse" [] {
@@ -261,8 +261,8 @@ record!(MercaderiaNotaDebitoCredito "MercaderiaNotaDebitoCredito" [] {
     cod_producto: Option<String> => "m:codProducto",
     desc_producto: Option<String> => "m:descProducto",
     origen: Option<String> => "m:origen",
-    cantidad: crate::Decimal => "m:cantidad",
-    valor_unitario_dol: crate::Decimal => "m:valorUnitarioDol",
+    cantidad: crate::FixedDecimal => "m:cantidad",
+    valor_unitario_dol: crate::FixedDecimal => "m:valorUnitarioDol",
 } []);
 
 record!(RegistrarNotaDebitoCreditoResponse "RegistrarNotaDebitoCreditoResponse" [] {
@@ -288,8 +288,8 @@ record!(ArmarPackParams "ArmarPackParams" [] {
     cod_producto: Option<String> => "m:codProducto",
     desc_producto: Option<String> => "m:descProducto",
     origen: Option<String> => "m:origen",
-    cantidad: crate::Decimal => "m:cantidad",
-    valor_unitario_dol: crate::Decimal => "m:valorUnitarioDol",
+    cantidad: crate::FixedDecimal => "m:cantidad",
+    valor_unitario_dol: crate::FixedDecimal => "m:valorUnitarioDol",
     transaccion: Option<String> => "m:transaccion",
     lista_items: Option<ArrayOfItemPack> => "m:listaItems",
 } []);
@@ -302,7 +302,7 @@ record!(ItemPack "ItemPack" [] {
     ncm_item: Option<String> => "m:NCMItem",
     cod_producto_item: Option<String> => "m:codProductoItem",
     origen_item: Option<String> => "m:origenItem",
-    cantidad_item: crate::Decimal => "m:cantidadItem",
+    cantidad_item: crate::FixedDecimal => "m:cantidadItem",
 } []);
 
 record!(ArmarPackResponse "ArmarPackResponse" [] {
@@ -327,7 +327,7 @@ record!(DesarmarPackParams "DesarmarPackParams" [] {
     ncm: Option<String> => "m:NCM",
     cod_producto: Option<String> => "m:codProducto",
     origen: Option<String> => "m:origen",
-    cantidad: crate::Decimal => "m:cantidad",
+    cantidad: crate::FixedDecimal => "m:cantidad",
     transaccion: Option<String> => "m:transaccion",
 } []);
 
@@ -391,7 +391,7 @@ record!(DetalleJustificacion "DetalleJustificacion" [] {
     cod_producto_justificacion: Option<String> => "m:codProductoJustificacion",
     desc_producto_justificacion: Option<String> => "m:descProductoJustificacion",
     origen_justificacion: Option<String> => "m:origenJustificacion",
-    cantidad_justificacion: crate::Decimal => "m:cantidadJustificacion",
+    cantidad_justificacion: crate::FixedDecimal => "m:cantidadJustificacion",
 } []);
 
 record!(RegistrarJustificacionDifeResponse "RegistrarJustificacionDIFEResponse" [] {
@@ -437,7 +437,7 @@ record!(StockMercaderia "StockMercaderia" [] {
     ncm: Option<String> => "m:NCM",
     cod_producto: Option<String> => "m:CodProducto",
     origen: Option<String> => "m:Origen",
-    cantidad: crate::Decimal => "m:Cantidad",
+    cantidad: crate::FixedDecimal => "m:Cantidad",
     es_pack: Option<String> => "m:EsPack",
 } []);
 
@@ -523,8 +523,8 @@ record!(DetalleMovimientoMercaderia "DetalleMovimientoMercaderia" [] {
     ncm_anterior: Option<String> => "m:NCMAnterior",
     cod_producto_anterior: Option<String> => "m:CodProductoAnterior",
     desc_producto: Option<String> => "m:DescProducto",
-    cantidad: crate::Decimal => "m:Cantidad",
-    valor_unitario_dol: crate::Decimal => "m:ValorUnitarioDol",
+    cantidad: crate::FixedDecimal => "m:Cantidad",
+    valor_unitario_dol: crate::FixedDecimal => "m:ValorUnitarioDol",
 } []);
 
 record!(ConsultarPack "ConsultarPack" [] {
@@ -590,7 +590,7 @@ record!(DetalleDife "DetalleDIFE" [] {
     cod_producto: Option<String> => "m:codProducto",
     desc_producto: Option<String> => "m:descProducto",
     origen: Option<String> => "m:origen",
-    cantidad: crate::Decimal => "m:cantidad",
+    cantidad: crate::FixedDecimal => "m:cantidad",
     tipo_comprobante: Option<String> => "m:tipoComprobante",
     nro_comprobante: Option<String> => "m:nroComprobante",
     fecha: String => "m:fecha",
@@ -599,7 +599,7 @@ record!(DetalleDife "DetalleDIFE" [] {
     mot_rechazo: Option<String> => "m:motRechazo",
     id_lman: Option<String> => "m:idLMAN",
     fecha_cobro_lman: String => "m:fechaCobroLMAN",
-    monto_lman: crate::Decimal => "m:montoLMAN",
+    monto_lman: crate::FixedDecimal => "m:montoLMAN",
     disp_eximicion_pago_lman: Option<String> => "m:dispEximicionPagoLMAN",
     observaciones_regularizacion: Option<String> => "m:observacionesRegularizacion",
     id_movimiento: Option<String> => "m:idMovimiento",
@@ -620,7 +620,7 @@ record!(DetalleJustificacionDife "DetalleJustificacionDIFE" [] {
     cod_producto_justificacion: Option<String> => "m:codProductoJustificacion",
     desc_producto_justificacion: Option<String> => "m:descProductoJustificacion",
     origen_justificacion: Option<String> => "m:origenJustificacion",
-    cantidad_justificacion: crate::Decimal => "m:cantidadJustificacion",
+    cantidad_justificacion: crate::FixedDecimal => "m:cantidadJustificacion",
 } []);
 
 record!(SalidaParticular "SalidaParticular" [] {

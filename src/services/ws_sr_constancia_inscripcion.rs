@@ -172,7 +172,9 @@ record!(Metadata "metadata" [] {
 
 record!(GetPersonaList "getPersonaList" ["token" => "token", "sign" => "sign", "cuitRepresentada" => "cuit"] {
     id_persona: Vec<i64> => "idPersona",
-} []);
+} [] validate_cardinality {
+    occurs(id_persona, 1..);
+});
 
 record!(GetPersonaListResponse "getPersonaListResponse" [] {
     persona_list_return: Option<PersonaListReturn> => "personaListReturn",
@@ -224,7 +226,9 @@ record!(GetPersonaV3Response "getPersona_v3Response" [] {
 
 record!(GetPersonaListV3 "getPersonaList_v3" ["token" => "token", "sign" => "sign", "cuitRepresentada" => "cuit"] {
     id_persona: Vec<i64> => "idPersona",
-} []);
+} [] validate_cardinality {
+    occurs(id_persona, 1..);
+});
 
 record!(GetPersonaListV3Response "getPersonaList_v3Response" [] {
     persona_list_return: Option<PersonaListReturn> => "personaListReturn",
@@ -232,7 +236,9 @@ record!(GetPersonaListV3Response "getPersonaList_v3Response" [] {
 
 record!(GetPersonaListV2 "getPersonaList_v2" ["token" => "token", "sign" => "sign", "cuitRepresentada" => "cuit"] {
     id_persona: Vec<i64> => "idPersona",
-} []);
+} [] validate_cardinality {
+    occurs(id_persona, 1..);
+});
 
 record!(GetPersonaListV2Response "getPersonaList_v2Response" [] {
     persona_list_return: Option<PersonaListReturn> => "personaListReturn",

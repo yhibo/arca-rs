@@ -43,14 +43,14 @@ record!(ComprobanteType "ComprobanteType" [] {
     codigo_pais: Option<i16> => "codigoPais",
     domicilio_receptor: Option<String> => "domicilioReceptor",
     codigo_relacion_emisor_receptor: i16 => "codigoRelacionEmisorReceptor",
-    importe_gravado: Option<crate::Decimal> => "importeGravado",
-    importe_no_gravado: Option<crate::Decimal> => "importeNoGravado",
-    importe_exento: Option<crate::Decimal> => "importeExento",
-    importe_otros_tributos: Option<crate::Decimal> => "importeOtrosTributos",
-    importe_reintegro: Option<crate::Decimal> => "importeReintegro",
-    importe_total: crate::Decimal => "importeTotal",
+    importe_gravado: Option<crate::FixedDecimal> => "importeGravado",
+    importe_no_gravado: Option<crate::FixedDecimal> => "importeNoGravado",
+    importe_exento: Option<crate::FixedDecimal> => "importeExento",
+    importe_otros_tributos: Option<crate::FixedDecimal> => "importeOtrosTributos",
+    importe_reintegro: Option<crate::FixedDecimal> => "importeReintegro",
+    importe_total: crate::FixedDecimal => "importeTotal",
     codigo_moneda: String => "codigoMoneda",
-    cotizacion_moneda: Option<crate::Decimal> => "cotizacionMoneda",
+    cotizacion_moneda: Option<crate::FixedDecimal> => "cotizacionMoneda",
     cancela_en_misma_moneda_extranjera: Option<String> => "cancelaEnMismaMonedaExtranjera",
     observaciones: Option<String> => "observaciones",
     array_items: ArrayItemsType => "arrayItems",
@@ -63,7 +63,9 @@ record!(ComprobanteType "ComprobanteType" [] {
 
 record!(ArrayItemsType "ArrayItemsType" [] {
     item: Vec<ItemType> => "item",
-} []);
+} [] validate_cardinality {
+    occurs(item, 1..);
+});
 
 record!(ItemType "ItemType" [] {
     tipo: i16 => "tipo",
@@ -71,13 +73,15 @@ record!(ItemType "ItemType" [] {
     codigo: Option<String> => "codigo",
     descripcion: String => "descripcion",
     codigo_alicuota_iva: i16 => "codigoAlicuotaIVA",
-    importe_iva: crate::Decimal => "importeIVA",
-    importe_item: crate::Decimal => "importeItem",
+    importe_iva: crate::FixedDecimal => "importeIVA",
+    importe_item: crate::FixedDecimal => "importeItem",
 } []);
 
 record!(ArrayComprobantesAsociadosType "ArrayComprobantesAsociadosType" [] {
     comprobante_asociado: Vec<ComprobanteAsociadoType> => "comprobanteAsociado",
-} []);
+} [] validate_cardinality {
+    occurs(comprobante_asociado, 1..);
+});
 
 record!(ComprobanteAsociadoType "ComprobanteAsociadoType" [] {
     codigo_tipo_comprobante: i16 => "codigoTipoComprobante",
@@ -87,27 +91,33 @@ record!(ComprobanteAsociadoType "ComprobanteAsociadoType" [] {
 
 record!(ArrayOtrosTributosType "ArrayOtrosTributosType" [] {
     otro_tributo: Vec<OtroTributoType> => "otroTributo",
-} []);
+} [] validate_cardinality {
+    occurs(otro_tributo, 1..);
+});
 
 record!(OtroTributoType "OtroTributoType" [] {
     codigo: i16 => "codigo",
     descripcion: Option<String> => "descripcion",
-    base_imponible: Option<crate::Decimal> => "baseImponible",
-    importe: crate::Decimal => "importe",
+    base_imponible: Option<crate::FixedDecimal> => "baseImponible",
+    importe: crate::FixedDecimal => "importe",
 } []);
 
 record!(ArraySubtotalesIvaType "ArraySubtotalesIVAType" [] {
     subtotal_iva: Vec<SubtotalIvaType> => "subtotalIVA",
-} []);
+} [] validate_cardinality {
+    occurs(subtotal_iva, 1..);
+});
 
 record!(SubtotalIvaType "SubtotalIVAType" [] {
     codigo: i16 => "codigo",
-    importe: crate::Decimal => "importe",
+    importe: crate::FixedDecimal => "importe",
 } []);
 
 record!(ArrayTiposDatosAdicionalesType "ArrayTiposDatosAdicionalesType" [] {
     tipo_dato_adicional: Vec<TipoDatoAdicionalType> => "tipoDatoAdicional",
-} []);
+} [] validate_cardinality {
+    occurs(tipo_dato_adicional, 1..);
+});
 
 record!(TipoDatoAdicionalType "TipoDatoAdicionalType" [] {
     t: i16 => "t",
@@ -121,7 +131,9 @@ record!(TipoDatoAdicionalType "TipoDatoAdicionalType" [] {
 
 record!(ArrayFormasPagoType "ArrayFormasPagoType" [] {
     forma_pago: Vec<FormaPagoType> => "formaPago",
-} []);
+} [] validate_cardinality {
+    occurs(forma_pago, 1..);
+});
 
 record!(FormaPagoType "FormaPagoType" [] {
     codigo: i16 => "codigo",
@@ -129,7 +141,7 @@ record!(FormaPagoType "FormaPagoType" [] {
     numero_tarjeta: Option<i64> => "numeroTarjeta",
     swift_code: Option<String> => "swiftCode",
     tipo_cuenta: Option<i16> => "tipoCuenta",
-    numero_cuenta: Option<crate::Decimal> => "numeroCuenta",
+    numero_cuenta: Option<crate::FixedDecimal> => "numeroCuenta",
 } []);
 
 record!(AutorizarComprobanteResponse "autorizarComprobanteResponse" [] {
@@ -156,7 +168,9 @@ record!(ComprobanteResponseType "ComprobanteResponseType" [] {
 
 record!(ArrayCodigosDescripcionesType "ArrayCodigosDescripcionesType" [] {
     codigo_descripcion: Vec<CodigoDescripcionType> => "codigoDescripcion",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion, 1..);
+});
 
 record!(CodigoDescripcionType "CodigoDescripcionType" [] {
     codigo: i16 => "codigo",
@@ -165,7 +179,9 @@ record!(CodigoDescripcionType "CodigoDescripcionType" [] {
 
 record!(ArrayCodigosDescripcionesStringType "ArrayCodigosDescripcionesStringType" [] {
     codigo_descripcion_string: Vec<CodigoDescripcionStringType> => "codigoDescripcionString",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion_string, 1..);
+});
 
 record!(CodigoDescripcionStringType "CodigoDescripcionStringType" [] {
     codigo: String => "codigo",
@@ -221,7 +237,9 @@ record!(ConsultarPuntosVentaReturnType "ConsultarPuntosVentaReturnType" [] {
 
 record!(ArrayPuntosVentaType "ArrayPuntosVentaType" [] {
     punto_venta: Vec<PuntosVentaType> => "puntoVenta",
-} []);
+} [] validate_cardinality {
+    occurs(punto_venta, 1..);
+});
 
 record!(PuntosVentaType "PuntosVentaType" [] {
     numero_punto_venta: i16 => "numeroPuntoVenta",
@@ -267,7 +285,7 @@ record!(ConsultarCotizacionResponse "consultarCotizacionResponse" [] {
 } []);
 
 record!(ConsultarCotizacionReturnType "ConsultarCotizacionReturnType" [] {
-    cotizacion_moneda: Option<crate::Decimal> => "cotizacionMoneda",
+    cotizacion_moneda: Option<crate::FixedDecimal> => "cotizacionMoneda",
     array_errores: Option<ArrayCodigosDescripcionesType> => "arrayErrores",
     array_errores_formato: Option<ArrayCodigosDescripcionesStringType> => "arrayErroresFormato",
 } []);

@@ -285,7 +285,9 @@ record!(GenerarLiquidacionSolicitud "GenerarLiquidacionSolicitud" [] {
     gasto: Vec<GastoSolicitud> => "gasto",
     tributo: Vec<TributoSolicitud> => "tributo",
     datos_adicionales: Option<String> => "datosAdicionales",
-} []);
+} [] validate_cardinality {
+    occurs(item_detalle_liquidacion, 1..);
+});
 
 record!(EmisorSolicitud "EmisorSolicitud" [] {
     punto_venta: i32 => "puntoVenta",
@@ -345,8 +347,8 @@ record!(ItemDetalleLiquidacionSolicitud "ItemDetalleLiquidacionSolicitud" [] {
     cod_categoria: i64 => "codCategoria",
     tipo_liquidacion: i16 => "tipoLiquidacion",
     cantidad: i32 => "cantidad",
-    precio_unitario: crate::Decimal => "precioUnitario",
-    alicuota_iva: Option<crate::Decimal> => "alicuotaIVA",
+    precio_unitario: crate::FixedDecimal => "precioUnitario",
+    alicuota_iva: Option<crate::FixedDecimal> => "alicuotaIVA",
     tipo_iva_nulo: Option<String> => "tipoIVANulo",
     cantidad_cabezas: Option<i32> => "cantidadCabezas",
     raza: Option<Raza> => "raza",
@@ -354,7 +356,7 @@ record!(ItemDetalleLiquidacionSolicitud "ItemDetalleLiquidacionSolicitud" [] {
     cod_corte: Option<i16> => "codCorte",
     cantidad_kg_vivo: Option<i32> => "cantidadKgVivo",
     cantidad_por_corte: Option<i32> => "cantidadPorCorte",
-    precio_recupero: Option<crate::Decimal> => "precioRecupero",
+    precio_recupero: Option<crate::FixedDecimal> => "precioRecupero",
     liquidacion_compra_asociada: Vec<LiquidacionCompraAsociada> => "liquidacionCompraAsociada",
 } []);
 
@@ -374,19 +376,19 @@ record!(LiquidacionCompraAsociada "LiquidacionCompraAsociada" [] {
 record!(GastoSolicitud "GastoSolicitud" [] {
     cod_gasto: i16 => "codGasto",
     descripcion: Option<String> => "descripcion",
-    base_imponible: Option<crate::Decimal> => "baseImponible",
-    alicuota: Option<crate::Decimal> => "alicuota",
-    importe: Option<crate::Decimal> => "importe",
-    alicuota_iva: Option<crate::Decimal> => "alicuotaIVA",
+    base_imponible: Option<crate::FixedDecimal> => "baseImponible",
+    alicuota: Option<crate::FixedDecimal> => "alicuota",
+    importe: Option<crate::FixedDecimal> => "importe",
+    alicuota_iva: Option<crate::FixedDecimal> => "alicuotaIVA",
     tipo_iva_nulo: Option<String> => "tipoIVANulo",
 } []);
 
 record!(TributoSolicitud "TributoSolicitud" [] {
     cod_tributo: i16 => "codTributo",
     descripcion: Option<String> => "descripcion",
-    base_imponible: Option<crate::Decimal> => "baseImponible",
-    alicuota: Option<crate::Decimal> => "alicuota",
-    importe: Option<crate::Decimal> => "importe",
+    base_imponible: Option<crate::FixedDecimal> => "baseImponible",
+    alicuota: Option<crate::FixedDecimal> => "alicuota",
+    importe: Option<crate::FixedDecimal> => "importe",
 } []);
 
 record!(GenerarLiquidacionResponse "GenerarLiquidacionResp" [] {
@@ -502,53 +504,53 @@ record!(ItemDetalleLiquidacionRespuesta "ItemDetalleLiquidacionRespuesta" [] {
     cantidad_cabezas: Option<i32> => "cantidadCabezas",
     raza: Option<Raza> => "raza",
     tipo_liquidacion: Option<i32> => "tipoLiquidacion",
-    precio_unitario: Option<crate::Decimal> => "precioUnitario",
+    precio_unitario: Option<crate::FixedDecimal> => "precioUnitario",
     alicuota_iva: Option<crate::Decimal> => "alicuotaIVA",
     tipo_iva_nulo: Option<String> => "tipoIVANulo",
     nro_tropa: Option<i64> => "nroTropa",
     cantidad_kg_vivo: Option<i32> => "cantidadKgVivo",
     cantidad_por_corte: Option<i32> => "cantidadPorCorte",
-    precio_recupero: Option<crate::Decimal> => "precioRecupero",
+    precio_recupero: Option<crate::FixedDecimal> => "precioRecupero",
     cod_corte: Option<i32> => "codCorte",
     unidad_medida: Option<String> => "unidadMedida",
-    importe_bruto: Option<crate::Decimal> => "importeBruto",
-    importe_iva: Option<crate::Decimal> => "importeIVA",
-    promedio_kg_vivo: Option<crate::Decimal> => "promedioKgVivo",
-    promedio_um: Option<crate::Decimal> => "promedioUM",
-    rinde: Option<crate::Decimal> => "rinde",
-    precio_kg_vivo: Option<crate::Decimal> => "precioKgVivo",
-    importe_total: Option<crate::Decimal> => "importeTotal",
+    importe_bruto: Option<crate::FixedDecimal> => "importeBruto",
+    importe_iva: Option<crate::FixedDecimal> => "importeIVA",
+    promedio_kg_vivo: Option<crate::FixedDecimal> => "promedioKgVivo",
+    promedio_um: Option<crate::FixedDecimal> => "promedioUM",
+    rinde: Option<crate::FixedDecimal> => "rinde",
+    precio_kg_vivo: Option<crate::FixedDecimal> => "precioKgVivo",
+    importe_total: Option<crate::FixedDecimal> => "importeTotal",
     liquidacion_compra_asociada: Vec<LiquidacionCompraAsociada> => "liquidacionCompraAsociada",
 } []);
 
 record!(GastoRespuesta "GastoRespuesta" [] {
     cod_gasto: Option<i32> => "codGasto",
     descripcion: Option<String> => "descripcion",
-    base_imponible: Option<crate::Decimal> => "baseImponible",
+    base_imponible: Option<crate::FixedDecimal> => "baseImponible",
     alicuota: Option<crate::Decimal> => "alicuota",
-    importe: Option<crate::Decimal> => "importe",
+    importe: Option<crate::FixedDecimal> => "importe",
     alicuota_iva: Option<crate::Decimal> => "alicuotaIVA",
-    importe_iva: Option<crate::Decimal> => "importeIVA",
+    importe_iva: Option<crate::FixedDecimal> => "importeIVA",
     tipo_iva_nulo: Option<String> => "tipoIVANulo",
 } []);
 
 record!(TributoRespuesta "TributoRespuesta" [] {
     cod_tributo: Option<i32> => "codTributo",
     descripcion: Option<String> => "descripcion",
-    base_imponible: Option<crate::Decimal> => "baseImponible",
+    base_imponible: Option<crate::FixedDecimal> => "baseImponible",
     alicuota: Option<crate::Decimal> => "alicuota",
-    importe: Option<crate::Decimal> => "importe",
+    importe: Option<crate::FixedDecimal> => "importe",
 } []);
 
 record!(ResumenTotalesRespuesta "ResumenTotalesRespuesta" [] {
-    importe_bruto: Option<crate::Decimal> => "importeBruto",
-    importe_iva_sobre_bruto: Option<crate::Decimal> => "importeIVASobreBruto",
-    importe_total_gastos: Option<crate::Decimal> => "importeTotalGastos",
-    importe_iva_sobre_gastos: Option<crate::Decimal> => "importeIVASobreGastos",
-    importe_total_tributos: Option<crate::Decimal> => "importeTotalTributos",
-    importe_bonificaciones: Option<crate::Decimal> => "importeBonificaciones",
-    importe_penalizaciones: Option<crate::Decimal> => "importePenalizaciones",
-    importe_total_neto: Option<crate::Decimal> => "importeTotalNeto",
+    importe_bruto: Option<crate::FixedDecimal> => "importeBruto",
+    importe_iva_sobre_bruto: Option<crate::FixedDecimal> => "importeIVASobreBruto",
+    importe_total_gastos: Option<crate::FixedDecimal> => "importeTotalGastos",
+    importe_iva_sobre_gastos: Option<crate::FixedDecimal> => "importeIVASobreGastos",
+    importe_total_tributos: Option<crate::FixedDecimal> => "importeTotalTributos",
+    importe_bonificaciones: Option<crate::FixedDecimal> => "importeBonificaciones",
+    importe_penalizaciones: Option<crate::FixedDecimal> => "importePenalizaciones",
+    importe_total_neto: Option<crate::FixedDecimal> => "importeTotalNeto",
 } []);
 
 record!(ConsultarLiquidacionPorNroComprobante "ConsultarLiquidacionPorNroComprobanteReq" ["auth" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuit" => "nestedcuit", "auth" => "close"] {
@@ -599,8 +601,8 @@ record!(AjusteFisicoSolicitud "AjusteFisicoSolicitud" [] {
 } []);
 
 record!(AjusteMonetarioSolicitud "AjusteMonetarioSolicitud" [] {
-    precio_unitario: crate::Decimal => "precioUnitario",
-    precio_recupero: Option<crate::Decimal> => "precioRecupero",
+    precio_unitario: crate::FixedDecimal => "precioUnitario",
+    precio_recupero: Option<crate::FixedDecimal> => "precioRecupero",
 } []);
 
 record!(AjusteFinancieroSolicitud "AjusteFinancieroSolicitud" [] {
@@ -649,7 +651,9 @@ record!(GenerarLiquidacionAvicolaSolicitud "GenerarLiquidacionAvicolaSolicitud" 
     gasto: Vec<GastoSolicitud> => "gasto",
     tributo: Vec<TributoSolicitud> => "tributo",
     datos_adicionales: Option<String> => "datosAdicionales",
-} []);
+} [] validate_cardinality {
+    occurs(item_detalle_liquidacion, 1..);
+});
 
 record!(EmisorAvicolaSolicitud "EmisorAvicolaSolicitud" [] {
     punto_venta: i32 => "puntoVenta",
@@ -682,7 +686,9 @@ record!(DatosLiquidacionAvicolaSolicitud "DatosLiquidacionAvicolaSolicitud" [] {
     cod_motivo: i16 => "codMotivo",
     granja: Option<DatosGranjaAvicola> => "granja",
     condicion_venta: Vec<CondicionVentaSolicitud> => "condicionVenta",
-} []);
+} [] validate_cardinality {
+    occurs(condicion_venta, 1..);
+});
 
 record!(DatosGranjaAvicola "DatosGranjaAvicola" [] {
     nro_granja: i64 => "nroGranja",
@@ -694,8 +700,8 @@ record!(DatosGranjaAvicola "DatosGranjaAvicola" [] {
     cod_localidad_granja: i32 => "codLocalidadGranja",
     cod_provincia_granja: i16 => "codProvinciaGranja",
     codigo_postal_granja: i16 => "codigoPostalGranja",
-    latitud_granja: crate::Decimal => "latitudGranja",
-    longitud_granja: crate::Decimal => "longitudGranja",
+    latitud_granja: crate::FixedDecimal => "latitudGranja",
+    longitud_granja: crate::FixedDecimal => "longitudGranja",
 } []);
 
 record!(CondicionVentaSolicitud "CondicionVentaSolicitud" [] {
@@ -716,8 +722,8 @@ record!(ItemDetalleLiquidacionAvicolaSolicitud "ItemDetalleLiquidacionAvicolaSol
     cantidad_cabezas: Option<i32> => "cantidadCabezas",
     cantidad_kg_vivo: Option<i32> => "cantidadKgVivo",
     tipo_carne_aviar: Option<i16> => "tipoCarneAviar",
-    precio_unitario: crate::Decimal => "precioUnitario",
-    alicuota_iva: Option<crate::Decimal> => "alicuotaIVA",
+    precio_unitario: crate::FixedDecimal => "precioUnitario",
+    alicuota_iva: Option<crate::FixedDecimal> => "alicuotaIVA",
     liquidacion_compra_asociada: Vec<LiquidacionCompraAsociada> => "liquidacionCompraAsociada",
 } []);
 
@@ -729,13 +735,13 @@ record!(ResultadoProductivoAvicolaSolicitud "ResultadoProductivoAvicolaSolicitud
     cantidad_kilos_aves_faenadas: i32 => "cantidadKilosAvesFaenadas",
     edad: i16 => "edad",
     kilos_consumo_alimento_balanceado: i32 => "kilosConsumoAlimentoBalanceado",
-    fep: crate::Decimal => "fep",
+    fep: crate::FixedDecimal => "fep",
 } []);
 
 record!(BonificacionPenalizacionAvicola "BonificacionPenalizacionAvicola" [] {
     codigo: i32 => "codigo",
     detalle: Option<String> => "detalle",
-    importe: crate::Decimal => "importe",
+    importe: crate::FixedDecimal => "importe",
 } []);
 
 record!(GenerarLiquidacionAvicolaResponse "GenerarLiquidacionAvicolaResp" [] {
@@ -815,15 +821,15 @@ record!(ItemDetalleLiquidacionAvicolaRespuesta "ItemDetalleLiquidacionAvicolaRes
     cantidad: Option<i32> => "cantidad",
     cantidad_cabezas: Option<i32> => "cantidadCabezas",
     tipo_liquidacion: Option<i32> => "tipoLiquidacion",
-    precio_unitario: Option<crate::Decimal> => "precioUnitario",
+    precio_unitario: Option<crate::FixedDecimal> => "precioUnitario",
     alicuota_iva: Option<crate::Decimal> => "alicuotaIVA",
     cantidad_kg_vivo: Option<i32> => "cantidadKgVivo",
     cantidad_kg_carne: Option<i32> => "cantidadKgCarne",
     tipo_carne_aviar: Option<i32> => "tipoCarneAviar",
     rendimiento: Option<i32> => "rendimiento",
-    importe_bruto: Option<crate::Decimal> => "importeBruto",
-    importe_iva: Option<crate::Decimal> => "importeIVA",
-    importe_total: Option<crate::Decimal> => "importeTotal",
+    importe_bruto: Option<crate::FixedDecimal> => "importeBruto",
+    importe_iva: Option<crate::FixedDecimal> => "importeIVA",
+    importe_total: Option<crate::FixedDecimal> => "importeTotal",
     liquidacion_compra_asociada: Vec<LiquidacionCompraAsociada> => "liquidacionCompraAsociada",
 } []);
 
@@ -831,17 +837,17 @@ record!(ResultadoProductivoAvicolaRespuesta "ResultadoProductivoAvicolaRespuesta
     bb_ingresados: Option<i32> => "bbIngresados",
     cantidad_cabezas_aves_vivas_salidas: Option<i32> => "cantidadCabezasAvesVivasSalidas",
     cantidad_kilos_aves_vivas_salidas: Option<i32> => "cantidadKilosAvesVivasSalidas",
-    peso_promedio: Option<crate::Decimal> => "pesoPromedio",
+    peso_promedio: Option<crate::FixedDecimal> => "pesoPromedio",
     cantidad_cabezas_aves_faenadas: Option<i32> => "cantidadCabezasAvesFaenadas",
     cantidad_kilos_aves_faenadas: Option<i32> => "cantidadKilosAvesFaenadas",
     cantidad_cabezas_mortandad: Option<i32> => "cantidadCabezasMortandad",
-    porcentaje_mortandad: Option<crate::Decimal> => "porcentajeMortandad",
+    porcentaje_mortandad: Option<crate::FixedDecimal> => "porcentajeMortandad",
     edad: Option<i32> => "edad",
     diferencia_aves: Option<i32> => "diferenciaAves",
-    porcentaje_diferencia_aves: Option<crate::Decimal> => "porcentajeDiferenciaAves",
+    porcentaje_diferencia_aves: Option<crate::FixedDecimal> => "porcentajeDiferenciaAves",
     kilos_consumo_alimento_balanceado: Option<i32> => "kilosConsumoAlimentoBalanceado",
-    conversion: Option<crate::Decimal> => "conversion",
-    fep: Option<crate::Decimal> => "fep",
+    conversion: Option<crate::FixedDecimal> => "conversion",
+    fep: Option<crate::FixedDecimal> => "fep",
 } []);
 
 record!(ConsultarLiquidacionAvicolaPorNroComp "ConsultarLiquidacionAvicolaPorNroCompReq" ["auth" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuit" => "nestedcuit", "auth" => "close"] {
@@ -880,7 +886,7 @@ record!(AjusteAvicolaFisicoSolicitud "AjusteAvicolaFisicoSolicitud" [] {
 } []);
 
 record!(AjusteAvicolaMonetarioSolicitud "AjusteAvicolaMonetarioSolicitud" [] {
-    precio_unitario: crate::Decimal => "precioUnitario",
+    precio_unitario: crate::FixedDecimal => "precioUnitario",
 } []);
 
 record!(GenerarAjusteAvicolaResponse "GenerarAjusteAvicolaResp" [] {

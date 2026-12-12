@@ -129,7 +129,7 @@ record!(ContenedorCarga "ContenedorCarga" [] {
     identificador_contenedor: Option<String> => "m:IdentificadorContenedor",
     cuit_ata: Option<String> => "m:CuitATA",
     tipo: Option<String> => "m:Tipo",
-    peso: crate::Decimal => "m:Peso",
+    peso: crate::FixedDecimal => "m:Peso",
     precintos: Option<ArrayOfPrecinto> => "m:Precintos",
     declaraciones: Option<ArrayOfDeclaracion> => "m:Declaraciones",
 } []);
@@ -178,7 +178,7 @@ record!(ArrayOfEmbalaje "ArrayOfEmbalaje" [] {
 
 record!(Embalaje "Embalaje" [] {
     codigo_embalaje: Option<String> => "m:CodigoEmbalaje",
-    peso: crate::Decimal => "m:Peso",
+    peso: crate::FixedDecimal => "m:Peso",
     cantidad_bultos: i32 => "m:CantidadBultos",
     cantidad_real: i64 => "m:CantidadReal",
 } []);
@@ -381,9 +381,9 @@ record!(ArrayOfItem "ArrayOfItem" [] {
 
 record!(Item "Item" [] {
     numero_item: i32 => "m:numeroItem",
-    cantidad_real: crate::Decimal => "m:cantidadReal",
-    bultos: crate::Decimal => "m:bultos",
-    kilos: crate::Decimal => "m:kilos",
+    cantidad_real: crate::FixedDecimal => "m:cantidadReal",
+    bultos: crate::FixedDecimal => "m:bultos",
+    kilos: crate::FixedDecimal => "m:kilos",
     tipo_embalaje_item: Option<String> => "m:tipoEmbalajeItem",
 } []);
 

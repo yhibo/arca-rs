@@ -168,11 +168,11 @@ record!(DummyResponseData "DummyResponse" [] {
     auth_server: Option<String> => "m:AuthServer",
 } []);
 
-operation!(Consulta => ConsultaResponse, "Consulta", "m:Consulta", "ConsultaResponse", "http://servicios1.afip.gob.ar/wsagr/Consulta", true, true);
-operation!(ConsultaHistorica => ConsultaHistoricaResponse, "ConsultaHistorica", "m:ConsultaHistorica", "ConsultaHistoricaResponse", "http://servicios1.afip.gob.ar/wsagr/ConsultaHistorica", true, true);
+operation!(Consulta => ConsultaResponse, "Consulta", "m:Consulta", "ConsultaResponse", "http://servicios1.afip.gob.ar/wsagr/Consulta", true, false);
+operation!(ConsultaHistorica => ConsultaHistoricaResponse, "ConsultaHistorica", "m:ConsultaHistorica", "ConsultaHistoricaResponse", "http://servicios1.afip.gob.ar/wsagr/ConsultaHistorica", true, false);
 operation!(ConsultaRectificada => ConsultaRectificadaResponse, "ConsultaRectificada", "m:ConsultaRectificada", "ConsultaRectificadaResponse", "http://servicios1.afip.gob.ar/wsagr/ConsultaRectificada", true, false);
-operation!(ConsultaCondRet => ConsultaCondRetResponse, "ConsultaCondRet", "m:ConsultaCondRet", "ConsultaCondRetResponse", "http://servicios1.afip.gob.ar/wsagr/ConsultaCondRet", true, true);
-operation!(ConsultaCodResp => ConsultaCodRespResponse, "ConsultaCodResp", "m:ConsultaCodResp", "ConsultaCodRespResponse", "http://servicios1.afip.gob.ar/wsagr/ConsultaCodResp", true, true);
-operation!(ConsultaCantCuit => ConsultaCantCuitResponse, "ConsultaCantCuit", "m:ConsultaCantCuit", "ConsultaCantCuitResponse", "http://servicios1.afip.gob.ar/wsagr/ConsultaCantCuit", true, true);
-operation!(ConsultaObs => ConsultaObsResponse, "ConsultaObs", "m:ConsultaObs", "ConsultaObsResponse", "http://servicios1.afip.gob.ar/wsagr/ConsultaObs", true, true);
+operation!(ConsultaCondRet => ConsultaCondRetResponse, "ConsultaCondRet", "m:ConsultaCondRet", "ConsultaCondRetResponse", "http://servicios1.afip.gob.ar/wsagr/ConsultaCondRet", true, false);
+operation!(ConsultaCodResp => ConsultaCodRespResponse, "ConsultaCodResp", "m:ConsultaCodResp", "ConsultaCodRespResponse", "http://servicios1.afip.gob.ar/wsagr/ConsultaCodResp", true, false);
+operation!(ConsultaCantCuit => ConsultaCantCuitResponse, "ConsultaCantCuit", "m:ConsultaCantCuit", "ConsultaCantCuitResponse", "http://servicios1.afip.gob.ar/wsagr/ConsultaCantCuit", true, false);
+operation!(ConsultaObs => ConsultaObsResponse, "ConsultaObs", "m:ConsultaObs", "ConsultaObsResponse", "http://servicios1.afip.gob.ar/wsagr/ConsultaObs", true, false);
 operation!(Dummy => DummyResponse, "dummy", "m:dummy", "dummyResponse", "http://servicios1.afip.gob.ar/wsagr/dummy", false, false);

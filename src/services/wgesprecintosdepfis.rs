@@ -199,5 +199,5 @@ operation!(TerminarMonitoreo => TerminarMonitoreoResponse, "TerminarMonitoreo", 
 operation!(InformarEstadoPrecintos => InformarEstadoPrecintosResponse, "InformarEstadoPrecintos", "m:InformarEstadoPrecintos", "InformarEstadoPrecintosResponse", "ar.gov.afip.dia.serviciosweb.wgesprecintosdepfis/InformarEstadoPrecintos", true, true);
 operation!(ConsultarPrecintos => ConsultarPrecintosResponse, "ConsultarPrecintos", "m:ConsultarPrecintos", "ConsultarPrecintosResponse", "ar.gov.afip.dia.serviciosweb.wgesprecintosdepfis/ConsultarPrecintos", true, false);
 operation!(NovedadPrecinto => NovedadPrecintoResponse, "NovedadPrecinto", "m:NovedadPrecinto", "NovedadPrecintoResponse", "ar.gov.afip.dia.serviciosweb.wgesprecintosdepfis/NovedadPrecinto", true, true);
-operation!(ConsultaCemaPadron => ConsultaCemaPadronResponse, "ConsultaCemaPadron", "m:ConsultaCemaPadron", "ConsultaCemaPadronResponse", "ar.gov.afip.dia.serviciosweb.wgesprecintosdepfis/ConsultaCemaPadron", true, true);
+operation!(ConsultaCemaPadron => ConsultaCemaPadronResponse, "ConsultaCemaPadron", "m:ConsultaCemaPadron", "ConsultaCemaPadronResponse", "ar.gov.afip.dia.serviciosweb.wgesprecintosdepfis/ConsultaCemaPadron", true, false);
 operation!(Dummy => DummyResponse, "Dummy", "m:Dummy", "DummyResponse", "ar.gov.afip.dia.serviciosweb.wgesprecintosdepfis/Dummy", false, false);

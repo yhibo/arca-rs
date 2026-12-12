@@ -120,7 +120,7 @@ record!(BeneficiosExpoDestinacion "BeneficiosExpoDestinacion" [] {
     fecha_oficializacion: crate::Nillable<String> => "m:FechaOficializacion",
     codigo_estado_declaracion: Option<String> => "m:CodigoEstadoDeclaracion",
     fecha_estado_declaracion: crate::Nillable<String> => "m:FechaEstadoDeclaracion",
-    monto_reintegro_dolar: crate::Decimal => "m:MontoReintegroDolar",
+    monto_reintegro_dolar: crate::FixedDecimal => "m:MontoReintegroDolar",
     indicador_devoluciones: Option<String> => "m:IndicadorDevoluciones",
     descripcion_indicador_devoluciones: Option<String> => "m:DescripcionIndicadorDevoluciones",
 } []);
@@ -156,7 +156,7 @@ record!(ArrayOfItemAsociadoBeneficio "ArrayOfItemAsociadoBeneficio" [] {
 
 record!(ItemAsociadoBeneficio "ItemAsociadoBeneficio" [] {
     identificador_item: Option<String> => "m:IdentificadorItem",
-    monto_beneficio_dolar: crate::Decimal => "m:MontoBeneficioDolar",
+    monto_beneficio_dolar: crate::FixedDecimal => "m:MontoBeneficioDolar",
 } []);
 
 record!(BeneficiosExpoDevoluciones "BeneficiosExpoDevoluciones" [] {
@@ -187,7 +187,7 @@ record!(BeneficiosExpoDevolucion "BeneficiosExpoDevolucion" [] {
     codigo_motivo: Option<String> => "m:CodigoMotivo",
     identificador_cbu: Option<String> => "m:IdentificadorCBU",
     moneda_monto_devolucion: Option<String> => "m:MonedaMontoDevolucion",
-    monto_devolucion: crate::Decimal => "m:MontoDevolucion",
+    monto_devolucion: crate::FixedDecimal => "m:MontoDevolucion",
 } []);
 
 record!(BeneficiosExpoRequisitos "BeneficiosExpoRequisitos" [] {
@@ -264,8 +264,8 @@ record!(LiquidacionesListaItem "LiquidacionesListaItem" [] {
     fecha_estado_liquidacion: crate::Nillable<String> => "m:FechaEstadoLiquidacion",
     identificador_documento_referencia: Option<String> => "m:IdentificadorDocumentoReferencia",
     moneda_monto_liquidacion: Option<String> => "m:MonedaMontoLiquidacion",
-    monto_liquidacion: crate::Decimal => "m:MontoLiquidacion",
-    monto_garantizar_dolar: crate::Decimal => "m:MontoGarantizarDolar",
+    monto_liquidacion: crate::FixedDecimal => "m:MontoLiquidacion",
+    monto_garantizar_dolar: crate::FixedDecimal => "m:MontoGarantizarDolar",
 } []);
 
 record!(LiquidacionesOperAsociadas "LiquidacionesOperAsociadas" [] {
@@ -295,7 +295,7 @@ record!(LiquidacionesOperAsociadasItem "LiquidacionesOperAsociadasItem" [] {
     indicador_transporte_vacio: Option<String> => "m:IndicadorTransporteVacio",
     fecha_operacion: crate::Nillable<String> => "m:FechaOperacion",
     indicador_devolucion: Option<String> => "m:IndicadorDevolucion",
-    cantidad_titulos_por_ata: crate::Decimal => "m:CantidadTitulosPorATA",
+    cantidad_titulos_por_ata: crate::FixedDecimal => "m:CantidadTitulosPorATA",
 } []);
 
 record!(GarantiasLista "GarantiasLista" [] {
@@ -341,8 +341,8 @@ record!(GarantiasListaItem "GarantiasListaItem" [] {
     cuit_garante: Option<String> => "m:CuitGarante",
     fecha_creacion: crate::Nillable<String> => "m:FechaCreacion",
     numero_externo_garantia: Option<String> => "m:NumeroExternoGarantia",
-    importe: crate::Decimal => "m:Importe",
-    saldo_pendiente: crate::Decimal => "m:SaldoPendiente",
+    importe: crate::FixedDecimal => "m:Importe",
+    saldo_pendiente: crate::FixedDecimal => "m:SaldoPendiente",
     codigo_moneda: Option<String> => "m:CodigoMoneda",
 } []);
 
@@ -374,7 +374,7 @@ record!(GarantiasAfectacionesItem "GarantiasAfectacionesItem" [] {
     codigo_motivo: Option<String> => "m:CodigoMotivo",
     fecha_vencimiento: crate::Nillable<String> => "m:FechaVencimiento",
     codigo_concepto: Option<String> => "m:CodigoConcepto",
-    importe_dolar: crate::Decimal => "m:ImporteDolar",
+    importe_dolar: crate::FixedDecimal => "m:ImporteDolar",
 } []);
 
 record!(DepAfecPorSaldo "DepAfecPorSaldo" [] {
@@ -407,7 +407,7 @@ record!(TotalSaldo "TotalSaldo" [] {
     razon_social_importador_exportador: Option<String> => "m:RazonSocialImportadorExportador",
     cuit_despachante: Option<String> => "m:CuitDespachante",
     razon_social_despachante: Option<String> => "m:RazonSocialDespachante",
-    monto: crate::Decimal => "m:Monto",
+    monto: crate::FixedDecimal => "m:Monto",
     codigo_moneda: Option<String> => "m:CodigoMoneda",
     aduana: Option<String> => "m:Aduana",
     desc_aduana: Option<String> => "m:DescAduana",
@@ -442,8 +442,8 @@ record!(ArrayOfBoleta "ArrayOfBoleta" [] {
 
 record!(Boleta "Boleta" [] {
     numero_boleta: Option<String> => "m:NumeroBoleta",
-    importe: crate::Decimal => "m:Importe",
-    saldo: crate::Decimal => "m:Saldo",
+    importe: crate::FixedDecimal => "m:Importe",
+    saldo: crate::FixedDecimal => "m:Saldo",
     moneda: Option<String> => "m:Moneda",
 } []);
 
@@ -480,10 +480,10 @@ record!(TotalPorFecha "TotalPorFecha" [] {
     cuit_desp: Option<String> => "m:CuitDesp",
     desc_desp: Option<String> => "m:DescDesp",
     fecha_afectacion_deposito: String => "m:FechaAfectacionDeposito",
-    total_afectado: crate::Decimal => "m:TotalAfectado",
+    total_afectado: crate::FixedDecimal => "m:TotalAfectado",
     codigo_moneda_afectado: Option<String> => "m:CodigoMonedaAfectado",
     desc_codigo_moneda_afectado: Option<String> => "m:DescCodigoMonedaAfectado",
-    total_depositado: crate::Decimal => "m:TotalDepositado",
+    total_depositado: crate::FixedDecimal => "m:TotalDepositado",
     codigo_moneda_depositado: Option<String> => "m:CodigoMonedaDepositado",
     desc_codigo_moneda_depositado: Option<String> => "m:DescCodigoMonedaDepositado",
 } []);
@@ -526,8 +526,8 @@ record!(BoletaFecha "BoletaFecha" [] {
     tipo_operacion: Option<String> => "m:TipoOperacion",
     operacion: Option<String> => "m:Operacion",
     numero_permiso_despacho: Option<String> => "m:NumeroPermisoDespacho",
-    importe_afectado: crate::Decimal => "m:ImporteAfectado",
-    importe_depositado: crate::Decimal => "m:ImporteDepositado",
+    importe_afectado: crate::FixedDecimal => "m:ImporteAfectado",
+    importe_depositado: crate::FixedDecimal => "m:ImporteDepositado",
     moneda: Option<String> => "m:Moneda",
 } []);
 
@@ -566,8 +566,8 @@ record!(TotalPorBoleta "TotalPorBoleta" [] {
     desc_desp: Option<String> => "m:DescDesp",
     numero_boleta: Option<String> => "m:NumeroBoleta",
     fecha_acreditacion: String => "m:FechaAcreditacion",
-    importe_depositado: crate::Decimal => "m:ImporteDepositado",
-    saldo: crate::Decimal => "m:Saldo",
+    importe_depositado: crate::FixedDecimal => "m:ImporteDepositado",
+    saldo: crate::FixedDecimal => "m:Saldo",
     codigo_moneda: Option<String> => "m:CodigoMoneda",
 } []);
 
@@ -602,9 +602,9 @@ record!(Afectacion "Afectacion" [] {
     fecha_afectacion: String => "m:FechaAfectacion",
     operacion: Option<String> => "m:Operacion",
     destinacion_liquidacion: Option<String> => "m:DestinacionLiquidacion",
-    importe_afectado: crate::Decimal => "m:ImporteAfectado",
+    importe_afectado: crate::FixedDecimal => "m:ImporteAfectado",
     devolucion: Option<String> => "m:Devolucion",
-    importe_devolucion: crate::Decimal => "m:ImporteDevolucion",
+    importe_devolucion: crate::FixedDecimal => "m:ImporteDevolucion",
     estado_devolucion: Option<String> => "m:EstadoDevolucion",
     desc_estado_devolucion: Option<String> => "m:DescEstadoDevolucion",
     codigo_moneda: Option<String> => "m:CodigoMoneda",
@@ -664,10 +664,10 @@ record!(ArrayOfDetallePago "ArrayOfDetallePago" [] {
 
 record!(DetallePago "DetallePago" [] {
     identificador_fondos: Option<String> => "m:IdentificadorFondos",
-    monto_pagado: crate::Decimal => "m:MontoPagado",
+    monto_pagado: crate::FixedDecimal => "m:MontoPagado",
     codigo_moneda_pago: Option<String> => "m:CodigoMonedaPago",
     fecha_pago: String => "m:FechaPago",
-    vep_asociado: crate::Decimal => "m:VepAsociado",
+    vep_asociado: crate::FixedDecimal => "m:VepAsociado",
 } []);
 
 record!(CtrlDivDestInformadaLista "CtrlDivDestInformadaLista" [] {
@@ -807,10 +807,10 @@ record!(Vep "VEP" [] {
     documento_referencia: Option<String> => "m:DocumentoReferencia",
     lman: Option<String> => "m:LMAN",
     boleta: Option<String> => "m:Boleta",
-    nro_vep: crate::Nillable<crate::Decimal> => "m:NroVEP",
+    nro_vep: crate::Nillable<crate::FixedDecimal> => "m:NroVEP",
     concepto: Option<String> => "m:Concepto",
     desc_abr_concepto: Option<String> => "m:DescAbrConcepto",
-    importe: crate::Nillable<crate::Decimal> => "m:Importe",
+    importe: crate::Nillable<crate::FixedDecimal> => "m:Importe",
     fecha_cumplido: crate::Nillable<String> => "m:FechaCumplido",
     moneda: Option<String> => "m:Moneda",
     desc_moneda: Option<String> => "m:DescMoneda",
@@ -883,23 +883,23 @@ record!(ResultadoEjecucionDummy "ResultadoEjecucionDummy" [] {
 } []);
 
 operation!(ConsultarResultadoValoracion => ConsultarResultadoValoracionResponse, "ConsultarResultadoValoracion", "m:ConsultarResultadoValoracion", "ConsultarResultadoValoracionResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/ConsultarResultadoValoracion", true, false);
-operation!(BeneficiosExpoDestinaciones => BeneficiosExpoDestinacionesResponse, "BeneficiosExpoDestinaciones", "m:BeneficiosExpoDestinaciones", "BeneficiosExpoDestinacionesResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/BeneficiosExpoDestinaciones", true, true);
-operation!(BeneficiosExpoDetalle => BeneficiosExpoDetalleResponse, "BeneficiosExpoDetalle", "m:BeneficiosExpoDetalle", "BeneficiosExpoDetalleResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/BeneficiosExpoDetalle", true, true);
-operation!(BeneficiosExpoDevoluciones => BeneficiosExpoDevolucionesResponse, "BeneficiosExpoDevoluciones", "m:BeneficiosExpoDevoluciones", "BeneficiosExpoDevolucionesResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/BeneficiosExpoDevoluciones", true, true);
-operation!(BeneficiosExpoRequisitos => BeneficiosExpoRequisitosResponse, "BeneficiosExpoRequisitos", "m:BeneficiosExpoRequisitos", "BeneficiosExpoRequisitosResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/BeneficiosExpoRequisitos", true, true);
-operation!(LiquidacionesLista => LiquidacionesListaResponse, "LiquidacionesLista", "m:LiquidacionesLista", "LiquidacionesListaResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/LiquidacionesLista", true, true);
-operation!(LiquidacionesOperAsociadas => LiquidacionesOperAsociadasResponse, "LiquidacionesOperAsociadas", "m:LiquidacionesOperAsociadas", "LiquidacionesOperAsociadasResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/LiquidacionesOperAsociadas", true, true);
-operation!(GarantiasLista => GarantiasListaResponse, "GarantiasLista", "m:GarantiasLista", "GarantiasListaResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/GarantiasLista", true, true);
-operation!(GarantiasAfectaciones => GarantiasAfectacionesResponse, "GarantiasAfectaciones", "m:GarantiasAfectaciones", "GarantiasAfectacionesResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/GarantiasAfectaciones", true, true);
-operation!(DepAfecPorSaldo => DepAfecPorSaldoResponse, "DepAfecPorSaldo", "m:DepAfecPorSaldo", "DepAfecPorSaldoResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/DepAfecPorSaldo", true, true);
-operation!(DepAfecPorSaldoDetalle => DepAfecPorSaldoDetalleResponse, "DepAfecPorSaldoDetalle", "m:DepAfecPorSaldoDetalle", "DepAfecPorSaldoDetalleResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/DepAfecPorSaldoDetalle", true, true);
-operation!(DepAfecPorFecha => DepAfecPorFechaResponse, "DepAfecPorFecha", "m:DepAfecPorFecha", "DepAfecPorFechaResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/DepAfecPorFecha", true, true);
-operation!(DepAfecPorFechaDetalle => DepAfecPorFechaDetalleResponse, "DepAfecPorFechaDetalle", "m:DepAfecPorFechaDetalle", "DepAfecPorFechaDetalleResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/DepAfecPorFechaDetalle", true, true);
-operation!(DepAfecPorBoleta => DepAfecPorBoletaResponse, "DepAfecPorBoleta", "m:DepAfecPorBoleta", "DepAfecPorBoletaResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/DepAfecPorBoleta", true, true);
-operation!(DepAfecPorBoletaDetalle => DepAfecPorBoletaDetalleResponse, "DepAfecPorBoletaDetalle", "m:DepAfecPorBoletaDetalle", "DepAfecPorBoletaDetalleResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/DepAfecPorBoletaDetalle", true, true);
-operation!(LiqManualesLista => LiqManualesListaResponse, "LiqManualesLista", "m:LiqManualesLista", "LiqManualesListaResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/LiqManualesLista", true, true);
-operation!(LiqManualesDetallePago => LiqManualesDetallePagoResponse, "LiqManualesDetallePago", "m:LiqManualesDetallePago", "LiqManualesDetallePagoResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/LiqManualesDetallePago", true, true);
-operation!(CtrlDivDestInformadaLista => CtrlDivDestInformadaListaResponse, "CtrlDivDestInformadaLista", "m:CtrlDivDestInformadaLista", "CtrlDivDestInformadaListaResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/CtrlDivDestInformadaLista", true, true);
+operation!(BeneficiosExpoDestinaciones => BeneficiosExpoDestinacionesResponse, "BeneficiosExpoDestinaciones", "m:BeneficiosExpoDestinaciones", "BeneficiosExpoDestinacionesResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/BeneficiosExpoDestinaciones", true, false);
+operation!(BeneficiosExpoDetalle => BeneficiosExpoDetalleResponse, "BeneficiosExpoDetalle", "m:BeneficiosExpoDetalle", "BeneficiosExpoDetalleResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/BeneficiosExpoDetalle", true, false);
+operation!(BeneficiosExpoDevoluciones => BeneficiosExpoDevolucionesResponse, "BeneficiosExpoDevoluciones", "m:BeneficiosExpoDevoluciones", "BeneficiosExpoDevolucionesResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/BeneficiosExpoDevoluciones", true, false);
+operation!(BeneficiosExpoRequisitos => BeneficiosExpoRequisitosResponse, "BeneficiosExpoRequisitos", "m:BeneficiosExpoRequisitos", "BeneficiosExpoRequisitosResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/BeneficiosExpoRequisitos", true, false);
+operation!(LiquidacionesLista => LiquidacionesListaResponse, "LiquidacionesLista", "m:LiquidacionesLista", "LiquidacionesListaResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/LiquidacionesLista", true, false);
+operation!(LiquidacionesOperAsociadas => LiquidacionesOperAsociadasResponse, "LiquidacionesOperAsociadas", "m:LiquidacionesOperAsociadas", "LiquidacionesOperAsociadasResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/LiquidacionesOperAsociadas", true, false);
+operation!(GarantiasLista => GarantiasListaResponse, "GarantiasLista", "m:GarantiasLista", "GarantiasListaResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/GarantiasLista", true, false);
+operation!(GarantiasAfectaciones => GarantiasAfectacionesResponse, "GarantiasAfectaciones", "m:GarantiasAfectaciones", "GarantiasAfectacionesResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/GarantiasAfectaciones", true, false);
+operation!(DepAfecPorSaldo => DepAfecPorSaldoResponse, "DepAfecPorSaldo", "m:DepAfecPorSaldo", "DepAfecPorSaldoResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/DepAfecPorSaldo", true, false);
+operation!(DepAfecPorSaldoDetalle => DepAfecPorSaldoDetalleResponse, "DepAfecPorSaldoDetalle", "m:DepAfecPorSaldoDetalle", "DepAfecPorSaldoDetalleResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/DepAfecPorSaldoDetalle", true, false);
+operation!(DepAfecPorFecha => DepAfecPorFechaResponse, "DepAfecPorFecha", "m:DepAfecPorFecha", "DepAfecPorFechaResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/DepAfecPorFecha", true, false);
+operation!(DepAfecPorFechaDetalle => DepAfecPorFechaDetalleResponse, "DepAfecPorFechaDetalle", "m:DepAfecPorFechaDetalle", "DepAfecPorFechaDetalleResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/DepAfecPorFechaDetalle", true, false);
+operation!(DepAfecPorBoleta => DepAfecPorBoletaResponse, "DepAfecPorBoleta", "m:DepAfecPorBoleta", "DepAfecPorBoletaResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/DepAfecPorBoleta", true, false);
+operation!(DepAfecPorBoletaDetalle => DepAfecPorBoletaDetalleResponse, "DepAfecPorBoletaDetalle", "m:DepAfecPorBoletaDetalle", "DepAfecPorBoletaDetalleResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/DepAfecPorBoletaDetalle", true, false);
+operation!(LiqManualesLista => LiqManualesListaResponse, "LiqManualesLista", "m:LiqManualesLista", "LiqManualesListaResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/LiqManualesLista", true, false);
+operation!(LiqManualesDetallePago => LiqManualesDetallePagoResponse, "LiqManualesDetallePago", "m:LiqManualesDetallePago", "LiqManualesDetallePagoResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/LiqManualesDetallePago", true, false);
+operation!(CtrlDivDestInformadaLista => CtrlDivDestInformadaListaResponse, "CtrlDivDestInformadaLista", "m:CtrlDivDestInformadaLista", "CtrlDivDestInformadaListaResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/CtrlDivDestInformadaLista", true, false);
 operation!(ConsultarCumpCtrlDivisaXEst => ConsultarCumpCtrlDivisaXEstResponse, "ConsultarCumpCtrlDivisaXEst", "m:ConsultarCumpCtrlDivisaXEst", "ConsultarCumpCtrlDivisaXEstResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/ConsultarCumpCtrlDivisaXEst", true, false);
 operation!(ConsultarVepXDestinacion => ConsultarVepXDestinacionResponse, "ConsultarVepXDestinacion", "m:ConsultarVepXDestinacion", "ConsultarVepXDestinacionResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/ConsultarVepXDestinacion", true, false);
 operation!(ConsultarVepXLiqManual => ConsultarVepXLiqManualResponse, "ConsultarVepXLiqManual", "m:ConsultarVepXLiqManual", "ConsultarVepXLiqManualResponse", "Ar.Gob.Afip.Dga.wconsrecaudacion/ConsultarVepXLiqManual", true, false);

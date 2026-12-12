@@ -153,7 +153,7 @@ record!(ResultadoEjecucionOfDummyTestConnectionOutput "ResultadoEjecucionOfDummy
 
 record!(DummyTestConnectionOutput "DummyTestConnectionOutput" [] {
     numerico_entero: i32 => "m:NumericoEntero",
-    numerico_decimal: crate::Decimal => "m:NumericoDecimal",
+    numerico_decimal: crate::FixedDecimal => "m:NumericoDecimal",
     caracteres: Option<String> => "m:Caracteres",
     fecha: String => "m:Fecha",
 } []);

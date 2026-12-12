@@ -14,6 +14,16 @@ fn compare(expected: Node<'_, '_>, actual: Node<'_, '_>) {
         actual.tag_name().namespace()
     );
     assert_eq!(expected.tag_name().name(), actual.tag_name().name());
+    assert_eq!(expected.attributes().len(), actual.attributes().len());
+    for a in expected.attributes() {
+        assert!(
+            actual.attributes().any(|b| a.name() == b.name()
+                && a.namespace() == b.namespace()
+                && a.value() == b.value()),
+            "attribute {}",
+            a.name()
+        );
+    }
     let mut children = actual.children().filter(Node::is_element);
     for child in expected.children().filter(Node::is_element) {
         compare(child, children.next().expect("missing element"));

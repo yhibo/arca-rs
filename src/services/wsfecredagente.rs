@@ -62,7 +62,7 @@ record!(FacturaInformadaType "FacturaInformadaType" [] {
     razon_social_comprador: String => "razonSocialComprador",
     fecha_emision: String => "fechaEmision",
     fecha_vencimiento_pago: String => "fechaVencimientoPago",
-    saldo_negociable: crate::Decimal => "saldoNegociable",
+    saldo_negociable: crate::FixedDecimal => "saldoNegociable",
     cod_moneda: String => "codMoneda",
     cuenta_agente: CuentaAgenteType => "cuentaAgente",
     estado_informe: String => "estadoInforme",
@@ -91,11 +91,15 @@ record!(CodigoDescripcionType "CodigoDescripcionType" [] {
 
 record!(ArrayCodigosDescripcionesType "ArrayCodigosDescripcionesType" [] {
     codigo_descripcion: Vec<CodigoDescripcionType> => "codigoDescripcion",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion, 1..);
+});
 
 record!(ArrayCodigosDescripcionesStringType "ArrayCodigosDescripcionesStringType" [] {
     codigo_descripcion_string: Vec<CodigoDescripcionStringType> => "codigoDescripcionString",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion_string, 1..);
+});
 
 record!(CodigoDescripcionStringType "CodigoDescripcionStringType" [] {
     codigo: String => "codigo",
@@ -108,7 +112,9 @@ record!(ConfirmarFacturasInformadas "confirmarFacturasInformadasRequest" ["auten
 
 record!(ArrayFacturasAConfirmarType "ArrayFacturasAConfirmarType" [] {
     factura: Vec<FacturaAConfirmarType> => "factura",
-} []);
+} [] validate_cardinality {
+    occurs(factura, 1..);
+});
 
 record!(FacturaAConfirmarType "FacturaAConfirmarType" [] {
     id_factura: IdComprobanteType => "idFactura",
@@ -174,7 +180,9 @@ record!(AltaCuentasAgente "altaCuentasAgenteRequest" ["autenticacion" => "open",
 
 record!(ArrayCuentasAgenteAOperarType "ArrayCuentasAgenteAOperarType" [] {
     cuenta: Vec<CuentaAgenteAOperarType> => "cuenta",
-} []);
+} [] validate_cardinality {
+    occurs(cuenta, 1..);
+});
 
 record!(CuentaAgenteAOperarType "CuentaAgenteAOperarType" [] {
     cuit_titular: i64 => "cuitTitular",
@@ -231,15 +239,21 @@ record!(ArrayParametrosType "ArrayParametrosType" [] {
     parametros_tipo_codigos_descripciones_string: Option<ArrayCodigosDescripcionesStringType> => "parametrosTipoCodigosDescripcionesString",
     parametros_tipo_codigos: Option<ArrayCodigosType> => "parametrosTipoCodigos",
     parametros_tipo_codigos_string: Option<ArrayCodigosStringType> => "parametrosTipoCodigosString",
-} []);
+} [] validate_cardinality {
+    choice(parametros_tipo_codigos_descripciones, parametros_tipo_codigos_descripciones_string, parametros_tipo_codigos, parametros_tipo_codigos_string);
+});
 
 record!(ArrayCodigosType "ArrayCodigosType" [] {
     codigo: Vec<i64> => "codigo",
-} []);
+} [] validate_cardinality {
+    occurs(codigo, 1..);
+});
 
 record!(ArrayCodigosStringType "ArrayCodigosStringType" [] {
     codigo: Vec<String> => "codigo",
-} []);
+} [] validate_cardinality {
+    occurs(codigo, 1..);
+});
 
 operation!(Dummy => DummyResponse, "dummy", "", "dummyResponse", "http://ar.gob.afip.wsfecredagente/FECredAgenteService/dummy", false, false);
 operation!(ConsultarFacturasInformadas => ConsultarFacturasInformadasResponse, "consultarFacturasInformadas", "m:consultarFacturasInformadasRequest", "consultarFacturasInformadasResponse", "http://ar.gob.afip.wsfecredagente/FECredAgenteService/consultarFacturasInformadas", true, false);

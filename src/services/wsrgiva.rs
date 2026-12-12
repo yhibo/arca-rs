@@ -31,7 +31,9 @@ record!(ConsultarConstanciaPorLoteV2 "consultarConstanciaPorLote_v2Request" ["au
 
 record!(DatosTransaccionArrayType "DatosTransaccionArrayType" [] {
     datos_transaccion: Vec<DatosTransaccionType> => "datosTransaccion",
-} []);
+} [] validate_cardinality {
+    occurs(datos_transaccion, 1..=100);
+});
 
 record!(DatosTransaccionType "DatosTransaccionType" [] {
     cuit_contribuyente: i64 => "cuitContribuyente",
@@ -44,7 +46,9 @@ record!(ConsultarConstanciaPorLoteV2Response "consultarConstanciaPorLote_v2Respo
 
 record!(ConstanciaArrayType "ConstanciaArrayType" [] {
     constancia: Vec<ConstanciaType> => "constancia",
-} []);
+} [] validate_cardinality {
+    occurs(constancia, 1..=100);
+});
 
 record!(ConstanciaType "ConstanciaType" [] {
     fecha_consulta: String => "fechaConsulta",

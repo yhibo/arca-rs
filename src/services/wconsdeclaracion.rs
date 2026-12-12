@@ -181,7 +181,7 @@ record!(CancelacionDetallada "CancelacionDetallada" [] {
     subitem_cancelado: i32 => "m:SubitemCancelado",
     cancelado_por: Option<String> => "m:CanceladoPor",
     item_que_cancela: i32 => "m:ItemQueCancela",
-    cantidad_cancelada: crate::Decimal => "m:CantidadCancelada",
+    cantidad_cancelada: crate::FixedDecimal => "m:CantidadCancelada",
     estado: Option<String> => "m:Estado",
     postembarque: Option<String> => "m:Postembarque",
     fecha_oficializacion: crate::Nillable<String> => "m:FechaOficializacion",
@@ -238,7 +238,7 @@ record!(DenunciaDetallada "DenunciaDetallada" [] {
     numero_expediente: Option<String> => "m:NumeroExpediente",
     ubicacion_expediente: Option<String> => "m:UbicacionExpediente",
     fallo: Option<String> => "m:Fallo",
-    monto_abonado: crate::Decimal => "m:MontoAbonado",
+    monto_abonado: crate::FixedDecimal => "m:MontoAbonado",
     ocasiona_perjuicio_fiscal: Option<String> => "m:OcasionaPerjuicioFiscal",
     numero_ome_sefia: Option<String> => "m:NumeroOMESefia",
     observaciones_denuncia: Option<String> => "m:ObservacionesDenuncia",
@@ -364,17 +364,17 @@ record!(Item "Item" [] {
     monto_ajuste_deducir_dolar: Option<String> => "m:MontoAjusteDeducirDolar",
     monto_insumos_importacion_temporal: Option<String> => "m:MontoInsumosImportacionTemporal",
     monto_insumos_importacion_a_consumo: Option<String> => "m:MontoInsumosImportacionAConsumo",
-    monto_derecho_especifico: crate::Nillable<crate::Decimal> => "m:MontoDerechoEspecifico",
-    cantidad_derecho_especifico: crate::Nillable<crate::Decimal> => "m:CantidadDerechoEspecifico",
-    monto_fob_dolares: crate::Nillable<crate::Decimal> => "m:MontoFobDolares",
+    monto_derecho_especifico: crate::Nillable<crate::FixedDecimal> => "m:MontoDerechoEspecifico",
+    cantidad_derecho_especifico: crate::Nillable<crate::FixedDecimal> => "m:CantidadDerechoEspecifico",
+    monto_fob_dolares: crate::Nillable<crate::FixedDecimal> => "m:MontoFobDolares",
     peso_neto_kilos: crate::Decimal => "m:PesoNetoKilos",
     indicador_sub_item: Option<String> => "m:IndicadorSubItem",
     coeficiente: crate::Decimal => "m:Coeficiente",
     codigo_tipo_item: Option<String> => "m:CodigoTipoItem",
-    monto_flete_divisa: crate::Nillable<crate::Decimal> => "m:MontoFleteDivisa",
-    monto_seguro_divisa: crate::Nillable<crate::Decimal> => "m:MontoSeguroDivisa",
-    monto_base_imponible_dolares: crate::Nillable<crate::Decimal> => "m:MontoBaseImponibleDolares",
-    monto_base_imponible_divisa: crate::Nillable<crate::Decimal> => "m:MontoBaseImponibleDivisa",
+    monto_flete_divisa: crate::Nillable<crate::FixedDecimal> => "m:MontoFleteDivisa",
+    monto_seguro_divisa: crate::Nillable<crate::FixedDecimal> => "m:MontoSeguroDivisa",
+    monto_base_imponible_dolares: crate::Nillable<crate::FixedDecimal> => "m:MontoBaseImponibleDolares",
+    monto_base_imponible_divisa: crate::Nillable<crate::FixedDecimal> => "m:MontoBaseImponibleDivisa",
     fecha_momento_imponible: crate::Nillable<String> => "m:FechaMomentoImponible",
 } []);
 
@@ -553,10 +553,10 @@ record!(FilaGrillaBultos "FilaGrillaBultos" [] {
     descripcion_codigo_embalaje: Option<String> => "m:DescripcionCodigoEmbalaje",
     codigo_tipo_embalaje: Option<String> => "m:CodigoTipoEmbalaje",
     descripcion_codigo_tipo_embalaje: Option<String> => "m:DescripcionCodigoTipoEmbalaje",
-    cantidad_cumplida: crate::Decimal => "m:CantidadCumplida",
-    peso_cumplido: crate::Decimal => "m:PesoCumplido",
-    cantidad_pre_cumplida: crate::Decimal => "m:CantidadPreCumplida",
-    peso_pre_cumplido: crate::Decimal => "m:PesoPreCumplido",
+    cantidad_cumplida: crate::FixedDecimal => "m:CantidadCumplida",
+    peso_cumplido: crate::FixedDecimal => "m:PesoCumplido",
+    cantidad_pre_cumplida: crate::FixedDecimal => "m:CantidadPreCumplida",
+    peso_pre_cumplido: crate::FixedDecimal => "m:PesoPreCumplido",
 } []);
 
 record!(DetalladaTituloTransporte "DetalladaTituloTransporte" [] {
@@ -594,7 +594,7 @@ record!(FilaGrillaLineasMercaderia "FilaGrillaLineasMercaderia" [] {
     tipo_embalaje: Option<String> => "m:TipoEmbalaje",
     cantidad_parcial: i32 => "m:CantidadParcial",
     cantidad_total_mercaderia: i32 => "m:CantidadTotalMercaderia",
-    peso_volumen_manifestado: crate::Decimal => "m:PesoVolumenManifestado",
+    peso_volumen_manifestado: crate::FixedDecimal => "m:PesoVolumenManifestado",
     cantidad_faltante_sobrante: i32 => "m:CantidadFaltanteSobrante",
     identificador_titulo_fraccionado: Option<String> => "m:IdentificadorTituloFraccionado",
     condicion_contenedor: Option<String> => "m:CondicionContenedor",
@@ -609,7 +609,7 @@ record!(FilaGrillaContenedores "FilaGrillaContenedores" [] {
     identificador_contenedor: Option<String> => "m:IdentificadorContenedor",
     puesta_a_bordo: Option<String> => "m:PuestaABordo",
     cantidad_acondicionada: i32 => "m:CantidadAcondicionada",
-    peso_acondicionado: crate::Decimal => "m:PesoAcondicionado",
+    peso_acondicionado: crate::FixedDecimal => "m:PesoAcondicionado",
 } []);
 
 record!(DetalladaLiquidaciones "DetalladaLiquidaciones" [] {
@@ -638,9 +638,9 @@ record!(Liquidacion "Liquidacion" [] {
     codigo_estado: Option<String> => "m:CodigoEstado",
     codigo_moneda: Option<String> => "m:CodigoMoneda",
     cotizacion: Option<String> => "m:Cotizacion",
-    total_garantizado: crate::Decimal => "m:TotalGarantizado",
-    total_pagado: crate::Decimal => "m:TotalPagado",
-    total_liquidado: crate::Decimal => "m:TotalLiquidado",
+    total_garantizado: crate::FixedDecimal => "m:TotalGarantizado",
+    total_pagado: crate::FixedDecimal => "m:TotalPagado",
+    total_liquidado: crate::FixedDecimal => "m:TotalLiquidado",
 } []);
 
 record!(DetalladaLiquidacionesDetalle "DetalladaLiquidacionesDetalle" [] {
@@ -674,9 +674,9 @@ record!(ConceptoLiquidacion "ConceptoLiquidacion" [] {
     fecha_vencimiento_motivo: Option<String> => "m:FechaVencimientoMotivo",
     tipo_obligacion: Option<String> => "m:TipoObligacion",
     tipo_obligacion_descripcion: Option<String> => "m:TipoObligacionDescripcion",
-    monto_garantizado: crate::Decimal => "m:MontoGarantizado",
-    monto_pagado: crate::Decimal => "m:MontoPagado",
-    monto_liquidado: crate::Decimal => "m:MontoLiquidado",
+    monto_garantizado: crate::FixedDecimal => "m:MontoGarantizado",
+    monto_pagado: crate::FixedDecimal => "m:MontoPagado",
+    monto_liquidado: crate::FixedDecimal => "m:MontoLiquidado",
 } []);
 
 record!(DetalladaLiquidacionesBoletas "DetalladaLiquidacionesBoletas" [] {
@@ -1007,11 +1007,11 @@ record!(ExpoCumplidasDeclaracion "ExpoCumplidasDeclaracion" [] {
 } []);
 
 record!(ExpoCumplidasBultos "ExpoCumplidasBultos" [] {
-    cantidad_declarada: crate::Decimal => "m:CantidadDeclarada",
-    cantidad_precumplido: crate::Decimal => "m:CantidadPrecumplido",
-    cantidad_cumplido: crate::Decimal => "m:CantidadCumplido",
-    peso_cumplido: crate::Decimal => "m:PesoCumplido",
-    peso_precumplido: crate::Decimal => "m:PesoPrecumplido",
+    cantidad_declarada: crate::FixedDecimal => "m:CantidadDeclarada",
+    cantidad_precumplido: crate::FixedDecimal => "m:CantidadPrecumplido",
+    cantidad_cumplido: crate::FixedDecimal => "m:CantidadCumplido",
+    peso_cumplido: crate::FixedDecimal => "m:PesoCumplido",
+    peso_precumplido: crate::FixedDecimal => "m:PesoPrecumplido",
 } []);
 
 record!(ArrayOfExpoCumplidasItem "ArrayOfExpoCumplidasItem" [] {
@@ -1019,9 +1019,9 @@ record!(ArrayOfExpoCumplidasItem "ArrayOfExpoCumplidasItem" [] {
 } []);
 
 record!(ExpoCumplidasItem "ExpoCumplidasItem" [] {
-    identificador_item: crate::Decimal => "m:IdentificadorItem",
-    cantidad_declarado: crate::Decimal => "m:CantidadDeclarado",
-    cantidad_cumplido: crate::Decimal => "m:CantidadCumplido",
+    identificador_item: crate::FixedDecimal => "m:IdentificadorItem",
+    cantidad_declarado: crate::FixedDecimal => "m:CantidadDeclarado",
+    cantidad_cumplido: crate::FixedDecimal => "m:CantidadCumplido",
 } []);
 
 record!(ZonaFrancaListaDeclaraciones "ZonaFrancaListaDeclaraciones" [] {
@@ -1164,7 +1164,7 @@ record!(ZonaFrancaCanceladasPorDeclaData "ZonaFrancaCanceladasPorDecla" [] {
     fecha_cumplimiento_libramiento: crate::Nillable<String> => "m:FechaCumplimientoLibramiento",
     numero_certificado: Option<String> => "m:NumeroCertificado",
     expediente_tipificacion: Option<String> => "m:ExpedienteTipificacion",
-    cantidad_cancelada: crate::Decimal => "m:CantidadCancelada",
+    cantidad_cancelada: crate::FixedDecimal => "m:CantidadCancelada",
 } []);
 
 record!(ZonaFrancaQueCancelanDecla "ZonaFrancaQueCancelanDecla" [] {
@@ -1366,8 +1366,8 @@ record!(ItemSuspensivas "ItemSuspensivas" [] {
     posicion_arancelaria_sim: Option<String> => "m:PosicionArancelariaSIM",
     codigo_unidad_declarada: Option<String> => "m:CodigoUnidadDeclarada",
     cod_um: Option<String> => "m:CodUM",
-    cantidad: crate::Decimal => "m:Cantidad",
-    saldo: crate::Decimal => "m:Saldo",
+    cantidad: crate::FixedDecimal => "m:Cantidad",
+    saldo: crate::FixedDecimal => "m:Saldo",
 } []);
 
 record!(SuspensivasSubitems "SuspensivasSubitems" [] {
@@ -1398,8 +1398,8 @@ record!(ArrayOfSubitemSuspensivas "ArrayOfSubitemSuspensivas" [] {
 record!(SubitemSuspensivas "SubitemSuspensivas" [] {
     numero_item: Option<String> => "m:NumeroItem",
     numero_subitem: Option<String> => "m:NumeroSubitem",
-    cantidad: crate::Decimal => "m:Cantidad",
-    saldo: crate::Decimal => "m:Saldo",
+    cantidad: crate::FixedDecimal => "m:Cantidad",
+    saldo: crate::FixedDecimal => "m:Saldo",
 } []);
 
 record!(SuspensivasCancelaciones "SuspensivasCancelaciones" [] {
@@ -1496,8 +1496,8 @@ record!(ArrayOfInfoAdicioanlDdtSubItem "ArrayOfInfoAdicioanlDdtSubItem" [] {
 
 record!(InfoAdicioanlDdtSubItem "InfoAdicioanlDdtSubItem" [] {
     identificador_sub_item: i32 => "m:IdentificadorSubItem",
-    cantidad_derecho_especifico: crate::Decimal => "m:CantidadDerechoEspecifico",
-    monto_fob_divisa: crate::Decimal => "m:MontoFobDivisa",
+    cantidad_derecho_especifico: crate::FixedDecimal => "m:CantidadDerechoEspecifico",
+    monto_fob_divisa: crate::FixedDecimal => "m:MontoFobDivisa",
 } []);
 
 record!(ConsultarBloqueosSedi "ConsultarBloqueosSEDI" [] {
@@ -1551,44 +1551,44 @@ record!(ResultadoEjecucionDummy "ResultadoEjecucionDummy" [] {
     auth_server: Option<String> => "m:AuthServer",
 } []);
 
-operation!(BloqueosLista => BloqueosListaResponse, "BloqueosLista", "m:BloqueosLista", "BloqueosListaResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/BloqueosLista", true, true);
-operation!(BloqueosIntervenciones => BloqueosIntervencionesResponse, "BloqueosIntervenciones", "m:BloqueosIntervenciones", "BloqueosIntervencionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/BloqueosIntervenciones", true, true);
-operation!(DetalladaListaDeclaraciones => DetalladaListaDeclaracionesResponse, "DetalladaListaDeclaraciones", "m:DetalladaListaDeclaraciones", "DetalladaListaDeclaracionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaListaDeclaraciones", true, true);
+operation!(BloqueosLista => BloqueosListaResponse, "BloqueosLista", "m:BloqueosLista", "BloqueosListaResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/BloqueosLista", true, false);
+operation!(BloqueosIntervenciones => BloqueosIntervencionesResponse, "BloqueosIntervenciones", "m:BloqueosIntervenciones", "BloqueosIntervencionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/BloqueosIntervenciones", true, false);
+operation!(DetalladaListaDeclaraciones => DetalladaListaDeclaracionesResponse, "DetalladaListaDeclaraciones", "m:DetalladaListaDeclaraciones", "DetalladaListaDeclaracionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaListaDeclaraciones", true, false);
 operation!(ConsultarCancelacionDetallada => ConsultarCancelacionDetalladaResponse, "ConsultarCancelacionDetallada", "m:ConsultarCancelacionDetallada", "ConsultarCancelacionDetalladaResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/ConsultarCancelacionDetallada", true, false);
 operation!(ConsultarDenunciasDetallada => ConsultarDenunciasDetalladaResponse, "ConsultarDenunciasDetallada", "m:ConsultarDenunciasDetallada", "ConsultarDenunciasDetalladaResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/ConsultarDenunciasDetallada", true, false);
-operation!(DetalladaCaratula => DetalladaCaratulaResponse, "DetalladaCaratula", "m:DetalladaCaratula", "DetalladaCaratulaResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaCaratula", true, true);
-operation!(DetalladaEstado => DetalladaEstadoResponse, "DetalladaEstado", "m:DetalladaEstado", "DetalladaEstadoResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaEstado", true, true);
-operation!(DetalladaItems => DetalladaItemsResponse, "DetalladaItems", "m:DetalladaItems", "DetalladaItemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaItems", true, true);
-operation!(DetalladaLiquidacionItems => DetalladaLiquidacionItemsResponse, "DetalladaLiquidacionItems", "m:DetalladaLiquidacionItems", "DetalladaLiquidacionItemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaLiquidacionItems", true, true);
-operation!(DetalladaSubitem => DetalladaSubitemResponse, "DetalladaSubitem", "m:DetalladaSubitem", "DetalladaSubitemResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaSubitem", true, true);
-operation!(DetalladaDocumentos => DetalladaDocumentosResponse, "DetalladaDocumentos", "m:DetalladaDocumentos", "DetalladaDocumentosResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaDocumentos", true, true);
-operation!(DetalladaOtrosDatos => DetalladaOtrosDatosResponse, "DetalladaOtrosDatos", "m:DetalladaOtrosDatos", "DetalladaOtrosDatosResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaOtrosDatos", true, true);
-operation!(DetalladaBultos => DetalladaBultosResponse, "DetalladaBultos", "m:DetalladaBultos", "DetalladaBultosResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaBultos", true, true);
-operation!(DetalladaTituloTransporte => DetalladaTituloTransporteResponse, "DetalladaTituloTransporte", "m:DetalladaTituloTransporte", "DetalladaTituloTransporteResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaTituloTransporte", true, true);
-operation!(DetalladaLiquidaciones => DetalladaLiquidacionesResponse, "DetalladaLiquidaciones", "m:DetalladaLiquidaciones", "DetalladaLiquidacionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaLiquidaciones", true, true);
-operation!(DetalladaLiquidacionesDetalle => DetalladaLiquidacionesDetalleResponse, "DetalladaLiquidacionesDetalle", "m:DetalladaLiquidacionesDetalle", "DetalladaLiquidacionesDetalleResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaLiquidacionesDetalle", true, true);
-operation!(DetalladaLiquidacionesBoletas => DetalladaLiquidacionesBoletasResponse, "DetalladaLiquidacionesBoletas", "m:DetalladaLiquidacionesBoletas", "DetalladaLiquidacionesBoletasResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaLiquidacionesBoletas", true, true);
-operation!(DetalladaLiquidacionesBoletasDetalle => DetalladaLiquidacionesBoletasDetalleResponse, "DetalladaLiquidacionesBoletasDetalle", "m:DetalladaLiquidacionesBoletasDetalle", "DetalladaLiquidacionesBoletasDetalleResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaLiquidacionesBoletasDetalle", true, true);
-operation!(DetalladaLiquidacionesGarantias => DetalladaLiquidacionesGarantiasResponse, "DetalladaLiquidacionesGarantias", "m:DetalladaLiquidacionesGarantias", "DetalladaLiquidacionesGarantiasResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaLiquidacionesGarantias", true, true);
-operation!(DetalladaLiquidacionesGarantiasDetalle => DetalladaLiquidacionesGarantiasDetalleResponse, "DetalladaLiquidacionesGarantiasDetalle", "m:DetalladaLiquidacionesGarantiasDetalle", "DetalladaLiquidacionesGarantiasDetalleResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaLiquidacionesGarantiasDetalle", true, true);
-operation!(SimiDjaiListaDeclaraciones => SimiDjaiListaDeclaracionesResponse, "SimiDjaiListaDeclaraciones", "m:SimiDjaiListaDeclaraciones", "SimiDjaiListaDeclaracionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SimiDjaiListaDeclaraciones", true, true);
-operation!(SimiDjaiItems => SimiDjaiItemsResponse, "SimiDjaiItems", "m:SimiDjaiItems", "SimiDjaiItemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SimiDjaiItems", true, true);
-operation!(SimiDjaiSubitems => SimiDjaiSubitemsResponse, "SimiDjaiSubitems", "m:SimiDjaiSubitems", "SimiDjaiSubitemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SimiDjaiSubitems", true, true);
-operation!(SimiDjaiCancelaciones => SimiDjaiCancelacionesResponse, "SimiDjaiCancelaciones", "m:SimiDjaiCancelaciones", "SimiDjaiCancelacionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SimiDjaiCancelaciones", true, true);
-operation!(DestinacionesExpoCumplidasLista => DestinacionesExpoCumplidasListaResponse, "DestinacionesExpoCumplidasLista", "m:DestinacionesExpoCumplidasLista", "DestinacionesExpoCumplidasListaResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DestinacionesExpoCumplidasLista", true, true);
-operation!(ZonaFrancaListaDeclaraciones => ZonaFrancaListaDeclaracionesResponse, "ZonaFrancaListaDeclaraciones", "m:ZonaFrancaListaDeclaraciones", "ZonaFrancaListaDeclaracionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/ZonaFrancaListaDeclaraciones", true, true);
-operation!(ZonaFrancaItems => ZonaFrancaItemsResponse, "ZonaFrancaItems", "m:ZonaFrancaItems", "ZonaFrancaItemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/ZonaFrancaItems", true, true);
-operation!(ZonaFrancaSubitems => ZonaFrancaSubitemsResponse, "ZonaFrancaSubitems", "m:ZonaFrancaSubitems", "ZonaFrancaSubitemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/ZonaFrancaSubitems", true, true);
-operation!(ZonaFrancaCanceladasPorDecla => ZonaFrancaCanceladasPorDeclaResponse, "ZonaFrancaCanceladasPorDecla", "m:ZonaFrancaCanceladasPorDecla", "ZonaFrancaCanceladasPorDeclaResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/ZonaFrancaCanceladasPorDecla", true, true);
-operation!(ZonaFrancaQueCancelanDecla => ZonaFrancaQueCancelanDeclaResponse, "ZonaFrancaQueCancelanDecla", "m:ZonaFrancaQueCancelanDecla", "ZonaFrancaQueCancelanDeclaResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/ZonaFrancaQueCancelanDecla", true, true);
-operation!(PenListaNovedades => PenListaNovedadesResponse, "PENListaNovedades", "m:PENListaNovedades", "PENListaNovedadesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/PENListaNovedades", true, true);
-operation!(Intervenciones3OrgLista => Intervenciones3OrgListaResponse, "Intervenciones3OrgLista", "m:Intervenciones3OrgLista", "Intervenciones3OrgListaResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/Intervenciones3OrgLista", true, true);
-operation!(Intervencion3OrgDetalle => Intervencion3OrgDetalleResponse, "Intervencion3OrgDetalle", "m:Intervencion3OrgDetalle", "Intervencion3OrgDetalleResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/Intervencion3OrgDetalle", true, true);
-operation!(SuspensivasListaDeclaraciones => SuspensivasListaDeclaracionesResponse, "SuspensivasListaDeclaraciones", "m:SuspensivasListaDeclaraciones", "SuspensivasListaDeclaracionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SuspensivasListaDeclaraciones", true, true);
-operation!(SuspensivasItems => SuspensivasItemsResponse, "SuspensivasItems", "m:SuspensivasItems", "SuspensivasItemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SuspensivasItems", true, true);
-operation!(SuspensivasSubitems => SuspensivasSubitemsResponse, "SuspensivasSubitems", "m:SuspensivasSubitems", "SuspensivasSubitemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SuspensivasSubitems", true, true);
-operation!(SuspensivasCancelaciones => SuspensivasCancelacionesResponse, "SuspensivasCancelaciones", "m:SuspensivasCancelaciones", "SuspensivasCancelacionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SuspensivasCancelaciones", true, true);
-operation!(DetalladaCaratulaOfic => DetalladaCaratulaOficResponse, "DetalladaCaratulaOfic", "m:DetalladaCaratulaOfic", "DetalladaCaratulaOficResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaCaratulaOfic", true, true);
-operation!(DetalladaSubitemOfic => DetalladaSubitemOficResponse, "DetalladaSubitemOfic", "m:DetalladaSubitemOfic", "DetalladaSubitemOficResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaSubitemOfic", true, true);
+operation!(DetalladaCaratula => DetalladaCaratulaResponse, "DetalladaCaratula", "m:DetalladaCaratula", "DetalladaCaratulaResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaCaratula", true, false);
+operation!(DetalladaEstado => DetalladaEstadoResponse, "DetalladaEstado", "m:DetalladaEstado", "DetalladaEstadoResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaEstado", true, false);
+operation!(DetalladaItems => DetalladaItemsResponse, "DetalladaItems", "m:DetalladaItems", "DetalladaItemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaItems", true, false);
+operation!(DetalladaLiquidacionItems => DetalladaLiquidacionItemsResponse, "DetalladaLiquidacionItems", "m:DetalladaLiquidacionItems", "DetalladaLiquidacionItemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaLiquidacionItems", true, false);
+operation!(DetalladaSubitem => DetalladaSubitemResponse, "DetalladaSubitem", "m:DetalladaSubitem", "DetalladaSubitemResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaSubitem", true, false);
+operation!(DetalladaDocumentos => DetalladaDocumentosResponse, "DetalladaDocumentos", "m:DetalladaDocumentos", "DetalladaDocumentosResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaDocumentos", true, false);
+operation!(DetalladaOtrosDatos => DetalladaOtrosDatosResponse, "DetalladaOtrosDatos", "m:DetalladaOtrosDatos", "DetalladaOtrosDatosResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaOtrosDatos", true, false);
+operation!(DetalladaBultos => DetalladaBultosResponse, "DetalladaBultos", "m:DetalladaBultos", "DetalladaBultosResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaBultos", true, false);
+operation!(DetalladaTituloTransporte => DetalladaTituloTransporteResponse, "DetalladaTituloTransporte", "m:DetalladaTituloTransporte", "DetalladaTituloTransporteResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaTituloTransporte", true, false);
+operation!(DetalladaLiquidaciones => DetalladaLiquidacionesResponse, "DetalladaLiquidaciones", "m:DetalladaLiquidaciones", "DetalladaLiquidacionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaLiquidaciones", true, false);
+operation!(DetalladaLiquidacionesDetalle => DetalladaLiquidacionesDetalleResponse, "DetalladaLiquidacionesDetalle", "m:DetalladaLiquidacionesDetalle", "DetalladaLiquidacionesDetalleResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaLiquidacionesDetalle", true, false);
+operation!(DetalladaLiquidacionesBoletas => DetalladaLiquidacionesBoletasResponse, "DetalladaLiquidacionesBoletas", "m:DetalladaLiquidacionesBoletas", "DetalladaLiquidacionesBoletasResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaLiquidacionesBoletas", true, false);
+operation!(DetalladaLiquidacionesBoletasDetalle => DetalladaLiquidacionesBoletasDetalleResponse, "DetalladaLiquidacionesBoletasDetalle", "m:DetalladaLiquidacionesBoletasDetalle", "DetalladaLiquidacionesBoletasDetalleResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaLiquidacionesBoletasDetalle", true, false);
+operation!(DetalladaLiquidacionesGarantias => DetalladaLiquidacionesGarantiasResponse, "DetalladaLiquidacionesGarantias", "m:DetalladaLiquidacionesGarantias", "DetalladaLiquidacionesGarantiasResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaLiquidacionesGarantias", true, false);
+operation!(DetalladaLiquidacionesGarantiasDetalle => DetalladaLiquidacionesGarantiasDetalleResponse, "DetalladaLiquidacionesGarantiasDetalle", "m:DetalladaLiquidacionesGarantiasDetalle", "DetalladaLiquidacionesGarantiasDetalleResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaLiquidacionesGarantiasDetalle", true, false);
+operation!(SimiDjaiListaDeclaraciones => SimiDjaiListaDeclaracionesResponse, "SimiDjaiListaDeclaraciones", "m:SimiDjaiListaDeclaraciones", "SimiDjaiListaDeclaracionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SimiDjaiListaDeclaraciones", true, false);
+operation!(SimiDjaiItems => SimiDjaiItemsResponse, "SimiDjaiItems", "m:SimiDjaiItems", "SimiDjaiItemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SimiDjaiItems", true, false);
+operation!(SimiDjaiSubitems => SimiDjaiSubitemsResponse, "SimiDjaiSubitems", "m:SimiDjaiSubitems", "SimiDjaiSubitemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SimiDjaiSubitems", true, false);
+operation!(SimiDjaiCancelaciones => SimiDjaiCancelacionesResponse, "SimiDjaiCancelaciones", "m:SimiDjaiCancelaciones", "SimiDjaiCancelacionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SimiDjaiCancelaciones", true, false);
+operation!(DestinacionesExpoCumplidasLista => DestinacionesExpoCumplidasListaResponse, "DestinacionesExpoCumplidasLista", "m:DestinacionesExpoCumplidasLista", "DestinacionesExpoCumplidasListaResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DestinacionesExpoCumplidasLista", true, false);
+operation!(ZonaFrancaListaDeclaraciones => ZonaFrancaListaDeclaracionesResponse, "ZonaFrancaListaDeclaraciones", "m:ZonaFrancaListaDeclaraciones", "ZonaFrancaListaDeclaracionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/ZonaFrancaListaDeclaraciones", true, false);
+operation!(ZonaFrancaItems => ZonaFrancaItemsResponse, "ZonaFrancaItems", "m:ZonaFrancaItems", "ZonaFrancaItemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/ZonaFrancaItems", true, false);
+operation!(ZonaFrancaSubitems => ZonaFrancaSubitemsResponse, "ZonaFrancaSubitems", "m:ZonaFrancaSubitems", "ZonaFrancaSubitemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/ZonaFrancaSubitems", true, false);
+operation!(ZonaFrancaCanceladasPorDecla => ZonaFrancaCanceladasPorDeclaResponse, "ZonaFrancaCanceladasPorDecla", "m:ZonaFrancaCanceladasPorDecla", "ZonaFrancaCanceladasPorDeclaResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/ZonaFrancaCanceladasPorDecla", true, false);
+operation!(ZonaFrancaQueCancelanDecla => ZonaFrancaQueCancelanDeclaResponse, "ZonaFrancaQueCancelanDecla", "m:ZonaFrancaQueCancelanDecla", "ZonaFrancaQueCancelanDeclaResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/ZonaFrancaQueCancelanDecla", true, false);
+operation!(PenListaNovedades => PenListaNovedadesResponse, "PENListaNovedades", "m:PENListaNovedades", "PENListaNovedadesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/PENListaNovedades", true, false);
+operation!(Intervenciones3OrgLista => Intervenciones3OrgListaResponse, "Intervenciones3OrgLista", "m:Intervenciones3OrgLista", "Intervenciones3OrgListaResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/Intervenciones3OrgLista", true, false);
+operation!(Intervencion3OrgDetalle => Intervencion3OrgDetalleResponse, "Intervencion3OrgDetalle", "m:Intervencion3OrgDetalle", "Intervencion3OrgDetalleResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/Intervencion3OrgDetalle", true, false);
+operation!(SuspensivasListaDeclaraciones => SuspensivasListaDeclaracionesResponse, "SuspensivasListaDeclaraciones", "m:SuspensivasListaDeclaraciones", "SuspensivasListaDeclaracionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SuspensivasListaDeclaraciones", true, false);
+operation!(SuspensivasItems => SuspensivasItemsResponse, "SuspensivasItems", "m:SuspensivasItems", "SuspensivasItemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SuspensivasItems", true, false);
+operation!(SuspensivasSubitems => SuspensivasSubitemsResponse, "SuspensivasSubitems", "m:SuspensivasSubitems", "SuspensivasSubitemsResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SuspensivasSubitems", true, false);
+operation!(SuspensivasCancelaciones => SuspensivasCancelacionesResponse, "SuspensivasCancelaciones", "m:SuspensivasCancelaciones", "SuspensivasCancelacionesResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/SuspensivasCancelaciones", true, false);
+operation!(DetalladaCaratulaOfic => DetalladaCaratulaOficResponse, "DetalladaCaratulaOfic", "m:DetalladaCaratulaOfic", "DetalladaCaratulaOficResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaCaratulaOfic", true, false);
+operation!(DetalladaSubitemOfic => DetalladaSubitemOficResponse, "DetalladaSubitemOfic", "m:DetalladaSubitemOfic", "DetalladaSubitemOficResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/DetalladaSubitemOfic", true, false);
 operation!(ConsultarBloqueosSedi => ConsultarBloqueosSediResponse, "ConsultarBloqueosSEDI", "m:ConsultarBloqueosSEDI", "ConsultarBloqueosSEDIResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/ConsultarBloqueosSEDI", true, false);
 operation!(Dummy => DummyResponse, "Dummy", "m:Dummy", "DummyResponse", "Ar.Gob.Afip.Dga.wconsdeclaracion/Dummy", false, false);

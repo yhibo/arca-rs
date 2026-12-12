@@ -33,35 +33,35 @@ record!(HouseManifestType "HouseManifestType" [] {
 } []);
 
 record!(MessageHeaderDocumentType "MessageHeaderDocumentType" [] {
-    id: Option<String> => "i:ID",
-    name: Option<String> => "i:Name",
-    type_code: Option<String> => "i:TypeCode",
+    id: Option<crate::attributes::Identifier> => "i:ID",
+    name: Option<crate::attributes::Text> => "i:Name",
+    type_code: Option<crate::attributes::DocumentCode> => "i:TypeCode",
     issue_date_time: String => "i:IssueDateTime",
-    purpose_code: Option<String> => "i:PurposeCode",
-    version_id: Option<String> => "i:VersionID",
-    conversation_id: Option<String> => "i:ConversationID",
+    purpose_code: Option<crate::attributes::Code> => "i:PurposeCode",
+    version_id: Option<crate::attributes::Identifier> => "i:VersionID",
+    conversation_id: Option<crate::attributes::Identifier> => "i:ConversationID",
     sender_party: Vec<SenderPartyType> => "i:SenderParty",
     recipient_party: Vec<RecipientPartyType> => "i:RecipientParty",
 } []);
 
 record!(SenderPartyType "SenderPartyType" [] {
-    primary_id: Option<String> => "i:PrimaryID",
+    primary_id: Option<crate::attributes::Identifier> => "i:PrimaryID",
 } []);
 
 record!(RecipientPartyType "RecipientPartyType" [] {
-    primary_id: Option<String> => "i:PrimaryID",
+    primary_id: Option<crate::attributes::Identifier> => "i:PrimaryID",
 } []);
 
 record!(BusinessHeaderDocumentType "BusinessHeaderDocumentType" [] {
-    id: Option<String> => "i:ID",
+    id: Option<crate::attributes::Identifier> => "i:ID",
 } []);
 
 record!(MasterConsignmentType "MasterConsignmentType" [] {
-    included_tare_gross_weight_measure: Option<crate::Decimal> => "i:IncludedTareGrossWeightMeasure",
-    consignment_item_quantity: Option<crate::Decimal> => "i:ConsignmentItemQuantity",
-    package_quantity: Option<crate::Decimal> => "i:PackageQuantity",
-    total_piece_quantity: Option<crate::Decimal> => "i:TotalPieceQuantity",
-    product_id: Option<String> => "i:ProductID",
+    included_tare_gross_weight_measure: Option<crate::attributes::Measure> => "i:IncludedTareGrossWeightMeasure",
+    consignment_item_quantity: Option<crate::attributes::Quantity> => "i:ConsignmentItemQuantity",
+    package_quantity: Option<crate::attributes::Quantity> => "i:PackageQuantity",
+    total_piece_quantity: Option<crate::attributes::Quantity> => "i:TotalPieceQuantity",
+    product_id: Option<crate::attributes::Identifier> => "i:ProductID",
     transport_contract_document: Option<TransportContractDocumentType> => "i:TransportContractDocument",
     origin_location: Option<OriginLocationType> => "i:OriginLocation",
     final_destination_location: Option<FinalDestinationLocationType> => "i:FinalDestinationLocation",
@@ -70,32 +70,32 @@ record!(MasterConsignmentType "MasterConsignmentType" [] {
 } []);
 
 record!(TransportContractDocumentType "TransportContractDocumentType" [] {
-    id: Option<String> => "i:ID",
+    id: Option<crate::attributes::Identifier> => "i:ID",
 } []);
 
 record!(OriginLocationType "OriginLocationType" [] {
-    id: Option<String> => "i:ID",
-    name: Option<String> => "i:Name",
+    id: Option<crate::attributes::Identifier> => "i:ID",
+    name: Option<crate::attributes::Text> => "i:Name",
 } []);
 
 record!(FinalDestinationLocationType "FinalDestinationLocationType" [] {
-    id: Option<String> => "i:ID",
-    name: Option<String> => "i:Name",
+    id: Option<crate::attributes::Identifier> => "i:ID",
+    name: Option<crate::attributes::Text> => "i:Name",
 } []);
 
 record!(CustomsNoteType "CustomsNoteType" [] {
-    content_code: Option<String> => "i:ContentCode",
-    content: Option<String> => "i:Content",
-    subject_code: Option<String> => "i:SubjectCode",
-    country_id: Option<String> => "i:CountryID",
+    content_code: Option<crate::attributes::Code> => "i:ContentCode",
+    content: Option<crate::attributes::Text> => "i:Content",
+    subject_code: Option<crate::attributes::Code> => "i:SubjectCode",
+    country_id: Option<crate::attributes::CountryId> => "i:CountryID",
 } []);
 
 record!(HouseConsignmentType "HouseConsignmentType" [] {
-    sequence_numeric: crate::Decimal => "i:SequenceNumeric",
-    gross_weight_measure: Option<crate::Decimal> => "i:GrossWeightMeasure",
-    package_quantity: Option<crate::Decimal> => "i:PackageQuantity",
-    total_piece_quantity: Option<crate::Decimal> => "i:TotalPieceQuantity",
-    summary_description: Option<String> => "i:SummaryDescription",
+    sequence_numeric: crate::FixedDecimal => "i:SequenceNumeric",
+    gross_weight_measure: Option<crate::attributes::Measure> => "i:GrossWeightMeasure",
+    package_quantity: Option<crate::attributes::Quantity> => "i:PackageQuantity",
+    total_piece_quantity: Option<crate::attributes::Quantity> => "i:TotalPieceQuantity",
+    summary_description: Option<crate::attributes::Text> => "i:SummaryDescription",
     transport_contract_document: Option<TransportContractDocumentType> => "i:TransportContractDocument",
     origin_location: Option<OriginLocationType> => "i:OriginLocation",
     final_destination_location: Option<FinalDestinationLocationType> => "i:FinalDestinationLocation",
@@ -107,25 +107,25 @@ record!(HouseConsignmentType "HouseConsignmentType" [] {
 } []);
 
 record!(SphInstructionsType "SPHInstructionsType" [] {
-    description: Option<String> => "i:Description",
-    description_code: Option<String> => "i:DescriptionCode",
+    description: Option<crate::attributes::Text> => "i:Description",
+    description_code: Option<crate::attributes::Code> => "i:DescriptionCode",
 } []);
 
 record!(SsrInstructionsType "SSRInstructionsType" [] {
-    description: Option<String> => "i:Description",
-    description_code: Option<String> => "i:DescriptionCode",
+    description: Option<crate::attributes::Text> => "i:Description",
+    description_code: Option<crate::attributes::Code> => "i:DescriptionCode",
 } []);
 
 record!(OsiInstructionsType "OSIInstructionsType" [] {
-    description: Option<String> => "i:Description",
-    description_code: Option<String> => "i:DescriptionCode",
+    description: Option<crate::attributes::Text> => "i:Description",
+    description_code: Option<crate::attributes::Code> => "i:DescriptionCode",
 } []);
 
 record!(ReferenceDocumentType "ReferenceDocumentType" [] {
-    id: Option<String> => "i:ID",
+    id: Option<crate::attributes::Identifier> => "i:ID",
     issue_date_time: Option<String> => "i:IssueDateTime",
-    type_code: Option<String> => "i:TypeCode",
-    name: Option<String> => "i:Name",
+    type_code: Option<crate::attributes::DocumentCode> => "i:TypeCode",
+    name: Option<crate::attributes::Text> => "i:Name",
     copy_indicator: Option<bool> => "i:CopyIndicator",
 } []);
 

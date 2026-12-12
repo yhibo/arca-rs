@@ -37,7 +37,7 @@ record!(DetalleMaquinaElectronicaType "DetalleMaquinaElectronicaType" [] {
     secuencia: i16 => "secuencia",
     fecha_hora_secuencia_inicio: String => "fechaHoraSecuenciaInicio",
     fecha_hora_secuencia_fin: String => "fechaHoraSecuenciaFin",
-    denom_contabilidad: crate::Decimal => "denomContabilidad",
+    denom_contabilidad: crate::FixedDecimal => "denomContabilidad",
     contadores_inicial: GrupoContadoresMeType => "contadoresInicial",
     contadores_final: GrupoContadoresMeType => "contadoresFinal",
 } []);
@@ -61,7 +61,9 @@ record!(InformarResumenDiaMeReturnType "InformarResumenDiaMEReturnType" [] {
 
 record!(ArrayCodigosDescripcionesType "ArrayCodigosDescripcionesType" [] {
     codigo_descripcion: Vec<CodigoDescripcionType> => "codigoDescripcion",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion, 1..);
+});
 
 record!(CodigoDescripcionType "CodigoDescripcionType" [] {
     codigo: i16 => "codigo",
@@ -70,7 +72,9 @@ record!(CodigoDescripcionType "CodigoDescripcionType" [] {
 
 record!(ArrayCodigosDescripcionesStringType "ArrayCodigosDescripcionesStringType" [] {
     codigo_descripcion_string: Vec<CodigoDescripcionStringType> => "codigoDescripcionString",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion_string, 1..);
+});
 
 record!(CodigoDescripcionStringType "CodigoDescripcionStringType" [] {
     codigo: String => "codigo",
@@ -93,13 +97,13 @@ record!(ArrayDetallesPartidasBingoType "ArrayDetallesPartidasBingoType" [] {
 record!(DetallePartidaBingoType "DetallePartidaBingoType" [] {
     nro_partida: i32 => "nroPartida",
     fecha_hora_inicio: String => "fechaHoraInicio",
-    valor_carton: crate::Decimal => "valorCarton",
+    valor_carton: crate::FixedDecimal => "valorCarton",
     nro_serie: Option<i32> => "nroSerie",
     cantidad_cartones_serie: i32 => "cantidadCartonesSerie",
     cantidad_cartones_vendidos: i32 => "cantidadCartonesVendidos",
     nro_primer_carton_vendido: i32 => "nroPrimerCartonVendido",
     nro_ultimo_carton_vendido: i32 => "nroUltimoCartonVendido",
-    total_premios_pagados: crate::Decimal => "totalPremiosPagados",
+    total_premios_pagados: crate::FixedDecimal => "totalPremiosPagados",
 } []);
 
 record!(ArrayCajasConsolidadasMesasVivasType "ArrayCajasConsolidadasMesasVivasType" [] {
@@ -109,27 +113,27 @@ record!(ArrayCajasConsolidadasMesasVivasType "ArrayCajasConsolidadasMesasVivasTy
 record!(CajaConsolidadaMesasVivasType "CajaConsolidadaMesasVivasType" [] {
     tipo_mesa: i16 => "tipoMesa",
     cantidad_mesas: i16 => "cantidadMesas",
-    efectivo_apertura: crate::Decimal => "efectivoApertura",
-    efectivo_cierre: crate::Decimal => "efectivoCierre",
-    importe_eq_fichas_apertura: crate::Decimal => "importeEqFichasApertura",
-    importe_eq_fichas_cierre: crate::Decimal => "importeEqFichasCierre",
-    total_retiros: crate::Decimal => "totalRetiros",
-    total_reposiciones: crate::Decimal => "totalReposiciones",
-    total_retiros_eq_fichas: crate::Decimal => "totalRetirosEqFichas",
-    total_reposiciones_eq_fichas: crate::Decimal => "totalReposicionesEqFichas",
-    total_ventas: crate::Decimal => "totalVentas",
-    total_pagos: crate::Decimal => "totalPagos",
-    diferencia_caja: crate::Decimal => "diferenciaCaja",
-    total_eq_tickets_fond_prom_otorg: crate::Decimal => "totalEqTicketsFondPromOtorg",
-    total_eq_tickets_fond_prom_recup: crate::Decimal => "totalEqTicketsFondPromRecup",
+    efectivo_apertura: crate::FixedDecimal => "efectivoApertura",
+    efectivo_cierre: crate::FixedDecimal => "efectivoCierre",
+    importe_eq_fichas_apertura: crate::FixedDecimal => "importeEqFichasApertura",
+    importe_eq_fichas_cierre: crate::FixedDecimal => "importeEqFichasCierre",
+    total_retiros: crate::FixedDecimal => "totalRetiros",
+    total_reposiciones: crate::FixedDecimal => "totalReposiciones",
+    total_retiros_eq_fichas: crate::FixedDecimal => "totalRetirosEqFichas",
+    total_reposiciones_eq_fichas: crate::FixedDecimal => "totalReposicionesEqFichas",
+    total_ventas: crate::FixedDecimal => "totalVentas",
+    total_pagos: crate::FixedDecimal => "totalPagos",
+    diferencia_caja: crate::FixedDecimal => "diferenciaCaja",
+    total_eq_tickets_fond_prom_otorg: crate::FixedDecimal => "totalEqTicketsFondPromOtorg",
+    total_eq_tickets_fond_prom_recup: crate::FixedDecimal => "totalEqTicketsFondPromRecup",
 } []);
 
 record!(CajaConsolidadaBingosType "CajaConsolidadaBingosType" [] {
-    efectivo_apertura: crate::Decimal => "efectivoApertura",
-    efectivo_cierre: crate::Decimal => "efectivoCierre",
-    total_ventas: crate::Decimal => "totalVentas",
-    total_pagos: crate::Decimal => "totalPagos",
-    diferencia_caja: crate::Decimal => "diferenciaCaja",
+    efectivo_apertura: crate::FixedDecimal => "efectivoApertura",
+    efectivo_cierre: crate::FixedDecimal => "efectivoCierre",
+    total_ventas: crate::FixedDecimal => "totalVentas",
+    total_pagos: crate::FixedDecimal => "totalPagos",
+    diferencia_caja: crate::FixedDecimal => "diferenciaCaja",
 } []);
 
 record!(InformarResumenDiaOtrosResponse "informarResumenDiaOtrosResponse" [] {
@@ -263,7 +267,9 @@ record!(InformarLoteMe "informarLoteMERequest" ["authRequest" => "open", "token"
 
 record!(ArrayMeType "ArrayMEType" [] {
     me: Vec<MeType> => "me",
-} []);
+} [] validate_cardinality {
+    occurs(me, 1..);
+});
 
 record!(MeType "METype" [] {
     oper: i32 => "oper",
@@ -336,7 +342,9 @@ record!(ErrorMeType "ErrorMEType" [] {
 
 record!(ErroresLineaMeType "ErroresLineaMEType" [] {
     error_linea_me: Vec<ErrorLineaMeType> => "errorLineaME",
-} []);
+} [] validate_cardinality {
+    occurs(error_linea_me, 1..);
+});
 
 record!(ErrorLineaMeType "ErrorLineaMEType" [] {
     cod_error: i32 => "codError",

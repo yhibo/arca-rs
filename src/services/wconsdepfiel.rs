@@ -55,7 +55,7 @@ record!(Legajo "Legajo" [] {
     nro_legajo: Option<String> => "m:NroLegajo",
     codigo: Option<String> => "m:Codigo",
     ticket: Option<String> => "m:Ticket",
-    importe_liq: crate::Decimal => "m:ImporteLiq",
+    importe_liq: crate::FixedDecimal => "m:ImporteLiq",
     fecha_ofic: String => "m:FechaOfic",
     fecha_endo: String => "m:FechaEndo",
     sigea: Option<String> => "m:Sigea",
@@ -111,6 +111,6 @@ record!(WsDummyResponse "WsDummyResponse" [] {
     authserver: Option<String> => "m:authserver",
 } []);
 
-operation!(PndListaEndo => PndListaEndoResponse, "PndListaEndo", "m:PndListaEndo", "PndListaEndoResponse", "ar.gov.afip.dia.ServiciosWeb.wConsDepFiel/PndListaEndo", true, true);
-operation!(ListaEstado => ListaEstadoResponse, "ListaEstado", "m:ListaEstado", "ListaEstadoResponse", "ar.gov.afip.dia.ServiciosWeb.wConsDepFiel/ListaEstado", true, true);
+operation!(PndListaEndo => PndListaEndoResponse, "PndListaEndo", "m:PndListaEndo", "PndListaEndoResponse", "ar.gov.afip.dia.ServiciosWeb.wConsDepFiel/PndListaEndo", true, false);
+operation!(ListaEstado => ListaEstadoResponse, "ListaEstado", "m:ListaEstado", "ListaEstadoResponse", "ar.gov.afip.dia.ServiciosWeb.wConsDepFiel/ListaEstado", true, false);
 operation!(Dummy => DummyResponse, "Dummy", "m:Dummy", "DummyResponse", "ar.gov.afip.dia.ServiciosWeb.wConsDepFiel/Dummy", false, false);

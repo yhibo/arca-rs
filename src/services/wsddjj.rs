@@ -60,4 +60,4 @@ record!(ConsultaPresentacionReturn "consultaPresentacionReturn" [] {
 
 operation!(Upload => UploadResponse, "upload", "m:upload", "uploadResponse", "", true, true);
 operation!(Dummy => DummyResponse, "dummy", "m:dummy", "dummyResponse", "", false, false);
-operation!(Consulta => ConsultaResponse, "consulta", "m:consulta", "consultaResponse", "", true, true);
+operation!(Consulta => ConsultaResponse, "consulta", "m:consulta", "consultaResponse", "", true, false);

@@ -50,7 +50,7 @@ record!(DeudaAduaneraBase "DeudaAduaneraBase" [] {
     fecha_emision: String => "m:FechaEmision",
     fecha_vencimiento: crate::Nillable<String> => "m:FechaVencimiento",
     estado: Option<String> => "m:Estado",
-    monto: crate::Decimal => "m:Monto",
+    monto: crate::FixedDecimal => "m:Monto",
 } []);
 
 record!(ArrayOfErrorEjecucion "ArrayOfErrorEjecucion" [] {
@@ -109,7 +109,7 @@ record!(DeudaAduaneraVencExcepPag "DeudaAduaneraVencExcepPag" [] {
     fecha_emision: String => "m:FechaEmision",
     fecha_vencimiento: crate::Nillable<String> => "m:FechaVencimiento",
     estado: Option<String> => "m:Estado",
-    monto: crate::Decimal => "m:Monto",
+    monto: crate::FixedDecimal => "m:Monto",
     actuacion: Option<String> => "m:Actuacion",
     motivo_excepcion: Option<String> => "m:MotivoExcepcion",
     dictamen: Option<String> => "m:Dictamen",
@@ -265,7 +265,7 @@ record!(TransferenciaCbuExportDet "TransferenciaCBUExportDet" [] {
     fecha_transferencia: String => "m:FechaTransferencia",
     codigo_motivo: Option<String> => "m:CodigoMotivo",
     desc_motivo: Option<String> => "m:DescMotivo",
-    importe: crate::Decimal => "m:Importe",
+    importe: crate::FixedDecimal => "m:Importe",
     nro_transferencia: Option<String> => "m:NroTransferencia",
 } []);
 
@@ -302,7 +302,7 @@ record!(TransferenciaCbuExportCab "TransferenciaCBUExportCab" [] {
     cbu: Option<String> => "m:CBU",
     codigo_banco: Option<String> => "m:CodigoBanco",
     razon_social_banco: Option<String> => "m:RazonSocialBanco",
-    importe: crate::Decimal => "m:Importe",
+    importe: crate::FixedDecimal => "m:Importe",
 } []);
 
 record!(ConsultarBenefExpoDet "ConsultarBenefExpoDet" [] {
@@ -346,7 +346,7 @@ record!(BenefExpoDetItemObservado "BenefExpoDetItemObservado" [] {
     fecha_oficializacion: String => "m:FechaOficializacion",
     codigo_estado_destinacion: Option<String> => "m:CodigoEstadoDestinacion",
     fecha_estado_destinacion: String => "m:FechaEstadoDestinacion",
-    monto_reintegro_dolares: crate::Decimal => "m:MontoReintegroDolares",
+    monto_reintegro_dolares: crate::FixedDecimal => "m:MontoReintegroDolares",
 } []);
 
 record!(ArrayOfBenefExpoDetItemPorAutorizar "ArrayOfBenefExpoDetItemPorAutorizar" [] {
@@ -359,7 +359,7 @@ record!(BenefExpoDetItemPorAutorizar "BenefExpoDetItemPorAutorizar" [] {
     fecha_oficializacion: String => "m:FechaOficializacion",
     codigo_estado_destinacion: Option<String> => "m:CodigoEstadoDestinacion",
     fecha_estado_destinacion: String => "m:FechaEstadoDestinacion",
-    monto_reintegro_dolares: crate::Decimal => "m:MontoReintegroDolares",
+    monto_reintegro_dolares: crate::FixedDecimal => "m:MontoReintegroDolares",
 } []);
 
 record!(ArrayOfBenefExpoDetDevolGenerada "ArrayOfBenefExpoDetDevolGenerada" [] {
@@ -374,8 +374,8 @@ record!(BenefExpoDetDevolGenerada "BenefExpoDetDevolGenerada" [] {
     numero_devolucion: Option<String> => "m:NumeroDevolucion",
     fecha_generacion_devolucion: String => "m:FechaGeneracionDevolucion",
     transferencia: Option<String> => "m:Transferencia",
-    monto_reintegro_dolares: crate::Decimal => "m:MontoReintegroDolares",
-    monto_pesos: crate::Decimal => "m:MontoPesos",
+    monto_reintegro_dolares: crate::FixedDecimal => "m:MontoReintegroDolares",
+    monto_pesos: crate::FixedDecimal => "m:MontoPesos",
     fecha_estado_devolucion: String => "m:FechaEstadoDevolucion",
     estado_devolucion: Option<String> => "m:EstadoDevolucion",
     estado_devolucion_desc: Option<String> => "m:EstadoDevolucionDesc",
@@ -391,7 +391,7 @@ record!(BenefExpoDetEnConvenio "BenefExpoDetEnConvenio" [] {
     identificador_devolucion: Option<String> => "m:IdentificadorDevolucion",
     fecha_devolucion: String => "m:FechaDevolucion",
     transferencia: Option<String> => "m:Transferencia",
-    monto_pesos: crate::Decimal => "m:MontoPesos",
+    monto_pesos: crate::FixedDecimal => "m:MontoPesos",
     convenio: Option<BenefExpoDetConvenio> => "m:Convenio",
 } []);
 
@@ -408,7 +408,7 @@ record!(ArrayOfBenefExpoDetConvenioDestinacion "ArrayOfBenefExpoDetConvenioDesti
 
 record!(BenefExpoDetConvenioDestinacion "BenefExpoDetConvenioDestinacion" [] {
     identificador: Option<String> => "m:Identificador",
-    monto_pesos: crate::Decimal => "m:MontoPesos",
+    monto_pesos: crate::FixedDecimal => "m:MontoPesos",
 } []);
 
 record!(ArrayOfBenefExpoDetConvenioDeposito "ArrayOfBenefExpoDetConvenioDeposito" [] {
@@ -417,7 +417,7 @@ record!(ArrayOfBenefExpoDetConvenioDeposito "ArrayOfBenefExpoDetConvenioDeposito
 
 record!(BenefExpoDetConvenioDeposito "BenefExpoDetConvenioDeposito" [] {
     identificador: Option<String> => "m:Identificador",
-    monto_pesos: crate::Decimal => "m:MontoPesos",
+    monto_pesos: crate::FixedDecimal => "m:MontoPesos",
     destinaciones_asociadas_deposito: Option<ArrayOfBenefExpoDetConvenioDestinacion1> => "m:DestinacionesAsociadasDeposito",
 } []);
 
@@ -446,9 +446,9 @@ record!(ResultadoEjecucionOfBenefExpoTotalAgrupado "ResultadoEjecucionOfBenefExp
 } []);
 
 record!(BenefExpoTotalAgrupado "BenefExpoTotalAgrupado" [] {
-    cantidad_total_destinaciones: crate::Decimal => "m:CantidadTotalDestinaciones",
-    monto_total_dolares: crate::Decimal => "m:MontoTotalDolares",
-    monto_total_pesos: crate::Decimal => "m:MontoTotalPesos",
+    cantidad_total_destinaciones: crate::FixedDecimal => "m:CantidadTotalDestinaciones",
+    monto_total_dolares: crate::FixedDecimal => "m:MontoTotalDolares",
+    monto_total_pesos: crate::FixedDecimal => "m:MontoTotalPesos",
     totales_agrupados_x_estado: Option<ArrayOfBenefExpoTotalxEstado> => "m:TotalesAgrupadosXEstado",
 } []);
 
@@ -459,9 +459,9 @@ record!(ArrayOfBenefExpoTotalxEstado "ArrayOfBenefExpoTotalxEstado" [] {
 record!(BenefExpoTotalxEstado "BenefExpoTotalxEstado" [] {
     codigo_estado: Option<String> => "m:CodigoEstado",
     estado: Option<String> => "m:Estado",
-    cantidad_destinaciones: crate::Decimal => "m:CantidadDestinaciones",
-    monto_dolares: crate::Decimal => "m:MontoDolares",
-    monto_pesos: crate::Decimal => "m:MontoPesos",
+    cantidad_destinaciones: crate::FixedDecimal => "m:CantidadDestinaciones",
+    monto_dolares: crate::FixedDecimal => "m:MontoDolares",
+    monto_pesos: crate::FixedDecimal => "m:MontoPesos",
     detalles_items: Option<ArrayOfBenefExpoTotalxEstadoItem> => "m:DetallesItems",
 } []);
 
@@ -472,9 +472,9 @@ record!(ArrayOfBenefExpoTotalxEstadoItem "ArrayOfBenefExpoTotalxEstadoItem" [] {
 record!(BenefExpoTotalxEstadoItem "BenefExpoTotalxEstadoItem" [] {
     motivo: Option<String> => "m:Motivo",
     descripcion_motivo: Option<String> => "m:DescripcionMotivo",
-    cantidad_destinaciones: crate::Decimal => "m:CantidadDestinaciones",
-    monto_dolares: crate::Decimal => "m:MontoDolares",
-    monto_pesos: crate::Decimal => "m:MontoPesos",
+    cantidad_destinaciones: crate::FixedDecimal => "m:CantidadDestinaciones",
+    monto_dolares: crate::FixedDecimal => "m:MontoDolares",
+    monto_pesos: crate::FixedDecimal => "m:MontoPesos",
 } []);
 
 record!(DummyTestConnection "DummyTestConnection" [] {
@@ -499,7 +499,7 @@ record!(ResultadoEjecucionOfDummyTestConnectionOutput "ResultadoEjecucionOfDummy
 
 record!(DummyTestConnectionOutput "DummyTestConnectionOutput" [] {
     numerico_entero: i32 => "m:NumericoEntero",
-    numerico_decimal: crate::Decimal => "m:NumericoDecimal",
+    numerico_decimal: crate::FixedDecimal => "m:NumericoDecimal",
     caracteres: Option<String> => "m:Caracteres",
     fecha: String => "m:Fecha",
 } []);

@@ -55,7 +55,7 @@ record!(ViajeType "ViajeType" [] {
     cuit_transportista: Option<i64> => "cuitTransportista",
     cuit_conductor: Option<i64> => "cuitConductor",
     fecha_inicio_viaje: String => "fechaInicioViaje",
-    distancia_km: crate::Decimal => "distanciaKm",
+    distancia_km: crate::FixedDecimal => "distanciaKm",
     vehiculo: Option<VehiculoType> => "vehiculo",
 } []);
 
@@ -66,16 +66,18 @@ record!(VehiculoType "VehiculoType" [] {
 
 record!(ArrayMercaderiasType "ArrayMercaderiasType" [] {
     mercaderia: Vec<MercaderiaType> => "mercaderia",
-} []);
+} [] validate_cardinality {
+    occurs(mercaderia, 1..);
+});
 
 record!(MercaderiaType "MercaderiaType" [] {
     orden: i32 => "orden",
     cod_tipo_prod: String => "codTipoProd",
     tropa: Option<i64> => "tropa",
-    kilos: Option<crate::Decimal> => "kilos",
-    unidades: Option<crate::Decimal> => "unidades",
-    kilos_rec: Option<crate::Decimal> => "kilosRec",
-    unidades_rec: Option<crate::Decimal> => "unidadesRec",
+    kilos: Option<crate::FixedDecimal> => "kilos",
+    unidades: Option<crate::FixedDecimal> => "unidades",
+    kilos_rec: Option<crate::FixedDecimal> => "kilosRec",
+    unidades_rec: Option<crate::FixedDecimal> => "unidadesRec",
 } []);
 
 record!(DatosEmisionType "DatosEmisionType" [] {
@@ -87,7 +89,9 @@ record!(DatosEmisionType "DatosEmisionType" [] {
 
 record!(ArrayContingenciasType "ArrayContingenciasType" [] {
     contingencia: Vec<ContingenciaType> => "contingencia",
-} []);
+} [] validate_cardinality {
+    occurs(contingencia, 1..);
+});
 
 record!(ContingenciaType "ContingenciaType" [] {
     tipo_contingencia: i64 => "tipoContingencia",
@@ -120,11 +124,15 @@ record!(CodigoDescripcionType "CodigoDescripcionType" [] {
 
 record!(ArrayCodigosDescripcionesType "ArrayCodigosDescripcionesType" [] {
     codigo_descripcion: Vec<CodigoDescripcionType> => "codigoDescripcion",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion, 1..);
+});
 
 record!(ArrayCodigosDescripcionesStringType "ArrayCodigosDescripcionesStringType" [] {
     codigo_descripcion_string: Vec<CodigoDescripcionStringType> => "codigoDescripcionString",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion_string, 1..);
+});
 
 record!(CodigoDescripcionStringType "CodigoDescripcionStringType" [] {
     codigo: String => "codigo",
@@ -183,12 +191,14 @@ record!(RegistrarRecepcion "registrarRecepcionRequest" ["authRequest" => "open",
 
 record!(ArrayRecepcionMercaderiaType "ArrayRecepcionMercaderiaType" [] {
     recepcion_mercaderia: Vec<RecepcionMercaderiaType> => "recepcionMercaderia",
-} []);
+} [] validate_cardinality {
+    occurs(recepcion_mercaderia, 1..);
+});
 
 record!(RecepcionMercaderiaType "RecepcionMercaderiaType" [] {
     orden: i32 => "orden",
-    kilos: crate::Decimal => "kilos",
-    unidades: crate::Decimal => "unidades",
+    kilos: crate::FixedDecimal => "kilos",
+    unidades: crate::FixedDecimal => "unidades",
 } []);
 
 record!(RegistrarRecepcionResponse "registrarRecepcionResponse" [] {
@@ -421,7 +431,9 @@ record!(ConsultarRemitosReturnType "ConsultarRemitosReturnType" [] {
 
 record!(ArrayRemitosConsultaType "ArrayRemitosConsultaType" [] {
     remitos_consulta: Vec<RemitoConsultaType> => "remitosConsulta",
-} []);
+} [] validate_cardinality {
+    occurs(remitos_consulta, 1..);
+});
 
 record!(RemitoConsultaType "RemitoConsultaType" [] {
     cuit_emisor: i64 => "cuitEmisor",
@@ -479,7 +491,9 @@ record!(ConsultarEstadosRemitoReturnType "ConsultarEstadosRemitoReturnType" [] {
 
 record!(ArrayInfoEstadosRemitoType "ArrayInfoEstadosRemitoType" [] {
     estados: Vec<InfoEstadoRemitoType> => "estados",
-} []);
+} [] validate_cardinality {
+    occurs(estados, 1..);
+});
 
 record!(InfoEstadoRemitoType "InfoEstadoRemitoType" [] {
     estado: String => "estado",
@@ -623,7 +637,9 @@ record!(ConsultarReceptoresValidos "consultarReceptoresValidosRequest" ["authReq
 
 record!(ArrayReceptoresType "ArrayReceptoresType" [] {
     receptores: Vec<ReceptoresType> => "receptores",
-} []);
+} [] validate_cardinality {
+    occurs(receptores, 1..);
+});
 
 record!(ReceptoresType "ReceptoresType" [] {
     cuit_receptor: i64 => "cuitReceptor",

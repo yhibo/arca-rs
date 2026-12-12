@@ -36,7 +36,9 @@ record!(ConsultarTiposComprobanteResponse "consultarTiposComprobanteResponse" []
 
 record!(ArrayCodigoDescripcionType "ArrayCodigoDescripcionType" [] {
     codigo_descripcion: Vec<CodigoDescripcionType> => "codigoDescripcion",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion, 1..);
+});
 
 record!(CodigoDescripcionType "CodigoDescripcionType" [] {
     codigo: String => "codigo",
@@ -68,11 +70,13 @@ record!(InformarParametrosProductivos "informarParametrosProductivosRequest" ["a
 
 record!(ArrayParametrosProductivosType "ArrayParametrosProductivosType" [] {
     parametros: Vec<ParametrosProductivosType> => "parametros",
-} []);
+} [] validate_cardinality {
+    occurs(parametros, 1..);
+});
 
 record!(ParametrosProductivosType "ParametrosProductivosType" [] {
     deposito: i64 => "deposito",
-    kilos: crate::Decimal => "kilos",
+    kilos: crate::FixedDecimal => "kilos",
     cantidad: i64 => "cantidad",
 } []);
 
@@ -89,12 +93,14 @@ record!(InformarExistenciaInicialCata "informarExistenciaInicialCataRequest" ["a
 
 record!(ArrayExistenciasCataType "ArrayExistenciasCataType" [] {
     datos_cata: Vec<DatosCataType> => "datosCata",
-} []);
+} [] validate_cardinality {
+    occurs(datos_cata, 1..);
+});
 
 record!(DatosCataType "DatosCataType" [] {
     cata: i64 => "cata",
     deposito: i64 => "deposito",
-    kilos: crate::Decimal => "kilos",
+    kilos: crate::FixedDecimal => "kilos",
 } []);
 
 record!(InformarExistenciaInicialCataResponse "informarExistenciaInicialCataResponse" [] {
@@ -119,7 +125,9 @@ record!(SolicitarCathesTabacoElaboradoResponse "solicitarCathesTabacoElaboradoRe
 
 record!(ArrayCathesType "ArrayCathesType" [] {
     cathe: Vec<i64> => "cathe",
-} []);
+} [] validate_cardinality {
+    occurs(cathe, 1..);
+});
 
 record!(SolicitarCathesTabacoImportado "solicitarCathesTabacoImportadoRequest" ["auth" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuitRepresentada" => "nestedcuit", "auth" => "close"] {
     inicial: Option<String> => "inicial",
@@ -131,7 +139,9 @@ record!(SolicitarCathesTabacoImportado "solicitarCathesTabacoImportadoRequest" [
 
 record!(ArrayCantidadesPorDepositoType "ArrayCantidadesPorDepositoType" [] {
     cant_por_deposito: Vec<CantidadPorDepositoType> => "cantPorDeposito",
-} []);
+} [] validate_cardinality {
+    occurs(cant_por_deposito, 1..);
+});
 
 record!(CantidadPorDepositoType "CantidadPorDepositoType" [] {
     deposito: i64 => "deposito",
@@ -148,7 +158,9 @@ record!(SolicitarCathesTabacoImportadoResponse "solicitarCathesTabacoImportadoRe
 
 record!(ArrayCathesGeneradosType "ArrayCathesGeneradosType" [] {
     datos_cathes: Vec<CathesGeneradosType> => "datosCathes",
-} []);
+} [] validate_cardinality {
+    occurs(datos_cathes, 1..);
+});
 
 record!(CathesGeneradosType "CathesGeneradosType" [] {
     cathe: i64 => "cathe",
@@ -167,31 +179,37 @@ record!(VincularCathesTabacoElaborado "vincularCathesTabacoElaboradoRequest" ["a
 
 record!(ArrayCathesElaboradosType "ArrayCathesElaboradosType" [] {
     datos_tabaco_elaborado: Vec<DatosTabacoElaboradoType> => "datosTabacoElaborado",
-} []);
+} [] validate_cardinality {
+    occurs(datos_tabaco_elaborado, 1..);
+});
 
 record!(DatosTabacoElaboradoType "DatosTabacoElaboradoType" [] {
     cathe: i64 => "cathe",
     cuit_titular: i64 => "cuitTitular",
-    kilos_brutos: crate::Decimal => "kilosBrutos",
-    kilos_netos: crate::Decimal => "kilosNetos",
+    kilos_brutos: crate::FixedDecimal => "kilosBrutos",
+    kilos_netos: crate::FixedDecimal => "kilosNetos",
 } []);
 
 record!(ArrayCathesUsadosType "ArrayCathesUsadosType" [] {
     datos_cathe_usado: Vec<DatosCatheUsadoType> => "datosCatheUsado",
-} []);
+} [] validate_cardinality {
+    occurs(datos_cathe_usado, 1..);
+});
 
 record!(DatosCatheUsadoType "DatosCatheUsadoType" [] {
     cathe: i64 => "cathe",
-    kilos_netos: crate::Decimal => "kilosNetos",
+    kilos_netos: crate::FixedDecimal => "kilosNetos",
 } []);
 
 record!(ArrayCatasUsadosType "ArrayCatasUsadosType" [] {
     datos_cata_usado: Vec<DatosCataUsadoType> => "datosCataUsado",
-} []);
+} [] validate_cardinality {
+    occurs(datos_cata_usado, 1..);
+});
 
 record!(DatosCataUsadoType "DatosCataUsadoType" [] {
     cata: i64 => "cata",
-    kilos_netos: crate::Decimal => "kilosNetos",
+    kilos_netos: crate::FixedDecimal => "kilosNetos",
 } []);
 
 record!(VincularCathesTabacoElaboradoResponse "vincularCathesTabacoElaboradoResponse" [] {
@@ -207,15 +225,17 @@ record!(VincularCathesTabacoImportado "vincularCathesTabacoImportadoRequest" ["a
 
 record!(ArrayDatosTabacoImportadoType "ArrayDatosTabacoImportadoType" [] {
     datos_tabaco_importado: Vec<DatosTabacoImportadoType> => "datosTabacoImportado",
-} []);
+} [] validate_cardinality {
+    occurs(datos_tabaco_importado, 1..);
+});
 
 record!(DatosTabacoImportadoType "DatosTabacoImportadoType" [] {
     cathe: i64 => "cathe",
     tipo_mercaderia: i16 => "tipoMercaderia",
     fecha_ingreso: String => "fechaIngreso",
     cuit_titular: i64 => "cuitTitular",
-    kilos_brutos: crate::Decimal => "kilosBrutos",
-    kilos_netos: crate::Decimal => "kilosNetos",
+    kilos_brutos: crate::FixedDecimal => "kilosBrutos",
+    kilos_netos: crate::FixedDecimal => "kilosNetos",
 } []);
 
 record!(VincularCathesTabacoImportadoResponse "vincularCathesTabacoImportadoResponse" [] {
@@ -234,7 +254,9 @@ record!(InformarElaboracionProductos "informarElaboracionProductosRequest" ["aut
 
 record!(ArrayCathesProductosType "ArrayCathesProductosType" [] {
     datos_cathe_producto: Vec<DatosCatheProductoType> => "datosCatheProducto",
-} []);
+} [] validate_cardinality {
+    occurs(datos_cathe_producto, 1..);
+});
 
 record!(DatosCatheProductoType "DatosCatheProductoType" [] {
     cathe: i64 => "cathe",
@@ -282,7 +304,9 @@ record!(ConsultarSolicitudDesnaturalizacionResponse "consultarSolicitudDesnatura
 
 record!(ArrayEstadoCathesType "ArrayEstadoCathesType" [] {
     estado_cathe: Vec<CatheADesnaturalizarType> => "estadoCathe",
-} []);
+} [] validate_cardinality {
+    occurs(estado_cathe, 1..);
+});
 
 record!(CatheADesnaturalizarType "CatheADesnaturalizarType" [] {
     cathe: i64 => "cathe",
@@ -297,8 +321,8 @@ record!(SolicitarCambioTitularSinMovFisico "solicitarCambioTitularSinMovFisicoRe
     tipo_comprobante: String => "tipoComprobante",
     punto_venta: i64 => "puntoVenta",
     numero_comprobante: i64 => "numeroComprobante",
-    importe_neto_gravado: crate::Decimal => "importeNetoGravado",
-    importe_total: crate::Decimal => "importeTotal",
+    importe_neto_gravado: crate::FixedDecimal => "importeNetoGravado",
+    importe_total: crate::FixedDecimal => "importeTotal",
     array_cathes: ArrayCathesType => "arrayCathes",
 } []);
 
@@ -337,8 +361,8 @@ record!(ConsultarSolicitudCambioTitularResponse "consultarSolicitudCambioTitular
     tipo_comprobante: Option<String> => "tipoComprobante",
     punto_venta: Option<i64> => "puntoVenta",
     numero_comprobante: Option<i64> => "numeroComprobante",
-    importe_neto_gravado: Option<crate::Decimal> => "importeNetoGravado",
-    importe_total: Option<crate::Decimal> => "importeTotal",
+    importe_neto_gravado: Option<crate::FixedDecimal> => "importeNetoGravado",
+    importe_total: Option<crate::FixedDecimal> => "importeTotal",
     array_cathes: Option<ArrayCathesType> => "arrayCathes",
     estado: Option<String> => "estado",
     errores: Option<ArrayCodigoDescripcionType> => "errores",
@@ -360,7 +384,9 @@ record!(ConsultarSolicCambioTitularPendientesResponse "consultarSolicCambioTitul
 
 record!(ArraySolicitudesCambioTitularType "ArraySolicitudesCambioTitularType" [] {
     datos_solicitud: Vec<DatosSolicCambioTitularType> => "datosSolicitud",
-} []);
+} [] validate_cardinality {
+    occurs(datos_solicitud, 1..);
+});
 
 record!(DatosSolicCambioTitularType "DatosSolicCambioTitularType" [] {
     id_solicitud: i64 => "idSolicitud",
@@ -462,7 +488,9 @@ record!(ConsultarSolicDesnatPendientesResponse "consultarSolicDesnatPendientesRe
 
 record!(ArraySolicDesnatPendientesType "ArraySolicDesnatPendientesType" [] {
     datos_solicitud: Vec<DatosSolicDesnatPendienteType> => "datosSolicitud",
-} []);
+} [] validate_cardinality {
+    occurs(datos_solicitud, 1..);
+});
 
 record!(DatosSolicDesnatPendienteType "DatosSolicDesnatPendienteType" [] {
     id_solicitud: i64 => "idSolicitud",
@@ -486,7 +514,9 @@ record!(ConsultarSolicDesnatProcesadasResponse "consultarSolicDesnatProcesadasRe
 
 record!(ArraySolicDesnatProcesadasType "ArraySolicDesnatProcesadasType" [] {
     datos_solicitud: Vec<DatosSolicDesnatProcesadaType> => "datosSolicitud",
-} []);
+} [] validate_cardinality {
+    occurs(datos_solicitud, 1..);
+});
 
 record!(DatosSolicDesnatProcesadaType "DatosSolicDesnatProcesadaType" [] {
     id_solicitud: i64 => "idSolicitud",
@@ -530,7 +560,9 @@ record!(ConsultarCathesSolicitadosResponse "consultarCathesSolicitadosResponse" 
 
 record!(ArrayConsultaCathesType "ArrayConsultaCathesType" [] {
     datos_cathe: Vec<DatosConsultaCatheType> => "datosCathe",
-} []);
+} [] validate_cardinality {
+    occurs(datos_cathe, 1..);
+});
 
 record!(DatosConsultaCatheType "DatosConsultaCatheType" [] {
     cathe: i64 => "cathe",

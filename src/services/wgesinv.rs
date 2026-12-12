@@ -216,17 +216,17 @@ record!(Item "Item" [] {
     nro_item: u32 => "m:NroItem",
     posicion_arancelaria: Option<String> => "m:PosicionArancelaria",
     codigo_unidad_declarada: Option<String> => "m:CodigoUnidadDeclarada",
-    cantidad_unidad_declarada: crate::Decimal => "m:CantidadUnidadDeclarada",
+    cantidad_unidad_declarada: crate::FixedDecimal => "m:CantidadUnidadDeclarada",
     codigo_unidad_estadistica: Option<String> => "m:CodigoUnidadEstadistica",
-    cantidad_unidad_estadistica: crate::Decimal => "m:CantidadUnidadEstadistica",
-    peso: crate::Decimal => "m:Peso",
+    cantidad_unidad_estadistica: crate::FixedDecimal => "m:CantidadUnidadEstadistica",
+    peso: crate::FixedDecimal => "m:Peso",
     codigo_origen_mercaderia: Option<String> => "m:CodigoOrigenMercaderia",
     codigo_pais_destino_mercaderia: Option<String> => "m:CodigoPaisDestinoMercaderia",
     codigo_medio_transporte: Option<String> => "m:CodigoMedioTransporte",
     condicion_venta: Option<String> => "m:CondicionVenta",
     divisa: Option<String> => "m:Divisa",
-    fob_divisa: crate::Decimal => "m:FobDivisa",
-    fob_dolares: crate::Decimal => "m:FobDolares",
+    fob_divisa: crate::FixedDecimal => "m:FobDivisa",
+    fob_dolares: crate::FixedDecimal => "m:FobDolares",
     inv_bodega_opc: Option<String> => "m:InvBodegaOpc",
     inv_varietal_opc: Option<String> => "m:InvVarietalOpc",
     inv_dengeog_opc: Option<String> => "m:InvDengeogOpc",
@@ -242,7 +242,7 @@ record!(Item "Item" [] {
     expo_no_tit_onero: Option<String> => "m:ExpoNoTitOnero",
     muestra_expo: Option<String> => "m:MuestraExpo",
     sustitu_exp: Option<String> => "m:SustituExp",
-    cantidad_mosto: crate::Decimal => "m:CantidadMosto",
+    cantidad_mosto: crate::FixedDecimal => "m:CantidadMosto",
     sub_items: Option<ArrayOfSubItem> => "m:SubItems",
 } []);
 
@@ -253,11 +253,11 @@ record!(ArrayOfSubItem "ArrayOfSubItem" [] {
 record!(SubItem "SubItem" [] {
     nro_sub_item: u32 => "m:NroSubItem",
     codigo_unidad_medida_declarada: Option<String> => "m:CodigoUnidadMedidaDeclarada",
-    cantidad_unidad_declarada: crate::Decimal => "m:CantidadUnidadDeclarada",
+    cantidad_unidad_declarada: crate::FixedDecimal => "m:CantidadUnidadDeclarada",
     codigo_unidad_estadistica: Option<String> => "m:CodigoUnidadEstadistica",
-    cantidad_unidad_estadistica: crate::Decimal => "m:CantidadUnidadEstadistica",
-    fob_divisa: crate::Decimal => "m:FobDivisa",
-    fob_dolares: crate::Decimal => "m:FobDolares",
+    cantidad_unidad_estadistica: crate::FixedDecimal => "m:CantidadUnidadEstadistica",
+    fob_divisa: crate::FixedDecimal => "m:FobDivisa",
+    fob_dolares: crate::FixedDecimal => "m:FobDolares",
     sufijos_valor: Option<String> => "m:SufijosValor",
 } []);
 
@@ -357,7 +357,7 @@ record!(WsDummyResponse "WsDummyResponse" [] {
 operation!(AprobarDespacho => AprobarDespachoResponse, "AprobarDespacho", "m:AprobarDespacho", "AprobarDespachoResponse", "ar.gov.afip.dia.serviciosweb.WGesINV/AprobarDespacho", true, true);
 operation!(DenegarDespacho => DenegarDespachoResponse, "DenegarDespacho", "m:DenegarDespacho", "DenegarDespachoResponse", "ar.gov.afip.dia.serviciosweb.WGesINV/DenegarDespacho", true, true);
 operation!(AsignarEstadoVucea => AsignarEstadoVuceaResponse, "AsignarEstadoVUCEA", "m:AsignarEstadoVUCEA", "AsignarEstadoVUCEAResponse", "ar.gov.afip.dia.serviciosweb.WGesINV/AsignarEstadoVUCEA", true, true);
-operation!(ConsultaVuceaPendientes => ConsultaVuceaPendientesResponse, "ConsultaVUCEAPendientes", "m:ConsultaVUCEAPendientes", "ConsultaVUCEAPendientesResponse", "ar.gov.afip.dia.serviciosweb.WGesINV/ConsultaVUCEAPendientes", true, true);
-operation!(ConsultaIdTransaccionDespacho => ConsultaIdTransaccionDespachoResponse, "ConsultaIdTransaccionDespacho", "m:ConsultaIdTransaccionDespacho", "ConsultaIdTransaccionDespachoResponse", "ar.gov.afip.dia.serviciosweb.WGesINV/ConsultaIdTransaccionDespacho", true, true);
-operation!(ConsultaDespachosPendientes => ConsultaDespachosPendientesResponse, "ConsultaDespachosPendientes", "m:ConsultaDespachosPendientes", "ConsultaDespachosPendientesResponse", "ar.gov.afip.dia.serviciosweb.WGesINV/ConsultaDespachosPendientes", true, true);
+operation!(ConsultaVuceaPendientes => ConsultaVuceaPendientesResponse, "ConsultaVUCEAPendientes", "m:ConsultaVUCEAPendientes", "ConsultaVUCEAPendientesResponse", "ar.gov.afip.dia.serviciosweb.WGesINV/ConsultaVUCEAPendientes", true, false);
+operation!(ConsultaIdTransaccionDespacho => ConsultaIdTransaccionDespachoResponse, "ConsultaIdTransaccionDespacho", "m:ConsultaIdTransaccionDespacho", "ConsultaIdTransaccionDespachoResponse", "ar.gov.afip.dia.serviciosweb.WGesINV/ConsultaIdTransaccionDespacho", true, false);
+operation!(ConsultaDespachosPendientes => ConsultaDespachosPendientesResponse, "ConsultaDespachosPendientes", "m:ConsultaDespachosPendientes", "ConsultaDespachosPendientesResponse", "ar.gov.afip.dia.serviciosweb.WGesINV/ConsultaDespachosPendientes", true, false);
 operation!(Dummy => DummyResponse, "Dummy", "m:Dummy", "DummyResponse", "ar.gov.afip.dia.serviciosweb.WGesINV/Dummy", false, false);

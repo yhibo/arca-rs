@@ -233,7 +233,7 @@ record!(ReceptorDetalle "ReceptorDetalle" [] {
 
 record!(TitularCompraType "TitularCompraType" [] {
     cuit: i64 => "cuit",
-    porcentaje: crate::Decimal => "porcentaje",
+    porcentaje: crate::FixedDecimal => "porcentaje",
 } []);
 
 record!(DatosOperacionDetalle "DatosOperacionDetalle" [] {
@@ -302,12 +302,12 @@ record!(TotalesOperacion "TotalesOperacion" [] {
 
 record!(FleteDetalle "FleteDetalle" [] {
     descripcion: String => "descripcion",
-    importe: crate::Decimal => "importe",
+    importe: crate::FixedDecimal => "importe",
 } []);
 
 record!(BonificacionDetalle "BonificacionDetalle" [] {
-    porcentaje: crate::Decimal => "porcentaje",
-    importe: crate::Decimal => "importe",
+    porcentaje: crate::FixedDecimal => "porcentaje",
+    importe: crate::FixedDecimal => "importe",
 } []);
 
 record!(ConsultarLiquidacionXNroComprobante "ConsultarLiquidacionXNroComprobanteReq" ["auth" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuit" => "nestedcuit", "auth" => "close"] {
@@ -338,7 +338,10 @@ record!(GenerarLiquidacionSolicitud "GenerarLiquidacionSolicitud" [] {
     tributo: Vec<TributoSolicitud> => "tributo",
     flete: Option<FleteDetalle> => "flete",
     bonificacion: Option<BonificacionDetalle> => "bonificacion",
-} []);
+} [] validate_cardinality {
+    occurs(romaneo, 1..);
+    occurs(precio_clase, 1..);
+});
 
 record!(LiquidacionSolicitud "LiquidacionSolicitud" [] {
     tipo_comprobante: String => "tipoComprobante",
@@ -358,7 +361,9 @@ record!(LiquidacionSolicitud "LiquidacionSolicitud" [] {
     control: Option<String> => "control",
     nro_interno: Option<String> => "nroInterno",
     fecha_inicio_actividad: String => "fechaInicioActividad",
-} []);
+} [] validate_cardinality {
+    occurs(condicion_venta, 1..);
+});
 
 record!(ReceptorSolicitud "ReceptorSolicitud" [] {
     cuit: i64 => "cuit",
@@ -371,7 +376,9 @@ record!(RomaneoSolicitud "RomaneoSolicitud" [] {
     nro_romaneo: i64 => "nroRomaneo",
     fecha_romaneo: String => "fechaRomaneo",
     fardo: Vec<FardoSolicitud> => "fardo",
-} []);
+} [] validate_cardinality {
+    occurs(fardo, 1..);
+});
 
 record!(FardoSolicitud "FardoSolicitud" [] {
     cod_trazabilidad: String => "codTrazabilidad",
@@ -381,21 +388,21 @@ record!(FardoSolicitud "FardoSolicitud" [] {
 
 record!(PrecioClaseSolicitud "PrecioClaseSolicitud" [] {
     clase_tabaco: i16 => "claseTabaco",
-    precio: crate::Decimal => "precio",
+    precio: crate::FixedDecimal => "precio",
 } []);
 
 record!(RetencionSolicitud "RetencionSolicitud" [] {
     cod_retencion: i16 => "codRetencion",
     descripcion: Option<String> => "descripcion",
-    importe: crate::Decimal => "importe",
+    importe: crate::FixedDecimal => "importe",
 } []);
 
 record!(TributoSolicitud "TributoSolicitud" [] {
     codigo_tributo: i16 => "codigoTributo",
     descripcion: Option<String> => "descripcion",
-    base_imponible: crate::Decimal => "baseImponible",
-    alicuota: crate::Decimal => "alicuota",
-    importe: crate::Decimal => "importe",
+    base_imponible: crate::FixedDecimal => "baseImponible",
+    alicuota: crate::FixedDecimal => "alicuota",
+    importe: crate::FixedDecimal => "importe",
 } []);
 
 record!(GenerarLiquidacionResponse "GenerarLiquidacionResp" [] {
@@ -411,7 +418,9 @@ record!(AjustarLiquidacionSolicitud "AjustarLiquidacionSolicitud" [] {
     precio_clase: Vec<PrecioClaseAjusteSolicitud> => "precioClase",
     retencion: Vec<RetencionSolicitud> => "retencion",
     tributo: Vec<TributoSolicitud> => "tributo",
-} []);
+} [] validate_cardinality {
+    occurs(precio_clase, 1..);
+});
 
 record!(LiquidacionAjusteSolicitud "LiquidacionAjusteSolicitud" [] {
     tipo_comprobante: String => "tipoComprobante",
@@ -425,7 +434,9 @@ record!(LiquidacionAjusteSolicitud "LiquidacionAjusteSolicitud" [] {
     cuit_receptor: i64 => "cuitReceptor",
     iibb_receptor: Option<String> => "iibbReceptor",
     fecha_inicio_actividad: String => "fechaInicioActividad",
-} []);
+} [] validate_cardinality {
+    occurs(comprobante_a_ajustar, 1..);
+});
 
 record!(ComprobanteAAjustar "ComprobanteAAjustar" [] {
     tipo_comprobante: String => "tipoComprobante",
@@ -437,7 +448,7 @@ record!(PrecioClaseAjusteSolicitud "PrecioClaseAjusteSolicitud" [] {
     clase_tabaco: i16 => "claseTabaco",
     total_kilos: i32 => "totalKilos",
     total_fardos: i32 => "totalFardos",
-    precio: crate::Decimal => "precio",
+    precio: crate::FixedDecimal => "precio",
 } []);
 
 record!(AjustarLiquidacionResponse "AjustarLiquidacionResp" [] {
@@ -450,7 +461,9 @@ record!(ConsultarTotalesDeClasesPorComprobantesParaAjustar "ConsultarTotalesDeCl
 
 record!(ConsultarTotalesDeClasesPorComprobantesParaAjustarSolicitud "ConsultarTotalesDeClasesPorComprobantesParaAjustarSolicitud" [] {
     comprobante: Vec<ComprobanteAAjustar> => "comprobante",
-} []);
+} [] validate_cardinality {
+    occurs(comprobante, 1..);
+});
 
 record!(ConsultarTotalesDeClasesPorComprobantesParaAjustarResponse "ConsultarTotalesDeClasesPorComprobantesParaAjustarResp" [] {
     respuesta: ConsultarTotalesDeClasesPorComprobantesParaAjustarRespuesta => "respuesta",

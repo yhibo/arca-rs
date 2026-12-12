@@ -141,9 +141,9 @@ record!(DummyResponseData "DummyResponse" [] {
 } []);
 
 operation!(Reporte => ReporteResponse, "Reporte", "m:Reporte", "ReporteResponse", "https://wswhomo.afip.gov.ar/wssv/service.asmx/Reporte", true, true);
-operation!(ListarAlarmas => ListarAlarmasResponse, "ListarAlarmas", "m:ListarAlarmas", "ListarAlarmasResponse", "https://wswhomo.afip.gov.ar/wssv/service.asmx/ListarAlarmas", true, true);
+operation!(ListarAlarmas => ListarAlarmasResponse, "ListarAlarmas", "m:ListarAlarmas", "ListarAlarmasResponse", "https://wswhomo.afip.gov.ar/wssv/service.asmx/ListarAlarmas", true, false);
 operation!(TrasladoBegin => TrasladoBeginResponse, "TrasladoBegin", "m:TrasladoBegin", "TrasladoBeginResponse", "https://wswhomo.afip.gov.ar/wssv/service.asmx/TrasladoBegin", true, true);
 operation!(TrasladoEnd => TrasladoEndResponse, "TrasladoEnd", "m:TrasladoEnd", "TrasladoEndResponse", "https://wswhomo.afip.gov.ar/wssv/service.asmx/TrasladoEnd", true, true);
-operation!(ListarTrasladosActivos => ListarTrasladosActivosResponse, "ListarTrasladosActivos", "m:ListarTrasladosActivos", "ListarTrasladosActivosResponse", "https://wswhomo.afip.gov.ar/wssv/service.asmx/ListarTrasladosActivos", true, true);
-operation!(ListarTraslado => ListarTrasladoResponse, "ListarTraslado", "m:ListarTraslado", "ListarTrasladoResponse", "https://wswhomo.afip.gov.ar/wssv/service.asmx/ListarTraslado", true, true);
+operation!(ListarTrasladosActivos => ListarTrasladosActivosResponse, "ListarTrasladosActivos", "m:ListarTrasladosActivos", "ListarTrasladosActivosResponse", "https://wswhomo.afip.gov.ar/wssv/service.asmx/ListarTrasladosActivos", true, false);
+operation!(ListarTraslado => ListarTrasladoResponse, "ListarTraslado", "m:ListarTraslado", "ListarTrasladoResponse", "https://wswhomo.afip.gov.ar/wssv/service.asmx/ListarTraslado", true, false);
 operation!(Dummy => DummyResponse, "dummy", "m:dummy", "dummyResponse", "https://wswhomo.afip.gov.ar/wssv/service.asmx/dummy", false, false);

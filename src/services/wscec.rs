@@ -50,7 +50,9 @@ record!(ObtenerConsultasReturnType "ObtenerConsultasReturnType" [] {
 
 record!(ArrayConsultasRealizadasType "ArrayConsultasRealizadasType" [] {
     consulta: Vec<DatosConsultaType> => "consulta",
-} []);
+} [] validate_cardinality {
+    occurs(consulta, 1..);
+});
 
 record!(DatosConsultaType "DatosConsultaType" [] {
     codigo_consulta: i64 => "codigoConsulta",
@@ -63,7 +65,9 @@ record!(DatosConsultaType "DatosConsultaType" [] {
 
 record!(ArrayErroresType "ArrayErroresType" [] {
     error: Vec<CodigoDescripcionType> => "error",
-} []);
+} [] validate_cardinality {
+    occurs(error, 1..);
+});
 
 record!(CodigoDescripcionType "CodigoDescripcionType" [] {
     codigo: i16 => "codigo",
@@ -72,7 +76,9 @@ record!(CodigoDescripcionType "CodigoDescripcionType" [] {
 
 record!(ArrayErroresFormatoType "ArrayErroresFormatoType" [] {
     error_formato: Vec<CodigoDescripcionStringType> => "errorFormato",
-} []);
+} [] validate_cardinality {
+    occurs(error_formato, 1..);
+});
 
 record!(CodigoDescripcionStringType "CodigoDescripcionStringType" [] {
     codigo: String => "codigo",
@@ -99,7 +105,9 @@ record!(ConsultarComprobantesExpoReturnType "ConsultarComprobantesExpoReturnType
 
 record!(ArrayComprobantesExportacionType "ArrayComprobantesExportacionType" [] {
     comprobante_exportacion: Vec<ComprobanteExportacionType> => "comprobanteExportacion",
-} []);
+} [] validate_cardinality {
+    occurs(comprobante_exportacion, 1..);
+});
 
 record!(ComprobanteExportacionType "ComprobanteExportacionType" [] {
     punto_venta: i32 => "puntoVenta",
@@ -112,8 +120,8 @@ record!(ComprobanteExportacionType "ComprobanteExportacionType" [] {
     cuit_pais: Option<i64> => "cuitPais",
     clave_tributaria_destino: Option<String> => "claveTributariaDestino",
     moneda: String => "moneda",
-    cotizacion_moneda: crate::Decimal => "cotizacionMoneda",
-    importe_total: crate::Decimal => "importeTotal",
+    cotizacion_moneda: crate::FixedDecimal => "cotizacionMoneda",
+    importe_total: crate::FixedDecimal => "importeTotal",
     comprobantes_asociados: Option<ArrayComprobanteAsociadoType> => "comprobantesAsociados",
     cae: Option<i64> => "cae",
     fecha_vencimiento: Option<String> => "fechaVencimiento",
@@ -122,7 +130,9 @@ record!(ComprobanteExportacionType "ComprobanteExportacionType" [] {
 
 record!(ArrayComprobanteAsociadoType "ArrayComprobanteAsociadoType" [] {
     comprobante_asociado: Vec<ComprobanteAsociadoType> => "comprobanteAsociado",
-} []);
+} [] validate_cardinality {
+    occurs(comprobante_asociado, 1..);
+});
 
 record!(ComprobanteAsociadoType "ComprobanteAsociadoType" [] {
     tipo_cbte: i16 => "tipoCbte",
@@ -133,11 +143,13 @@ record!(ComprobanteAsociadoType "ComprobanteAsociadoType" [] {
 
 record!(ArrayItemType "ArrayItemType" [] {
     item_comprobante_exportacion: Vec<ItemComprobanteExportacionType> => "itemComprobanteExportacion",
-} []);
+} [] validate_cardinality {
+    occurs(item_comprobante_exportacion, 1..);
+});
 
 record!(ItemComprobanteExportacionType "ItemComprobanteExportacionType" [] {
     descripcion_producto: String => "descripcionProducto",
-    total_item: crate::Decimal => "totalItem",
+    total_item: crate::FixedDecimal => "totalItem",
 } []);
 
 record!(ConsultarComprobantesExpoPeriodo "consultarComprobantesExpoPeriodoRequest" ["autenticacion" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuitRepresentada" => "nestedcuit", "autenticacion" => "close"] {

@@ -323,16 +323,16 @@ record!(WsDummyResponse "WsDummyResponse" [] {
     authserver: Option<String> => "m:authserver",
 } []);
 
-operation!(ListaDescripcion => ListaDescripcionResponse, "ListaDescripcion", "m:ListaDescripcion", "ListaDescripcionResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaDescripcion", true, true);
-operation!(ListaVigencias => ListaVigenciasResponse, "ListaVigencias", "m:ListaVigencias", "ListaVigenciasResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaVigencias", true, true);
-operation!(DocumentosVigentes => DocumentosVigentesResponse, "DocumentosVigentes", "m:DocumentosVigentes", "DocumentosVigentesResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/DocumentosVigentes", true, true);
-operation!(ListaPaisesAduanas => ListaPaisesAduanasResponse, "ListaPaisesAduanas", "m:ListaPaisesAduanas", "ListaPaisesAduanasResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaPaisesAduanas", true, true);
-operation!(ListaEmpresas => ListaEmpresasResponse, "ListaEmpresas", "m:ListaEmpresas", "ListaEmpresasResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaEmpresas", true, true);
-operation!(ListaArancel => ListaArancelResponse, "ListaArancel", "m:ListaArancel", "ListaArancelResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaArancel", true, true);
-operation!(ListaLugaresOperativos => ListaLugaresOperativosResponse, "ListaLugaresOperativos", "m:ListaLugaresOperativos", "ListaLugaresOperativosResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaLugaresOperativos", true, true);
-operation!(ListaTablasReferencia => ListaTablasReferenciaResponse, "ListaTablasReferencia", "m:ListaTablasReferencia", "ListaTablasReferenciaResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaTablasReferencia", true, true);
-operation!(ListaTablasReferenciaServicio => ListaTablasReferenciaServicioResponse, "ListaTablasReferenciaServicio", "m:ListaTablasReferenciaServicio", "ListaTablasReferenciaServicioResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaTablasReferenciaServicio", true, true);
-operation!(ListaDescripcionDecodificacion => ListaDescripcionDecodificacionResponse, "ListaDescripcionDecodificacion", "m:ListaDescripcionDecodificacion", "ListaDescripcionDecodificacionResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaDescripcionDecodificacion", true, true);
-operation!(ListaDatoComplementario => ListaDatoComplementarioResponse, "ListaDatoComplementario", "m:ListaDatoComplementario", "ListaDatoComplementarioResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaDatoComplementario", true, true);
+operation!(ListaDescripcion => ListaDescripcionResponse, "ListaDescripcion", "m:ListaDescripcion", "ListaDescripcionResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaDescripcion", true, false);
+operation!(ListaVigencias => ListaVigenciasResponse, "ListaVigencias", "m:ListaVigencias", "ListaVigenciasResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaVigencias", true, false);
+operation!(DocumentosVigentes => DocumentosVigentesResponse, "DocumentosVigentes", "m:DocumentosVigentes", "DocumentosVigentesResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/DocumentosVigentes", true, false);
+operation!(ListaPaisesAduanas => ListaPaisesAduanasResponse, "ListaPaisesAduanas", "m:ListaPaisesAduanas", "ListaPaisesAduanasResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaPaisesAduanas", true, false);
+operation!(ListaEmpresas => ListaEmpresasResponse, "ListaEmpresas", "m:ListaEmpresas", "ListaEmpresasResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaEmpresas", true, false);
+operation!(ListaArancel => ListaArancelResponse, "ListaArancel", "m:ListaArancel", "ListaArancelResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaArancel", true, false);
+operation!(ListaLugaresOperativos => ListaLugaresOperativosResponse, "ListaLugaresOperativos", "m:ListaLugaresOperativos", "ListaLugaresOperativosResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaLugaresOperativos", true, false);
+operation!(ListaTablasReferencia => ListaTablasReferenciaResponse, "ListaTablasReferencia", "m:ListaTablasReferencia", "ListaTablasReferenciaResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaTablasReferencia", true, false);
+operation!(ListaTablasReferenciaServicio => ListaTablasReferenciaServicioResponse, "ListaTablasReferenciaServicio", "m:ListaTablasReferenciaServicio", "ListaTablasReferenciaServicioResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaTablasReferenciaServicio", true, false);
+operation!(ListaDescripcionDecodificacion => ListaDescripcionDecodificacionResponse, "ListaDescripcionDecodificacion", "m:ListaDescripcionDecodificacion", "ListaDescripcionDecodificacionResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaDescripcionDecodificacion", true, false);
+operation!(ListaDatoComplementario => ListaDatoComplementarioResponse, "ListaDatoComplementario", "m:ListaDatoComplementario", "ListaDatoComplementarioResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ListaDatoComplementario", true, false);
 operation!(ConsultarFechaUltAct => ConsultarFechaUltActResponse, "ConsultarFechaUltAct", "m:ConsultarFechaUltAct", "ConsultarFechaUltActResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/ConsultarFechaUltAct", true, false);
 operation!(Dummy => DummyResponse, "Dummy", "m:Dummy", "DummyResponse", "ar.gov.afip.dia.serviciosweb.wgesTabRef/Dummy", false, false);

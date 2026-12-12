@@ -33,54 +33,54 @@ record!(HouseWaybillType "HouseWaybillType" [] {
 } []);
 
 record!(MessageHeaderDocumentType "MessageHeaderDocumentType" [] {
-    id: Option<String> => "i:ID",
-    name: Option<String> => "i:Name",
-    type_code: Option<String> => "i:TypeCode",
+    id: Option<crate::attributes::Identifier> => "i:ID",
+    name: Option<crate::attributes::Text> => "i:Name",
+    type_code: Option<crate::attributes::DocumentCode> => "i:TypeCode",
     issue_date_time: String => "i:IssueDateTime",
-    purpose_code: Option<String> => "i:PurposeCode",
-    version_id: Option<String> => "i:VersionID",
-    conversation_id: Option<String> => "i:ConversationID",
+    purpose_code: Option<crate::attributes::Code> => "i:PurposeCode",
+    version_id: Option<crate::attributes::Identifier> => "i:VersionID",
+    conversation_id: Option<crate::attributes::Identifier> => "i:ConversationID",
     sender_party: Vec<SenderPartyType> => "i:SenderParty",
     recipient_party: Vec<RecipientPartyType> => "i:RecipientParty",
 } []);
 
 record!(SenderPartyType "SenderPartyType" [] {
-    primary_id: Option<String> => "i:PrimaryID",
+    primary_id: Option<crate::attributes::Identifier> => "i:PrimaryID",
 } []);
 
 record!(RecipientPartyType "RecipientPartyType" [] {
-    primary_id: Option<String> => "i:PrimaryID",
+    primary_id: Option<crate::attributes::Identifier> => "i:PrimaryID",
 } []);
 
 record!(BusinessHeaderDocumentType "BusinessHeaderDocumentType" [] {
-    id: Option<String> => "i:ID",
+    id: Option<crate::attributes::Identifier> => "i:ID",
     included_header_note: Vec<HeaderNoteType> => "i:IncludedHeaderNote",
     signatory_consignor_authentication: Option<ConsignorAuthenticationType> => "i:SignatoryConsignorAuthentication",
     signatory_carrier_authentication: Option<CarrierAuthenticationType> => "i:SignatoryCarrierAuthentication",
 } []);
 
 record!(HeaderNoteType "HeaderNoteType" [] {
-    content_code: Option<String> => "i:ContentCode",
-    content: Option<String> => "i:Content",
+    content_code: Option<crate::attributes::Code> => "i:ContentCode",
+    content: Option<crate::attributes::Text> => "i:Content",
 } []);
 
 record!(ConsignorAuthenticationType "ConsignorAuthenticationType" [] {
-    signatory: Option<String> => "i:Signatory",
+    signatory: Option<crate::attributes::Text> => "i:Signatory",
 } []);
 
 record!(CarrierAuthenticationType "CarrierAuthenticationType" [] {
     actual_date_time: String => "i:ActualDateTime",
-    signatory: Option<String> => "i:Signatory",
+    signatory: Option<crate::attributes::Text> => "i:Signatory",
     issue_authentication_location: Option<AuthenticationLocationType> => "i:IssueAuthenticationLocation",
 } []);
 
 record!(AuthenticationLocationType "AuthenticationLocationType" [] {
-    name: Option<String> => "i:Name",
+    name: Option<crate::attributes::Text> => "i:Name",
 } []);
 
 record!(MasterConsignmentType "MasterConsignmentType" [] {
-    included_tare_gross_weight_measure: Option<crate::Decimal> => "i:IncludedTareGrossWeightMeasure",
-    total_piece_quantity: Option<crate::Decimal> => "i:TotalPieceQuantity",
+    included_tare_gross_weight_measure: Option<crate::attributes::Measure> => "i:IncludedTareGrossWeightMeasure",
+    total_piece_quantity: Option<crate::attributes::Quantity> => "i:TotalPieceQuantity",
     transport_contract_document: Option<TransportContractDocumentType> => "i:TransportContractDocument",
     origin_location: Option<OriginLocationType> => "i:OriginLocation",
     final_destination_location: Option<FinalDestinationLocationType> => "i:FinalDestinationLocation",
@@ -88,46 +88,46 @@ record!(MasterConsignmentType "MasterConsignmentType" [] {
 } []);
 
 record!(TransportContractDocumentType "TransportContractDocumentType" [] {
-    id: Option<String> => "i:ID",
+    id: Option<crate::attributes::Identifier> => "i:ID",
 } []);
 
 record!(OriginLocationType "OriginLocationType" [] {
-    id: Option<String> => "i:ID",
-    name: Option<String> => "i:Name",
+    id: Option<crate::attributes::Identifier> => "i:ID",
+    name: Option<crate::attributes::Text> => "i:Name",
 } []);
 
 record!(FinalDestinationLocationType "FinalDestinationLocationType" [] {
-    id: Option<String> => "i:ID",
-    name: Option<String> => "i:Name",
+    id: Option<crate::attributes::Identifier> => "i:ID",
+    name: Option<crate::attributes::Text> => "i:Name",
 } []);
 
 record!(HouseConsignmentType "HouseConsignmentType" [] {
-    id: Option<String> => "i:ID",
-    additional_id: Option<String> => "i:AdditionalID",
-    associated_reference_id: Option<String> => "i:AssociatedReferenceID",
+    id: Option<crate::attributes::Identifier> => "i:ID",
+    additional_id: Option<crate::attributes::Identifier> => "i:AdditionalID",
+    associated_reference_id: Option<crate::attributes::Identifier> => "i:AssociatedReferenceID",
     nil_carriage_value_indicator: Option<bool> => "i:NilCarriageValueIndicator",
-    declared_value_for_carriage_amount: Option<crate::Decimal> => "i:DeclaredValueForCarriageAmount",
+    declared_value_for_carriage_amount: Option<crate::attributes::Amount> => "i:DeclaredValueForCarriageAmount",
     nil_customs_value_indicator: Option<bool> => "i:NilCustomsValueIndicator",
-    declared_value_for_customs_amount: Option<crate::Decimal> => "i:DeclaredValueForCustomsAmount",
+    declared_value_for_customs_amount: Option<crate::attributes::Amount> => "i:DeclaredValueForCustomsAmount",
     nil_insurance_value_indicator: Option<bool> => "i:NilInsuranceValueIndicator",
-    insurance_value_amount: Option<crate::Decimal> => "i:InsuranceValueAmount",
+    insurance_value_amount: Option<crate::attributes::Amount> => "i:InsuranceValueAmount",
     total_charge_prepaid_indicator: Option<bool> => "i:TotalChargePrepaidIndicator",
-    weight_total_charge_amount: Option<crate::Decimal> => "i:WeightTotalChargeAmount",
-    valuation_total_charge_amount: Option<crate::Decimal> => "i:ValuationTotalChargeAmount",
-    tax_total_charge_amount: Option<crate::Decimal> => "i:TaxTotalChargeAmount",
+    weight_total_charge_amount: Option<crate::attributes::Amount> => "i:WeightTotalChargeAmount",
+    valuation_total_charge_amount: Option<crate::attributes::Amount> => "i:ValuationTotalChargeAmount",
+    tax_total_charge_amount: Option<crate::attributes::Amount> => "i:TaxTotalChargeAmount",
     total_disbursement_prepaid_indicator: Option<bool> => "i:TotalDisbursementPrepaidIndicator",
-    agent_total_disbursement_amount: Option<crate::Decimal> => "i:AgentTotalDisbursementAmount",
-    carrier_total_disbursement_amount: Option<crate::Decimal> => "i:CarrierTotalDisbursementAmount",
-    total_prepaid_charge_amount: Option<crate::Decimal> => "i:TotalPrepaidChargeAmount",
-    total_collect_charge_amount: Option<crate::Decimal> => "i:TotalCollectChargeAmount",
-    included_tare_gross_weight_measure: Option<crate::Decimal> => "i:IncludedTareGrossWeightMeasure",
-    gross_volume_measure: Option<crate::Decimal> => "i:GrossVolumeMeasure",
-    density_group_code: Option<String> => "i:DensityGroupCode",
-    consignment_item_quantity: Option<crate::Decimal> => "i:ConsignmentItemQuantity",
-    package_quantity: Option<crate::Decimal> => "i:PackageQuantity",
-    total_piece_quantity: Option<crate::Decimal> => "i:TotalPieceQuantity",
-    summary_description: Option<String> => "i:SummaryDescription",
-    freight_rate_type_code: Option<String> => "i:FreightRateTypeCode",
+    agent_total_disbursement_amount: Option<crate::attributes::Amount> => "i:AgentTotalDisbursementAmount",
+    carrier_total_disbursement_amount: Option<crate::attributes::Amount> => "i:CarrierTotalDisbursementAmount",
+    total_prepaid_charge_amount: Option<crate::attributes::Amount> => "i:TotalPrepaidChargeAmount",
+    total_collect_charge_amount: Option<crate::attributes::Amount> => "i:TotalCollectChargeAmount",
+    included_tare_gross_weight_measure: Option<crate::attributes::Measure> => "i:IncludedTareGrossWeightMeasure",
+    gross_volume_measure: Option<crate::attributes::Measure> => "i:GrossVolumeMeasure",
+    density_group_code: Option<crate::attributes::Code> => "i:DensityGroupCode",
+    consignment_item_quantity: Option<crate::attributes::Quantity> => "i:ConsignmentItemQuantity",
+    package_quantity: Option<crate::attributes::Quantity> => "i:PackageQuantity",
+    total_piece_quantity: Option<crate::attributes::Quantity> => "i:TotalPieceQuantity",
+    summary_description: Option<crate::attributes::Text> => "i:SummaryDescription",
+    freight_rate_type_code: Option<crate::attributes::Code> => "i:FreightRateTypeCode",
     consignor_party: Option<ConsignorPartyType> => "i:ConsignorParty",
     consignee_party: Option<ConsigneePartyType> => "i:ConsigneeParty",
     freight_forwarder_party: Option<FreightForwarderPartyType> => "i:FreightForwarderParty",
@@ -152,36 +152,36 @@ record!(HouseConsignmentType "HouseConsignmentType" [] {
 } []);
 
 record!(ConsignorPartyType "ConsignorPartyType" [] {
-    primary_id: Option<String> => "i:PrimaryID",
-    additional_id: Option<String> => "i:AdditionalID",
-    name: Option<String> => "i:Name",
-    account_id: Option<String> => "i:AccountID",
+    primary_id: Option<crate::attributes::Identifier> => "i:PrimaryID",
+    additional_id: Option<crate::attributes::Identifier> => "i:AdditionalID",
+    name: Option<crate::attributes::Text> => "i:Name",
+    account_id: Option<crate::attributes::Identifier> => "i:AccountID",
     postal_structured_address: Option<StructuredAddressType> => "i:PostalStructuredAddress",
     defined_trade_contact: Vec<TradeContactType> => "i:DefinedTradeContact",
 } []);
 
 record!(StructuredAddressType "StructuredAddressType" [] {
-    postcode_code: Option<String> => "i:PostcodeCode",
-    street_name: Option<String> => "i:StreetName",
-    city_name: Option<String> => "i:CityName",
-    country_id: Option<String> => "i:CountryID",
-    country_name: Option<String> => "i:CountryName",
-    country_sub_division_name: Option<String> => "i:CountrySubDivisionName",
-    post_office_box: Option<String> => "i:PostOfficeBox",
-    city_id: Option<String> => "i:CityID",
-    country_sub_division_id: Option<String> => "i:CountrySubDivisionID",
+    postcode_code: Option<crate::attributes::Code> => "i:PostcodeCode",
+    street_name: Option<crate::attributes::Text> => "i:StreetName",
+    city_name: Option<crate::attributes::Text> => "i:CityName",
+    country_id: Option<crate::attributes::CountryId> => "i:CountryID",
+    country_name: Option<crate::attributes::Text> => "i:CountryName",
+    country_sub_division_name: Option<crate::attributes::Text> => "i:CountrySubDivisionName",
+    post_office_box: Option<crate::attributes::Text> => "i:PostOfficeBox",
+    city_id: Option<crate::attributes::Identifier> => "i:CityID",
+    country_sub_division_id: Option<crate::attributes::Identifier> => "i:CountrySubDivisionID",
     specified_address_location: Option<AddressLocationType> => "i:SpecifiedAddressLocation",
 } []);
 
 record!(AddressLocationType "AddressLocationType" [] {
-    id: Option<String> => "i:ID",
-    name: Option<String> => "i:Name",
-    type_code: Option<String> => "i:TypeCode",
+    id: Option<crate::attributes::Identifier> => "i:ID",
+    name: Option<crate::attributes::Text> => "i:Name",
+    type_code: Option<crate::attributes::Code> => "i:TypeCode",
 } []);
 
 record!(TradeContactType "TradeContactType" [] {
-    person_name: Option<String> => "i:PersonName",
-    department_name: Option<String> => "i:DepartmentName",
+    person_name: Option<crate::attributes::Text> => "i:PersonName",
+    department_name: Option<crate::attributes::Text> => "i:DepartmentName",
     direct_telephone_communication: Option<TelephoneCommunicationType> => "i:DirectTelephoneCommunication",
     fax_communication: Option<FaxCommunicationType> => "i:FaxCommunication",
     uri_email_communication: Option<EmailCommunicationType> => "i:URIEmailCommunication",
@@ -189,45 +189,45 @@ record!(TradeContactType "TradeContactType" [] {
 } []);
 
 record!(TelephoneCommunicationType "TelephoneCommunicationType" [] {
-    complete_number: Option<String> => "i:CompleteNumber",
+    complete_number: Option<crate::attributes::Text> => "i:CompleteNumber",
 } []);
 
 record!(FaxCommunicationType "FaxCommunicationType" [] {
-    complete_number: Option<String> => "i:CompleteNumber",
+    complete_number: Option<crate::attributes::Text> => "i:CompleteNumber",
 } []);
 
 record!(EmailCommunicationType "EmailCommunicationType" [] {
-    uriid: Option<String> => "i:URIID",
+    uriid: Option<crate::attributes::Identifier> => "i:URIID",
 } []);
 
 record!(TelexCommunicationType "TelexCommunicationType" [] {
-    complete_number: Option<String> => "i:CompleteNumber",
+    complete_number: Option<crate::attributes::Text> => "i:CompleteNumber",
 } []);
 
 record!(ConsigneePartyType "ConsigneePartyType" [] {
-    primary_id: Option<String> => "i:PrimaryID",
-    additional_id: Option<String> => "i:AdditionalID",
-    name: Option<String> => "i:Name",
-    account_id: Option<String> => "i:AccountID",
+    primary_id: Option<crate::attributes::Identifier> => "i:PrimaryID",
+    additional_id: Option<crate::attributes::Identifier> => "i:AdditionalID",
+    name: Option<crate::attributes::Text> => "i:Name",
+    account_id: Option<crate::attributes::Identifier> => "i:AccountID",
     postal_structured_address: Option<StructuredAddressType> => "i:PostalStructuredAddress",
     defined_trade_contact: Vec<TradeContactType> => "i:DefinedTradeContact",
 } []);
 
 record!(FreightForwarderPartyType "FreightForwarderPartyType" [] {
-    primary_id: Option<String> => "i:PrimaryID",
-    additional_id: Option<String> => "i:AdditionalID",
-    name: Option<String> => "i:Name",
-    account_id: Option<String> => "i:AccountID",
+    primary_id: Option<crate::attributes::Identifier> => "i:PrimaryID",
+    additional_id: Option<crate::attributes::Identifier> => "i:AdditionalID",
+    name: Option<crate::attributes::Text> => "i:Name",
+    account_id: Option<crate::attributes::Identifier> => "i:AccountID",
     postal_structured_address: Option<StructuredAddressType> => "i:PostalStructuredAddress",
     defined_trade_contact: Vec<TradeContactType> => "i:DefinedTradeContact",
 } []);
 
 record!(AssociatedPartyType "AssociatedPartyType" [] {
-    primary_id: Option<String> => "i:PrimaryID",
-    additional_id: Option<String> => "i:AdditionalID",
-    name: Option<String> => "i:Name",
-    role_code: Option<String> => "i:RoleCode",
-    role: Option<String> => "i:Role",
+    primary_id: Option<crate::attributes::Identifier> => "i:PrimaryID",
+    additional_id: Option<crate::attributes::Identifier> => "i:AdditionalID",
+    name: Option<crate::attributes::Text> => "i:Name",
+    role_code: Option<crate::attributes::PartyRoleCode> => "i:RoleCode",
+    role: Option<crate::attributes::Text> => "i:Role",
     postal_structured_address: Option<StructuredAddressType> => "i:PostalStructuredAddress",
     defined_trade_contact: Vec<TradeContactType> => "i:DefinedTradeContact",
 } []);
@@ -237,22 +237,22 @@ record!(TransportCargoInsuranceType "TransportCargoInsuranceType" [] {
 } []);
 
 record!(InsurancePartyType "InsurancePartyType" [] {
-    role: Option<String> => "i:Role",
+    role: Option<crate::attributes::Text> => "i:Role",
 } []);
 
 record!(LogisticsTransportMovementType "LogisticsTransportMovementType" [] {
-    stage_code: Option<String> => "i:StageCode",
-    mode_code: Option<String> => "i:ModeCode",
-    mode: Option<String> => "i:Mode",
-    id: Option<String> => "i:ID",
-    sequence_numeric: Option<crate::Decimal> => "i:SequenceNumeric",
+    stage_code: Option<crate::attributes::Code> => "i:StageCode",
+    mode_code: Option<crate::attributes::TransportModeCode> => "i:ModeCode",
+    mode: Option<crate::attributes::Text> => "i:Mode",
+    id: Option<crate::attributes::Identifier> => "i:ID",
+    sequence_numeric: Option<crate::FixedDecimal> => "i:SequenceNumeric",
     used_logistics_transport_means: Option<LogisticsTransportMeansType> => "i:UsedLogisticsTransportMeans",
     arrival_event: Option<ArrivalEventType> => "i:ArrivalEvent",
     departure_event: Option<DepartureEventType> => "i:DepartureEvent",
 } []);
 
 record!(LogisticsTransportMeansType "LogisticsTransportMeansType" [] {
-    name: Option<String> => "i:Name",
+    name: Option<crate::attributes::Text> => "i:Name",
 } []);
 
 record!(ArrivalEventType "ArrivalEventType" [] {
@@ -261,9 +261,9 @@ record!(ArrivalEventType "ArrivalEventType" [] {
 } []);
 
 record!(ArrivalLocationType "ArrivalLocationType" [] {
-    id: Option<String> => "i:ID",
-    name: Option<String> => "i:Name",
-    type_code: Option<String> => "i:TypeCode",
+    id: Option<crate::attributes::Identifier> => "i:ID",
+    name: Option<crate::attributes::Text> => "i:Name",
+    type_code: Option<crate::attributes::Code> => "i:TypeCode",
 } []);
 
 record!(DepartureEventType "DepartureEventType" [] {
@@ -272,91 +272,91 @@ record!(DepartureEventType "DepartureEventType" [] {
 } []);
 
 record!(DepartureLocationType "DepartureLocationType" [] {
-    id: Option<String> => "i:ID",
-    name: Option<String> => "i:Name",
-    type_code: Option<String> => "i:TypeCode",
+    id: Option<crate::attributes::Identifier> => "i:ID",
+    name: Option<crate::attributes::Text> => "i:Name",
+    type_code: Option<crate::attributes::Code> => "i:TypeCode",
 } []);
 
 record!(LogisticsTransportEquipmentType "LogisticsTransportEquipmentType" [] {
-    id: Option<String> => "i:ID",
-    characteristic_code: Option<String> => "i:CharacteristicCode",
-    characteristic: Option<String> => "i:Characteristic",
+    id: Option<crate::attributes::Identifier> => "i:ID",
+    characteristic_code: Option<crate::attributes::Code> => "i:CharacteristicCode",
+    characteristic: Option<crate::attributes::Text> => "i:Characteristic",
     affixed_logistics_seal: Option<LogisticsSealType> => "i:AffixedLogisticsSeal",
 } []);
 
 record!(LogisticsSealType "LogisticsSealType" [] {
-    id: Option<String> => "i:ID",
+    id: Option<crate::attributes::Identifier> => "i:ID",
 } []);
 
 record!(SphInstructionsType "SPHInstructionsType" [] {
-    description: Option<String> => "i:Description",
-    description_code: Option<String> => "i:DescriptionCode",
+    description: Option<crate::attributes::Text> => "i:Description",
+    description_code: Option<crate::attributes::Code> => "i:DescriptionCode",
 } []);
 
 record!(SsrInstructionsType "SSRInstructionsType" [] {
-    description: Option<String> => "i:Description",
-    description_code: Option<String> => "i:DescriptionCode",
+    description: Option<crate::attributes::Text> => "i:Description",
+    description_code: Option<crate::attributes::Code> => "i:DescriptionCode",
 } []);
 
 record!(OsiInstructionsType "OSIInstructionsType" [] {
-    description: Option<String> => "i:Description",
-    description_code: Option<String> => "i:DescriptionCode",
+    description: Option<crate::attributes::Text> => "i:Description",
+    description_code: Option<crate::attributes::Code> => "i:DescriptionCode",
 } []);
 
 record!(AccountingNoteType "AccountingNoteType" [] {
-    content_code: Option<String> => "i:ContentCode",
-    content: Option<String> => "i:Content",
+    content_code: Option<crate::attributes::Code> => "i:ContentCode",
+    content: Option<crate::attributes::Text> => "i:Content",
 } []);
 
 record!(CustomsNoteType "CustomsNoteType" [] {
-    content_code: Option<String> => "i:ContentCode",
-    content: Option<String> => "i:Content",
-    subject_code: Option<String> => "i:SubjectCode",
-    country_id: Option<String> => "i:CountryID",
+    content_code: Option<crate::attributes::Code> => "i:ContentCode",
+    content: Option<crate::attributes::Text> => "i:Content",
+    subject_code: Option<crate::attributes::Code> => "i:SubjectCode",
+    country_id: Option<crate::attributes::CountryId> => "i:CountryID",
 } []);
 
 record!(ReferenceDocumentType "ReferenceDocumentType" [] {
-    id: Option<String> => "i:ID",
+    id: Option<crate::attributes::Identifier> => "i:ID",
     issue_date_time: Option<String> => "i:IssueDateTime",
-    type_code: Option<String> => "i:TypeCode",
-    name: Option<String> => "i:Name",
+    type_code: Option<crate::attributes::DocumentCode> => "i:TypeCode",
+    name: Option<crate::attributes::Text> => "i:Name",
 } []);
 
 record!(ConsignmentCustomsProcedureType "ConsignmentCustomsProcedureType" [] {
-    goods_status_code: Option<String> => "i:GoodsStatusCode",
+    goods_status_code: Option<crate::attributes::Code> => "i:GoodsStatusCode",
 } []);
 
 record!(OriginCurrencyExchangeType "OriginCurrencyExchangeType" [] {
-    source_currency_code: Option<String> => "i:SourceCurrencyCode",
+    source_currency_code: Option<crate::attributes::CurrencyCode> => "i:SourceCurrencyCode",
 } []);
 
 record!(DestinationCurrencyExchangeType "DestinationCurrencyExchangeType" [] {
-    target_currency_code: Option<String> => "i:TargetCurrencyCode",
-    market_id: Option<String> => "i:MarketID",
-    conversion_rate: Option<crate::Decimal> => "i:ConversionRate",
+    target_currency_code: Option<crate::attributes::CurrencyCode> => "i:TargetCurrencyCode",
+    market_id: Option<crate::attributes::Identifier> => "i:MarketID",
+    conversion_rate: Option<crate::FixedDecimal> => "i:ConversionRate",
 } []);
 
 record!(LogisticsServiceChargeType "LogisticsServiceChargeType" [] {
-    service_type_code: Option<String> => "i:ServiceTypeCode",
+    service_type_code: Option<crate::attributes::Code> => "i:ServiceTypeCode",
 } []);
 
 record!(LogisticsAllowanceChargeType "LogisticsAllowanceChargeType" [] {
-    id: Option<String> => "i:ID",
-    reason: Option<String> => "i:Reason",
-    actual_amount: Option<crate::Decimal> => "i:ActualAmount",
-    party_type_code: Option<String> => "i:PartyTypeCode",
+    id: Option<crate::attributes::Identifier> => "i:ID",
+    reason: Option<crate::attributes::Text> => "i:Reason",
+    actual_amount: Option<crate::attributes::Amount> => "i:ActualAmount",
+    party_type_code: Option<crate::attributes::Code> => "i:PartyTypeCode",
 } []);
 
 record!(HouseConsignmentItemType "HouseConsignmentItemType" [] {
-    sequence_numeric: Option<crate::Decimal> => "i:SequenceNumeric",
-    type_code: Vec<String> => "i:TypeCode",
-    gross_weight_measure: Option<crate::Decimal> => "i:GrossWeightMeasure",
-    gross_volume_measure: Option<crate::Decimal> => "i:GrossVolumeMeasure",
-    total_charge_amount: Option<crate::Decimal> => "i:TotalChargeAmount",
-    package_quantity: Option<crate::Decimal> => "i:PackageQuantity",
-    piece_quantity: Option<crate::Decimal> => "i:PieceQuantity",
-    volumetric_factor: Option<String> => "i:VolumetricFactor",
-    information: Option<String> => "i:Information",
+    sequence_numeric: Option<crate::FixedDecimal> => "i:SequenceNumeric",
+    type_code: Vec<crate::attributes::Code> => "i:TypeCode",
+    gross_weight_measure: Option<crate::attributes::Measure> => "i:GrossWeightMeasure",
+    gross_volume_measure: Option<crate::attributes::Measure> => "i:GrossVolumeMeasure",
+    total_charge_amount: Option<crate::attributes::Amount> => "i:TotalChargeAmount",
+    package_quantity: Option<crate::attributes::Quantity> => "i:PackageQuantity",
+    piece_quantity: Option<crate::attributes::Quantity> => "i:PieceQuantity",
+    volumetric_factor: Option<crate::attributes::Text> => "i:VolumetricFactor",
+    information: Option<crate::attributes::Text> => "i:Information",
     nature_identification_transport_cargo: Option<TransportCargoType> => "i:NatureIdentificationTransportCargo",
     origin_country: Option<OriginCountryType> => "i:OriginCountry",
     associated_unit_load_transport_equipment: Option<UnitLoadTransportEquipmentType> => "i:AssociatedUnitLoadTransportEquipment",
@@ -367,47 +367,47 @@ record!(HouseConsignmentItemType "HouseConsignmentItemType" [] {
 } []);
 
 record!(TransportCargoType "TransportCargoType" [] {
-    identification: Option<String> => "i:Identification",
+    identification: Option<crate::attributes::Text> => "i:Identification",
 } []);
 
 record!(OriginCountryType "OriginCountryType" [] {
-    id: Option<String> => "i:ID",
+    id: Option<crate::attributes::CountryId> => "i:ID",
 } []);
 
 record!(UnitLoadTransportEquipmentType "UnitLoadTransportEquipmentType" [] {
-    id: Option<String> => "i:ID",
-    tare_weight_measure: Option<crate::Decimal> => "i:TareWeightMeasure",
-    loaded_package_quantity: Option<crate::Decimal> => "i:LoadedPackageQuantity",
-    characteristic_code: Option<String> => "i:CharacteristicCode",
+    id: Option<crate::attributes::Identifier> => "i:ID",
+    tare_weight_measure: Option<crate::attributes::Measure> => "i:TareWeightMeasure",
+    loaded_package_quantity: Option<crate::attributes::Quantity> => "i:LoadedPackageQuantity",
+    characteristic_code: Option<crate::attributes::Code> => "i:CharacteristicCode",
     operating_party: Option<OperatingPartyType> => "i:OperatingParty",
 } []);
 
 record!(OperatingPartyType "OperatingPartyType" [] {
-    primary_id: Option<String> => "i:PrimaryID",
+    primary_id: Option<crate::attributes::Identifier> => "i:PrimaryID",
 } []);
 
 record!(LogisticsPackageType "LogisticsPackageType" [] {
-    item_quantity: Option<crate::Decimal> => "i:ItemQuantity",
-    gross_weight_measure: Option<crate::Decimal> => "i:GrossWeightMeasure",
+    item_quantity: Option<crate::attributes::Quantity> => "i:ItemQuantity",
+    gross_weight_measure: Option<crate::attributes::Measure> => "i:GrossWeightMeasure",
     linear_spatial_dimension: Option<SpatialDimensionType> => "i:LinearSpatialDimension",
 } []);
 
 record!(SpatialDimensionType "SpatialDimensionType" [] {
-    width_measure: Option<crate::Decimal> => "i:WidthMeasure",
-    length_measure: Option<crate::Decimal> => "i:LengthMeasure",
-    height_measure: Option<crate::Decimal> => "i:HeightMeasure",
+    width_measure: Option<crate::attributes::Measure> => "i:WidthMeasure",
+    length_measure: Option<crate::attributes::Measure> => "i:LengthMeasure",
+    height_measure: Option<crate::attributes::Measure> => "i:HeightMeasure",
 } []);
 
 record!(FreightRateServiceChargeType "FreightRateServiceChargeType" [] {
-    category_code: Option<String> => "i:CategoryCode",
-    commodity_item_id: Option<String> => "i:CommodityItemID",
-    chargeable_weight_measure: Option<crate::Decimal> => "i:ChargeableWeightMeasure",
-    applied_rate: Option<crate::Decimal> => "i:AppliedRate",
-    applied_amount: Option<crate::Decimal> => "i:AppliedAmount",
+    category_code: Option<crate::attributes::Code> => "i:CategoryCode",
+    commodity_item_id: Option<crate::attributes::Identifier> => "i:CommodityItemID",
+    chargeable_weight_measure: Option<crate::attributes::Measure> => "i:ChargeableWeightMeasure",
+    applied_rate: Option<crate::FixedDecimal> => "i:AppliedRate",
+    applied_amount: Option<crate::attributes::Amount> => "i:AppliedAmount",
 } []);
 
 record!(RateCombinationPointLocationType "RateCombinationPointLocationType" [] {
-    id: Option<String> => "i:ID",
+    id: Option<crate::attributes::Identifier> => "i:ID",
 } []);
 
 record!(InfAntIataXfzbResponse "InfAntIataXFZBResponse" [] {

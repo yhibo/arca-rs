@@ -62,7 +62,9 @@ record!(ReceptorComplexType "ReceptorComplexType" [] {
     receptor_nacional: Option<ReceptorNacionalComplexType> => "receptorNacional",
     receptor_nacional_no_categ: Option<ReceptorNacionalNoCategComplexType> => "receptorNacionalNoCateg",
     receptor_extranjero: Option<ReceptorExtranjeroComplexType> => "receptorExtranjero",
-} []);
+} [] validate_cardinality {
+    choice(receptor_nacional, receptor_nacional_no_categ, receptor_extranjero);
+});
 
 record!(ReceptorNacionalComplexType "ReceptorNacionalComplexType" [] {
     cuit_receptor: i64 => "cuitReceptor",
@@ -90,7 +92,7 @@ record!(ReceptorExtranjeroComplexType "ReceptorExtranjeroComplexType" [] {
 record!(ViajeType "ViajeType" [] {
     transportista: TransportistaComplexType => "transportista",
     fecha_inicio_viaje: String => "fechaInicioViaje",
-    distancia_km: crate::Decimal => "distanciaKm",
+    distancia_km: crate::FixedDecimal => "distanciaKm",
     vehiculo: VehiculoType => "vehiculo",
 } []);
 
@@ -98,7 +100,9 @@ record!(TransportistaComplexType "TransportistaComplexType" [] {
     cod_pais_transportista: i32 => "codPaisTransportista",
     transporte_nacional: Option<TransporteNacionalComplexType> => "transporteNacional",
     transporte_extranjero: Option<TransporteExtranjeroComplexType> => "transporteExtranjero",
-} []);
+} [] validate_cardinality {
+    choice(transporte_nacional, transporte_extranjero);
+});
 
 record!(TransporteNacionalComplexType "TransporteNacionalComplexType" [] {
     cuit_transportista: Option<i64> => "cuitTransportista",
@@ -115,7 +119,9 @@ record!(TransporteExtranjeroComplexType "TransporteExtranjeroComplexType" [] {
 record!(VehiculoType "VehiculoType" [] {
     ferroviario: Option<FerroviarioType> => "ferroviario",
     automotor: Option<AutomotorType> => "automotor",
-} []);
+} [] validate_cardinality {
+    choice(ferroviario, automotor);
+});
 
 record!(FerroviarioType "FerroviarioType" [] {
     array_id_locomotora: ArrayIdStringType => "arrayIdLocomotora",
@@ -124,7 +130,9 @@ record!(FerroviarioType "FerroviarioType" [] {
 
 record!(ArrayIdStringType "ArrayIdStringType" [] {
     identificador: Vec<String> => "identificador",
-} []);
+} [] validate_cardinality {
+    occurs(identificador, 1..);
+});
 
 record!(AutomotorType "AutomotorType" [] {
     dominio_vehiculo: String => "dominioVehiculo",
@@ -133,7 +141,9 @@ record!(AutomotorType "AutomotorType" [] {
 
 record!(ArrayMercaderiaType "ArrayMercaderiaType" [] {
     mercaderia: Vec<MercaderiaType> => "mercaderia",
-} []);
+} [] validate_cardinality {
+    occurs(mercaderia, 1..);
+});
 
 record!(MercaderiaType "MercaderiaType" [] {
     orden: i32 => "orden",
@@ -143,12 +153,12 @@ record!(MercaderiaType "MercaderiaType" [] {
     cod_tipo_emb: i16 => "codTipoEmb",
     cantidad_emb: i32 => "cantidadEmb",
     cod_tipo_unidad: i16 => "codTipoUnidad",
-    cantidad_unidad: crate::Decimal => "cantidadUnidad",
-    peso_neto_kg: Option<crate::Decimal> => "pesoNetoKg",
-    peso_neto_rec_kg: Option<crate::Decimal> => "pesoNetoRecKg",
-    peso_neto_per_kg: Option<crate::Decimal> => "pesoNetoPerKg",
-    peso_neto_red_kg: Option<crate::Decimal> => "pesoNetoRedKg",
-    peso_neto_rei_kg: Option<crate::Decimal> => "pesoNetoReiKg",
+    cantidad_unidad: crate::FixedDecimal => "cantidadUnidad",
+    peso_neto_kg: Option<crate::FixedDecimal> => "pesoNetoKg",
+    peso_neto_rec_kg: Option<crate::FixedDecimal> => "pesoNetoRecKg",
+    peso_neto_per_kg: Option<crate::FixedDecimal> => "pesoNetoPerKg",
+    peso_neto_red_kg: Option<crate::FixedDecimal> => "pesoNetoRedKg",
+    peso_neto_rei_kg: Option<crate::FixedDecimal> => "pesoNetoReiKg",
 } []);
 
 record!(GenerarRemitoResponse "generarRemitoResponse" [] {
@@ -187,7 +197,9 @@ record!(DatosAutAfipType "DatosAutAFIPType" [] {
 
 record!(ArrayLeyendasType "ArrayLeyendasType" [] {
     leyenda: Vec<LeyendaType> => "leyenda",
-} []);
+} [] validate_cardinality {
+    occurs(leyenda, 1..);
+});
 
 record!(LeyendaType "LeyendaType" [] {
     cod_leyenda: i32 => "codLeyenda",
@@ -197,7 +209,9 @@ record!(LeyendaType "LeyendaType" [] {
 
 record!(ArrayContingenciasType "ArrayContingenciasType" [] {
     contingencia: Vec<ContingenciaType> => "contingencia",
-} []);
+} [] validate_cardinality {
+    occurs(contingencia, 1..);
+});
 
 record!(ContingenciaType "ContingenciaType" [] {
     cod_tipo_contingencia: i16 => "codTipoContingencia",
@@ -208,11 +222,13 @@ record!(ContingenciaType "ContingenciaType" [] {
 
 record!(ArrayMercaderiaKgType "ArrayMercaderiaKgType" [] {
     recepcion_mercaderia: Vec<MercaderiaKgType> => "recepcionMercaderia",
-} []);
+} [] validate_cardinality {
+    occurs(recepcion_mercaderia, 1..);
+});
 
 record!(MercaderiaKgType "MercaderiaKgType" [] {
     orden: i32 => "orden",
-    peso_neto_kg: crate::Decimal => "pesoNetoKG",
+    peso_neto_kg: crate::FixedDecimal => "pesoNetoKG",
 } []);
 
 record!(CodigoDescripcionType "CodigoDescripcionType" [] {
@@ -222,11 +238,15 @@ record!(CodigoDescripcionType "CodigoDescripcionType" [] {
 
 record!(ArrayCodigosDescripcionesType "ArrayCodigosDescripcionesType" [] {
     codigo_descripcion: Vec<CodigoDescripcionType> => "codigoDescripcion",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion, 1..);
+});
 
 record!(ArrayCodigosDescripcionesStringType "ArrayCodigosDescripcionesStringType" [] {
     codigo_descripcion_string: Vec<CodigoDescripcionStringType> => "codigoDescripcionString",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion_string, 1..);
+});
 
 record!(CodigoDescripcionStringType "CodigoDescripcionStringType" [] {
     codigo: String => "codigo",
@@ -443,7 +463,9 @@ record!(ConsultarRemitosReturnType "ConsultarRemitosReturnType" [] {
 
 record!(ArrayRemitosInfoType "ArrayRemitosInfoType" [] {
     info_remito: Vec<InfoRemitoType> => "infoRemito",
-} []);
+} [] validate_cardinality {
+    occurs(info_remito, 1..);
+});
 
 record!(InfoRemitoType "InfoRemitoType" [] {
     cuit_emisor: i64 => "cuitEmisor",
@@ -501,7 +523,9 @@ record!(ConsultarEstadosRemitoReturnType "ConsultarEstadosRemitoReturnType" [] {
 
 record!(ArrayInfoEstadosRemitoType "ArrayInfoEstadosRemitoType" [] {
     estados: Vec<InfoEstadoRemitoType> => "estados",
-} []);
+} [] validate_cardinality {
+    occurs(estados, 1..);
+});
 
 record!(InfoEstadoRemitoType "InfoEstadoRemitoType" [] {
     estado: String => "estado",
@@ -548,7 +572,9 @@ record!(ConsultarPaisesReturnType "ConsultarPaisesReturnType" [] {
 
 record!(ArrayPaisesType "ArrayPaisesType" [] {
     pais: Vec<PaisType> => "pais",
-} []);
+} [] validate_cardinality {
+    occurs(pais, 1..);
+});
 
 record!(PaisType "PaisType" [] {
     codigo: i64 => "codigo",
@@ -596,7 +622,9 @@ record!(ConsultarReceptoresValidos "consultarReceptoresValidosRequest" ["authReq
 
 record!(ArrayReceptoresType "ArrayReceptoresType" [] {
     receptores: Vec<ReceptoresType> => "receptores",
-} []);
+} [] validate_cardinality {
+    occurs(receptores, 1..);
+});
 
 record!(ReceptoresType "ReceptoresType" [] {
     cuit_receptor: i64 => "cuitReceptor",

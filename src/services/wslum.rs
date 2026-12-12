@@ -90,10 +90,12 @@ record!(LiquidacionSolicitud "LiquidacionSolicitud" [] {
     domicilio_sede: Option<String> => "domicilioSede",
     inscripcion_registro_publico: Option<String> => "inscripcionRegistroPublico",
     datos_adicionales: Option<String> => "datosAdicionales",
-    alicuota_iva: Option<crate::Decimal> => "alicuotaIVA",
+    alicuota_iva: Option<crate::FixedDecimal> => "alicuotaIVA",
     ajuste: Option<LiquidacionAjustadaSolicitud> => "ajuste",
     condicion_venta: Vec<CondicionVenta> => "condicionVenta",
-} []);
+} [] validate_cardinality {
+    occurs(condicion_venta, 1..);
+});
 
 record!(LiquidacionAjustadaSolicitud "LiquidacionAjustadaSolicitud" [] {
     tipo_ajuste: String => "tipoAjuste",
@@ -129,8 +131,8 @@ record!(Tambo "Tambo" [] {
 } []);
 
 record!(UbicacionTambo "UbicacionTambo" [] {
-    latitud: crate::Decimal => "latitud",
-    longitud: crate::Decimal => "longitud",
+    latitud: crate::FixedDecimal => "latitud",
+    longitud: crate::FixedDecimal => "longitud",
     domicilio: String => "domicilio",
     cod_localidad: i32 => "codLocalidad",
     cod_provincia: i16 => "codProvincia",
@@ -141,30 +143,30 @@ record!(UbicacionTambo "UbicacionTambo" [] {
 record!(BalanceLitrosPorcentajesSolidosSolicitud "BalanceLitrosPorcentajesSolidosSolicitud" [] {
     litros_remitidos: i64 => "litrosRemitidos",
     litros_decomisados: i64 => "litrosDecomisados",
-    kg_grasa: crate::Decimal => "kgGrasa",
-    kg_proteina: crate::Decimal => "kgProteina",
+    kg_grasa: crate::FixedDecimal => "kgGrasa",
+    kg_proteina: crate::FixedDecimal => "kgProteina",
 } []);
 
 record!(ConceptosBasicosMercadoSolicitud "ConceptosBasicosMercadoSolicitud" [] {
-    kg_produccion_gb: crate::Decimal => "kgProduccionGB",
-    precio_por_kg_produccion_gb: crate::Decimal => "precioPorKgProduccionGB",
-    kg_produccion_pr: crate::Decimal => "kgProduccionPR",
-    precio_por_kg_produccion_pr: crate::Decimal => "precioPorKgProduccionPR",
+    kg_produccion_gb: crate::FixedDecimal => "kgProduccionGB",
+    precio_por_kg_produccion_gb: crate::FixedDecimal => "precioPorKgProduccionGB",
+    kg_produccion_pr: crate::FixedDecimal => "kgProduccionPR",
+    precio_por_kg_produccion_pr: crate::FixedDecimal => "precioPorKgProduccionPR",
 } []);
 
 record!(BonificacionPenalizacionSolicitud "BonificacionPenalizacionSolicitud" [] {
     cod_bonificacion_penalizacion: i32 => "codBonificacionPenalizacion",
     detalle: Option<String> => "detalle",
     resultado: Option<String> => "resultado",
-    porcentaje_a_aplicar: Option<crate::Decimal> => "porcentajeAAplicar",
-    importe: Option<crate::Decimal> => "importe",
+    porcentaje_a_aplicar: Option<crate::FixedDecimal> => "porcentajeAAplicar",
+    importe: Option<crate::FixedDecimal> => "importe",
 } []);
 
 record!(OtroImpuestoSolicitud "OtroImpuestoSolicitud" [] {
     tipo: i16 => "tipo",
     detalle: Option<String> => "detalle",
-    alicuota: crate::Decimal => "alicuota",
-    base_imponible: crate::Decimal => "baseImponible",
+    alicuota: crate::FixedDecimal => "alicuota",
+    base_imponible: crate::FixedDecimal => "baseImponible",
 } []);
 
 record!(GenerarLiquidacionResponse "GenerarLiquidacionResp" [] {

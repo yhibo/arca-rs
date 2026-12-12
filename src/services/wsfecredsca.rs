@@ -71,7 +71,7 @@ record!(FacturaType "FacturaType" [] {
     error_validacion_cbu: Option<i64> => "errorValidacionCbu",
     fecha_emision: String => "fechaEmision",
     fecha_vencimiento_pago: String => "fechaVencimientoPago",
-    saldo_aceptado: crate::Decimal => "saldoAceptado",
+    saldo_aceptado: crate::FixedDecimal => "saldoAceptado",
     cod_moneda: String => "codMoneda",
     estado_factura: String => "estadoFactura",
     fecha_hora_disponible: String => "fechaHoraDisponible",
@@ -93,11 +93,15 @@ record!(CodigoDescripcionType "CodigoDescripcionType" [] {
 
 record!(ArrayCodigosDescripcionesType "ArrayCodigosDescripcionesType" [] {
     codigo_descripcion: Vec<CodigoDescripcionType> => "codigoDescripcion",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion, 1..);
+});
 
 record!(ArrayCodigosDescripcionesStringType "ArrayCodigosDescripcionesStringType" [] {
     codigo_descripcion_string: Vec<CodigoDescripcionStringType> => "codigoDescripcionString",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion_string, 1..);
+});
 
 record!(CodigoDescripcionStringType "CodigoDescripcionStringType" [] {
     codigo: String => "codigo",
@@ -110,7 +114,9 @@ record!(ConfirmarRecepcionFacturas "confirmarRecepcionFacturasRequest" ["autenti
 
 record!(ArrayFacturasRecibidasType "ArrayFacturasRecibidasType" [] {
     factura: Vec<FacturaRecibidaType> => "factura",
-} []);
+} [] validate_cardinality {
+    occurs(factura, 1..);
+});
 
 record!(FacturaRecibidaType "FacturaRecibidaType" [] {
     id_factura: IdComprobanteType => "idFactura",

@@ -40,9 +40,9 @@ record!(Nominativa "Nominativa" [] {
     cuil: Option<String> => "m:Cuil",
     descripcion_respuesta: Option<String> => "m:DescripcionRespuesta",
     periodo_fiscal: Option<String> => "m:PeriodoFiscal",
-    remuneracion_total: crate::Decimal => "m:RemuneracionTotal",
-    remuneracion_imponible_apss: crate::Decimal => "m:RemuneracionImponibleAPSS",
-    remuneracion_imponible_coss: crate::Decimal => "m:RemuneracionImponibleCOSS",
+    remuneracion_total: crate::FixedDecimal => "m:RemuneracionTotal",
+    remuneracion_imponible_apss: crate::FixedDecimal => "m:RemuneracionImponibleAPSS",
+    remuneracion_imponible_coss: crate::FixedDecimal => "m:RemuneracionImponibleCOSS",
 } []);
 
 record!(GetDeterminativa "getDeterminativa" ["m:credencial" => "open", "m:Token" => "nestedtoken", "m:Sign" => "nestedsign", "m:CUITDelegado" => "nestedcuit", "m:credencial" => "close"] {
@@ -58,8 +58,8 @@ record!(Determinativa "Determinativa" [] {
     codigo_respuesta: Option<String> => "m:CodigoRespuesta",
     descripcion_respuesta: Option<String> => "m:DescripcionRespuesta",
     periodo_fiscal: Option<String> => "m:PeriodoFiscal",
-    remuneracion_total: crate::Decimal => "m:RemuneracionTotal",
-    remuneracion_imponible_apss: crate::Decimal => "m:RemuneracionImponibleAPSS",
+    remuneracion_total: crate::FixedDecimal => "m:RemuneracionTotal",
+    remuneracion_imponible_apss: crate::FixedDecimal => "m:RemuneracionImponibleAPSS",
     cantidad_empleados: i64 => "m:CantidadEmpleados",
 } []);
 

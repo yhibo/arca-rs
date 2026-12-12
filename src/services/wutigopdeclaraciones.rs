@@ -218,7 +218,7 @@ record!(ListaGopItemsDeta "ListaGOPItemsDeta" [] {
 record!(ReqListaGopItemsDeta "ReqListaGOPItemsDeta" [] {
     aduana: Option<String> => "m:Aduana",
     lugar_operativo: Option<String> => "m:LugarOperativo",
-    nro_lote: crate::Decimal => "m:NroLote",
+    nro_lote: crate::FixedDecimal => "m:NroLote",
     id_decla: Option<String> => "m:IdDecla",
 } []);
 
@@ -328,7 +328,7 @@ record!(LiquidacionItem "LiquidacionItem" [] {
     cod_tip_oblig: Option<String> => "m:CodTipOblig",
     cod_mot_gar: Option<String> => "m:CodMotGar",
     base_imp_conc: crate::Decimal => "m:BaseImpConc",
-    coef_concep: crate::Decimal => "m:CoefConcep",
+    coef_concep: crate::FixedDecimal => "m:CoefConcep",
     monto_concep: crate::Decimal => "m:MontoConcep",
 } []);
 
@@ -389,8 +389,8 @@ record!(ArrayOfLiquidacion "ArrayOfLiquidacion" [] {
 
 record!(Liquidacion "Liquidacion" [] {
     nro_liq: Option<String> => "m:NroLiq",
-    monto_pagar: crate::Decimal => "m:MontoPagar",
-    monto_garan: crate::Decimal => "m:MontoGaran",
+    monto_pagar: crate::FixedDecimal => "m:MontoPagar",
+    monto_garan: crate::FixedDecimal => "m:MontoGaran",
     cod_divisa: Option<String> => "m:CodDivisa",
     cod_estado: Option<String> => "m:CodEstado",
     liq_car_lineas: Option<ArrayOfLiqCarLinea> => "m:LiqCarLineas",
@@ -404,7 +404,7 @@ record!(LiqCarLinea "LiqCarLinea" [] {
     cod_concep: Option<String> => "m:CodConcep",
     cod_tip_oblig: Option<String> => "m:CodTipOblig",
     cod_mot_gar: Option<String> => "m:CodMotGar",
-    monto_concep: crate::Decimal => "m:MontoConcep",
+    monto_concep: crate::FixedDecimal => "m:MontoConcep",
     pag_lineas: Option<ArrayOfPagLinea> => "m:PagLineas",
     garantia_lineas: Option<ArrayOfGarantiaLinea> => "m:GarantiaLineas",
 } []);
@@ -417,7 +417,7 @@ record!(PagLinea "PagLinea" [] {
     cod_tip_subcuenta: Option<String> => "m:CodTipSubcuenta",
     cod_med_depo: Option<String> => "m:CodMedDepo",
     nro_med_depo: Option<String> => "m:NroMedDepo",
-    imp_depo: crate::Decimal => "m:ImpDepo",
+    imp_depo: crate::FixedDecimal => "m:ImpDepo",
 } []);
 
 record!(ArrayOfGarantiaLinea "ArrayOfGarantiaLinea" [] {
@@ -634,13 +634,13 @@ record!(WsDummyResponse "WsDummyResponse" [] {
     authserver: Option<String> => "m:authserver",
 } []);
 
-operation!(PndListaGopDetallada => PndListaGopDetalladaResponse, "PndListaGOPDetallada", "m:PndListaGOPDetallada", "PndListaGOPDetalladaResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/PndListaGOPDetallada", true, true);
-operation!(ListaGopCaratDeta => ListaGopCaratDetaResponse, "ListaGOPCaratDeta", "m:ListaGOPCaratDeta", "ListaGOPCaratDetaResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/ListaGOPCaratDeta", true, true);
-operation!(ListaGopItemsDeta => ListaGopItemsDetaResponse, "ListaGOPItemsDeta", "m:ListaGOPItemsDeta", "ListaGOPItemsDetaResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/ListaGOPItemsDeta", true, true);
-operation!(ListaGopLiquiDeta => ListaGopLiquiDetaResponse, "ListaGOPLiquiDeta", "m:ListaGOPLiquiDeta", "ListaGOPLiquiDetaResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/ListaGOPLiquiDeta", true, true);
-operation!(ListaGopCancelaA => ListaGopCancelaAResponse, "ListaGOPCancelaA", "m:ListaGOPCancelaA", "ListaGOPCancelaAResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/ListaGOPCancelaA", true, true);
-operation!(ListaGopItemsCancelados => ListaGopItemsCanceladosResponse, "ListaGOPItemsCancelados", "m:ListaGOPItemsCancelados", "ListaGOPItemsCanceladosResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/ListaGOPItemsCancelados", true, true);
-operation!(PndListaGopEstados => PndListaGopEstadosResponse, "PndListaGOPEstados", "m:PndListaGOPEstados", "PndListaGOPEstadosResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/PndListaGOPEstados", true, true);
-operation!(ListaGopEstados => ListaGopEstadosResponse, "ListaGOPEstados", "m:ListaGOPEstados", "ListaGOPEstadosResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/ListaGOPEstados", true, true);
-operation!(ListaGopBloqueos => ListaGopBloqueosResponse, "ListaGOPBloqueos", "m:ListaGOPBloqueos", "ListaGOPBloqueosResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/ListaGOPBloqueos", true, true);
+operation!(PndListaGopDetallada => PndListaGopDetalladaResponse, "PndListaGOPDetallada", "m:PndListaGOPDetallada", "PndListaGOPDetalladaResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/PndListaGOPDetallada", true, false);
+operation!(ListaGopCaratDeta => ListaGopCaratDetaResponse, "ListaGOPCaratDeta", "m:ListaGOPCaratDeta", "ListaGOPCaratDetaResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/ListaGOPCaratDeta", true, false);
+operation!(ListaGopItemsDeta => ListaGopItemsDetaResponse, "ListaGOPItemsDeta", "m:ListaGOPItemsDeta", "ListaGOPItemsDetaResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/ListaGOPItemsDeta", true, false);
+operation!(ListaGopLiquiDeta => ListaGopLiquiDetaResponse, "ListaGOPLiquiDeta", "m:ListaGOPLiquiDeta", "ListaGOPLiquiDetaResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/ListaGOPLiquiDeta", true, false);
+operation!(ListaGopCancelaA => ListaGopCancelaAResponse, "ListaGOPCancelaA", "m:ListaGOPCancelaA", "ListaGOPCancelaAResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/ListaGOPCancelaA", true, false);
+operation!(ListaGopItemsCancelados => ListaGopItemsCanceladosResponse, "ListaGOPItemsCancelados", "m:ListaGOPItemsCancelados", "ListaGOPItemsCanceladosResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/ListaGOPItemsCancelados", true, false);
+operation!(PndListaGopEstados => PndListaGopEstadosResponse, "PndListaGOPEstados", "m:PndListaGOPEstados", "PndListaGOPEstadosResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/PndListaGOPEstados", true, false);
+operation!(ListaGopEstados => ListaGopEstadosResponse, "ListaGOPEstados", "m:ListaGOPEstados", "ListaGOPEstadosResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/ListaGOPEstados", true, false);
+operation!(ListaGopBloqueos => ListaGopBloqueosResponse, "ListaGOPBloqueos", "m:ListaGOPBloqueos", "ListaGOPBloqueosResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/ListaGOPBloqueos", true, false);
 operation!(Dummy => DummyResponse, "Dummy", "m:Dummy", "DummyResponse", "ar.gov.afip.dia.serviciosweb.WutiGOPDeclaraciones/Dummy", false, false);

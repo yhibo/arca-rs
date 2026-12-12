@@ -30,10 +30,10 @@ record!(ClsFexRequest "ClsFEXRequest" [] {
     domicilio_cliente: Option<String> => "m:Domicilio_cliente",
     id_impositivo: Option<String> => "m:Id_impositivo",
     moneda_id: Option<String> => "m:Moneda_Id",
-    moneda_ctz: Option<crate::Decimal> => "m:Moneda_ctz",
+    moneda_ctz: Option<crate::FixedDecimal> => "m:Moneda_ctz",
     can_mis_mon_ext: Option<String> => "m:CanMisMonExt",
     obs_comerciales: Option<String> => "m:Obs_comerciales",
-    imp_total: crate::Decimal => "m:Imp_total",
+    imp_total: crate::FixedDecimal => "m:Imp_total",
     obs: Option<String> => "m:Obs",
     cmps_asoc: Option<ArrayOfCmpAsoc> => "m:Cmps_asoc",
     forma_pago: Option<String> => "m:Forma_pago",
@@ -73,11 +73,11 @@ record!(ArrayOfItem "ArrayOfItem" [] {
 record!(Item "Item" [] {
     pro_codigo: Option<String> => "m:Pro_codigo",
     pro_ds: Option<String> => "m:Pro_ds",
-    pro_qty: crate::Decimal => "m:Pro_qty",
+    pro_qty: crate::FixedDecimal => "m:Pro_qty",
     pro_umed: i32 => "m:Pro_umed",
-    pro_precio_uni: crate::Decimal => "m:Pro_precio_uni",
-    pro_bonificacion: crate::Decimal => "m:Pro_bonificacion",
-    pro_total_item: crate::Decimal => "m:Pro_total_item",
+    pro_precio_uni: crate::FixedDecimal => "m:Pro_precio_uni",
+    pro_bonificacion: crate::FixedDecimal => "m:Pro_bonificacion",
+    pro_total_item: crate::FixedDecimal => "m:Pro_total_item",
 } []);
 
 record!(ArrayOfOpcional "ArrayOfOpcional" [] {
@@ -166,10 +166,10 @@ record!(ClsFexGetCmpr "ClsFEXGetCMPR" [] {
     domicilio_cliente: Option<String> => "m:Domicilio_cliente",
     id_impositivo: Option<String> => "m:Id_impositivo",
     moneda_id: Option<String> => "m:Moneda_Id",
-    moneda_ctz: crate::Decimal => "m:Moneda_ctz",
+    moneda_ctz: crate::FixedDecimal => "m:Moneda_ctz",
     can_mis_mon_ext: Option<String> => "m:CanMisMonExt",
     obs_comerciales: Option<String> => "m:Obs_comerciales",
-    imp_total: crate::Decimal => "m:Imp_total",
+    imp_total: crate::FixedDecimal => "m:Imp_total",
     obs: Option<String> => "m:Obs",
     cmps_asoc: Option<ArrayOfCmpAsoc> => "m:Cmps_asoc",
     forma_pago: Option<String> => "m:Forma_pago",
@@ -462,7 +462,7 @@ record!(FexResponseCtz "FEXResponse_Ctz" [] {
 } []);
 
 record!(ClsFexResponseCtz "ClsFEXResponse_Ctz" [] {
-    mon_ctz: crate::Decimal => "m:Mon_ctz",
+    mon_ctz: crate::FixedDecimal => "m:Mon_ctz",
     mon_fecha: Option<String> => "m:Mon_fecha",
 } []);
 
@@ -592,6 +592,6 @@ operation!(FexDummy => FexDummyResponse, "FEXDummy", "m:FEXDummy", "FEXDummyResp
 operation!(FexGetParamCtz => FexGetParamCtzResponse, "FEXGetPARAM_Ctz", "m:FEXGetPARAM_Ctz", "FEXGetPARAM_CtzResponse", "http://ar.gov.afip.dif.fexv1/FEXGetPARAM_Ctz", true, false);
 operation!(FexGetLastId => FexGetLastIdResponse, "FEXGetLast_ID", "m:FEXGetLast_ID", "FEXGetLast_IDResponse", "http://ar.gov.afip.dif.fexv1/FEXGetLast_ID", true, false);
 operation!(FexGetParamPtoVenta => FexGetParamPtoVentaResponse, "FEXGetPARAM_PtoVenta", "m:FEXGetPARAM_PtoVenta", "FEXGetPARAM_PtoVentaResponse", "http://ar.gov.afip.dif.fexv1/FEXGetPARAM_PtoVenta", true, false);
-operation!(FexCheckPermiso => FexCheckPermisoResponse, "FEXCheck_Permiso", "m:FEXCheck_Permiso", "FEXCheck_PermisoResponse", "http://ar.gov.afip.dif.fexv1/FEXCheck_Permiso", true, true);
+operation!(FexCheckPermiso => FexCheckPermisoResponse, "FEXCheck_Permiso", "m:FEXCheck_Permiso", "FEXCheck_PermisoResponse", "http://ar.gov.afip.dif.fexv1/FEXCheck_Permiso", true, false);
 operation!(FexGetParamOpcionales => FexGetParamOpcionalesResponse, "FEXGetPARAM_Opcionales", "m:FEXGetPARAM_Opcionales", "FEXGetPARAM_OpcionalesResponse", "http://ar.gov.afip.dif.fexv1/FEXGetPARAM_Opcionales", true, false);
 operation!(FexGetParamActividades => FexGetParamActividadesResponse, "FEXGetPARAM_Actividades", "m:FEXGetPARAM_Actividades", "FEXGetPARAM_ActividadesResponse", "http://ar.gov.afip.dif.fexv1/FEXGetPARAM_Actividades", true, false);

@@ -53,17 +53,17 @@ record!(LpgLiquidacionBaseType "LpgLiquidacionBaseType" [] {
     actua_corredor: Option<String> => "actuaCorredor",
     liquida_corredor: String => "liquidaCorredor",
     cuit_corredor: Option<i64> => "cuitCorredor",
-    comision_corredor: Option<crate::Decimal> => "comisionCorredor",
+    comision_corredor: Option<crate::FixedDecimal> => "comisionCorredor",
     nro_ing_bruto_corredor: Option<i64> => "nroIngBrutoCorredor",
     fecha_precio_operacion: String => "fechaPrecioOperacion",
-    precio_ref_tn: crate::Decimal => "precioRefTn",
+    precio_ref_tn: crate::FixedDecimal => "precioRefTn",
     cod_grado_ref: Option<String> => "codGradoRef",
     cod_grado_ent: Option<String> => "codGradoEnt",
-    val_grado_ent: Option<crate::Decimal> => "valGradoEnt",
-    factor_ent: Option<crate::Decimal> => "factorEnt",
-    precio_flete_tn: crate::Decimal => "precioFleteTn",
-    cont_proteico: Option<crate::Decimal> => "contProteico",
-    alic_iva_operacion: Option<crate::Decimal> => "alicIvaOperacion",
+    val_grado_ent: Option<crate::FixedDecimal> => "valGradoEnt",
+    factor_ent: Option<crate::FixedDecimal> => "factorEnt",
+    precio_flete_tn: crate::FixedDecimal => "precioFleteTn",
+    cont_proteico: Option<crate::FixedDecimal> => "contProteico",
+    alic_iva_operacion: Option<crate::FixedDecimal> => "alicIvaOperacion",
     campania_p_pal: i64 => "campaniaPPal",
     cod_localidad_procedencia: i64 => "codLocalidadProcedencia",
     cod_prov_procedencia: i16 => "codProvProcedencia",
@@ -74,7 +74,9 @@ record!(LpgLiquidacionBaseType "LpgLiquidacionBaseType" [] {
 
 record!(LpgArrCertType "LpgArrCertType" [] {
     certificado: Vec<LpgCertType> => "certificado",
-} []);
+} [] validate_cardinality {
+    occurs(certificado, 1..);
+});
 
 record!(LpgCertType "LpgCertType" [] {
     tipo_certificado_deposito: String => "tipoCertificadoDeposito",
@@ -89,7 +91,9 @@ record!(LpgCertType "LpgCertType" [] {
 
 record!(LpgArrOpcionalType "LpgArrOpcionalType" [] {
     opcional: Vec<LpgCodigoDescripcionType> => "opcional",
-} []);
+} [] validate_cardinality {
+    occurs(opcional, 1..);
+});
 
 record!(LpgCodigoDescripcionType "LpgCodigoDescripcionType" [] {
     codigo: String => "codigo",
@@ -98,39 +102,45 @@ record!(LpgCodigoDescripcionType "LpgCodigoDescripcionType" [] {
 
 record!(LpgArrDeduccionType "LpgArrDeduccionType" [] {
     deduccion: Vec<LpgDeduccionType> => "deduccion",
-} []);
+} [] validate_cardinality {
+    occurs(deduccion, 1..);
+});
 
 record!(LpgDeduccionType "LpgDeduccionType" [] {
     codigo_concepto: String => "codigoConcepto",
     detalle_aclaratorio: Option<String> => "detalleAclaratorio",
     dias_almacenaje: Option<i64> => "diasAlmacenaje",
-    precio_pk_gdiario: Option<crate::Decimal> => "precioPKGdiario",
-    comision_gastos_adm: Option<crate::Decimal> => "comisionGastosAdm",
-    base_calculo: Option<crate::Decimal> => "baseCalculo",
-    alicuota_iva: crate::Decimal => "alicuotaIva",
+    precio_pk_gdiario: Option<crate::FixedDecimal> => "precioPKGdiario",
+    comision_gastos_adm: Option<crate::FixedDecimal> => "comisionGastosAdm",
+    base_calculo: Option<crate::FixedDecimal> => "baseCalculo",
+    alicuota_iva: crate::FixedDecimal => "alicuotaIva",
 } []);
 
 record!(LpgArrRetencionType "LpgArrRetencionType" [] {
     retencion: Vec<LpgRetencionType> => "retencion",
-} []);
+} [] validate_cardinality {
+    occurs(retencion, 1..);
+});
 
 record!(LpgRetencionType "LpgRetencionType" [] {
     codigo_concepto: String => "codigoConcepto",
     detalle_aclaratorio: Option<String> => "detalleAclaratorio",
-    base_calculo: Option<crate::Decimal> => "baseCalculo",
-    alicuota: crate::Decimal => "alicuota",
+    base_calculo: Option<crate::FixedDecimal> => "baseCalculo",
+    alicuota: crate::FixedDecimal => "alicuota",
     nro_certificado_retencion: Option<i64> => "nroCertificadoRetencion",
     fecha_certificado_retencion: Option<String> => "fechaCertificadoRetencion",
-    importe_certificado_retencion: Option<crate::Decimal> => "importeCertificadoRetencion",
+    importe_certificado_retencion: Option<crate::FixedDecimal> => "importeCertificadoRetencion",
 } []);
 
 record!(LpgArrPercepcionType "LpgArrPercepcionType" [] {
     percepcion: Vec<LpgPercepcionType> => "percepcion",
-} []);
+} [] validate_cardinality {
+    occurs(percepcion, 1..);
+});
 
 record!(LpgPercepcionType "LpgPercepcionType" [] {
     descripcion: String => "descripcion",
-    importe_final: crate::Decimal => "importeFinal",
+    importe_final: crate::FixedDecimal => "importeFinal",
 } []);
 
 record!(LiquidacionAutorizarResponse "liquidacionResp" [] {
@@ -151,22 +161,22 @@ record!(LpgLiquidacionRespType "LpgLiquidacionRespType" [] {
     cod_tipo_ajuste: Option<String> => "codTipoAjuste",
     nro_op_comercial: Option<i64> => "nroOpComercial",
     fecha_liquidacion: Option<String> => "fechaLiquidacion",
-    precio_operacion: Option<crate::Decimal> => "precioOperacion",
-    sub_total: Option<crate::Decimal> => "subTotal",
-    importe_iva: Option<crate::Decimal> => "importeIva",
-    operacion_con_iva: Option<crate::Decimal> => "operacionConIva",
+    precio_operacion: Option<crate::FixedDecimal> => "precioOperacion",
+    sub_total: Option<crate::FixedDecimal> => "subTotal",
+    importe_iva: Option<crate::FixedDecimal> => "importeIva",
+    operacion_con_iva: Option<crate::FixedDecimal> => "operacionConIva",
     total_peso_neto: Option<i64> => "totalPesoNeto",
     percepciones: Option<LpgArrPercepcionRespType> => "percepciones",
-    total_percepcion: Option<crate::Decimal> => "totalPercepcion",
+    total_percepcion: Option<crate::FixedDecimal> => "totalPercepcion",
     deducciones: Option<LpgArrDeduccionRespType> => "deducciones",
-    total_deduccion: Option<crate::Decimal> => "totalDeduccion",
+    total_deduccion: Option<crate::FixedDecimal> => "totalDeduccion",
     retenciones: Option<LpgArrRetencionRespType> => "retenciones",
-    total_retencion: Option<crate::Decimal> => "totalRetencion",
-    total_retencion_afip: Option<crate::Decimal> => "totalRetencionAfip",
-    total_otras_retenciones: Option<crate::Decimal> => "totalOtrasRetenciones",
-    total_neto_a_pagar: Option<crate::Decimal> => "totalNetoAPagar",
-    total_iva_rg4310_18: Option<crate::Decimal> => "totalIvaRg4310_18",
-    total_pago_segun_condicion: Option<crate::Decimal> => "totalPagoSegunCondicion",
+    total_retencion: Option<crate::FixedDecimal> => "totalRetencion",
+    total_retencion_afip: Option<crate::FixedDecimal> => "totalRetencionAfip",
+    total_otras_retenciones: Option<crate::FixedDecimal> => "totalOtrasRetenciones",
+    total_neto_a_pagar: Option<crate::FixedDecimal> => "totalNetoAPagar",
+    total_iva_rg4310_18: Option<crate::FixedDecimal> => "totalIvaRg4310_18",
+    total_pago_segun_condicion: Option<crate::FixedDecimal> => "totalPagoSegunCondicion",
     coe: Option<i64> => "coe",
     coe_ajustado: Option<i64> => "coeAjustado",
     numero_contrato: Option<i64> => "numeroContrato",
@@ -175,41 +185,51 @@ record!(LpgLiquidacionRespType "LpgLiquidacionRespType" [] {
 
 record!(LpgArrPercepcionRespType "LpgArrPercepcionRespType" [] {
     percepcion: Vec<LpgPercepcionReturnType> => "percepcion",
-} []);
+} [] validate_cardinality {
+    occurs(percepcion, 1..);
+});
 
 record!(LpgPercepcionReturnType "LpgPercepcionReturnType" [] {
     descripcion: Option<String> => "descripcion",
     base_calculo: Option<crate::Decimal> => "baseCalculo",
     alicuota: Option<crate::Decimal> => "alicuota",
-    importe_final: Option<crate::Decimal> => "importeFinal",
+    importe_final: Option<crate::FixedDecimal> => "importeFinal",
 } []);
 
 record!(LpgArrDeduccionRespType "LpgArrDeduccionRespType" [] {
     deduccion_return: Vec<LpgDeduccionReturnType> => "deduccionReturn",
-} []);
+} [] validate_cardinality {
+    occurs(deduccion_return, 1..);
+});
 
 record!(LpgDeduccionReturnType "LpgDeduccionReturnType" [] {
     deduccion: LpgDeduccionType => "deduccion",
-    importe_iva: crate::Decimal => "importeIva",
-    importe_deduccion: crate::Decimal => "importeDeduccion",
+    importe_iva: crate::FixedDecimal => "importeIva",
+    importe_deduccion: crate::FixedDecimal => "importeDeduccion",
 } []);
 
 record!(LpgArrRetencionRespType "LpgArrRetencionRespType" [] {
     retencion_return: Vec<LpgRetencionReturnType> => "retencionReturn",
-} []);
+} [] validate_cardinality {
+    occurs(retencion_return, 1..);
+});
 
 record!(LpgRetencionReturnType "LpgRetencionReturnType" [] {
     retencion: LpgRetencionType => "retencion",
-    importe_retencion: crate::Decimal => "importeRetencion",
+    importe_retencion: crate::FixedDecimal => "importeRetencion",
 } []);
 
 record!(LpgArrErrorType "LpgArrErrorType" [] {
     error: Vec<LpgCodigoDescripcionType> => "error",
-} []);
+} [] validate_cardinality {
+    occurs(error, 1..);
+});
 
 record!(LpgArrEventoType "LpgArrEventoType" [] {
     evento: Vec<LpgCodigoDescripcionType> => "evento",
-} []);
+} [] validate_cardinality {
+    occurs(evento, 1..);
+});
 
 record!(ProvinciasConsultar "provinciasReq" ["auth" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuit" => "nestedcuit", "auth" => "close"] {
 
@@ -228,7 +248,9 @@ record!(LpgProvinciasReturnType "LpgProvinciasReturnType" [] {
 
 record!(LpgArrCodigoDescripcionType "LpgArrCodigoDescripcionType" [] {
     codigo_descripcion: Vec<LpgCodigoDescripcionType> => "codigoDescripcion",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion, 1..);
+});
 
 record!(LocalidadXProvinciaConsultar "localidadReq" ["auth" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuit" => "nestedcuit", "auth" => "close"] {
     cod_provincia: String => "codProvincia",
@@ -390,11 +412,13 @@ record!(LpgGradoEntReturnType "LpgGradoEntReturnType" [] {
 
 record!(LpgArrGradoEntType "LpgArrGradoEntType" [] {
     grado_ent: Vec<LpgGradoEntType> => "gradoEnt",
-} []);
+} [] validate_cardinality {
+    occurs(grado_ent, 1..);
+});
 
 record!(LpgGradoEntType "LpgGradoEntType" [] {
     codigo_descripcion: LpgCodigoDescripcionType => "codigoDescripcion",
-    valor: crate::Decimal => "valor",
+    valor: crate::FixedDecimal => "valor",
 } []);
 
 record!(CampaniasConsultar "campaniaReq" ["auth" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuit" => "nestedcuit", "auth" => "close"] {
@@ -495,26 +519,28 @@ record!(LpgFusionType "LpgFusionType" [] {
 record!(LpgAjusteCreditoType "LpgAjusteCreditoType" [] {
     certificados: Option<LpgArrCertPesoAjusteType> => "certificados",
     diferencia_peso_neto: i64 => "diferenciaPesoNeto",
-    diferencia_precio_operacion: crate::Decimal => "diferenciaPrecioOperacion",
+    diferencia_precio_operacion: crate::FixedDecimal => "diferenciaPrecioOperacion",
     cod_grado: Option<String> => "codGrado",
-    val_grado: Option<crate::Decimal> => "valGrado",
-    factor: Option<crate::Decimal> => "factor",
-    diferencia_precio_flete_tn: crate::Decimal => "diferenciaPrecioFleteTn",
+    val_grado: Option<crate::FixedDecimal> => "valGrado",
+    factor: Option<crate::FixedDecimal> => "factor",
+    diferencia_precio_flete_tn: crate::FixedDecimal => "diferenciaPrecioFleteTn",
     datos_adicionales: Option<String> => "datosAdicionales",
     opcionales: Option<LpgArrOpcionalType> => "opcionales",
     concepto_importe_iva0: Option<String> => "conceptoImporteIva0",
-    importe_ajustar_iva0: Option<crate::Decimal> => "importeAjustarIva0",
+    importe_ajustar_iva0: Option<crate::FixedDecimal> => "importeAjustarIva0",
     concepto_importe_iva105: Option<String> => "conceptoImporteIva105",
-    importe_ajustar_iva105: Option<crate::Decimal> => "importeAjustarIva105",
+    importe_ajustar_iva105: Option<crate::FixedDecimal> => "importeAjustarIva105",
     concepto_importe_iva21: Option<String> => "conceptoImporteIva21",
-    importe_ajustar_iva21: Option<crate::Decimal> => "importeAjustarIva21",
+    importe_ajustar_iva21: Option<crate::FixedDecimal> => "importeAjustarIva21",
     deducciones: Option<LpgArrDeduccionType> => "deducciones",
     retenciones: Option<LpgArrRetencionType> => "retenciones",
 } []);
 
 record!(LpgArrCertPesoAjusteType "LpgArrCertPesoAjusteType" [] {
     certificado: Vec<LpgCertPesoAjusteType> => "certificado",
-} []);
+} [] validate_cardinality {
+    occurs(certificado, 1..);
+});
 
 record!(LpgCertPesoAjusteType "LpgCertPesoAjusteType" [] {
     coe: i64 => "coe",
@@ -524,19 +550,19 @@ record!(LpgCertPesoAjusteType "LpgCertPesoAjusteType" [] {
 record!(LpgAjusteDebitoType "LpgAjusteDebitoType" [] {
     certificados: Option<LpgArrCertPesoAjusteType> => "certificados",
     diferencia_peso_neto: i64 => "diferenciaPesoNeto",
-    diferencia_precio_operacion: crate::Decimal => "diferenciaPrecioOperacion",
+    diferencia_precio_operacion: crate::FixedDecimal => "diferenciaPrecioOperacion",
     cod_grado: Option<String> => "codGrado",
-    val_grado: Option<crate::Decimal> => "valGrado",
-    factor: Option<crate::Decimal> => "factor",
-    diferencia_precio_flete_tn: crate::Decimal => "diferenciaPrecioFleteTn",
+    val_grado: Option<crate::FixedDecimal> => "valGrado",
+    factor: Option<crate::FixedDecimal> => "factor",
+    diferencia_precio_flete_tn: crate::FixedDecimal => "diferenciaPrecioFleteTn",
     datos_adicionales: Option<String> => "datosAdicionales",
     opcionales: Option<LpgArrOpcionalType> => "opcionales",
     concepto_importe_iva0: Option<String> => "conceptoImporteIva0",
-    importe_ajustar_iva0: Option<crate::Decimal> => "importeAjustarIva0",
+    importe_ajustar_iva0: Option<crate::FixedDecimal> => "importeAjustarIva0",
     concepto_importe_iva105: Option<String> => "conceptoImporteIva105",
-    importe_ajustar_iva105: Option<crate::Decimal> => "importeAjustarIva105",
+    importe_ajustar_iva105: Option<crate::FixedDecimal> => "importeAjustarIva105",
     concepto_importe_iva21: Option<String> => "conceptoImporteIva21",
-    importe_ajustar_iva21: Option<crate::Decimal> => "importeAjustarIva21",
+    importe_ajustar_iva21: Option<crate::FixedDecimal> => "importeAjustarIva21",
     deducciones: Option<LpgArrDeduccionType> => "deducciones",
     retenciones: Option<LpgArrRetencionType> => "retenciones",
 } []);
@@ -568,67 +594,69 @@ record!(LpgAjusteUnificadoRespType "LpgAjusteUnificadoRespType" [] {
 record!(LpgAjusteCreditoRespType "LpgAjusteCreditoRespType" [] {
     nro_op_comercial: Option<i64> => "nroOpComercial",
     fecha_liquidacion: Option<String> => "fechaLiquidacion",
-    precio_operacion: Option<crate::Decimal> => "precioOperacion",
-    sub_total: Option<crate::Decimal> => "subTotal",
-    importe_iva: Option<crate::Decimal> => "importeIva",
-    operacion_con_iva: Option<crate::Decimal> => "operacionConIva",
+    precio_operacion: Option<crate::FixedDecimal> => "precioOperacion",
+    sub_total: Option<crate::FixedDecimal> => "subTotal",
+    importe_iva: Option<crate::FixedDecimal> => "importeIva",
+    operacion_con_iva: Option<crate::FixedDecimal> => "operacionConIva",
     total_peso_neto: Option<i64> => "totalPesoNeto",
     importes: Option<LpgArrImportesType> => "importes",
     deducciones: Option<LpgArrDeduccionRespType> => "deducciones",
-    total_deduccion: Option<crate::Decimal> => "totalDeduccion",
+    total_deduccion: Option<crate::FixedDecimal> => "totalDeduccion",
     retenciones: Option<LpgArrRetencionRespType> => "retenciones",
-    total_retencion: Option<crate::Decimal> => "totalRetencion",
-    total_retencion_afip: Option<crate::Decimal> => "totalRetencionAfip",
-    total_otras_retenciones: Option<crate::Decimal> => "totalOtrasRetenciones",
-    total_neto_a_pagar: Option<crate::Decimal> => "totalNetoAPagar",
-    total_iva_rg4310_18: Option<crate::Decimal> => "totalIvaRg4310_18",
-    total_pago_segun_condicion: Option<crate::Decimal> => "totalPagoSegunCondicion",
+    total_retencion: Option<crate::FixedDecimal> => "totalRetencion",
+    total_retencion_afip: Option<crate::FixedDecimal> => "totalRetencionAfip",
+    total_otras_retenciones: Option<crate::FixedDecimal> => "totalOtrasRetenciones",
+    total_neto_a_pagar: Option<crate::FixedDecimal> => "totalNetoAPagar",
+    total_iva_rg4310_18: Option<crate::FixedDecimal> => "totalIvaRg4310_18",
+    total_pago_segun_condicion: Option<crate::FixedDecimal> => "totalPagoSegunCondicion",
 } []);
 
 record!(LpgArrImportesType "LpgArrImportesType" [] {
     importe_return: Vec<LpgImportesNetoAjustadoType> => "importeReturn",
-} []);
+} [] validate_cardinality {
+    occurs(importe_return, 1..);
+});
 
 record!(LpgImportesNetoAjustadoType "LpgImportesNetoAjustadoType" [] {
-    importe: crate::Decimal => "importe",
+    importe: crate::FixedDecimal => "importe",
     concepto: String => "concepto",
-    alicuota: crate::Decimal => "alicuota",
-    iva_calculado: crate::Decimal => "ivaCalculado",
+    alicuota: crate::FixedDecimal => "alicuota",
+    iva_calculado: crate::FixedDecimal => "ivaCalculado",
 } []);
 
 record!(LpgAjusteDebitoRespType "LpgAjusteDebitoRespType" [] {
     nro_op_comercial: Option<i64> => "nroOpComercial",
     fecha_liquidacion: Option<String> => "fechaLiquidacion",
-    precio_operacion: Option<crate::Decimal> => "precioOperacion",
-    sub_total: Option<crate::Decimal> => "subTotal",
-    importe_iva: Option<crate::Decimal> => "importeIva",
-    operacion_con_iva: Option<crate::Decimal> => "operacionConIva",
+    precio_operacion: Option<crate::FixedDecimal> => "precioOperacion",
+    sub_total: Option<crate::FixedDecimal> => "subTotal",
+    importe_iva: Option<crate::FixedDecimal> => "importeIva",
+    operacion_con_iva: Option<crate::FixedDecimal> => "operacionConIva",
     total_peso_neto: Option<i64> => "totalPesoNeto",
     importes: Option<LpgArrImportesType> => "importes",
     deducciones: Option<LpgArrDeduccionRespType> => "deducciones",
-    total_deduccion: Option<crate::Decimal> => "totalDeduccion",
+    total_deduccion: Option<crate::FixedDecimal> => "totalDeduccion",
     retenciones: Option<LpgArrRetencionRespType> => "retenciones",
-    total_retencion: Option<crate::Decimal> => "totalRetencion",
-    total_retencion_afip: Option<crate::Decimal> => "totalRetencionAfip",
-    total_otras_retenciones: Option<crate::Decimal> => "totalOtrasRetenciones",
-    total_neto_a_pagar: Option<crate::Decimal> => "totalNetoAPagar",
-    total_iva_rg4310_18: Option<crate::Decimal> => "totalIvaRg4310_18",
-    total_pago_segun_condicion: Option<crate::Decimal> => "totalPagoSegunCondicion",
+    total_retencion: Option<crate::FixedDecimal> => "totalRetencion",
+    total_retencion_afip: Option<crate::FixedDecimal> => "totalRetencionAfip",
+    total_otras_retenciones: Option<crate::FixedDecimal> => "totalOtrasRetenciones",
+    total_neto_a_pagar: Option<crate::FixedDecimal> => "totalNetoAPagar",
+    total_iva_rg4310_18: Option<crate::FixedDecimal> => "totalIvaRg4310_18",
+    total_pago_segun_condicion: Option<crate::FixedDecimal> => "totalPagoSegunCondicion",
 } []);
 
 record!(LpgTotalesUnifcadosType "LpgTotalesUnifcadosType" [] {
-    sub_total_deb_cred: crate::Decimal => "subTotalDebCred",
-    total_base_deducciones: crate::Decimal => "totalBaseDeducciones",
-    sub_total_general: crate::Decimal => "subTotalGeneral",
-    iva_deducciones: crate::Decimal => "ivaDeducciones",
-    iva105: crate::Decimal => "iva105",
-    iva21: crate::Decimal => "iva21",
-    retenciones_ganancias: crate::Decimal => "retencionesGanancias",
-    retenciones_iva: crate::Decimal => "retencionesIVA",
-    importe_otras_retenciones: crate::Decimal => "importeOtrasRetenciones",
-    importe_neto: crate::Decimal => "importeNeto",
-    iva_rg4310_18: crate::Decimal => "ivaRG4310_18",
-    pago_s_condicion: crate::Decimal => "pagoSCondicion",
+    sub_total_deb_cred: crate::FixedDecimal => "subTotalDebCred",
+    total_base_deducciones: crate::FixedDecimal => "totalBaseDeducciones",
+    sub_total_general: crate::FixedDecimal => "subTotalGeneral",
+    iva_deducciones: crate::FixedDecimal => "ivaDeducciones",
+    iva105: crate::FixedDecimal => "iva105",
+    iva21: crate::FixedDecimal => "iva21",
+    retenciones_ganancias: crate::FixedDecimal => "retencionesGanancias",
+    retenciones_iva: crate::FixedDecimal => "retencionesIVA",
+    importe_otras_retenciones: crate::FixedDecimal => "importeOtrasRetenciones",
+    importe_neto: crate::FixedDecimal => "importeNeto",
+    iva_rg4310_18: crate::FixedDecimal => "ivaRG4310_18",
+    pago_s_condicion: crate::FixedDecimal => "pagoSCondicion",
 } []);
 
 record!(LiquidacionAjustarContrato "ajustarContratoReq" ["auth" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuit" => "nestedcuit", "auth" => "close"] {
@@ -647,10 +675,10 @@ record!(LpgAjusteContratoBaseType "LpgAjusteContratoBaseType" [] {
     cuit_vendedor: i64 => "cuitVendedor",
     cuit_corredor: Option<i64> => "cuitCorredor",
     cuit_comprador: i64 => "cuitComprador",
-    precio_ref_tn: crate::Decimal => "precioRefTn",
+    precio_ref_tn: crate::FixedDecimal => "precioRefTn",
     cod_grado_ent: String => "codGradoEnt",
-    val_grado_ent: crate::Decimal => "valGradoEnt",
-    precio_flete_tn: crate::Decimal => "precioFleteTn",
+    val_grado_ent: crate::FixedDecimal => "valGradoEnt",
+    precio_flete_tn: crate::FixedDecimal => "precioFleteTn",
     cod_puerto: i64 => "codPuerto",
     des_puerto_localidad: Option<String> => "desPuertoLocalidad",
     cod_localidad: i64 => "codLocalidad",
@@ -661,11 +689,11 @@ record!(LpgAjustePorImporteType "LpgAjustePorImporteType" [] {
     datos_adicionales: Option<String> => "datosAdicionales",
     opcionales: Option<LpgArrOpcionalType> => "opcionales",
     concepto_importe_iva0: Option<String> => "conceptoImporteIva0",
-    importe_ajustar_iva0: Option<crate::Decimal> => "importeAjustarIva0",
+    importe_ajustar_iva0: Option<crate::FixedDecimal> => "importeAjustarIva0",
     concepto_importe_iva105: Option<String> => "conceptoImporteIva105",
-    importe_ajustar_iva105: Option<crate::Decimal> => "importeAjustarIva105",
+    importe_ajustar_iva105: Option<crate::FixedDecimal> => "importeAjustarIva105",
     concepto_importe_iva21: Option<String> => "conceptoImporteIva21",
-    importe_ajustar_iva21: Option<crate::Decimal> => "importeAjustarIva21",
+    importe_ajustar_iva21: Option<crate::FixedDecimal> => "importeAjustarIva21",
     deducciones: Option<LpgArrDeduccionType> => "deducciones",
     retenciones: Option<LpgArrRetencionType> => "retenciones",
 } []);
@@ -732,7 +760,9 @@ record!(LpgLiqPorContratoConsReturnType "LpgLiqPorContratoConsReturnType" [] {
 
 record!(LpgArrCoeType "LpgArrCoeType" [] {
     coe: Vec<i64> => "coe",
-} []);
+} [] validate_cardinality {
+    occurs(coe, 1..);
+});
 
 record!(AjustePorContratoConsultar "ajustePorContratoConsultarReq" ["auth" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuit" => "nestedcuit", "auth" => "close"] {
     nro_contrato: i64 => "nroContrato",
@@ -765,7 +795,7 @@ record!(LsgLiqBaseType "LsgLiqBaseType" [] {
     cod_puerto: i64 => "codPuerto",
     des_puerto_localidad: Option<String> => "desPuertoLocalidad",
     cod_grano: i64 => "codGrano",
-    cantidad_tn: crate::Decimal => "cantidadTn",
+    cantidad_tn: crate::FixedDecimal => "cantidadTn",
     cuit_vendedor: i64 => "cuitVendedor",
     nro_act_vendedor: i64 => "nroActVendedor",
     nro_ing_bruto_vendedor: i64 => "nroIngBrutoVendedor",
@@ -774,9 +804,9 @@ record!(LsgLiqBaseType "LsgLiqBaseType" [] {
     cuit_corredor: Option<i64> => "cuitCorredor",
     nro_ing_bruto_corredor: Option<i64> => "nroIngBrutoCorredor",
     fecha_precio_operacion: String => "fechaPrecioOperacion",
-    precio_ref_tn: crate::Decimal => "precioRefTn",
-    precio_operacion: crate::Decimal => "precioOperacion",
-    alic_iva_operacion: Option<crate::Decimal> => "alicIvaOperacion",
+    precio_ref_tn: crate::FixedDecimal => "precioRefTn",
+    precio_operacion: crate::FixedDecimal => "precioOperacion",
+    alic_iva_operacion: Option<crate::FixedDecimal> => "alicIvaOperacion",
     campania_p_pal: i64 => "campaniaPPal",
     cod_localidad: i64 => "codLocalidad",
     cod_provincia: i16 => "codProvincia",
@@ -788,14 +818,14 @@ record!(LsgLiqBaseType "LsgLiqBaseType" [] {
 
 record!(LsgDeduccionType "LsgDeduccionType" [] {
     detalle_aclaratoria: String => "detalleAclaratoria",
-    base_calculo: crate::Decimal => "baseCalculo",
-    alicuota_iva: crate::Decimal => "alicuotaIVA",
+    base_calculo: crate::FixedDecimal => "baseCalculo",
+    alicuota_iva: crate::FixedDecimal => "alicuotaIVA",
 } []);
 
 record!(LsgPercepcionType "LsgPercepcionType" [] {
     detalle_aclaratoria: String => "detalleAclaratoria",
-    base_calculo: crate::Decimal => "baseCalculo",
-    alicuota: crate::Decimal => "alicuota",
+    base_calculo: crate::FixedDecimal => "baseCalculo",
+    alicuota: crate::FixedDecimal => "alicuota",
 } []);
 
 record!(LsgFacturaPapelBaseType "LsgFacturaPapelBaseType" [] {
@@ -820,12 +850,12 @@ record!(LsgAutorizacionRespType "LsgAutorizacionRespType" [] {
     pto_emision: i64 => "ptoEmision",
     nro_orden: i64 => "nroOrden",
     fecha_liquidacion: Option<String> => "fechaLiquidacion",
-    sub_total: Option<crate::Decimal> => "subTotal",
-    importe_iva: Option<crate::Decimal> => "importeIva",
-    operacion_con_iva: Option<crate::Decimal> => "operacionConIva",
+    sub_total: Option<crate::FixedDecimal> => "subTotal",
+    importe_iva: Option<crate::FixedDecimal> => "importeIva",
+    operacion_con_iva: Option<crate::FixedDecimal> => "operacionConIva",
     coe: Option<i64> => "coe",
-    total_deducciones: Option<crate::Decimal> => "totalDeducciones",
-    total_percepciones: Option<crate::Decimal> => "totalPercepciones",
+    total_deducciones: Option<crate::FixedDecimal> => "totalDeducciones",
+    total_percepciones: Option<crate::FixedDecimal> => "totalPercepciones",
 } []);
 
 record!(LsgConsultarXCoe "lsgConsultarXCoeReq" ["auth" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuit" => "nestedcuit", "auth" => "close"] {
@@ -864,19 +894,19 @@ record!(LsgBaseType "LsgBaseType" [] {
     cuit_corredor: Option<i64> => "cuitCorredor",
     nro_ing_bruto_corredor: Option<i64> => "nroIngBrutoCorredor",
     cod_grano: i64 => "codGrano",
-    peso_neto_en_tn: crate::Decimal => "pesoNetoEnTn",
+    peso_neto_en_tn: crate::FixedDecimal => "pesoNetoEnTn",
     campania: i64 => "campania",
     fecha_precio_operacion: String => "fechaPrecioOperacion",
     cod_puerto: i64 => "codPuerto",
     descripcion_puerto_localidad: Option<String> => "descripcionPuertoLocalidad",
     otra_localidad: Option<String> => "otraLocalidad",
-    precio_referencia_tn: crate::Decimal => "precioReferenciaTn",
-    precio_operacion_tn: crate::Decimal => "precioOperacionTn",
-    alicuota_iva_operacion: crate::Decimal => "alicuotaIvaOperacion",
+    precio_referencia_tn: crate::FixedDecimal => "precioReferenciaTn",
+    precio_operacion_tn: crate::FixedDecimal => "precioOperacionTn",
+    alicuota_iva_operacion: crate::FixedDecimal => "alicuotaIvaOperacion",
     deduccion: Vec<LsgDeduccionType> => "deduccion",
     percepcion: Vec<LsgPercepcionType> => "percepcion",
-    total_deducciones: Option<crate::Decimal> => "totalDeducciones",
-    todal_percepciones: Option<crate::Decimal> => "todalPercepciones",
+    total_deducciones: Option<crate::FixedDecimal> => "totalDeducciones",
+    todal_percepciones: Option<crate::FixedDecimal> => "todalPercepciones",
     cod_provincia_operacion: i16 => "codProvinciaOperacion",
     cod_localidad_operacion: i64 => "codLocalidadOperacion",
     localidad_emision: String => "localidadEmision",
@@ -890,10 +920,10 @@ record!(LsgResp2Type "LsgResp2Type" [] {
     pto_emision: i64 => "ptoEmision",
     nro_orden: i64 => "nroOrden",
     fecha_liquidacion: Option<String> => "fechaLiquidacion",
-    precio_operacion: Option<crate::Decimal> => "precioOperacion",
-    subtotal: Option<crate::Decimal> => "subtotal",
-    importe_iva: Option<crate::Decimal> => "importeIva",
-    operacion_con_iva: Option<crate::Decimal> => "operacionConIva",
+    precio_operacion: Option<crate::FixedDecimal> => "precioOperacion",
+    subtotal: Option<crate::FixedDecimal> => "subtotal",
+    importe_iva: Option<crate::FixedDecimal> => "importeIva",
+    operacion_con_iva: Option<crate::FixedDecimal> => "operacionConIva",
     coe: Option<i64> => "coe",
     coe_ajustado: Option<i64> => "coeAjustado",
     datos_adicionales: Option<String> => "datosAdicionales",
@@ -911,23 +941,23 @@ record!(LsgAjusteBaseRespType "LsgAjusteBaseRespType" [] {
 
 record!(LsgAjusteBaseReqType "LsgAjusteBaseReqType" [] {
     concepto_iva0: Option<String> => "conceptoIva0",
-    importe_ajustar0: Option<crate::Decimal> => "importeAjustar0",
+    importe_ajustar0: Option<crate::FixedDecimal> => "importeAjustar0",
     concepto_iva10: Option<String> => "conceptoIva10",
-    importe_ajustar10: Option<crate::Decimal> => "importeAjustar10",
+    importe_ajustar10: Option<crate::FixedDecimal> => "importeAjustar10",
     concepto_iva21: Option<String> => "conceptoIva21",
-    importe_ajustar21: Option<crate::Decimal> => "importeAjustar21",
+    importe_ajustar21: Option<crate::FixedDecimal> => "importeAjustar21",
     percepcion: Vec<LsgPercepcionType> => "percepcion",
     datos_adicionales: Option<String> => "datosAdicionales",
 } []);
 
 record!(LsgTotalesUnificadosType "LsgTotalesUnificadosType" [] {
-    subtotal_cred_deb: Option<crate::Decimal> => "subtotalCredDeb",
-    subtotal_general: Option<crate::Decimal> => "subtotalGeneral",
-    iva105: Option<crate::Decimal> => "iva105",
-    iva21: Option<crate::Decimal> => "iva21",
-    total_base_percepciones: Option<crate::Decimal> => "totalBasePercepciones",
-    importe_neto: Option<crate::Decimal> => "importeNeto",
-    pago_segun_condicion: Option<crate::Decimal> => "pagoSegunCondicion",
+    subtotal_cred_deb: Option<crate::FixedDecimal> => "subtotalCredDeb",
+    subtotal_general: Option<crate::FixedDecimal> => "subtotalGeneral",
+    iva105: Option<crate::FixedDecimal> => "iva105",
+    iva21: Option<crate::FixedDecimal> => "iva21",
+    total_base_percepciones: Option<crate::FixedDecimal> => "totalBasePercepciones",
+    importe_neto: Option<crate::FixedDecimal> => "importeNeto",
+    pago_segun_condicion: Option<crate::FixedDecimal> => "pagoSegunCondicion",
 } []);
 
 record!(LsgConsultarXNroOrden "lsgConsultarXNroOrdenReq" ["auth" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuit" => "nestedcuit", "auth" => "close"] {
@@ -994,15 +1024,15 @@ record!(LsgAjustarXCoeContratoReturnType "LsgAjustarXCoeContratoReturnType" [] {
 record!(LsgAjusteCredDebRespType "LsgAjusteCredDebRespType" [] {
     nro_op_comercial: Option<i64> => "nroOpComercial",
     fecha_liquidacion: Option<String> => "fechaLiquidacion",
-    precio_operacion: Option<crate::Decimal> => "precioOperacion",
-    sub_total: Option<crate::Decimal> => "subTotal",
-    importe_iva: Option<crate::Decimal> => "importeIVA",
+    precio_operacion: Option<crate::FixedDecimal> => "precioOperacion",
+    sub_total: Option<crate::FixedDecimal> => "subTotal",
+    importe_iva: Option<crate::FixedDecimal> => "importeIVA",
     total_peso_neto: Option<i64> => "totalPesoNeto",
     importe: Vec<LpgImportesNetoAjustadoType> => "importe",
     percepcion: Vec<LsgPercepcionType> => "percepcion",
-    total_percepcion: Option<crate::Decimal> => "totalPercepcion",
-    total_neto_a_pagar: Option<crate::Decimal> => "totalNetoAPagar",
-    total_pago_segun_condicion: Option<crate::Decimal> => "totalPagoSegunCondicion",
+    total_percepcion: Option<crate::FixedDecimal> => "totalPercepcion",
+    total_neto_a_pagar: Option<crate::FixedDecimal> => "totalNetoAPagar",
+    total_pago_segun_condicion: Option<crate::FixedDecimal> => "totalPagoSegunCondicion",
 } []);
 
 record!(LsgAjustarXContrato "lsgAjustarXContratoReq" ["auth" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuit" => "nestedcuit", "auth" => "close"] {
@@ -1075,64 +1105,64 @@ record!(CgAutorizarPrimariaType "CgAutorizarPrimariaType" [] {
     ctg: Vec<CgCtgType> => "ctg",
     carta_porte_ferroviaria: Vec<CgCartaPorteFerroviariaType> => "cartaPorteFerroviaria",
     descripcion_tipo_grano: String => "descripcionTipoGrano",
-    monto_almacenaje: crate::Decimal => "montoAlmacenaje",
-    monto_acarreo: crate::Decimal => "montoAcarreo",
-    monto_gastos_generales: crate::Decimal => "montoGastosGenerales",
-    monto_zarandeo: crate::Decimal => "montoZarandeo",
-    porcentaje_secado_de: crate::Decimal => "porcentajeSecadoDe",
-    porcentaje_secado_a: crate::Decimal => "porcentajeSecadoA",
-    monto_secado: crate::Decimal => "montoSecado",
-    monto_por_cada_punto_exceso: crate::Decimal => "montoPorCadaPuntoExceso",
-    monto_otros: crate::Decimal => "montoOtros",
+    monto_almacenaje: crate::FixedDecimal => "montoAlmacenaje",
+    monto_acarreo: crate::FixedDecimal => "montoAcarreo",
+    monto_gastos_generales: crate::FixedDecimal => "montoGastosGenerales",
+    monto_zarandeo: crate::FixedDecimal => "montoZarandeo",
+    porcentaje_secado_de: crate::FixedDecimal => "porcentajeSecadoDe",
+    porcentaje_secado_a: crate::FixedDecimal => "porcentajeSecadoA",
+    monto_secado: crate::FixedDecimal => "montoSecado",
+    monto_por_cada_punto_exceso: crate::FixedDecimal => "montoPorCadaPuntoExceso",
+    monto_otros: crate::FixedDecimal => "montoOtros",
     calidad: Option<CgCalidadType> => "calidad",
-    peso_neto_merma_volatil: crate::Decimal => "pesoNetoMermaVolatil",
+    peso_neto_merma_volatil: crate::FixedDecimal => "pesoNetoMermaVolatil",
     servicios_forma_de_pago: Option<String> => "serviciosFormaDePago",
-    servicios_otros: Option<crate::Decimal> => "serviciosOtros",
-    servicios_conceptos_no_gravados: Option<crate::Decimal> => "serviciosConceptosNoGravados",
-    servicios_percepciones_iva: Option<crate::Decimal> => "serviciosPercepcionesIVA",
-    servicios_otras_percepciones: Option<crate::Decimal> => "serviciosOtrasPercepciones",
+    servicios_otros: Option<crate::FixedDecimal> => "serviciosOtros",
+    servicios_conceptos_no_gravados: Option<crate::FixedDecimal> => "serviciosConceptosNoGravados",
+    servicios_percepciones_iva: Option<crate::FixedDecimal> => "serviciosPercepcionesIVA",
+    servicios_otras_percepciones: Option<crate::FixedDecimal> => "serviciosOtrasPercepciones",
 } []);
 
 record!(CgCtgType "CgCTGType" [] {
     nro_ctg: i64 => "nroCTG",
     nro_carta_de_porte: String => "nroCartaDePorte",
-    peso_neto_confirmado_definitivo: crate::Decimal => "pesoNetoConfirmadoDefinitivo",
-    porcentaje_secado_humedad: crate::Decimal => "porcentajeSecadoHumedad",
-    importe_secado: crate::Decimal => "importeSecado",
-    peso_neto_merma_secado: crate::Decimal => "pesoNetoMermaSecado",
-    tarifa_secado: crate::Decimal => "tarifaSecado",
-    importe_zarandeo: crate::Decimal => "importeZarandeo",
-    peso_neto_merma_zarandeo: crate::Decimal => "pesoNetoMermaZarandeo",
-    tarifa_zarandeo: crate::Decimal => "tarifaZarandeo",
+    peso_neto_confirmado_definitivo: crate::FixedDecimal => "pesoNetoConfirmadoDefinitivo",
+    porcentaje_secado_humedad: crate::FixedDecimal => "porcentajeSecadoHumedad",
+    importe_secado: crate::FixedDecimal => "importeSecado",
+    peso_neto_merma_secado: crate::FixedDecimal => "pesoNetoMermaSecado",
+    tarifa_secado: crate::FixedDecimal => "tarifaSecado",
+    importe_zarandeo: crate::FixedDecimal => "importeZarandeo",
+    peso_neto_merma_zarandeo: crate::FixedDecimal => "pesoNetoMermaZarandeo",
+    tarifa_zarandeo: crate::FixedDecimal => "tarifaZarandeo",
 } []);
 
 record!(CgCartaPorteFerroviariaType "CgCartaPorteFerroviariaType" [] {
     nro_carta_porte: i64 => "nroCartaPorte",
-    peso_neto_confirmado_definitivo: crate::Decimal => "pesoNetoConfirmadoDefinitivo",
-    porcentaje_secado_humedad: crate::Decimal => "porcentajeSecadoHumedad",
-    importe_secado: crate::Decimal => "importeSecado",
-    peso_neto_merma_secado: crate::Decimal => "pesoNetoMermaSecado",
-    tarifa_secado: crate::Decimal => "tarifaSecado",
-    importe_zarandeo: crate::Decimal => "importeZarandeo",
-    peso_neto_merma_zarandeo: crate::Decimal => "pesoNetoMermaZarandeo",
-    tarifa_zarandeo: crate::Decimal => "tarifaZarandeo",
+    peso_neto_confirmado_definitivo: crate::FixedDecimal => "pesoNetoConfirmadoDefinitivo",
+    porcentaje_secado_humedad: crate::FixedDecimal => "porcentajeSecadoHumedad",
+    importe_secado: crate::FixedDecimal => "importeSecado",
+    peso_neto_merma_secado: crate::FixedDecimal => "pesoNetoMermaSecado",
+    tarifa_secado: crate::FixedDecimal => "tarifaSecado",
+    importe_zarandeo: crate::FixedDecimal => "importeZarandeo",
+    peso_neto_merma_zarandeo: crate::FixedDecimal => "pesoNetoMermaZarandeo",
+    tarifa_zarandeo: crate::FixedDecimal => "tarifaZarandeo",
 } []);
 
 record!(CgCalidadType "CgCalidadType" [] {
     analisis_muestra: i64 => "analisisMuestra",
     nro_boletin: i64 => "nroBoletin",
     cod_grado: Option<String> => "codGrado",
-    valor_grado: Option<crate::Decimal> => "valorGrado",
-    valor_cont_proteico: crate::Decimal => "valorContProteico",
-    valor_factor: Option<crate::Decimal> => "valorFactor",
+    valor_grado: Option<crate::FixedDecimal> => "valorGrado",
+    valor_cont_proteico: crate::FixedDecimal => "valorContProteico",
+    valor_factor: Option<crate::FixedDecimal> => "valorFactor",
     detalle_muestra_analisis: Vec<CgDetalleMuestraAnalisisType> => "detalleMuestraAnalisis",
 } []);
 
 record!(CgDetalleMuestraAnalisisType "CgDetalleMuestraAnalisisType" [] {
     descripcion_rubro: String => "descripcionRubro",
     tipo_rubro: String => "tipoRubro",
-    porcentaje: crate::Decimal => "porcentaje",
-    valor: crate::Decimal => "valor",
+    porcentaje: crate::FixedDecimal => "porcentaje",
+    valor: crate::FixedDecimal => "valor",
 } []);
 
 record!(CgAutorizarRetiroTransferenciaType "CgAutorizarRetiroTransferenciaType" [] {
@@ -1155,14 +1185,14 @@ record!(CgAutorizarPreexistenteType "CgAutorizarPreexistenteType" [] {
     nro_certificado_deposito_preexistente: i64 => "nroCertificadoDepositoPreexistente",
     cac_certificado_deposito_preexistente: i64 => "cacCertificadoDepositoPreexistente",
     fecha_emision_certificado_deposito_preexistente: String => "fechaEmisionCertificadoDepositoPreexistente",
-    peso_neto: crate::Decimal => "pesoNeto",
+    peso_neto: crate::FixedDecimal => "pesoNeto",
 } []);
 
 record!(CgAutorizarPreexistenteFusionType "CgAutorizarPreexistenteFusionType" [] {
     nro_planta: i32 => "nroPlanta",
     nro_certificado_deposito_preexistente: i64 => "nroCertificadoDepositoPreexistente",
     fecha_emision_certificado_deposito_preexistente: String => "fechaEmisionCertificadoDepositoPreexistente",
-    peso_neto: crate::Decimal => "pesoNeto",
+    peso_neto: crate::FixedDecimal => "pesoNeto",
 } []);
 
 record!(CgAutorizarResponse "cgAutorizarResp" [] {
@@ -1188,20 +1218,20 @@ record!(CgAutorizacionType "CgAutorizacionType" [] {
 } []);
 
 record!(CgPesosResumenType "CgPesosResumenType" [] {
-    peso_bruto_certificado: crate::Decimal => "pesoBrutoCertificado",
-    peso_merma_volatil: crate::Decimal => "pesoMermaVolatil",
-    peso_merma_secado: crate::Decimal => "pesoMermaSecado",
-    peso_merma_zarandeo: crate::Decimal => "pesoMermaZarandeo",
-    peso_neto_certificado: crate::Decimal => "pesoNetoCertificado",
+    peso_bruto_certificado: crate::FixedDecimal => "pesoBrutoCertificado",
+    peso_merma_volatil: crate::FixedDecimal => "pesoMermaVolatil",
+    peso_merma_secado: crate::FixedDecimal => "pesoMermaSecado",
+    peso_merma_zarandeo: crate::FixedDecimal => "pesoMermaZarandeo",
+    peso_neto_certificado: crate::FixedDecimal => "pesoNetoCertificado",
 } []);
 
 record!(CgServiciosResumenType "CgServiciosResumenType" [] {
-    servicio_secado: crate::Decimal => "servicioSecado",
-    servicio_zarandeo: crate::Decimal => "servicioZarandeo",
-    servicio_otros: crate::Decimal => "servicioOtros",
-    servicio_gastos_generales: crate::Decimal => "servicioGastosGenerales",
-    importe_iva: crate::Decimal => "importeIVA",
-    servicio_total: crate::Decimal => "servicioTotal",
+    servicio_secado: crate::FixedDecimal => "servicioSecado",
+    servicio_zarandeo: crate::FixedDecimal => "servicioZarandeo",
+    servicio_otros: crate::FixedDecimal => "servicioOtros",
+    servicio_gastos_generales: crate::FixedDecimal => "servicioGastosGenerales",
+    importe_iva: crate::FixedDecimal => "importeIVA",
+    servicio_total: crate::FixedDecimal => "servicioTotal",
 } []);
 
 record!(CgPlantaType "CgPlantaType" [] {
@@ -1232,7 +1262,9 @@ record!(CgBuscarCtgReturnType "CgBuscarCtgReturnType" [] {
     errores: Option<LpgArrErrorType> => "errores",
     errores_formato: Option<LpgArrErrorType> => "erroresFormato",
     eventos: Option<LpgArrEventoType> => "eventos",
-} []);
+} [] validate_cardinality {
+    occurs(ctg, 1..);
+});
 
 record!(CgCartaDePorteType "CgCartaDePorteType" [] {
     campania: i64 => "campania",
@@ -1266,7 +1298,9 @@ record!(CgBuscarCertConSaldoDisponibleReturnType "CgBuscarCertConSaldoDisponible
     errores: Option<LpgArrErrorType> => "errores",
     errores_formato: Option<LpgArrErrorType> => "erroresFormato",
     eventos: Option<LpgArrEventoType> => "eventos",
-} []);
+} [] validate_cardinality {
+    occurs(certificado, 1..);
+});
 
 record!(CgCertificadoType "CgCertificadoType" [] {
     coe: i64 => "coe",
@@ -1330,11 +1364,11 @@ record!(CgConsultarReturnType "CgConsultarReturnType" [] {
     preexistente: Option<CgAutorizarPreexistenteType> => "preexistente",
     nro_planta: Option<i32> => "nroPlanta",
     cuit_depositario: Option<i64> => "cuitDepositario",
-    alicuota_iva: Option<crate::Decimal> => "alicuotaIVA",
+    alicuota_iva: Option<crate::FixedDecimal> => "alicuotaIVA",
     cuit_remitente_comercial: Option<i64> => "cuitRemitenteComercial",
     cod_localidad: Option<i64> => "codLocalidad",
     cod_provincia: Option<i16> => "codProvincia",
-    kilos_disponible: Option<crate::Decimal> => "kilosDisponible",
+    kilos_disponible: Option<crate::FixedDecimal> => "kilosDisponible",
     pdf: Option<String> => "pdf",
     errores: Option<LpgArrErrorType> => "errores",
     errores_formato: Option<LpgArrErrorType> => "erroresFormato",
@@ -1386,11 +1420,11 @@ record!(LpgLiquidacionAnticipoBaseType "LpgLiquidacionAnticipoBaseType" [] {
     actua_corredor: Option<String> => "actuaCorredor",
     liquida_corredor: String => "liquidaCorredor",
     cuit_corredor: Option<i64> => "cuitCorredor",
-    comision_corredor: Option<crate::Decimal> => "comisionCorredor",
+    comision_corredor: Option<crate::FixedDecimal> => "comisionCorredor",
     nro_ing_bruto_corredor: Option<i64> => "nroIngBrutoCorredor",
     fecha_precio_operacion: String => "fechaPrecioOperacion",
-    precio_ref_tn: crate::Decimal => "precioRefTn",
-    alic_iva_operacion: Option<crate::Decimal> => "alicIvaOperacion",
+    precio_ref_tn: crate::FixedDecimal => "precioRefTn",
+    alic_iva_operacion: Option<crate::FixedDecimal> => "alicIvaOperacion",
     campania_ppal: i64 => "campaniaPpal",
     cod_loc_procedencia: i64 => "codLocProcedencia",
     cod_prov_procedencia: i16 => "codProvProcedencia",
@@ -1462,22 +1496,22 @@ operation!(LiquidacionPorContratoConsultar => LiquidacionPorContratoConsultarRes
 operation!(AjustePorContratoConsultar => AjustePorContratoConsultarResponse, "ajustePorContratoConsultar", "m:ajustePorContratoConsultarReq", "ajustePorContratoConsultarResp", "http://serviciosjava.afip.gob.ar/wslpg/ajustePorContratoConsultar", true, false);
 operation!(AjusteXNroOrdenConsultar => AjusteXNroOrdenConsultarResponse, "ajusteXNroOrdenConsultar", "m:ajusteXNroOrdenConsReq", "ajusteXNroOrdenConsResp", "http://serviciosjava.afip.gob.ar/wslpg/ajusteXNroOrdenConsultar", true, false);
 operation!(LsgAutorizar => LsgAutorizarResponse, "lsgAutorizar", "m:lsgAutorizarReq", "lsgAutorizarResp", "http://serviciosjava.afip.gob.ar/wslpg/lsgAutorizar", true, true);
-operation!(LsgConsultarXCoe => LsgConsultarXCoeResponse, "lsgConsultarXCoe", "m:lsgConsultarXCoeReq", "lsgConsultarXCoeResp", "http://serviciosjava.afip.gob.ar/wslpg/lsgConsultarXCoe", true, true);
-operation!(LsgConsultarXNroOrden => LsgConsultarXNroOrdenResponse, "lsgConsultarXNroOrden", "m:lsgConsultarXNroOrdenReq", "lsgConsultarXNroOrdenResp", "http://serviciosjava.afip.gob.ar/wslpg/lsgConsultarXNroOrden", true, true);
-operation!(LsgConsultarUltimoNroOrden => LsgConsultarUltimoNroOrdenResponse, "lsgConsultarUltimoNroOrden", "m:lsgConsultarUltimoNroOrdenReq", "lsgConsultarUltimoNroOrdenResp", "http://serviciosjava.afip.gob.ar/wslpg/lsgConsultarUltimoNroOrden", true, true);
+operation!(LsgConsultarXCoe => LsgConsultarXCoeResponse, "lsgConsultarXCoe", "m:lsgConsultarXCoeReq", "lsgConsultarXCoeResp", "http://serviciosjava.afip.gob.ar/wslpg/lsgConsultarXCoe", true, false);
+operation!(LsgConsultarXNroOrden => LsgConsultarXNroOrdenResponse, "lsgConsultarXNroOrden", "m:lsgConsultarXNroOrdenReq", "lsgConsultarXNroOrdenResp", "http://serviciosjava.afip.gob.ar/wslpg/lsgConsultarXNroOrden", true, false);
+operation!(LsgConsultarUltimoNroOrden => LsgConsultarUltimoNroOrdenResponse, "lsgConsultarUltimoNroOrden", "m:lsgConsultarUltimoNroOrdenReq", "lsgConsultarUltimoNroOrdenResp", "http://serviciosjava.afip.gob.ar/wslpg/lsgConsultarUltimoNroOrden", true, false);
 operation!(LsgAnular => LsgAnularResponse, "lsgAnular", "m:lsgAnularReq", "lsgAnularResp", "http://serviciosjava.afip.gob.ar/wslpg/lsgAnular", true, true);
 operation!(LsgAjustarXCoe => LsgAjustarXCoeResponse, "lsgAjustarXCoe", "m:lsgAjustarXCoeReq", "lsgAjustarXCoeResp", "http://serviciosjava.afip.gob.ar/wslpg/lsgAjustarXCoe", true, true);
 operation!(LsgAjustarXContrato => LsgAjustarXContratoResponse, "lsgAjustarXContrato", "m:lsgAjustarXContratoReq", "lsgAjustarXContratoResp", "http://serviciosjava.afip.gob.ar/wslpg/lsgAjustarXContrato", true, true);
 operation!(LsgAsociarAContrato => LsgAsociarAContratoResponse, "lsgAsociarAContrato", "m:lsgAsociarAContratoReq", "lsgAsociarAContratoResp", "http://serviciosjava.afip.gob.ar/wslpg/lsgAsociarAContrato", true, true);
-operation!(LsgConsultarXContrato => LsgConsultarXContratoResponse, "lsgConsultarXContrato", "m:lsgConsultarXContratoReq", "lsgConsultarXContratoResp", "http://serviciosjava.afip.gob.ar/wslpg/lsgConsultarXContrato", true, true);
+operation!(LsgConsultarXContrato => LsgConsultarXContratoResponse, "lsgConsultarXContrato", "m:lsgConsultarXContratoReq", "lsgConsultarXContratoResp", "http://serviciosjava.afip.gob.ar/wslpg/lsgConsultarXContrato", true, false);
 operation!(CgAutorizar => CgAutorizarResponse, "cgAutorizar", "m:cgAutorizarReq", "cgAutorizarResp", "http://serviciosjava.afip.gob.ar/wslpg/cgAutorizar", true, true);
-operation!(CgBuscarCtg => CgBuscarCtgResponse, "cgBuscarCtg", "m:cgBuscarCtgReq", "cgBuscarCtgResp", "http://serviciosjava.afip.gob.ar/wslpg/cgBuscarCtg", true, true);
-operation!(CgBuscarCertConSaldoDisponible => CgBuscarCertConSaldoDisponibleResponse, "cgBuscarCertConSaldoDisponible", "m:cgBuscarCertConSaldoDisponibleReq", "cgBuscarCertConSaldoDisponibleResp", "http://serviciosjava.afip.gob.ar/wslpg/cgBuscarCertConSaldoDisponible", true, true);
-operation!(CgConsultarUltimoNroOrden => CgConsultarUltimoNroOrdenResponse, "cgConsultarUltimoNroOrden", "m:cgConsultarUltimoNroOrdenReq", "cgConsultarUltimoNroOrdenResp", "http://serviciosjava.afip.gob.ar/wslpg/cgConsultarUltimoNroOrden", true, true);
+operation!(CgBuscarCtg => CgBuscarCtgResponse, "cgBuscarCtg", "m:cgBuscarCtgReq", "cgBuscarCtgResp", "http://serviciosjava.afip.gob.ar/wslpg/cgBuscarCtg", true, false);
+operation!(CgBuscarCertConSaldoDisponible => CgBuscarCertConSaldoDisponibleResponse, "cgBuscarCertConSaldoDisponible", "m:cgBuscarCertConSaldoDisponibleReq", "cgBuscarCertConSaldoDisponibleResp", "http://serviciosjava.afip.gob.ar/wslpg/cgBuscarCertConSaldoDisponible", true, false);
+operation!(CgConsultarUltimoNroOrden => CgConsultarUltimoNroOrdenResponse, "cgConsultarUltimoNroOrden", "m:cgConsultarUltimoNroOrdenReq", "cgConsultarUltimoNroOrdenResp", "http://serviciosjava.afip.gob.ar/wslpg/cgConsultarUltimoNroOrden", true, false);
 operation!(CgSolicitarAnulacion => CgSolicitarAnulacionResponse, "cgSolicitarAnulacion", "m:cgSolicitarAnulacionReq", "cgSolicitarAnulacionResp", "http://serviciosjava.afip.gob.ar/wslpg/cgSolicitarAnulacion", true, true);
 operation!(CgConfirmarAnulacion => CgConfirmarAnulacionResponse, "cgConfirmarAnulacion", "m:cgConfirmarAnulacionReq", "cgConfirmarAnulacionResp", "http://serviciosjava.afip.gob.ar/wslpg/cgConfirmarAnulacion", true, true);
-operation!(CgConsultarXCoe => CgConsultarXCoeResponse, "cgConsultarXCoe", "m:cgConsultarXCoeReq", "cgConsultarXCoeResp", "http://serviciosjava.afip.gob.ar/wslpg/cgConsultarXCoe", true, true);
-operation!(CgConsultarXNroOrden => CgConsultarXNroOrdenResponse, "cgConsultarXNroOrden", "m:CgConsultarXNroOrdenReq", "CgConsultarXNroOrdenResp", "http://serviciosjava.afip.gob.ar/wslpg/cgConsultarXNroOrden", true, true);
+operation!(CgConsultarXCoe => CgConsultarXCoeResponse, "cgConsultarXCoe", "m:cgConsultarXCoeReq", "cgConsultarXCoeResp", "http://serviciosjava.afip.gob.ar/wslpg/cgConsultarXCoe", true, false);
+operation!(CgConsultarXNroOrden => CgConsultarXNroOrdenResponse, "cgConsultarXNroOrden", "m:CgConsultarXNroOrdenReq", "CgConsultarXNroOrdenResp", "http://serviciosjava.afip.gob.ar/wslpg/cgConsultarXNroOrden", true, false);
 operation!(CgInformarCalidad => CgInformarCalidadResponse, "cgInformarCalidad", "m:CgInformarCalidadReq", "CgInformarCalidadResp", "http://serviciosjava.afip.gob.ar/wslpg/cgInformarCalidad", true, true);
 operation!(LpgAutorizarAnticipo => LpgAutorizarAnticipoResponse, "lpgAutorizarAnticipo", "m:LpgAutorizarAnticipoReq", "LpgAutorizarAnticipoResp", "http://serviciosjava.afip.gob.ar/wslpg/lpgAutorizarAnticipo", true, true);
 operation!(LpgCancelarAnticipo => LpgCancelarAnticipoResponse, "lpgCancelarAnticipo", "m:LpgCancelarAnticipoReq", "LpgCancelarAnticipoResp", "http://serviciosjava.afip.gob.ar/wslpg/lpgCancelarAnticipo", true, true);

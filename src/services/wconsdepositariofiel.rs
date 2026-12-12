@@ -43,7 +43,7 @@ record!(ArrayOfHistorialLegajo "ArrayOfHistorialLegajo" [] {
 record!(HistorialLegajo "HistorialLegajo" [] {
     id_legajo: Option<String> => "m:IdLegajo",
     estado: Option<String> => "m:Estado",
-    nro_ticket: crate::Decimal => "m:NroTicket",
+    nro_ticket: crate::FixedDecimal => "m:NroTicket",
     fecha_estado: String => "m:FechaEstado",
     cuit_declarante: Option<String> => "m:CuitDeclarante",
     cuit_importador_exportador: Option<String> => "m:CuitImportadorExportador",
@@ -107,7 +107,7 @@ record!(ArrayOfDocAdicNoDigit "ArrayOfDocAdicNoDigit" [] {
 record!(DocAdicNoDigit "DocAdicNoDigit" [] {
     id_legajo: Option<String> => "m:IdLegajo",
     estado: Option<String> => "m:Estado",
-    nro_ticket: crate::Decimal => "m:NroTicket",
+    nro_ticket: crate::FixedDecimal => "m:NroTicket",
     fecha_estado: String => "m:FechaEstado",
     indicador_psad: Option<String> => "m:IndicadorPSAD",
     cuit_depositario: Option<String> => "m:CuitDepositario",
@@ -141,7 +141,7 @@ record!(ArrayOfLegajoxInhabilitar "ArrayOfLegajoxInhabilitar" [] {
 record!(LegajoxInhabilitar "LegajoxInhabilitar" [] {
     id_legajo: Option<String> => "m:IdLegajo",
     codigo: Option<String> => "m:Codigo",
-    nro_ticket: crate::Decimal => "m:NroTicket",
+    nro_ticket: crate::FixedDecimal => "m:NroTicket",
     estado: Option<String> => "m:Estado",
     fecha_retiro: crate::Nillable<String> => "m:FechaRetiro",
     fecha_psad: crate::Nillable<String> => "m:FechaPSAD",
@@ -225,7 +225,7 @@ record!(ArrayOfLegajoRatificacion "ArrayOfLegajoRatificacion" [] {
 
 record!(LegajoRatificacion "LegajoRatificacion" [] {
     id_legajo: Option<String> => "m:IdLegajo",
-    nro_ticket: crate::Decimal => "m:NroTicket",
+    nro_ticket: crate::FixedDecimal => "m:NroTicket",
     fecha_estado: String => "m:FechaEstado",
     estado: Option<String> => "m:Estado",
     cuit_declarante: Option<String> => "m:CuitDeclarante",
@@ -264,7 +264,7 @@ record!(ArrayOfDocPendienteRpta "ArrayOfDocPendienteRpta" [] {
 record!(DocPendienteRpta "DocPendienteRpta" [] {
     id_legajo: Option<String> => "m:IdLegajo",
     codigo: Option<String> => "m:Codigo",
-    nro_ticket: crate::Decimal => "m:NroTicket",
+    nro_ticket: crate::FixedDecimal => "m:NroTicket",
     fecha: String => "m:Fecha",
     pedido: Option<String> => "m:Pedido",
     observaciones: Option<String> => "m:Observaciones",
@@ -300,7 +300,7 @@ record!(ArrayOfDevolucionPendienteRpta "ArrayOfDevolucionPendienteRpta" [] {
 record!(DevolucionPendienteRpta "DevolucionPendienteRpta" [] {
     id_legajo: Option<String> => "m:IdLegajo",
     codigo: Option<String> => "m:Codigo",
-    nro_ticket: crate::Decimal => "m:NroTicket",
+    nro_ticket: crate::FixedDecimal => "m:NroTicket",
     fecha: String => "m:Fecha",
     pedido: Option<String> => "m:Pedido",
     observaciones: Option<String> => "m:Observaciones",
@@ -328,7 +328,7 @@ record!(ResultadoEjecucionOfDummyTestConnectionOutput "ResultadoEjecucionOfDummy
 
 record!(DummyTestConnectionOutput "DummyTestConnectionOutput" [] {
     numerico_entero: i32 => "m:NumericoEntero",
-    numerico_decimal: crate::Decimal => "m:NumericoDecimal",
+    numerico_decimal: crate::FixedDecimal => "m:NumericoDecimal",
     caracteres: Option<String> => "m:Caracteres",
     fecha: String => "m:Fecha",
 } []);

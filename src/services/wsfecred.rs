@@ -58,7 +58,9 @@ record!(ConsultarCmpReturnType "ConsultarCmpReturnType" [] {
 
 record!(ArrayComprobantesType "ArrayComprobantesType" [] {
     comprobante: Vec<ComprobanteType> => "comprobante",
-} []);
+} [] validate_cardinality {
+    occurs(comprobante, 1..);
+});
 
 record!(ComprobanteType "ComprobanteType" [] {
     cuit_emisor: i64 => "cuitEmisor",
@@ -74,9 +76,9 @@ record!(ComprobanteType "ComprobanteType" [] {
     fecha_puesta_dispo: Option<String> => "fechaPuestaDispo",
     fecha_ven_pago: Option<String> => "fechaVenPago",
     fecha_ven_acep: Option<String> => "fechaVenAcep",
-    importe_total: crate::Decimal => "importeTotal",
+    importe_total: crate::FixedDecimal => "importeTotal",
     cod_moneda: String => "codMoneda",
-    cotizacion_moneda: crate::Decimal => "cotizacionMoneda",
+    cotizacion_moneda: crate::FixedDecimal => "cotizacionMoneda",
     cbu_emisor: Option<String> => "CBUEmisor",
     alias_emisor: Option<String> => "AliasEmisor",
     es_anulacion: Option<String> => "esAnulacion",
@@ -107,32 +109,40 @@ record!(IdComprobanteType "IdComprobanteType" [] {
 
 record!(ArrayTexto250SimpleType "ArrayTexto250SimpleType" [] {
     texto: Vec<String> => "texto",
-} []);
+} [] validate_cardinality {
+    occurs(texto, 1..);
+});
 
 record!(ArraySubtotalesIvaType "ArraySubtotalesIVAType" [] {
     subtotal_iva: Vec<SubtotalIvaType> => "subtotalIVA",
-} []);
+} [] validate_cardinality {
+    occurs(subtotal_iva, 1..);
+});
 
 record!(SubtotalIvaType "SubtotalIVAType" [] {
     codigo: i16 => "codigo",
-    base_imponible: crate::Decimal => "baseImponible",
-    importe: crate::Decimal => "importe",
+    base_imponible: crate::FixedDecimal => "baseImponible",
+    importe: crate::FixedDecimal => "importe",
 } []);
 
 record!(ArrayOtrosTributosType "ArrayOtrosTributosType" [] {
     otro_tributo: Vec<OtroTributoType> => "otroTributo",
-} []);
+} [] validate_cardinality {
+    occurs(otro_tributo, 1..);
+});
 
 record!(OtroTributoType "OtroTributoType" [] {
     codigo: i16 => "codigo",
     detalle: Option<String> => "detalle",
-    base_imponible: crate::Decimal => "baseImponible",
-    importe: crate::Decimal => "importe",
+    base_imponible: crate::FixedDecimal => "baseImponible",
+    importe: crate::FixedDecimal => "importe",
 } []);
 
 record!(ArrayItemsType "ArrayItemsType" [] {
     item: Vec<ItemType> => "item",
-} []);
+} [] validate_cardinality {
+    occurs(item, 1..);
+});
 
 record!(ItemType "ItemType" [] {
     orden: i32 => "orden",
@@ -141,13 +151,13 @@ record!(ItemType "ItemType" [] {
     codigo: Option<String> => "codigo",
     descripcion: String => "descripcion",
     cod_nom_mercosur: Option<String> => "codNomMercosur",
-    cantidad: Option<crate::Decimal> => "cantidad",
+    cantidad: Option<crate::FixedDecimal> => "cantidad",
     codigo_unidad_medida: Option<i16> => "codigoUnidadMedida",
-    precio_unitario: Option<crate::Decimal> => "precioUnitario",
-    importe_bonificacion: Option<crate::Decimal> => "importeBonificacion",
+    precio_unitario: Option<crate::FixedDecimal> => "precioUnitario",
+    importe_bonificacion: Option<crate::FixedDecimal> => "importeBonificacion",
     codigo_condicion_iva: i16 => "codigoCondicionIVA",
-    importe_iva: Option<crate::Decimal> => "importeIVA",
-    importe_item: crate::Decimal => "importeItem",
+    importe_iva: Option<crate::FixedDecimal> => "importeIVA",
+    importe_item: crate::FixedDecimal => "importeItem",
 } []);
 
 record!(EstadoCmpType "EstadoCmpType" [] {
@@ -157,7 +167,9 @@ record!(EstadoCmpType "EstadoCmpType" [] {
 
 record!(ArrayMotivosRechazoType "ArrayMotivosRechazoType" [] {
     motivo_rechazo: Vec<MotivoRechazoType> => "motivoRechazo",
-} []);
+} [] validate_cardinality {
+    occurs(motivo_rechazo, 1..);
+});
 
 record!(MotivoRechazoType "MotivoRechazoType" [] {
     cod_motivo: i16 => "codMotivo",
@@ -168,7 +180,9 @@ record!(MotivoRechazoType "MotivoRechazoType" [] {
 record!(InfoTransferenciaType "InfoTransferenciaType" [] {
     info_agt_dpto_cltv: Option<InfoAgtDptoCltvType> => "infoAgtDptoCltv",
     info_sca: Option<InfoScaType> => "infoSCA",
-} []);
+} [] validate_cardinality {
+    choice(info_agt_dpto_cltv, info_sca);
+});
 
 record!(InfoAgtDptoCltvType "InfoAgtDptoCltvType" [] {
     fecha_info: String => "fechaInfo",
@@ -204,11 +218,15 @@ record!(CodigoDescripcionType "CodigoDescripcionType" [] {
 
 record!(ArrayCodigosDescripcionesType "ArrayCodigosDescripcionesType" [] {
     codigo_descripcion: Vec<CodigoDescripcionType> => "codigoDescripcion",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion, 1..);
+});
 
 record!(ArrayCodigosDescripcionesStringType "ArrayCodigosDescripcionesStringType" [] {
     codigo_descripcion_string: Vec<CodigoDescripcionStringType> => "codigoDescripcionString",
-} []);
+} [] validate_cardinality {
+    occurs(codigo_descripcion_string, 1..);
+});
 
 record!(CodigoDescripcionStringType "CodigoDescripcionStringType" [] {
     codigo: String => "codigo",
@@ -258,15 +276,17 @@ record!(ConsultarCtasCtesReturnType "ConsultarCtasCtesReturnType" [] {
 
 record!(ArrayInfosCtaCteType "ArrayInfosCtaCteType" [] {
     info_cta_cte: Vec<InfoCtaCteType> => "infoCtaCte",
-} []);
+} [] validate_cardinality {
+    occurs(info_cta_cte, 1..);
+});
 
 record!(InfoCtaCteType "InfoCtaCteType" [] {
     cod_cta_cte: i64 => "codCtaCte",
     estado_cta_cte: EstadoCtaCteType => "estadoCtaCte",
     id_factura_credito: IdComprobanteType => "idFacturaCredito",
-    importe_total_fc: crate::Decimal => "importeTotalFC",
-    saldo: crate::Decimal => "saldo",
-    saldo_aceptado: Option<crate::Decimal> => "saldoAceptado",
+    importe_total_fc: crate::FixedDecimal => "importeTotalFC",
+    saldo: crate::FixedDecimal => "saldo",
+    saldo_aceptado: Option<crate::FixedDecimal> => "saldoAceptado",
     cod_moneda: String => "codMoneda",
     opcion_transferencia: String => "opcionTransferencia",
 } []);
@@ -283,7 +303,9 @@ record!(ConsultarCtaCte "consultarCtaCteRequest" ["authRequest" => "open", "toke
 record!(IdCtaCteType "IdCtaCteType" [] {
     cod_cta_cte: Option<i64> => "codCtaCte",
     id_factura: Option<IdComprobanteType> => "idFactura",
-} []);
+} [] validate_cardinality {
+    choice(cod_cta_cte, id_factura);
+});
 
 record!(ConsultarCtaCteResponse "consultarCtaCteResponse" [] {
     consultar_cta_cte_return: ConsultarCtaCteReturnType => "consultarCtaCteReturn",
@@ -305,41 +327,45 @@ record!(CuentaCorrienteType "CuentaCorrienteType" [] {
     array_formas_cancelacion: Option<ArrayCodigosDescripcionesType> => "arrayFormasCancelacion",
     array_retenciones: Option<ArrayRetencionesType> => "arrayRetenciones",
     array_ajustes_operacion: Option<ArrayAjustesOperacionType> => "arrayAjustesOperacion",
-    importe_inicial: crate::Decimal => "importeInicial",
-    importe_total_notas_dc: Option<crate::Decimal> => "importeTotalNotasDC",
-    importe_cancelado: Option<crate::Decimal> => "importeCancelado",
-    importe_total_ret_pesos: Option<crate::Decimal> => "importeTotalRetPesos",
-    importe_embargo_pesos: Option<crate::Decimal> => "importeEmbargoPesos",
-    saldo_aceptado: Option<crate::Decimal> => "saldoAceptado",
-    saldo: crate::Decimal => "saldo",
+    importe_inicial: crate::FixedDecimal => "importeInicial",
+    importe_total_notas_dc: Option<crate::FixedDecimal> => "importeTotalNotasDC",
+    importe_cancelado: Option<crate::FixedDecimal> => "importeCancelado",
+    importe_total_ret_pesos: Option<crate::FixedDecimal> => "importeTotalRetPesos",
+    importe_embargo_pesos: Option<crate::FixedDecimal> => "importeEmbargoPesos",
+    saldo_aceptado: Option<crate::FixedDecimal> => "saldoAceptado",
+    saldo: crate::FixedDecimal => "saldo",
     cod_moneda: String => "codMoneda",
-    cotizacion_moneda_ult: crate::Decimal => "cotizacionMonedaUlt",
+    cotizacion_moneda_ult: crate::FixedDecimal => "cotizacionMonedaUlt",
 } []);
 
 record!(ArrayRetencionesType "ArrayRetencionesType" [] {
     retencion: Vec<RetencionType> => "retencion",
-} []);
+} [] validate_cardinality {
+    occurs(retencion, 1..);
+});
 
 record!(RetencionType "RetencionType" [] {
     cod_tipo: i16 => "codTipo",
-    importe: crate::Decimal => "importe",
-    porcentaje: crate::Decimal => "porcentaje",
+    importe: crate::FixedDecimal => "importe",
+    porcentaje: crate::FixedDecimal => "porcentaje",
     desc_motivo: Option<String> => "descMotivo",
 } []);
 
 record!(ArrayAjustesOperacionType "ArrayAjustesOperacionType" [] {
     ajuste: Vec<AjusteOperacionType> => "ajuste",
-} []);
+} [] validate_cardinality {
+    occurs(ajuste, 1..);
+});
 
 record!(AjusteOperacionType "AjusteOperacionType" [] {
     codigo: i16 => "codigo",
-    importe: crate::Decimal => "importe",
+    importe: crate::FixedDecimal => "importe",
 } []);
 
 record!(InformarCancelacionTotalFeCred "informarCancelacionTotalFECredRequest" ["authRequest" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuitRepresentada" => "nestedcuit", "authRequest" => "close"] {
     id_cta_cte: IdCtaCteType => "idCtaCte",
     array_formas_cancelacion: ArrayCodigosDescripcionesType => "arrayFormasCancelacion",
-    importe_cancelacion: crate::Decimal => "importeCancelacion",
+    importe_cancelacion: crate::FixedDecimal => "importeCancelacion",
 } []);
 
 record!(InformarCancelacionTotalFeCredResponse "informarCancelacionTotalFECredResponse" [] {
@@ -362,19 +388,21 @@ record!(AceptarFeCred "aceptarFECredRequest" ["authRequest" => "open", "token" =
     array_retenciones: Option<ArrayRetencionesType> => "arrayRetenciones",
     array_ajustes_operacion: Option<ArrayAjustesOperacionType> => "arrayAjustesOperacion",
     tipo_cancelacion: Option<String> => "tipoCancelacion",
-    importe_cancelado: Option<crate::Decimal> => "importeCancelado",
-    importe_total_ret_pesos: Option<crate::Decimal> => "importeTotalRetPesos",
-    importe_embargo_pesos: Option<crate::Decimal> => "importeEmbargoPesos",
-    saldo_aceptado: crate::Decimal => "saldoAceptado",
+    importe_cancelado: Option<crate::FixedDecimal> => "importeCancelado",
+    importe_total_ret_pesos: Option<crate::FixedDecimal> => "importeTotalRetPesos",
+    importe_embargo_pesos: Option<crate::FixedDecimal> => "importeEmbargoPesos",
+    saldo_aceptado: crate::FixedDecimal => "saldoAceptado",
     cod_moneda: String => "codMoneda",
-    cotizacion_moneda_ult: crate::Decimal => "cotizacionMonedaUlt",
+    cotizacion_moneda_ult: crate::FixedDecimal => "cotizacionMonedaUlt",
     informa_cbu: Option<String> => "informaCBU",
     cbu_comprador: Option<String> => "CBUComprador",
 } []);
 
 record!(ArrayConfirmarNotasType "ArrayConfirmarNotasType" [] {
     confirmar_nota: Vec<ConfirmarNotaDcType> => "confirmarNota",
-} []);
+} [] validate_cardinality {
+    occurs(confirmar_nota, 1..);
+});
 
 record!(ConfirmarNotaDcType "ConfirmarNotaDCType" [] {
     acepta: String => "acepta",
@@ -422,7 +450,9 @@ record!(ConsultarFacturasAgtDptoCltvReturnType "ConsultarFacturasAgtDptoCltvRetu
 
 record!(ArrayFacturasAgtDptoCltvType "ArrayFacturasAgtDptoCltvType" [] {
     factura_informada: Vec<FacturaInformadaAgtDptoCltvType> => "facturaInformada",
-} []);
+} [] validate_cardinality {
+    occurs(factura_informada, 1..);
+});
 
 record!(FacturaInformadaAgtDptoCltvType "FacturaInformadaAgtDptoCltvType" [] {
     id_factura: IdComprobanteType => "idFactura",
@@ -446,7 +476,9 @@ record!(ConsultarCuentasEnAgtDptoCltvReturnType "ConsultarCuentasEnAgtDptoCltvRe
 
 record!(ArrayCuentasEnAgenteType "ArrayCuentasEnAgenteType" [] {
     cuenta_en_agente: Vec<CuentaEnAgenteType> => "cuentaEnAgente",
-} []);
+} [] validate_cardinality {
+    occurs(cuenta_en_agente, 1..);
+});
 
 record!(ConsultarObligadoRecepcion "consultarObligadoRecepcionRequest" ["authRequest" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuitRepresentada" => "nestedcuit", "authRequest" => "close"] {
     cuit_consultada: i64 => "cuitConsultada",
@@ -479,12 +511,14 @@ record!(ConsultarTiposRetencionesReturnType "ConsultarTiposRetencionesReturnType
 
 record!(ArrayTiposRetencionesType "ArrayTiposRetencionesType" [] {
     tipo_retencion: Vec<TipoRetencionType> => "tipoRetencion",
-} []);
+} [] validate_cardinality {
+    occurs(tipo_retencion, 1..);
+});
 
 record!(TipoRetencionType "TipoRetencionType" [] {
     codigo_jurisdiccion: i16 => "codigoJurisdiccion",
     descripcion_jurisdiccion: String => "descripcionJurisdiccion",
-    porcentaje_retencion: crate::Decimal => "porcentajeRetencion",
+    porcentaje_retencion: crate::FixedDecimal => "porcentajeRetencion",
 } []);
 
 record!(ConsultarTiposMotivosRechazo "consultarTiposMotivosRechazoRequest" ["authRequest" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuitRepresentada" => "nestedcuit", "authRequest" => "close"] {
@@ -524,7 +558,9 @@ record!(ObtenerRemitosReturnType "ObtenerRemitosReturnType" [] {
 
 record!(ArrayIdsComprobantesType "ArrayIdsComprobantesType" [] {
     ids_comprobantes: Vec<IdComprobanteType> => "idsComprobantes",
-} []);
+} [] validate_cardinality {
+    occurs(ids_comprobantes, 1..);
+});
 
 record!(ConsultarHistorialEstadosComprobante "consultarHistorialEstadosComprobanteRequest" ["authRequest" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuitRepresentada" => "nestedcuit", "authRequest" => "close"] {
     id_comprobante: IdComprobanteType => "idComprobante",
@@ -543,7 +579,9 @@ record!(ConsultarHistorialEstadosComprobanteReturnType "ConsultarHistorialEstado
 
 record!(ArrayHistorialEstadosComprobanteType "ArrayHistorialEstadosComprobanteType" [] {
     estado_historico: Vec<EstadoCmpType> => "estadoHistorico",
-} []);
+} [] validate_cardinality {
+    occurs(estado_historico, 1..);
+});
 
 record!(ConsultarHistorialEstadosCtaCte "consultarHistorialEstadosCtaCteRequest" ["authRequest" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuitRepresentada" => "nestedcuit", "authRequest" => "close"] {
     id_cta_cte: IdCtaCteType => "idCtaCte",
@@ -562,7 +600,9 @@ record!(ConsultarHistorialEstadosCtaCteReturnType "consultarHistorialEstadosCtaC
 
 record!(ArrayHistorialEstadosCtaCteType "ArrayHistorialEstadosCtaCteType" [] {
     estado_historico: Vec<EstadoCtaCteType> => "estadoHistorico",
-} []);
+} [] validate_cardinality {
+    occurs(estado_historico, 1..);
+});
 
 record!(ConsultarTiposAjustesOperacion "consultarTiposAjustesOperacionRequest" ["authRequest" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuitRepresentada" => "nestedcuit", "authRequest" => "close"] {
 
@@ -583,7 +623,7 @@ record!(ConsultarMontoObligadoRecepcionResponse "consultarMontoObligadoRecepcion
 
 record!(ConsultarMontoObligadoRecepcionReturnType "ConsultarMontoObligadoRecepcionReturnType" [] {
     obligado: Option<String> => "obligado",
-    monto_desde: Option<crate::Decimal> => "montoDesde",
+    monto_desde: Option<crate::FixedDecimal> => "montoDesde",
     array_observacion: Option<ArrayCodigosDescripcionesType> => "arrayObservacion",
     array_errores: Option<ArrayCodigosDescripcionesType> => "arrayErrores",
     array_errores_formato: Option<ArrayCodigosDescripcionesStringType> => "arrayErroresFormato",

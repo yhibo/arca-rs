@@ -198,6 +198,6 @@ record!(WsDummyResponse "WsDummyResponse" [] {
 operation!(CargaDatosVehiculo => CargaDatosVehiculoResponse, "CargaDatosVehiculo", "m:CargaDatosVehiculo", "CargaDatosVehiculoResponse", "Ar.Gov.Afip.Dia.ServiciosWeb.ServiciosEnysa/CargaDatosVehiculo", true, true);
 operation!(CargaEventoEntradaSalida => CargaEventoEntradaSalidaResponse, "CargaEventoEntradaSalida", "m:CargaEventoEntradaSalida", "CargaEventoEntradaSalidaResponse", "Ar.Gov.Afip.Dia.ServiciosWeb.ServiciosEnysa/CargaEventoEntradaSalida", true, true);
 operation!(NotificaSalidaObservada => NotificaSalidaObservadaResponse, "NotificaSalidaObservada", "m:NotificaSalidaObservada", "NotificaSalidaObservadaResponse", "Ar.Gov.Afip.Dia.ServiciosWeb.ServiciosEnysa/NotificaSalidaObservada", true, true);
-operation!(ConsultaDatosVehiculo => ConsultaDatosVehiculoResponse, "ConsultaDatosVehiculo", "m:ConsultaDatosVehiculo", "ConsultaDatosVehiculoResponse", "Ar.Gov.Afip.Dia.ServiciosWeb.ServiciosEnysa/ConsultaDatosVehiculo", true, true);
+operation!(ConsultaDatosVehiculo => ConsultaDatosVehiculoResponse, "ConsultaDatosVehiculo", "m:ConsultaDatosVehiculo", "ConsultaDatosVehiculoResponse", "Ar.Gov.Afip.Dia.ServiciosWeb.ServiciosEnysa/ConsultaDatosVehiculo", true, false);
 operation!(GetVersion => GetVersionResponse, "GetVersion", "m:GetVersion", "GetVersionResponse", "Ar.Gov.Afip.Dia.ServiciosWeb.ServiciosEnysa/GetVersion", false, false);
 operation!(Dummy => DummyResponse, "Dummy", "m:Dummy", "DummyResponse", "Ar.Gov.Afip.Dia.ServiciosWeb.ServiciosEnysa/Dummy", false, false);
