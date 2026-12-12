@@ -12,7 +12,7 @@ A key pair, an issued certificate, a service association and a successful busine
 | Enrollment | WSASS | Administración de Certificados Digitales |
 | Authorization | WSASS association for the service and represented CUIT | Administrador de Relaciones de Clave Fiscal |
 | SOAP selection | Default client and `Environment::Homologation` | Cargo feature `production`, builder `.production()` and matching credentials |
-| Verification here | Certificate, chain and key checked offline. New WSFE association pending. Public probes only. | Certificate, chain and encrypted key checked offline. No service changes or production calls. |
+| Verification here | Certificate, chain and key checked offline. WSAA login and WSFE reference queries passed. | Certificate, chain and encrypted key checked offline. No service changes or production calls. |
 
 Use [ARCA’s certificate directory](https://www.arca.gob.ar/ws/documentacion/certificados.asp) for current prerequisites, enrollment applications and separate trust chains. Sign in personally through the [official portal](https://www.arca.gob.ar/clavefiscal/). Never send your password or one-time code to an integrator.
 
@@ -42,10 +42,10 @@ Use the [sandbox loader](../examples/support/mod.rs) only with a private absolut
 
 ```sh
 cargo test --test homologation wsfe_status -- --ignored --exact
-cargo test --test homologation authenticated_catalogs -- --ignored --exact
+cargo test --locked --no-default-features --test homologation authenticated_catalogs -- --ignored --exact
 ```
 
-The second command performs a WSAA login, two WSFE catalog reads and one deliberately invalid currency query to test business rejection. It has no write path. Run it once with the correct association and a synchronized clock. Do not start multiple login processes with the same certificate and service. If a previous run obtained a ticket, wait for the applicable WSAA duplicate-ticket window before starting another process.
+The second command performs a WSAA login and 12 read-only WSFE requests. It checks nine catalogs, the permitted batch size and two exchange-rate replies, including an expected business rejection. See the [evidence](verification.md#authenticated-homologación). It has no write path. Run it once with the correct association and a synchronized clock. Do not start multiple login processes with the same certificate and service. If a previous run obtained a ticket, wait for the applicable WSAA duplicate-ticket window before starting another process.
 
 ## Ticket lifecycle
 

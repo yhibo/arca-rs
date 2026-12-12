@@ -1,5 +1,5 @@
 //! Explicit, read-only live probes. These tests cannot select production.
-use arca_rs::{Client, Environment, services::wsfev1::FeDummy};
+use arca_rs::{Client, Decimal, Environment, services::wsfev1::FeDummy};
 
 #[tokio::test]
 #[ignore = "contacts ARCA homologación, no credentials"]
@@ -38,34 +38,82 @@ async fn seti_status() {
 #[path = "../examples/support/mod.rs"]
 mod support;
 
+// Decimal has already validated the exponent. Only the significand can
+// distinguish zero from a positive amount, regardless of its scale.
+fn positive_rate(rate: &Decimal) -> bool {
+    let amount = rate.as_str();
+    let significand = amount
+        .split_once(['e', 'E'])
+        .map_or(amount, |(digits, _)| digits);
+    !significand.starts_with('-') && significand.bytes().any(|b| matches!(b, b'1'..=b'9'))
+}
+
+#[test]
+fn rate_validation_ignores_digits_in_the_exponent() {
+    for s in ["0e3", "+0.00E-9", "-1e2", "-0.00"] {
+        assert!(!positive_rate(&s.parse().unwrap()));
+    }
+    for s in ["1e-300", "+0.0001", "1.20E+3"] {
+        assert!(positive_rate(&s.parse().unwrap()));
+    }
+}
+
 #[tokio::test]
 #[ignore = "requires authorized homologación credentials for wsfe"]
 async fn authenticated_catalogs() -> Result<(), Box<dyn std::error::Error>> {
-    use arca_rs::services::wsfev1::{
-        FeParamGetCotizacion, FeParamGetTiposIva, FeParamGetTiposMonedas,
+    use arca_rs::{
+        Nillable,
+        services::wsfev1::{
+            FeCompTotXRequest, FeParamGetCondicionIvaReceptor, FeParamGetCotizacion,
+            FeParamGetTiposCbte, FeParamGetTiposConcepto, FeParamGetTiposDoc, FeParamGetTiposIva,
+            FeParamGetTiposMonedas, FeParamGetTiposOpcional, FeParamGetTiposPaises,
+            FeParamGetTiposTributos,
+        },
     };
+
     let client = support::sandbox()?;
     assert_eq!(client.environment(), Environment::Homologation);
-    let currencies = client
-        .execute(&FeParamGetTiposMonedas {})
-        .await?
-        .fe_param_get_tipos_monedas_result
-        .ok_or("missing currency result")?;
-    assert!(currencies.errors.is_none_or(|e| e.err.is_empty()));
-    assert!(
-        currencies
-            .result_get
-            .is_some_and(|items| !items.moneda.is_empty())
+
+    // Reuse one ticket across read-only requests. Log only operation names.
+    // A list containing only xsi:nil entries is not a usable catalog.
+    macro_rules! catalog {
+        ($request:expr, $result:ident, $items:ident) => {{
+            let reply = client
+                .execute(&$request)
+                .await?
+                .$result
+                .ok_or(concat!("missing ", stringify!($result)))?;
+            assert!(
+                reply.errors.is_none_or(|e| e.err.is_empty()),
+                "catalog rejected: {}",
+                stringify!($result)
+            );
+            let rows = reply
+                .result_get
+                .ok_or(concat!("no data in ", stringify!($result)))?
+                .$items;
+            assert!(
+                rows.iter().any(|item| matches!(item, Nillable::Value(_))),
+                "empty catalog: {}",
+                stringify!($result)
+            );
+            eprintln!("checked {}", stringify!($result));
+            rows
+        }};
+    }
+
+    let currencies = catalog!(
+        FeParamGetTiposMonedas {},
+        fe_param_get_tipos_monedas_result,
+        moneda
     );
-    let tax = client
-        .execute(&FeParamGetTiposIva {})
-        .await?
-        .fe_param_get_tipos_iva_result
-        .ok_or("missing VAT rates")?;
-    assert!(tax.errors.is_none_or(|e| e.err.is_empty()));
-    assert!(
-        tax.result_get
-            .is_some_and(|items| !items.iva_tipo.is_empty())
+    assert!(currencies.iter().any(
+        |row| matches!(row, Nillable::Value(currency) if currency.id.as_deref() == Some("DOL"))
+    ));
+    catalog!(
+        FeParamGetTiposIva {},
+        fe_param_get_tipos_iva_result,
+        iva_tipo
     );
     let invalid = client
         .execute(&FeParamGetCotizacion {
@@ -75,7 +123,73 @@ async fn authenticated_catalogs() -> Result<(), Box<dyn std::error::Error>> {
         .await?
         .fe_param_get_cotizacion_result
         .ok_or("missing exchange-rate rejection")?;
-    assert!(invalid.errors.is_some_and(|e| !e.err.is_empty()));
+    assert!(invalid.errors.is_some_and(|e| {
+        e.err
+            .iter()
+            .any(|row| matches!(row, Nillable::Value(err) if err.code != 0))
+    }));
+    assert!(invalid.result_get.is_none());
+    eprintln!("checked invalid currency rejection");
+
+    catalog!(
+        FeParamGetTiposTributos {},
+        fe_param_get_tipos_tributos_result,
+        tributo_tipo
+    );
+    catalog!(
+        FeParamGetTiposConcepto {},
+        fe_param_get_tipos_concepto_result,
+        concepto_tipo
+    );
+    catalog!(
+        FeParamGetTiposCbte {},
+        fe_param_get_tipos_cbte_result,
+        cbte_tipo
+    );
+    catalog!(
+        FeParamGetTiposDoc {},
+        fe_param_get_tipos_doc_result,
+        doc_tipo
+    );
+    catalog!(
+        FeParamGetTiposOpcional {},
+        fe_param_get_tipos_opcional_result,
+        opcional_tipo
+    );
+    catalog!(
+        FeParamGetTiposPaises {},
+        fe_param_get_tipos_paises_result,
+        pais_tipo
+    );
+    catalog!(
+        FeParamGetCondicionIvaReceptor {
+            clase_cmp: Some("C".into())
+        },
+        fe_param_get_condicion_iva_receptor_result,
+        condicion_iva_receptor
+    );
+
+    let limit = client
+        .execute(&FeCompTotXRequest {})
+        .await?
+        .fe_comp_tot_x_request_result
+        .ok_or("missing batch limit")?;
+    assert!(limit.errors.is_none_or(|e| e.err.is_empty()) && limit.reg_x_req > 0);
+    eprintln!("checked FECompTotXRequest");
+
+    let valid = client
+        .execute(&FeParamGetCotizacion {
+            mon_id: Some("DOL".into()),
+            fch_cotiz: None,
+        })
+        .await?
+        .fe_param_get_cotizacion_result
+        .ok_or("missing exchange rate")?;
+    assert!(valid.errors.is_none_or(|e| e.err.is_empty()));
+    let rate = valid.result_get.ok_or("missing currency result")?;
+    assert!(rate.mon_id.as_deref() == Some("DOL"));
+    assert!(positive_rate(&rate.mon_cotiz));
+    eprintln!("checked FEParamGetCotizacion");
     Ok(())
 }
 
