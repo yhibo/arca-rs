@@ -1,3 +1,31 @@
 //! Generated ARCA contracts, organized by official service identifier.
 
+#[cfg(feature = "registry")]
+pub mod ws_sr_constancia_inscripcion;
+#[cfg(feature = "registry")]
+pub mod ws_sr_padron_a10;
+#[cfg(feature = "registry")]
+pub mod ws_sr_padron_a100;
+#[cfg(feature = "registry")]
+pub mod ws_sr_padron_a13;
+#[cfg(feature = "registry")]
+pub mod ws_sr_padron_a4;
+#[cfg(feature = "invoicing")]
+pub mod wsbfev1;
+#[cfg(feature = "invoicing")]
+pub mod wscdc;
+#[cfg(feature = "invoicing")]
+pub mod wsct;
+#[cfg(feature = "invoicing")]
+pub mod wsfecred;
+#[cfg(feature = "invoicing")]
+pub mod wsfecredagente;
+#[cfg(feature = "invoicing")]
+pub mod wsfecredsca;
 pub mod wsfev1;
+#[cfg(feature = "invoicing")]
+pub mod wsfexv1;
+#[cfg(feature = "invoicing")]
+pub mod wsmtxca;
+#[cfg(feature = "invoicing")]
+pub mod wsseg;

@@ -24,3 +24,6 @@ pub use wire::Nillable;
 
 pub mod invoice;
 pub mod services;
+
+#[cfg(test)]
+mod contracts;

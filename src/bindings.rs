@@ -3,7 +3,7 @@
 
 macro_rules! record {
     ($name:ident $label:literal [$($before:literal => $src:literal),*] {
-        $($field:ident: $ty:ty => $tag:literal),* $(,)?
+        $($field:ident: $ty:ty => $tag:literal $(+ $middle:literal)?),* $(,)?
     } [$($after:literal => $end:literal),*]) => {
         #[doc = concat!("Contract record for `", $label, "`. Credentials are supplied by the client.")]
         #[derive(Clone, PartialEq, Eq)]
@@ -26,7 +26,11 @@ macro_rules! record {
                 let mut fields = crate::wire::Fields::new(n,ns)?;
                 $(fields.skip_credential($before,$src)?;)*
                 let result = Self {
-                    $($field: <$ty as crate::wire::Wire>::field(&mut fields,$tag)?,)*
+                    $($field: {
+                        let value = <$ty as crate::wire::Wire>::field(&mut fields,$tag)?;
+                        $(fields.require($middle)?;)?
+                        value
+                    },)*
                 };
                 $(fields.skip_credential($after,$end)?;)*
                 fields.finish()?;
@@ -35,7 +39,7 @@ macro_rules! record {
 
             fn write(&self, _w: &mut crate::wire::Writer<'_>) -> Result<(), crate::Error> {
                 $(_w.inject($before,$src)?;)*
-                $(crate::wire::Wire::emit(&self.$field,_w,$tag)?;)*
+                $(crate::wire::Wire::emit(&self.$field,_w,$tag)?; $(_w.inject($middle,"cuit")?;)?)*
                 $(_w.inject($after,$end)?;)*
                 Ok(())
             }
