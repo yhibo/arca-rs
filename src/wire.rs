@@ -1,0 +1,309 @@
+//! SOAP document/literal codec. Names are generated constants, never user input.
+
+use std::fmt::Write;
+
+use roxmltree::Node;
+
+use crate::{Decimal, Error, InvalidValue, http};
+
+/// An explicitly nillable XML element. `Option<Nillable<T>>` distinguishes
+/// absent, present-but-nil and present-with-value fields.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Nillable<T> {
+    /// An explicit XML Schema nil value.
+    Nil,
+    /// A present value, possibly an empty string.
+    Value(T),
+}
+
+impl<T> From<T> for Nillable<T> {
+    fn from(value: T) -> Self {
+        Self::Value(value)
+    }
+}
+
+pub(crate) const XSI: &str = "http://www.w3.org/2001/XMLSchema-instance";
+
+pub(crate) struct Session<'a> {
+    pub token: &'a str,
+    pub sign: &'a str,
+    pub cuit: &'a str,
+}
+
+pub(crate) struct Writer<'a> {
+    pub xml: String,
+    pub session: Option<Session<'a>>,
+}
+
+impl Writer<'_> {
+    fn escaped(output: &mut String, text: &str) -> Result<(), Error> {
+        let mut start = 0;
+        for (i, ch) in text.char_indices() {
+            let replacement = match ch {
+                '<' => "&lt;",
+                '>' => "&gt;",
+                '&' => "&amp;",
+                '\r' => "&#13;",
+                '\t' | '\n' => continue,
+                '\0'..='\x1f' | '\u{fffe}' | '\u{ffff}' => {
+                    return Err(InvalidValue::Field("XML text").into());
+                }
+                _ => continue,
+            };
+            output.push_str(&text[start..i]);
+            output.push_str(replacement);
+            start = i + ch.len_utf8();
+        }
+        output.push_str(&text[start..]);
+        Ok(())
+    }
+
+    pub(crate) fn open(&mut self, tag: &str) {
+        self.xml.push('<');
+        self.xml.push_str(tag);
+        self.xml.push('>');
+    }
+
+    pub(crate) fn close(&mut self, tag: &str) {
+        self.xml.push_str("</");
+        self.xml.push_str(tag);
+        self.xml.push('>');
+    }
+
+    pub(crate) fn inject(&mut self, key: &str, field: &str) -> Result<(), Error> {
+        if field == "open" {
+            self.open(key);
+            return Ok(());
+        }
+        if field == "close" {
+            self.close(key);
+            return Ok(());
+        }
+        self.open(key);
+        let s = self
+            .session
+            .as_ref()
+            .ok_or(Error::Configuration("credentials required"))?;
+        let text = match field.strip_prefix("nested").unwrap_or(field) {
+            "token" => s.token,
+            "sign" => s.sign,
+            "cuit" => s.cuit,
+            _ => "",
+        };
+        Self::escaped(&mut self.xml, text)?;
+        self.close(key);
+        Ok(())
+    }
+}
+
+fn nil(node: Node<'_, '_>) -> Result<bool, Error> {
+    match node.attribute((XSI, "nil")) {
+        None | Some("false" | "0") => Ok(false),
+        Some("true" | "1") if !node.children().any(|n| n.is_element() || n.is_text()) => Ok(true),
+        _ => Err(Error::Malformed("xsi:nil")),
+    }
+}
+
+/// Element order is significant in the WSDL's sequences.
+pub(crate) struct Fields<'a> {
+    next: Option<Node<'a, 'a>>,
+    ns: &'a str,
+}
+
+impl<'a> Fields<'a> {
+    pub(crate) fn new(n: Node<'a, 'a>, ns: &'a str) -> Result<Self, Error> {
+        if nil(n)?
+            || n.children()
+                .any(|c| c.is_text() && c.text().is_some_and(|s| !s.trim().is_empty()))
+        {
+            return Err(Error::Malformed("complex content"));
+        }
+        Ok(Self {
+            next: n.first_element_child(),
+            ns,
+        })
+    }
+
+    pub(crate) fn take(&mut self, name: &'static str) -> Option<Node<'a, 'a>> {
+        let node = self.next?;
+        let (ns, tag) = match name.split_once(':') {
+            Some(("t", tag)) => (
+                Some("http://ve.tecno.afip.gov.ar/domain/service/ws/types"),
+                tag,
+            ),
+            Some((_, tag)) => (Some(self.ns), tag),
+            None => (None, name),
+        };
+        if node.tag_name().name() == tag && node.tag_name().namespace() == ns {
+            self.next = node.next_sibling_element();
+            Some(node)
+        } else {
+            None
+        }
+    }
+
+    pub(crate) fn require(&mut self, name: &'static str) -> Result<Node<'a, 'a>, Error> {
+        self.take(name).ok_or(Error::Malformed(name))
+    }
+
+    pub(crate) fn skip_credential(&mut self, key: &'static str, field: &str) -> Result<(), Error> {
+        // Only synthetic inbound requests use this path. Credential values
+        // are intentionally absent from the public data model.
+        if !field.starts_with("nested") && field != "close" {
+            self.require(key)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn finish(self) -> Result<(), Error> {
+        if self.next.is_some() {
+            return Err(Error::Malformed(
+                "unexpected, duplicate or misordered field",
+            ));
+        }
+        Ok(())
+    }
+}
+
+pub(crate) trait Wire: Sized {
+    fn read(n: Node<'_, '_>, ns: &str) -> Result<Self, Error>;
+    fn write(&self, w: &mut Writer<'_>) -> Result<(), Error>;
+
+    fn field(f: &mut Fields<'_>, tag: &'static str) -> Result<Self, Error> {
+        Self::read(f.require(tag)?, f.ns)
+    }
+    fn emit(&self, w: &mut Writer<'_>, tag: &'static str) -> Result<(), Error> {
+        w.open(tag);
+        self.write(w)?;
+        w.close(tag);
+        Ok(())
+    }
+}
+
+impl<T: Wire> Wire for Nillable<T> {
+    fn read(n: Node<'_, '_>, ns: &str) -> Result<Self, Error> {
+        if nil(n)? {
+            Ok(Self::Nil)
+        } else {
+            T::read(n, ns).map(Self::Value)
+        }
+    }
+
+    fn write(&self, w: &mut Writer<'_>) -> Result<(), Error> {
+        match self {
+            Self::Value(v) => v.write(w),
+            Self::Nil => Err(Error::Malformed("nil root")),
+        }
+    }
+
+    fn emit(&self, w: &mut Writer<'_>, tag: &'static str) -> Result<(), Error> {
+        match self {
+            Self::Value(v) => v.emit(w, tag),
+            Self::Nil => {
+                w.xml.push('<');
+                w.xml.push_str(tag);
+                w.xml.push_str(" xsi:nil=\"true\"/>");
+                Ok(())
+            }
+        }
+    }
+}
+
+impl<T: Wire> Wire for Option<T> {
+    fn read(n: Node<'_, '_>, ns: &str) -> Result<Self, Error> {
+        T::read(n, ns).map(Some)
+    }
+    fn write(&self, w: &mut Writer<'_>) -> Result<(), Error> {
+        if let Some(v) = self {
+            v.write(w)?;
+        }
+        Ok(())
+    }
+    fn field(f: &mut Fields<'_>, tag: &'static str) -> Result<Self, Error> {
+        f.take(tag).map(|n| T::read(n, f.ns)).transpose()
+    }
+    fn emit(&self, w: &mut Writer<'_>, tag: &'static str) -> Result<(), Error> {
+        if let Some(v) = self {
+            v.emit(w, tag)?;
+        }
+        Ok(())
+    }
+}
+
+impl<T: Wire> Wire for Vec<T> {
+    fn read(n: Node<'_, '_>, ns: &str) -> Result<Self, Error> {
+        Ok(vec![T::read(n, ns)?])
+    }
+    fn write(&self, w: &mut Writer<'_>) -> Result<(), Error> {
+        for v in self {
+            v.write(w)?;
+        }
+        Ok(())
+    }
+    fn field(f: &mut Fields<'_>, tag: &'static str) -> Result<Self, Error> {
+        let mut values = Vec::new();
+        while let Some(n) = f.take(tag) {
+            values.push(T::read(n, f.ns)?);
+        }
+        Ok(values)
+    }
+    fn emit(&self, w: &mut Writer<'_>, tag: &'static str) -> Result<(), Error> {
+        for v in self {
+            v.emit(w, tag)?;
+        }
+        Ok(())
+    }
+}
+
+fn scalar<'a>(n: Node<'a, '_>) -> Result<&'a str, Error> {
+    if nil(n)? || n.first_element_child().is_some() || n.children().count() > 1 {
+        return Err(Error::Malformed("scalar"));
+    }
+    Ok(n.text().unwrap_or(""))
+}
+
+impl Wire for String {
+    fn read(n: Node<'_, '_>, _: &str) -> Result<Self, Error> {
+        Ok(scalar(n)?.to_owned())
+    }
+    fn write(&self, w: &mut Writer<'_>) -> Result<(), Error> {
+        Writer::escaped(&mut w.xml, self)
+    }
+}
+
+macro_rules! numeric {
+    ($($ty:ty),+) => {$(
+        impl Wire for $ty {
+            fn read(n: Node<'_, '_>, _: &str) -> Result<Self, Error> {
+                scalar(n)?.trim().parse().map_err(|_| Error::Malformed("number"))
+            }
+            fn write(&self, w: &mut Writer<'_>) -> Result<(), Error> {
+                write!(w.xml,"{self}").map_err(|_| Error::Malformed("number"))
+            }
+        }
+    )+};
+}
+numeric!(i16, i32, i64, u8, u32, Decimal);
+
+impl Wire for bool {
+    fn read(n: Node<'_, '_>, _: &str) -> Result<Self, Error> {
+        match scalar(n)?.trim() {
+            "1" | "true" => Ok(true),
+            "0" | "false" => Ok(false),
+            _ => Err(Error::Malformed("boolean")),
+        }
+    }
+    fn write(&self, w: &mut Writer<'_>) -> Result<(), Error> {
+        w.xml.push_str(if *self { "true" } else { "false" });
+        Ok(())
+    }
+}
+
+pub(crate) fn decode<T: Wire>(text: &str, namespace: &str, name: &'static str) -> Result<T, Error> {
+    let doc = http::document(text)?;
+    let root = http::payload(&doc)?;
+    if !root.has_tag_name((namespace, name)) {
+        return Err(Error::Malformed(name));
+    }
+    T::read(root, namespace)
+}

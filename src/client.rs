@@ -1,0 +1,248 @@
+use std::{collections::BTreeMap, fmt, sync::Arc, time::Duration};
+
+use crate::{
+    Credentials, Cuit, Environment, Error, Http,
+    auth::Auth,
+    http::SOAP,
+    wire::{self, Session, Wire, Writer, XSI},
+};
+
+#[derive(Clone, Copy)]
+pub struct Service {
+    pub id: &'static str,
+    pub namespace: &'static str,
+    pub sandbox: &'static str,
+    pub production: &'static str,
+    pub ticket: &'static str,
+}
+
+#[derive(Clone, Copy)]
+pub struct Route {
+    pub service: Service,
+    pub input: &'static str,
+    pub output: &'static str,
+    pub action: &'static str,
+    pub authenticated: bool,
+    pub write: bool,
+}
+
+pub trait Sealed {
+    const ROUTE: Route;
+}
+
+/// A request coupled to its unique response and service contract.
+///
+/// Implemented only by SDK bindings. Each binding fixes the destination,
+/// SOAP action, payload type and authentication policy.
+#[allow(private_bounds)]
+pub trait Operation: Sealed + Wire + Send + Sync {
+    /// The document returned by this operation. Inspect business errors even on HTTP success.
+    type Response: Wire + Send;
+    /// Operation name from the service description.
+    const NAME: &'static str;
+}
+
+/// Client configuration. Building a client performs no network I/O.
+pub struct ClientBuilder {
+    identity: Option<(Cuit, Credentials)>,
+    environment: Environment,
+    connect: Duration,
+    timeout: Duration,
+    limit: usize,
+    tickets: BTreeMap<&'static str, &'static str>,
+}
+
+impl ClientBuilder {
+    /// Bind a represented CUIT and signing identity to this client.
+    #[must_use]
+    pub fn identity(mut self, cuit: Cuit, credentials: Credentials) -> Self {
+        self.identity = Some((cuit, credentials));
+        self
+    }
+
+    /// Select the live environment. Never used implicitly.
+    #[cfg(feature = "production")]
+    #[must_use]
+    pub fn production(mut self) -> Self {
+        self.environment = Environment::Production;
+        self
+    }
+
+    /// Set connection and total per-exchange deadlines, respectively.
+    #[must_use]
+    pub fn timeouts(mut self, connect: Duration, total: Duration) -> Self {
+        self.connect = connect;
+        self.timeout = total;
+        self
+    }
+
+    /// Set the maximum response size in bytes. Defaults to 8 MiB.
+    #[must_use]
+    pub fn response_limit(mut self, bytes: usize) -> Self {
+        self.limit = bytes;
+        self
+    }
+
+    /// Supply a WSAA service name for a binding lacking a documented association.
+    /// The key is its Rust module name, e.g. `"wsddjj"`. Known mappings take precedence.
+    #[must_use]
+    pub fn ticket_service(mut self, module: &'static str, name: &'static str) -> Self {
+        self.tickets.insert(module, name);
+        self
+    }
+
+    /// Validate settings and initialize a reusable connection pool.
+    ///
+    /// # Errors
+    /// Returns a configuration error for mismatched credentials, invalid limits or TLS setup.
+    pub fn build(self) -> Result<Client, Error> {
+        if self.connect.is_zero() || self.timeout < self.connect || self.limit == 0 {
+            return Err(Error::Configuration("check deadlines and response limit"));
+        }
+        if self
+            .identity
+            .as_ref()
+            .is_some_and(|(_, c)| c.environment() != self.environment)
+        {
+            return Err(Error::Configuration("credential environment mismatch"));
+        }
+        let http = Http::new(self.connect, self.timeout, self.limit)?;
+        Ok(Client(Arc::new(Inner {
+            http,
+            environment: self.environment,
+            identity: self.identity.map(|(id, c)| (id, Auth::new(c))),
+            tickets: self.tickets,
+        })))
+    }
+}
+
+struct Inner {
+    environment: Environment,
+    http: Http,
+    identity: Option<(Cuit, Auth)>,
+    tickets: BTreeMap<&'static str, &'static str>,
+}
+
+/// Reusable ARCA session. Clones share one pool and one in-memory ticket cache.
+#[derive(Clone)]
+pub struct Client(Arc<Inner>);
+
+impl fmt::Debug for Client {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Client")
+            .field("environment", &self.0.environment)
+            .finish_non_exhaustive()
+    }
+}
+
+impl fmt::Debug for ClientBuilder {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ClientBuilder")
+            .field("environment", &self.environment)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Client {
+    /// Start in homologación with a 5-second connection timeout and 30-second total deadline.
+    #[must_use]
+    pub fn builder() -> ClientBuilder {
+        ClientBuilder {
+            identity: None,
+            environment: Environment::Homologation,
+            connect: Duration::from_secs(5),
+            timeout: Duration::from_secs(30),
+            limit: 8 * 1024 * 1024,
+            tickets: BTreeMap::new(),
+        }
+    }
+
+    /// Returns the destination shared by authentication and business calls.
+    pub fn environment(&self) -> Environment {
+        self.0.environment
+    }
+
+    /// Execute a typed request exactly once using the current Tokio runtime.
+    ///
+    /// An HTTP success may still contain business errors, warnings or partial
+    /// approvals. Check the response before recording success. Cancelling a
+    /// write future can leave the outcome unknown, just like a timeout.
+    ///
+    /// # Errors
+    /// Authentication, transport and contract errors are distinct. For a write
+    /// with an [uncertain outcome](Error::Uncertain), query its status first.
+    pub async fn execute<R: Operation>(&self, request: &R) -> Result<R::Response, Error> {
+        let route = R::ROUTE;
+        let service = route.service;
+        let endpoint = match self.0.environment {
+            Environment::Homologation => service.sandbox,
+            Environment::Production => service.production,
+        };
+        if endpoint.is_empty() {
+            return Err(Error::Configuration(
+                "no documented endpoint for this environment",
+            ));
+        }
+        let ticket;
+        let session = if route.authenticated {
+            let (cuit, auth) = self
+                .0
+                .identity
+                .as_ref()
+                .ok_or(Error::Configuration("set a client identity"))?;
+            let name = if service.ticket.is_empty() {
+                *self
+                    .0
+                    .tickets
+                    .get(service.id)
+                    .ok_or(Error::Configuration("set ticket_service for this binding"))?
+            } else {
+                service.ticket
+            };
+            ticket = auth.ticket(name, &self.0.http).await?;
+            Some(Session {
+                token: ticket.token(),
+                sign: ticket.sign(),
+                cuit: cuit.as_str(),
+            })
+        } else {
+            None
+        };
+        let envelope = encode(request, session)?;
+        let result = self
+            .0
+            .http
+            .post(endpoint, route.action, envelope)
+            .await
+            .and_then(|xml| wire::decode(&xml, service.namespace, route.output));
+        match result {
+            Err(e) if route.write && !matches!(e, Error::Connect) => Err(Error::Uncertain {
+                operation: R::NAME,
+                source: Box::new(e),
+            }),
+            other => other,
+        }
+    }
+}
+
+pub(crate) fn encode<R: Operation>(
+    request: &R,
+    session: Option<Session<'_>>,
+) -> Result<String, Error> {
+    let route = R::ROUTE;
+    let ns = route.service.namespace;
+    let mut w = Writer {
+        xml: format!(r#"<s:Envelope xmlns:s="{SOAP}" xmlns:m="{ns}" xmlns:xsi="{XSI}"><s:Body>"#),
+        session,
+    };
+    if !route.input.is_empty() {
+        w.open(route.input);
+        request.write(&mut w)?;
+        w.close(route.input);
+    }
+    w.xml.push_str("</s:Body></s:Envelope>");
+    Ok(w.xml)
+}
+
+#[cfg(test)]
+mod tests;

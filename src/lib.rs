@@ -13,3 +13,13 @@ mod http;
 pub use auth::Credentials;
 pub use error::{Error, Fault};
 use http::Http;
+
+#[macro_use]
+mod bindings;
+mod client;
+mod wire;
+
+pub use client::{Client, ClientBuilder, Operation};
+pub use wire::Nillable;
+
+pub mod services;

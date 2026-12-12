@@ -1,0 +1,391 @@
+//! Loopback exchanges exercise the actual HTTP client, WSAA and generated bindings.
+//! This module can never load a real certificate or use a service endpoint.
+use std::{sync::Arc, time::Duration};
+
+use roxmltree::Document;
+use tokio::{
+    io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
+    net::{TcpListener, TcpStream},
+    sync::mpsc,
+    task::JoinHandle,
+};
+
+use crate::{
+    Client, ClientBuilder, Environment, Error, Nillable,
+    auth::{AuthError, test_credentials, test_response},
+    services::wsfev1::{FeCaeSolicitar, FeCompUltimoAutorizado, FeDummy},
+};
+
+const SOAP: &str = "http://schemas.xmlsoap.org/soap/envelope/";
+const WSFE: &str = "http://ar.gov.afip.dif.FEV1/";
+const LOGIN: &str = "http://wsaa.view.sua.dvadac.desein.afip.gov";
+const CUIT: &str = "20123456786";
+
+enum Reply {
+    Raw(Vec<u8>),
+    Disconnect,
+    Stall,
+}
+
+fn reply(status: u16, body: String) -> Reply {
+    Reply::Raw(format!(
+        "HTTP/1.1 {status} Response\r\nConnection: close\r\nContent-Type: text/xml; charset=utf-8\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    ).into_bytes())
+}
+
+fn business(body: &str) -> Reply {
+    reply(
+        200,
+        format!(
+            r#"<soap:Envelope xmlns:soap="{SOAP}"><soap:Body xmlns="{WSFE}">{body}</soap:Body></soap:Envelope>"#
+        ),
+    )
+}
+
+fn last_number() -> Reply {
+    business(
+        "<FECompUltimoAutorizadoResponse><FECompUltimoAutorizadoResult>
+          <PtoVta>7</PtoVta><CbteTipo>11</CbteTipo><CbteNro>42</CbteNro>
+          <Events><Evt><Code>39</Code><Msg>scheduled &amp; announced</Msg></Evt></Events>
+        </FECompUltimoAutorizadoResult></FECompUltimoAutorizadoResponse>",
+    )
+}
+
+fn identity() -> ClientBuilder {
+    Client::builder().identity(CUIT.parse().unwrap(), test_credentials())
+}
+
+fn lookup() -> FeCompUltimoAutorizado {
+    FeCompUltimoAutorizado {
+        pto_vta: 7,
+        cbte_tipo: 11,
+    }
+}
+
+struct Request {
+    action: String,
+    body: String,
+}
+
+async fn read_request(stream: &mut TcpStream) -> Request {
+    let mut reader = BufReader::new(stream);
+    let mut line = String::new();
+    reader.read_line(&mut line).await.unwrap();
+    assert!(line.starts_with("POST "));
+    let mut length = None;
+    let mut action = None;
+    loop {
+        line.clear();
+        assert_ne!(reader.read_line(&mut line).await.unwrap(), 0);
+        if line == "\r\n" {
+            break;
+        }
+        let (name, value) = line.split_once(':').unwrap();
+        match name.to_ascii_lowercase().as_str() {
+            "content-length" => length = Some(value.trim().parse::<usize>().unwrap()),
+            "soapaction" => action = Some(value.trim().to_owned()),
+            "content-type" => assert_eq!(value.trim(), "text/xml; charset=utf-8"),
+            _ => {}
+        }
+    }
+    let mut bytes = vec![0; length.unwrap()];
+    reader.read_exact(&mut bytes).await.unwrap();
+    Request {
+        action: action.unwrap(),
+        body: String::from_utf8(bytes).unwrap(),
+    }
+}
+
+struct Fixture {
+    client: Client,
+    requests: mpsc::UnboundedReceiver<Request>,
+    task: JoinHandle<()>,
+}
+
+impl Fixture {
+    async fn new(builder: ClientBuilder, replies: Vec<Reply>) -> Self {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let mut client = builder.build().unwrap();
+        let url = format!("http://{}/fixture", listener.local_addr().unwrap());
+        Arc::get_mut(&mut client.0).unwrap().http.fixture = Some(url);
+        let (tx, requests) = mpsc::unbounded_channel();
+        let task = tokio::spawn(async move {
+            let mut stalled = Vec::new();
+            let mut replies = replies.into_iter();
+            loop {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let request = read_request(&mut socket).await;
+                if tx.send(request).is_err() {
+                    return;
+                }
+                match replies.next() {
+                    Some(Reply::Raw(bytes)) => socket.write_all(&bytes).await.unwrap(),
+                    Some(Reply::Stall) => stalled.push(socket),
+                    Some(Reply::Disconnect) => {}
+                    None => panic!("unexpected additional HTTP request"),
+                }
+            }
+        });
+        Self {
+            client,
+            requests,
+            task,
+        }
+    }
+
+    // Each request enters this channel before the script can send its reply.
+    fn next(&mut self, action: &str) -> String {
+        let request = self.requests.try_recv().expect("missing HTTP request");
+        assert_eq!(request.action, format!("\"{action}\""));
+        request.body
+    }
+
+    fn assert_finished(&mut self) {
+        assert!(matches!(
+            self.requests.try_recv(),
+            Err(mpsc::error::TryRecvError::Empty)
+        ));
+        assert!(!self.task.is_finished(), "the loopback server failed");
+    }
+}
+
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+#[tokio::test]
+async fn authenticated_lookup_uses_one_ticket_across_clones_and_preserves_warnings() {
+    let mut server = Fixture::new(
+        identity().ticket_service("wsfev1", "unwanted-override"),
+        vec![reply(200, test_response()), last_number(), last_number()],
+    )
+    .await;
+    assert_eq!(server.client.environment(), Environment::Homologation);
+    assert!(!format!("{:?}", server.client).contains(CUIT));
+    let second = server.client.clone();
+    let request = lookup();
+    let (left, right) = tokio::join!(server.client.execute(&request), second.execute(&request));
+    for result in [left, right] {
+        let last = result.unwrap().fe_comp_ultimo_autorizado_result.unwrap();
+        assert_eq!((last.pto_vta, last.cbte_tipo, last.cbte_nro), (7, 11, 42));
+        let events = last.events.unwrap();
+        let [Nillable::Value(event)] = events.evt.as_slice() else {
+            panic!("expected one WSFE event");
+        };
+        assert_eq!(event.code, 39);
+        assert_eq!(event.msg.as_deref(), Some("scheduled & announced"));
+    }
+    let auth = server.next("");
+    let login = Document::parse(&auth).unwrap();
+    assert!(
+        login
+            .descendants()
+            .any(|n| n.has_tag_name((LOGIN, "loginCms")))
+    );
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    let value = login
+        .descendants()
+        .find(|n| n.has_tag_name((LOGIN, "in0")))
+        .unwrap()
+        .text()
+        .unwrap();
+    let cms = STANDARD.decode(value).unwrap();
+    let service = b"<service>wsfe</service>";
+    assert!(cms.windows(service.len()).any(|s| s == service));
+    for _ in 0..2 {
+        let body = server.next("http://ar.gov.afip.dif.FEV1/FECompUltimoAutorizado");
+        let doc = Document::parse(&body).unwrap();
+        let operation = doc
+            .descendants()
+            .find(|n| n.has_tag_name((WSFE, "FECompUltimoAutorizado")))
+            .unwrap();
+        let children = operation
+            .descendants()
+            .skip(1)
+            .filter(|n| n.is_element())
+            .map(|n| {
+                assert_eq!(n.tag_name().namespace(), Some(WSFE));
+                (n.tag_name().name(), n.text())
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            children,
+            [
+                ("Auth", None),
+                ("Token", Some("sample-token")),
+                ("Sign", Some("sample-sign")),
+                ("Cuit", Some(CUIT)),
+                ("PtoVta", Some("7")),
+                ("CbteTipo", Some("11")),
+            ]
+        );
+    }
+    server.assert_finished();
+}
+
+#[tokio::test]
+async fn dummy_needs_no_identity_and_never_sends_one() {
+    let mut server = Fixture::new(identity(), vec![business(
+        "<FEDummyResponse><FEDummyResult><AppServer>OK</AppServer><DbServer>DOWN</DbServer><AuthServer>OK</AuthServer></FEDummyResult></FEDummyResponse>"
+    )]).await;
+    let result = server
+        .client
+        .execute(&FeDummy {})
+        .await
+        .unwrap()
+        .fe_dummy_result
+        .unwrap();
+    assert_eq!(result.db_server.as_deref(), Some("DOWN"));
+    let body = server.next("http://ar.gov.afip.dif.FEV1/FEDummy");
+    let doc = Document::parse(&body).unwrap();
+    let dummy = doc
+        .descendants()
+        .find(|n| n.has_tag_name((WSFE, "FEDummy")))
+        .unwrap();
+    assert!(dummy.first_element_child().is_none());
+    assert!(!body.contains(CUIT));
+    server.assert_finished();
+}
+
+#[tokio::test]
+async fn configuration_failures_are_local() {
+    let mut server = Fixture::new(Client::builder(), vec![]).await;
+    assert!(matches!(
+        server.client.execute(&lookup()).await,
+        Err(Error::Configuration(_))
+    ));
+    server.assert_finished();
+    assert!(matches!(
+        Client::builder().response_limit(0).build(),
+        Err(Error::Configuration(_))
+    ));
+    assert!(matches!(
+        Client::builder()
+            .timeouts(Duration::from_secs(2), Duration::from_secs(1))
+            .build(),
+        Err(Error::Configuration(_))
+    ));
+    #[cfg(feature = "production")]
+    assert!(matches!(
+        identity().production().build(),
+        Err(Error::Configuration(_))
+    ));
+}
+
+#[tokio::test]
+async fn authentication_fault_precedes_the_write_and_is_not_an_uncertain_invoice() {
+    for status in [200, 500] {
+        let fault = format!(
+            r#"<s:Envelope xmlns:s="{SOAP}"><s:Body><s:Fault><faultcode>x:coe.notAuthorized</faultcode>
+            <faultstring>private response</faultstring></s:Fault></s:Body></s:Envelope>"#
+        );
+        let mut server = Fixture::new(identity(), vec![reply(status, fault)]).await;
+        let error = server
+            .client
+            .execute(&FeCaeSolicitar { fe_cae_req: None })
+            .await
+            .unwrap_err();
+        assert!(!format!("{error:?} {error}").contains("private response"));
+        assert!(matches!(error, Error::SoapFault(code) if code.code() == "coe.notAuthorized"));
+        assert!(matches!(
+            server.client.execute(&lookup()).await,
+            Err(Error::Auth(AuthError::Blocked))
+        ));
+        server.next("");
+        server.assert_finished();
+    }
+}
+
+#[tokio::test]
+async fn a_lost_write_response_requires_an_explicit_reconciliation_read() {
+    for failure in [
+        Reply::Disconnect,
+        Reply::Stall,
+        reply(200, "<truncated".into()),
+        reply(503, "unavailable".into()),
+    ] {
+        let timeout = Duration::from_millis(750);
+        let mut server = Fixture::new(
+            identity().timeouts(timeout, timeout),
+            vec![reply(200, test_response()), failure, last_number()],
+        )
+        .await;
+        // Omit the optional payload to exercise transport behavior without invoice data.
+        let error = server
+            .client
+            .execute(&FeCaeSolicitar { fe_cae_req: None })
+            .await
+            .unwrap_err();
+        let Error::Uncertain {
+            operation: "FECAESolicitar",
+            source,
+        } = error
+        else {
+            panic!("expected an uncertain write, got {error:?}");
+        };
+        assert!(matches!(
+            *source,
+            Error::Transport | Error::Timeout | Error::Malformed(_) | Error::Http(503)
+        ));
+        server.next("");
+        server.next("http://ar.gov.afip.dif.FEV1/FECAESolicitar");
+        server.assert_finished();
+        let response = server.client.execute(&lookup()).await.unwrap();
+        assert_eq!(
+            response.fe_comp_ultimo_autorizado_result.unwrap().cbte_nro,
+            42
+        );
+        server.next("http://ar.gov.afip.dif.FEV1/FECompUltimoAutorizado");
+        server.assert_finished();
+    }
+}
+
+#[tokio::test]
+async fn read_errors_distinguish_redirects_truncation_and_encoding() {
+    let mut server = Fixture::new(Client::builder(), vec![
+        Reply::Raw(b"HTTP/1.1 307 Temporary Redirect\r\nLocation: /forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_vec()),
+        Reply::Raw(b"HTTP/1.1 200 OK\r\nContent-Length: 20\r\nConnection: close\r\n\r\nshort".to_vec()),
+        Reply::Raw(b"HTTP/1.1 200 OK\r\nContent-Length: 1\r\nConnection: close\r\n\r\n\xff".to_vec()),
+        last_number(),
+    ]).await;
+    let dummy = FeDummy {};
+    assert!(matches!(
+        server.client.execute(&dummy).await,
+        Err(Error::Http(307))
+    ));
+    assert!(matches!(
+        server.client.execute(&dummy).await,
+        Err(Error::Transport)
+    ));
+    assert!(matches!(
+        server.client.execute(&dummy).await,
+        Err(Error::Malformed("encoding"))
+    ));
+    assert!(matches!(
+        server.client.execute(&dummy).await,
+        Err(Error::Malformed("FEDummyResponse"))
+    ));
+    for _ in 0..4 {
+        server.next("http://ar.gov.afip.dif.FEV1/FEDummy");
+    }
+    server.assert_finished();
+}
+
+#[tokio::test]
+async fn response_limit_applies_to_declared_and_streamed_lengths() {
+    let mut server = Fixture::new(Client::builder().response_limit(8), vec![
+        Reply::Raw(b"HTTP/1.1 200 OK\r\nContent-Length: 4096\r\nConnection: close\r\n\r\n".to_vec()),
+        Reply::Raw(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n5\r\n12345\r\n4\r\n6789\r\n0\r\n\r\n".to_vec()),
+    ]).await;
+    for _ in 0..2 {
+        assert!(matches!(
+            server.client.execute(&FeDummy {}).await,
+            Err(Error::ResponseLimit)
+        ));
+        server.next("http://ar.gov.afip.dif.FEV1/FEDummy");
+    }
+    server.assert_finished();
+}
