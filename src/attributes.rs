@@ -23,13 +23,15 @@ use std::fmt;
 
 mod codes;
 
+const MAX_LANGUAGE_SUBTAG_BYTES: usize = 8;
+
 fn valid(name: &str, value: &str) -> bool {
     match name {
         "currencyID" => codes::CURRENCY.binary_search(&value).is_ok(),
         "unitCode" => codes::UNIT.binary_search(&value).is_ok(),
         "schemeAgencyID" | "listAgencyID" => codes::AGENCY.binary_search(&value).is_ok(),
         "languageID" => value.split('-').enumerate().all(|(index, p)| {
-            (1..=8).contains(&p.len())
+            (1..=MAX_LANGUAGE_SUBTAG_BYTES).contains(&p.len())
                 && p.bytes()
                     .all(|b| b.is_ascii_alphabetic() || (index != 0 && b.is_ascii_digit()))
         }),

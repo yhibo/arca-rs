@@ -33,6 +33,8 @@ impl<T> From<T> for Nillable<T> {
 }
 
 pub(crate) const XSI: &str = "http://www.w3.org/2001/XMLSchema-instance";
+const ASCII_FAST_PATH_MIN_BYTES: usize = 64;
+const MAX_UNORDERED_FIELDS: usize = 32;
 
 pub(crate) struct Session<'a> {
     pub token: &'a str,
@@ -50,7 +52,7 @@ impl Writer<'_> {
         // Long base64 tickets dominate small authenticated requests. Copy
         // printable ASCII in one pass when it cannot change XML structure.
         let bytes = text.as_bytes();
-        if bytes.len() >= 64
+        if bytes.len() >= ASCII_FAST_PATH_MIN_BYTES
             && bytes.is_ascii()
             && memchr::memchr3(b'<', b'>', b'&', bytes).is_none()
             && bytes.iter().all(|&b| b >= b' ')
@@ -149,8 +151,12 @@ impl<'a> Fields<'a> {
                 "DummyResult",
             ));
         if unordered {
-            let nodes: Vec<_> = n.children().filter(Node::is_element).take(33).collect();
-            if nodes.len() > 32 {
+            let nodes: Vec<_> = n
+                .children()
+                .filter(Node::is_element)
+                .take(MAX_UNORDERED_FIELDS + 1)
+                .collect();
+            if nodes.len() > MAX_UNORDERED_FIELDS {
                 return Err(Error::Malformed("unordered group"));
             }
             Ok(Self {

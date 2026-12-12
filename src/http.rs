@@ -8,6 +8,11 @@ use zeroize::{Zeroize, Zeroizing};
 
 pub(crate) const SOAP12: &str = "http://www.w3.org/2003/05/soap-envelope";
 pub(crate) const SOAP: &str = "http://schemas.xmlsoap.org/soap/envelope/";
+pub(crate) const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+pub(crate) const DEFAULT_EXCHANGE_TIMEOUT: Duration = Duration::from_secs(30);
+pub(crate) const DEFAULT_RESPONSE_LIMIT_BYTES: usize = 8 * 1024 * 1024;
+const MAX_SOAP_NODES: u32 = 200_000;
+const MAX_FAULT_CODE_BYTES: usize = 96;
 
 // Reuse the original allocation on success. Invalid UTF-8 still owns the
 // response bytes and must be cleared before returning a payload-free error.
@@ -141,7 +146,7 @@ impl Http {
 
 pub(crate) fn document(input: &str) -> Result<Document<'_>, Error> {
     let options = ParsingOptions {
-        nodes_limit: 200_000,
+        nodes_limit: MAX_SOAP_NODES,
         allow_dtd: false,
         ..Default::default()
     };
@@ -177,7 +182,7 @@ pub(crate) fn payload<'a>(doc: &'a Document<'_>) -> Result<Node<'a, 'a>, Error> 
             .and_then(|s| s.trim().rsplit(':').next())
             .filter(|s| {
                 !s.is_empty()
-                    && s.len() <= 96
+                    && s.len() <= MAX_FAULT_CODE_BYTES
                     && s.bytes()
                         .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
             })
@@ -218,6 +223,18 @@ mod tests {
         let err = payload(&document(&xml).unwrap()).unwrap_err();
         assert!(!format!("{err:?}/{err}").contains("private"));
         assert!(matches!(err, Error::SoapFault(f) if f.code() == "Sender"));
+        for size in [MAX_FAULT_CODE_BYTES, MAX_FAULT_CODE_BYTES + 1] {
+            let code = "x".repeat(size);
+            let reply = xml.replace("s:Sender", &code);
+            let fault = payload(&document(&reply).unwrap()).unwrap_err();
+            let expected = if size == MAX_FAULT_CODE_BYTES {
+                code.as_str()
+            } else {
+                "unknown"
+            };
+            assert!(!format!("{fault:?} {fault}").contains(&code));
+            assert!(matches!(fault, Error::SoapFault(f) if f.code() == expected));
+        }
     }
 
     #[test]

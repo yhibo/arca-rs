@@ -11,6 +11,9 @@ use crate::Error;
 
 const BAD: Error = Error::Malformed("MTOM");
 const XOP: &str = "http://www.w3.org/2004/08/xop/include";
+const MAX_BOUNDARY_BYTES: usize = 70; // MIME boundary length, RFC 2046 §5.1.1.
+const MAX_PARTS: usize = 128;
+const MAX_PART_HEADER_BYTES: usize = 8 * 1024;
 
 fn parameter<'a>(header: &'a str, key: &str) -> Option<&'a str> {
     header.split(';').skip(1).find_map(|part| {
@@ -27,7 +30,9 @@ fn split<'a>(bytes: &'a [u8], marker: &[u8]) -> Result<(&'a [u8], &'a [u8]), Err
 
 pub(super) fn decode(header: &str, bytes: &[u8], limit: usize) -> Result<Zeroizing<String>, Error> {
     let boundary = parameter(header, "boundary").ok_or(BAD)?;
-    if boundary.is_empty() || boundary.len() > 70 || !boundary.bytes().all(|c| c.is_ascii_graphic())
+    if boundary.is_empty()
+        || boundary.len() > MAX_BOUNDARY_BYTES
+        || !boundary.bytes().all(|c| c.is_ascii_graphic())
     {
         return Err(BAD);
     }
@@ -35,16 +40,17 @@ pub(super) fn decode(header: &str, bytes: &[u8], limit: usize) -> Result<Zeroizi
     let mut rest = bytes
         .strip_prefix(b"\r\n")
         .unwrap_or(bytes)
-        .strip_prefix(&marker.as_bytes()[2..])
+        .strip_prefix(b"--")
+        .and_then(|v| v.strip_prefix(boundary.as_bytes()))
         .ok_or(BAD)?;
     let mut parts = BTreeMap::new();
     let mut root_id = parameter(header, "start");
     while !rest.starts_with(b"--") {
-        if parts.len() >= 128 {
+        if parts.len() >= MAX_PARTS {
             return Err(Error::ResponseLimit);
         }
         let (headers, data) = split(rest.strip_prefix(b"\r\n").ok_or(BAD)?, b"\r\n\r\n")?;
-        if headers.len() > 8192 {
+        if headers.len() > MAX_PART_HEADER_BYTES {
             return Err(Error::ResponseLimit);
         }
         let mut cid = None;
@@ -69,7 +75,12 @@ pub(super) fn decode(header: &str, bytes: &[u8], limit: usize) -> Result<Zeroizi
         }
         rest = following;
     }
-    if !rest[2..].iter().all(u8::is_ascii_whitespace) {
+    if !rest
+        .strip_prefix(b"--")
+        .ok_or(BAD)?
+        .iter()
+        .all(u8::is_ascii_whitespace)
+    {
         return Err(BAD);
     }
     let xml =

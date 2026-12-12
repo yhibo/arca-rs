@@ -4,8 +4,11 @@ use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use tokio::time::Instant;
 use zeroize::Zeroizing;
 
-use super::{AuthError, NS, Ticket};
+use super::{AuthError, CLOCK_SKEW, NS, Ticket};
 use crate::{Error, http};
+
+const MAX_TICKET_NODES: u32 = 128;
+const MAX_TICKET_LIFETIME: time::Duration = time::Duration::hours(24);
 
 pub(super) fn parse(xml: &str, now: OffsetDateTime) -> Result<Ticket, Error> {
     let outer = http::document(xml)?;
@@ -20,7 +23,7 @@ pub(super) fn parse(xml: &str, now: OffsetDateTime) -> Result<Ticket, Error> {
 fn parse_ticket(xml: &str, now: OffsetDateTime) -> Result<Ticket, AuthError> {
     let options = ParsingOptions {
         allow_dtd: false,
-        nodes_limit: 128,
+        nodes_limit: MAX_TICKET_NODES,
         ..Default::default()
     };
     let doc = Document::parse_with_options(xml, options).map_err(|_| AuthError::InvalidResponse)?;
@@ -57,10 +60,10 @@ fn parse_ticket(xml: &str, now: OffsetDateTime) -> Result<Ticket, AuthError> {
 
     // Allow small clock skew, but never extend validity past the server deadline.
     // The documented TA lifetime is 12 hours. Reject extreme values even if parseable.
-    if generated > now + time::Duration::minutes(2)
+    if generated > now + CLOCK_SKEW
         || expires_at <= now
         || expires_at <= generated
-        || expires_at - generated > time::Duration::hours(24)
+        || expires_at - generated > MAX_TICKET_LIFETIME
     {
         return Err(AuthError::InvalidTicketTime);
     }

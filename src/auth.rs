@@ -31,6 +31,13 @@ pub(crate) use tests::{test_credentials, test_response};
 
 use crate::http::SOAP;
 const NS: &str = "http://wsaa.view.sua.dvadac.desein.afip.gov";
+const MIN_RSA_BITS: u32 = 2048;
+const SERVICE_NAME_BYTES: std::ops::RangeInclusive<usize> = 3..=32;
+const CLOCK_SKEW: time::Duration = time::Duration::minutes(2);
+const REQUEST_VALIDITY: time::Duration = time::Duration::minutes(10);
+const TRANSIENT_COOLDOWN: Duration = Duration::from_secs(60);
+const SANDBOX_DUPLICATE_COOLDOWN: Duration = Duration::from_secs(600);
+const PRODUCTION_DUPLICATE_COOLDOWN: Duration = Duration::from_secs(120);
 
 /// A local credential, ticket validation or login scheduling failure.
 ///
@@ -157,7 +164,7 @@ impl Credentials {
             Ok(secret.len())
         })
         .map_err(|_| AuthError::InvalidPrivateKey)?;
-        if key.id() != Id::RSA || key.bits() < 2048 {
+        if key.id() != Id::RSA || key.bits() < MIN_RSA_BITS {
             return Err(AuthError::UnsupportedKey);
         }
         let public = certificate
@@ -216,9 +223,11 @@ impl Credentials {
         let mut xml = Zeroizing::new(format!(
             r#"<s:Envelope xmlns:s="{SOAP}"><s:Body><loginCms xmlns="{NS}"><in0>"#
         ));
-        xml.reserve(cms.len().div_ceil(3) * 4 + 64);
+        let closing = "</in0></loginCms></s:Body></s:Envelope>";
+        let encoded_len = base64::encoded_len(cms.len(), true).ok_or(AuthError::Signing)?;
+        xml.reserve(encoded_len + closing.len());
         STANDARD.encode_string(Zeroizing::new(cms).as_slice(), &mut xml);
-        xml.push_str("</in0></loginCms></s:Body></s:Envelope>");
+        xml.push_str(closing);
         Ok(xml)
     }
 }
@@ -227,7 +236,7 @@ fn system_time(value: &Asn1TimeRef) -> Result<SystemTime, AuthError> {
     let delta = Asn1Time::from_unix(0)
         .and_then(|epoch| epoch.diff(value))
         .map_err(|_| AuthError::InvalidCertificate)?;
-    let secs = i64::from(delta.days) * 86_400 + i64::from(delta.secs);
+    let secs = time::Duration::days(i64::from(delta.days)).whole_seconds() + i64::from(delta.secs);
     let duration = Duration::from_secs(secs.unsigned_abs());
     if secs < 0 {
         SystemTime::UNIX_EPOCH.checked_sub(duration)
@@ -238,7 +247,7 @@ fn system_time(value: &Asn1TimeRef) -> Result<SystemTime, AuthError> {
 }
 
 fn ticket_request(service: &str, now: OffsetDateTime) -> Result<String, AuthError> {
-    if !(3..=32).contains(&service.len())
+    if !SERVICE_NAME_BYTES.contains(&service.len())
         || !service.as_bytes()[0].is_ascii_alphabetic()
         || !service
             .bytes()
@@ -246,14 +255,14 @@ fn ticket_request(service: &str, now: OffsetDateTime) -> Result<String, AuthErro
     {
         return Err(AuthError::InvalidService);
     }
-    let mut bytes = [0; 4];
+    let mut bytes = [0; size_of::<u32>()];
     rand::rand_bytes(&mut bytes).map_err(|_| AuthError::Signing)?;
     let id = u32::from_be_bytes(bytes);
     // The TRA covers the exchange only. WSAA sets the actual ticket lifetime.
-    let generated = (now - time::Duration::minutes(2))
+    let generated = (now - CLOCK_SKEW)
         .format(&Rfc3339)
         .map_err(|_| AuthError::Signing)?;
-    let expires = (now + time::Duration::minutes(10))
+    let expires = (now + REQUEST_VALIDITY)
         .format(&Rfc3339)
         .map_err(|_| AuthError::Signing)?;
     Ok(format!(
@@ -384,13 +393,13 @@ fn after_error(error: &Error, environment: Environment) -> State {
     let delay = match error {
         Error::SoapFault(fault) => match fault.code() {
             "coe.alreadyAuthenticated" => match environment {
-                Environment::Homologation => 600,
-                Environment::Production => 120,
+                Environment::Homologation => SANDBOX_DUPLICATE_COOLDOWN,
+                Environment::Production => PRODUCTION_DUPLICATE_COOLDOWN,
             },
-            code if code.starts_with("wsaa.") || code == "wsn.unavailable" => 60,
+            code if code.starts_with("wsaa.") || code == "wsn.unavailable" => TRANSIENT_COOLDOWN,
             _ => return State::Blocked,
         },
-        _ => 60,
+        _ => TRANSIENT_COOLDOWN,
     };
-    State::CoolingDown(Instant::now() + Duration::from_secs(delay))
+    State::CoolingDown(Instant::now() + delay)
 }

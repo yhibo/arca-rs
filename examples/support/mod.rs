@@ -4,6 +4,12 @@ use std::{env, fs, io::Read, path::Path};
 use arca_rs::{Client, Credentials, Environment};
 use zeroize::Zeroizing;
 
+const MAX_CREDENTIAL_BYTES: usize = 64 * 1024;
+// Read one extra byte to detect growth after the metadata check.
+const CREDENTIAL_READ_LIMIT: usize = MAX_CREDENTIAL_BYTES + 1;
+#[cfg(unix)]
+const GROUP_OR_OTHER_ACCESS: u32 = 0o077;
+
 fn private_file(path: &Path) -> Result<Zeroizing<Vec<u8>>, &'static str> {
     let kind = fs::symlink_metadata(path).map_err(|_| "missing sandbox credential file")?;
     if !kind.is_file() {
@@ -11,8 +17,8 @@ fn private_file(path: &Path) -> Result<Zeroizing<Vec<u8>>, &'static str> {
     }
     let mut file = fs::File::open(path).map_err(|_| "missing sandbox credential file")?;
     let metadata = file.metadata().map_err(|_| "cannot inspect sandbox file")?;
-    if !metadata.is_file() || metadata.len() > 65536 {
-        return Err("expected a regular credential file under 64 KiB");
+    if !metadata.is_file() || metadata.len() > MAX_CREDENTIAL_BYTES as u64 {
+        return Err("expected a regular credential file of at most 64 KiB");
     }
     #[cfg(unix)]
     {
@@ -22,16 +28,16 @@ fn private_file(path: &Path) -> Result<Zeroizing<Vec<u8>>, &'static str> {
         if kind.dev() != metadata.dev() || kind.ino() != metadata.ino() || metadata.nlink() != 1 {
             return Err("credential files must be private, single-link files");
         }
-        if metadata.permissions().mode() & 0o077 != 0 {
+        if metadata.permissions().mode() & GROUP_OR_OTHER_ACCESS != 0 {
             return Err("restrict access to the sandbox files with chmod 600");
         }
     }
-    let mut buf = Zeroizing::new(Vec::with_capacity(65537));
+    let mut buf = Zeroizing::new(Vec::with_capacity(CREDENTIAL_READ_LIMIT));
     (&mut file)
-        .take(65537)
+        .take(CREDENTIAL_READ_LIMIT as u64)
         .read_to_end(&mut buf)
         .map_err(|_| "cannot load sandbox file")?;
-    if buf.len() > 65536 {
+    if buf.len() > MAX_CREDENTIAL_BYTES {
         return Err("sandbox file too large");
     }
     Ok(buf)
@@ -59,7 +65,7 @@ pub fn sandbox() -> Result<Client, Box<dyn std::error::Error>> {
         let info = dir
             .metadata()
             .map_err(|_| "cannot inspect sandbox directory")?;
-        if info.permissions().mode() & 0o077 != 0 {
+        if info.permissions().mode() & GROUP_OR_OTHER_ACCESS != 0 {
             return Err("restrict access to the sandbox directory with chmod 700".into());
         }
     }

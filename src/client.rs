@@ -5,7 +5,7 @@ use std::{collections::BTreeMap, fmt, sync::Arc, time::Duration};
 use crate::{
     Credentials, Cuit, Environment, Error, Http,
     auth::Auth,
-    http::SOAP,
+    http::{DEFAULT_CONNECT_TIMEOUT, DEFAULT_EXCHANGE_TIMEOUT, DEFAULT_RESPONSE_LIMIT_BYTES, SOAP},
     wire::{self, Session, Wire, Writer, XSI},
 };
 
@@ -155,9 +155,9 @@ impl Client {
         ClientBuilder {
             identity: None,
             environment: Environment::Homologation,
-            connect: Duration::from_secs(5),
-            timeout: Duration::from_secs(30),
-            limit: 8 * 1024 * 1024,
+            connect: DEFAULT_CONNECT_TIMEOUT,
+            timeout: DEFAULT_EXCHANGE_TIMEOUT,
+            limit: DEFAULT_RESPONSE_LIMIT_BYTES,
             tickets: BTreeMap::new(),
         }
     }
@@ -252,7 +252,9 @@ pub(crate) fn encode<R: Operation>(
     };
     if let Some(s) = &w.session {
         // Size the opaque fields exactly and leave room for ordinary business data.
-        w.xml.reserve(s.token.len() + s.sign.len() + 1024);
+        const PAYLOAD_RESERVE_BYTES: usize = 1024;
+        w.xml
+            .reserve(s.token.len() + s.sign.len() + PAYLOAD_RESERVE_BYTES);
     }
     if !route.input.is_empty() {
         w.open(route.input);
