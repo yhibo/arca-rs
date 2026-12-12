@@ -1,0 +1,66 @@
+name: Dependency security
+
+"on":
+  pull_request:
+  push:
+  schedule:
+    # Refresh RustSec and check compatible upgrades every Monday at 06:23 UTC.
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-openssl
+      - name: Install pinned security tools
+        run: |
+          rustup toolchain install stable --profile minimal
+          cargo install --locked --version 0.23.0 cargo-audit
+          cargo install --locked --version 0.22.3 cargo-deny
+          cargo install --locked --version 0.10.1 cargo-machete
+      - name: Check for unused direct dependencies
+        run: cargo machete --skip-target-dir
+      - name: Enforce policy on locked and freshly resolved dependencies
+        shell: bash
+        run: |
+          for graph in locked fresh; do
+            echo "::group::$graph dependencies"
+            if [[ "$graph" == fresh ]]; then
+              cargo generate-lockfile
+              if git diff --quiet -- Cargo.lock; then
+                echo "Fresh resolution matches the audited lockfile."
+                echo "::endgroup::"
+                continue
+              fi
+              git diff -- Cargo.lock
+            fi
+            cargo fetch --locked
+            cargo tree --frozen --workspace --all-features --target all --duplicates
+            # Only the SDK itself may be a local, unpublished package.
+            cargo metadata --frozen --all-features --format-version 1 |
+              jq -e '.resolve.root as $sdk | all(.packages[]; .id == $sdk or .source == "registry+https://github.com/rust-lang/crates.io-index")'
+            cargo audit -D warnings
+            cargo deny --workspace --locked check -D warnings
+            echo "::endgroup::"
+          done
+      - name: Test a changed resolution or the scheduled snapshot
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]] || ! git diff --quiet -- Cargo.lock; then
+            cargo test --frozen --workspace --all-features
+            cargo test --frozen --workspace --no-default-features
+          fi

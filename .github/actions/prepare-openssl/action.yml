@@ -1,0 +1,13 @@
+name: Prepare system OpenSSL
+description: Refresh Ubuntu security packages before building the SDK
+runs:
+  using: composite
+  steps:
+    - name: Install current OpenSSL libraries and headers
+      shell: bash
+      run: |
+        sudo apt-get update -q
+        sudo apt-get install -y --no-install-recommends libssl-dev openssl pkg-config
+        dpkg-query --show libssl-dev openssl
+        pkg-config --modversion openssl
+        openssl version

@@ -1,0 +1,38 @@
+# Review the whole workspace on every target, including optional features.
+[graph]
+all-features = true
+
+[advisories]
+yanked = "deny"
+unmaintained = "all"
+unsound = "all"
+unused-ignored-advisory = "deny"
+maximum-db-staleness = "P7D"
+
+# The unpublished workspace has no distribution license yet. Third-party
+# dependencies must offer at least one compatible path through this list.
+[licenses]
+include-dev = true
+allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
+confidence-threshold = 0.95
+
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions-include-dev = true
+multiple-versions = "deny"
+wildcards = "deny"
+deny = [
+    { crate = "rsa:<0.10.0", reason = "RUSTSEC-2023-0071 affects older RSA implementations, including those used indirectly by CMS." },
+]
+# Exact duplicate exception only. This does not bypass RustSec or license checks.
+skip = [
+    { crate = "syn@2.0.119", reason = "openssl-macros 0.1.1 requires syn 2. Other derive crates require syn 3. Reassess by 2027-03-12." },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

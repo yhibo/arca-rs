@@ -27,10 +27,10 @@ RUSTDOCFLAGS="-D warnings" cargo +stable doc --frozen --workspace --all-features
 cargo +1.90.0 check --frozen --workspace --all-targets --all-features
 ```
 
-[CI](.github/workflows/ci.yml) also checks each feature in isolation. To reproduce one of these builds, substitute the feature you changed for `seti`.
+[CI](.github/workflows/ci.yml) also tests each feature in isolation. To reproduce one of these builds, substitute the feature you changed for `seti`.
 
 ```sh
-cargo +stable check --frozen --workspace --all-targets --no-default-features --features seti
+cargo +stable test --frozen --workspace --no-default-features --features seti
 ```
 
 ## Change a service
@@ -41,15 +41,34 @@ cargo +stable check --frozen --workspace --all-targets --no-default-features --f
 4. Update the [operation inventory](docs/coverage.md). Keep schema checks, offline behavior and observed homologación results separate. A successful status probe only establishes the result of that probe.
 5. Document public API changes in rustdoc. Keep user-facing examples and instructions synchronized in the English and Argentine Spanish READMEs.
 
-## Review coverage and dependency changes
+## Review dependency changes
 
-Tool installation and the RustSec advisory refresh require internet access. Review the lockfile diff and investigate advisories before merging dependency updates.
+The [dependency workflow](.github/workflows/dependencies.yml) runs on pushes, pull requests, a weekly schedule and manual dispatch. [Dependabot](.github/dependabot.yml) proposes Cargo and GitHub Actions updates for review. Both require a hosted repository with the respective features enabled. The checks need the public package index and RustSec database. No ARCA credentials are involved.
+
+```sh
+cargo +stable install --locked --version 0.23.0 cargo-audit
+cargo +stable install --locked --version 0.22.3 cargo-deny
+cargo +stable install --locked --version 0.10.1 cargo-machete
+cargo +stable fetch --locked
+cargo +stable tree --frozen --workspace --all-features --target all --duplicates
+cargo +stable audit -D warnings
+cargo +stable deny --workspace --locked check -D warnings
+cargo +stable machete --skip-target-dir
+```
+
+Use a disposable checkout for the next step. Run `cargo +stable generate-lockfile` to resolve the newest compatible graph. Compare it against the committed lockfile. Repeat the checks on any changed graph and run the all-feature and minimal tests above. CI also runs those tests on the weekly snapshot when the graph matches.
+
+- [RustSec](https://rustsec.org/advisories/) and the [project policy](deny.toml) govern advisory checks. Review vulnerabilities, unsoundness reports, unmaintained crates, notices and yanks separately. Keep failures visible. Use `cargo tree --locked --all-features --target all -e features -i NAME@VERSION` to trace the responsible features and paths. Upgrade, replace or remove the dependency and rerun the checks and affected tests. Record the advisory identifier, applicability, mitigation, deadline and remediation plan for unresolved findings. Do not release with an applicable vulnerability.
+- Only crates.io is allowed for third-party packages. Review maintainers, provenance, release history, unsafe code, build scripts, native links, minimum Rust version and transitive cost. Prefer the smallest feature set consistent with safe, correct behavior. Review the impact on binary size and build time for changes to the HTTP, TLS or signing stack.
+- The license check accepts dependency expressions satisfiable with MIT, Apache-2.0 and Unicode-3.0, including development packages. The unpublished root is excluded pending a distribution license. CI verifies that every dependency has a crates.io source. Review notices and native-library terms separately before distribution.
+- New duplicates fail CI. The only targeted duplicate allowance covers a specific version of `syn` pulled in by `openssl-macros`. Remove the allowance as soon as the upstream version requirements converge. The allowance does not affect advisory or source checks. Verify reports from cargo-machete against generated bindings and feature-gated uses before removing a dependency.
+- Check the actual linked OpenSSL version, distribution patch level and [upstream advisories](https://openssl-library.org/news/vulnerabilities/) independently of Cargo. CI refreshes Ubuntu packages before compilation and records installed versions. Runtime deployments need their own patch verification, including the platform certificate store.
+
+## Review coverage
 
 ```sh
 rustup component add llvm-tools-preview --toolchain stable
-cargo +stable install --locked --version 0.23.0 cargo-audit
 cargo +stable install --locked --version 0.9.4 cargo-llvm-cov
-cargo +stable audit
 CARGO_NET_OFFLINE=true cargo +stable llvm-cov --locked --workspace --all-features --html
 ```
 
