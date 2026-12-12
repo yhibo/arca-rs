@@ -464,3 +464,65 @@ async fn invoice_lost_reply_is_recovered_by_exact_number_without_resubmission() 
     assert!(read.contains("<m:CbteNro>42</m:CbteNro>"));
     server.assert_finished();
 }
+
+#[cfg(feature = "tax")]
+#[tokio::test]
+async fn profile_specific_service_uses_only_its_explicit_ticket_name() {
+    use crate::services::wsddjj::Consulta;
+    use base64::{Engine, engine::general_purpose::STANDARD};
+
+    let request = Consulta {
+        file_name: "synthetic.txt".into(),
+        formulario: 1,
+        contribuyente_cuit: CUIT.parse().unwrap(),
+        md5: "0".repeat(32),
+    };
+    let mut missing = Fixture::new(identity().ticket_service("other", "unrelated"), vec![]).await;
+    assert!(matches!(
+        missing.client.execute(&request).await,
+        Err(Error::Configuration(_))
+    ));
+    missing.assert_finished();
+
+    let response = format!(
+        "<s:Envelope xmlns:s='{SOAP}'><s:Body><m:consultaResponse xmlns:m='http://domain.presentacion.seti.osiris.afip.gov/'/></s:Body></s:Envelope>"
+    );
+    let mut server = Fixture::new(
+        identity().ticket_service("wsddjj", "synthetic-profile"),
+        vec![reply(200, test_response()), reply(200, response)],
+    )
+    .await;
+    assert!(
+        server
+            .client
+            .execute(&request)
+            .await
+            .unwrap()
+            .return_value
+            .is_none()
+    );
+    let signed = server.next("");
+    let login = Document::parse(&signed).unwrap();
+    let input = login
+        .descendants()
+        .find(|n| n.has_tag_name((LOGIN, "in0")))
+        .unwrap();
+    let cms = STANDARD.decode(input.text().unwrap()).unwrap();
+    let expected = b"<service>synthetic-profile</service>";
+    assert!(cms.windows(expected.len()).any(|s| s == expected));
+    let body = server.next("");
+    assert!(body.contains("<fileName>synthetic.txt</fileName>"));
+    server.assert_finished();
+}
+
+#[cfg(all(feature = "invoicing", feature = "production"))]
+#[tokio::test]
+async fn absent_production_route_never_falls_back_to_sandbox() {
+    use crate::services::wsbfe::BfeDummy;
+    let mut server = Fixture::new(Client::builder().production(), vec![]).await;
+    assert!(matches!(
+        server.client.execute(&BfeDummy {}).await,
+        Err(Error::Configuration(_))
+    ));
+    server.assert_finished();
+}

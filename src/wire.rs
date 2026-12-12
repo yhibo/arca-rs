@@ -408,6 +408,21 @@ mod tests {
         assert_eq!(Values::field(&mut fields, "x").unwrap(), None);
     }
 
+    #[test]
+    fn long_ticket_text_cannot_bypass_xml_escaping_or_character_checks() {
+        let ticket = "a".repeat(4096);
+        for suffix in ["", "<&>", "\r", "ñ"] {
+            let input = format!("{ticket}{suffix}");
+            let mut output = String::from("<token>");
+            Writer::escaped(&mut output, &input).unwrap();
+            output.push_str("</token>");
+            let doc = http::document(&output).unwrap();
+            assert_eq!(doc.root_element().text(), Some(input.as_str()));
+        }
+        let invalid = format!("{ticket}\x01");
+        assert!(Writer::escaped(&mut String::new(), &invalid).is_err());
+    }
+
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(1024))]
         #[test]

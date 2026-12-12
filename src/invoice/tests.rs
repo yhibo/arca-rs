@@ -223,6 +223,7 @@ fn incomplete_contradictory_or_wrong_invoice_responses_are_uncertain() {
     for bad in [
         String::new(),
         HEADER.into(),
+        HEADER.replace(">A<", ">R<"),
         ok.replace(ISSUER, "0"),
         ok.replace(">7<", ">8<"),
         ok.replace("<CantReg>1", "<CantReg>2"),

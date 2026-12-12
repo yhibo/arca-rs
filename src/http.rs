@@ -187,6 +187,19 @@ mod tests {
     }
 
     #[test]
+    fn soap12_fault_keeps_only_the_primary_machine_code() {
+        let xml = format!(
+            "<s:Envelope xmlns:s='{SOAP12}'><s:Body><s:Fault>
+             <s:Code><s:Value>s:Sender</s:Value><s:Subcode><s:Value>s:Invalid</s:Value></s:Subcode></s:Code>
+             <s:Reason><s:Text xml:lang='es'>private</s:Text></s:Reason>
+             </s:Fault></s:Body></s:Envelope>"
+        );
+        let err = payload(&document(&xml).unwrap()).unwrap_err();
+        assert!(!format!("{err:?}/{err}").contains("private"));
+        assert!(matches!(err, Error::SoapFault(f) if f.code() == "Sender"));
+    }
+
+    #[test]
     fn faults_retain_codes_without_leaking_remote_text() {
         let xml = format!(
             "<s:Envelope xmlns:s='{SOAP}'><s:Body><s:Fault><faultcode>ns:coe.alreadyAuthenticated</faultcode><faultstring>private</faultstring></s:Fault></s:Body></s:Envelope>"
