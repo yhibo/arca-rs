@@ -11,7 +11,7 @@
   <a href="Cargo.toml"><img src="docs/assets/badges/crates.svg" alt="Unpublished on crates.io"></a>
   <a href="CONTRIBUTING.md#prepare-a-checkout"><img src="docs/assets/badges/rust.svg" alt="Rust 1.90 or newer"></a>
   <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests.svg" alt="871 local tests passed"></a>
-  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage.svg" alt="90.16% library line coverage"></a>
+  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage.svg" alt="90.26% library line coverage"></a>
 </p>
 
 <div align="center">
@@ -133,7 +133,7 @@ The single-attempt guard belongs to the invoice instance. Coordinate across work
 
 | Scope | Result |
 |---|---|
-| Local tests | 871 tests passed with all features enabled. Library line coverage reached 90.16%. |
+| Local tests | 871 tests passed with all features enabled. Library line coverage reached 90.26%. |
 | Homologación | **75 operations passed**, including 63 public reads, WSAA login and 11 distinct WSFE queries. |
 | Outstanding | 2 public checks failed and 728 implemented operations remain untested in homologación. |
 | Production | No live test submitted an invoice or called a production API. |

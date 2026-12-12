@@ -17,7 +17,7 @@ The SDK implements **805 of 811 named operations** discovered in public sources.
 | SETI | 7 routes | HTTP exchanges with loopback servers. Includes raw JSON documents for pre-VEP and key-set reads. A separately issued token is required. |
 | Public homologación | 63 passed of 65 attempted | 61 generated SOAP health checks, SETI status and ENYSA version. Two failed endpoints are listed below. |
 | Authenticated homologación | 12 passed of 12 distinct operations | WSAA login, nine WSFE reference catalogs, batch limit and exchange rate. Also checked a business rejection for the same rate operation. |
-| Production | 0 attempted | Dedicated certificate and encrypted key verified locally. Production API testing is outside this verification plan. |
+| Production | 0 attempted | Offline checks only. Production API testing is outside this verification plan. |
 
 The 730 implemented operations without a successful live result include two failed public probes and 728 unattempted operations. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
 
@@ -31,9 +31,11 @@ The seven entries without reliable operation lists include four replaced interfa
 
 ## Credential checks
 
-Offline checks verified separate RSA key pairs, the signed requests, ARCA’s environment-specific certificate chains, validity windows, the selected identity and direct public-key equality against each private key. The production key is encrypted. No revocation status check or production service authorization was performed. A valid certificate alone cannot establish WSAA access. Keep expiry dates, local paths and all identifying values in restricted operational records.
+Offline verification covered key pairing, signed requests, environment-specific certificate chains and validity windows. Account-specific readiness records remain private. No revocation status check or production service authorization was performed. A valid certificate alone cannot establish WSAA access. Keep expiry dates, local paths and all identifying values in restricted operational records.
 
 ## Live evidence
+
+These historical observations predate the privacy changes to buffer handling, credential files and diagnostics. The subsequent audit ran offline and did not repeat requests to ARCA.
 
 Rerunning the public probes after the transport and dependency changes reproduced the same 63 successful operations, HTTP 404 and connection failure. The probes assert homologación before sending. Each generated status probe also checks the selected host against the test-host list. Success means the operation decoded. Some services can report a degraded component in a valid response. The dedicated WSFE and SETI tests additionally check the returned health values.
 
@@ -56,7 +58,7 @@ cargo test --all-features --test homologation enysa_version -- --ignored --exact
 
 ### Authenticated homologación
 
-The [read-only integration test](../tests/homologation.rs) ran with defaults disabled and the production feature absent. The new signing identity had a confirmed `wsfe` association. The SDK sent an attached RSA/SHA-256 CMS to WSAA and obtained a ticket accepted by WSFE. All requests shared a single client. The test never exported the ticket or logged fiscal payloads.
+The [read-only integration test](../tests/homologation.rs) ran with defaults disabled and the production feature absent. The SDK sent an attached RSA/SHA-256 CMS to WSAA and obtained a ticket accepted by WSFE. All requests shared a single client. The test never exported the ticket or logged fiscal payloads.
 
 | Live evidence | What passed |
 |---|---|
@@ -80,11 +82,11 @@ Local runs used Rust 1.99.1 and 1.100.1 with the checked-in lockfile. The six pr
 | Documentation | Four default doctests passed. Both default and all-feature rustdoc builds passed with warnings denied. Compile-only live examples were never executed as doctests. |
 | Compatibility | Rust 1.90.0 passed a locked all-feature check across all targets, including examples and tests. |
 | Dependencies | The 137 lockfile entries include 136 external packages. Locked and fresh graphs matched. cargo-audit loaded 1,641 advisories and reported no warnings. cargo-deny and cargo-machete passed. [Native verification and duplicate exception](dependencies.md). |
-| Credential example | Six unsafe configurations rejected, covering relative paths, in-tree storage, directory permissions, file permissions, symlinks and oversized files. |
+| Credential example | Seven unsafe configurations rejected, covering relative paths, in-tree storage, directory permissions, file permissions, symlinks, hard links and oversized files. A file of exactly 64 KiB passed the size check. |
 
 ### Coverage and test design
 
-The final instrumented library run passed 858 tests. LLVM reported **90.16% of lines** (4,629 of 5,134), **88.62% of regions** and **86.29% of functions**. Run `cargo llvm-cov --workspace --lib --all-features --show-missing-lines` to reproduce it. Branch counts were unavailable. The instrumented set includes the contract harness and ignored status probes. Most generated declarations expand through shared macros and do not appear as separate files in LLVM’s totals. The operation matrix is the better measure of contract breadth.
+The final instrumented library run passed 858 tests. LLVM reported **90.26% of lines** (4,699 of 5,206), **88.58% of regions** and **86.55% of functions**. Run `cargo llvm-cov --workspace --lib --all-features --show-missing-lines` to reproduce it. Branch counts were unavailable. The instrumented set includes the contract harness and ignored status probes. Most generated declarations expand through shared macros and do not appear as separate files in LLVM’s totals. The operation matrix is the better measure of contract breadth.
 
 The first successful measurement showed 89.79% line coverage. Inspecting uncovered code led to regression tests for a missing production endpoint, a service-specific ticket name, a SOAP 1.2 fault, XML control characters after long ASCII text and a header-only rejection without diagnostics. The final measurement still misses parts of the cryptographic and task-failure paths, some multipart and SETI error handling, and alternative wire types. The live probes were run separately without instrumentation. A separate integration regression checks that exponent digits in a zero quote cannot satisfy a positive-rate assertion.
 

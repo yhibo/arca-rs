@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="129" height="22" viewBox="0 0 129 22" role="img" aria-labelledby="title">
-  <title id="title">coverage · 90.16%</title>
+  <title id="title">coverage · 90.26%</title>
   <path fill="#243955" d="M5 0H75V22H5Q0 22 0 17V5Q0 0 5 0Z"/>
   <path fill="#5B4BB6" d="M75 0H124Q129 0 129 5V17Q129 22 124 22H75Z"/>
   <g transform="translate(5 5) scale(.75)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -7,6 +7,6 @@
   </g>
   <g fill="#fff" font-family="Verdana, DejaVu Sans, sans-serif" font-size="11" text-anchor="middle">
     <text x="45.5" y="15">coverage</text>
-    <text x="102" y="15">90.16%</text>
+    <text x="102" y="15">90.26%</text>
   </g>
 </svg>
