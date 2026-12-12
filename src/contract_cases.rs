@@ -1,4 +1,140 @@
 // Each vector contains synthetic request and response roots, separated by a tab.
+#[cfg(feature = "tax")]
+mod jaza {
+    use crate::services::jaza;
+    const CASES: &str = include_str!("../tests/fixtures/jaza.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<jaza::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(jaza::Dummy {}).await;
+    }
+    #[test]
+    fn informar_resumen_dia_me() {
+        super::verify::<jaza::InformarResumenDiaMe>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn informar_resumen_dia_otros() {
+        super::verify::<jaza::InformarResumenDiaOtros>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn consultar_me_informada() {
+        super::verify::<jaza::ConsultarMeInformada>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn consultar_ids_me_informadas() {
+        super::verify::<jaza::ConsultarIdsMeInformadas>(CASES.lines().nth(4).unwrap());
+    }
+    #[test]
+    fn consultar_ids_me_pendientes() {
+        super::verify::<jaza::ConsultarIdsMePendientes>(CASES.lines().nth(5).unwrap());
+    }
+    #[test]
+    fn remover_resumen_dia_me() {
+        super::verify::<jaza::RemoverResumenDiaMe>(CASES.lines().nth(6).unwrap());
+    }
+    #[test]
+    fn responder_solicitud_me() {
+        super::verify::<jaza::ResponderSolicitudMe>(CASES.lines().nth(7).unwrap());
+    }
+    #[test]
+    fn consultar_resumen_dia_otros() {
+        super::verify::<jaza::ConsultarResumenDiaOtros>(CASES.lines().nth(8).unwrap());
+    }
+    #[test]
+    fn informar_lote_me() {
+        super::verify::<jaza::InformarLoteMe>(CASES.lines().nth(9).unwrap());
+    }
+    #[test]
+    fn consultar_lote_me() {
+        super::verify::<jaza::ConsultarLoteMe>(CASES.lines().nth(10).unwrap());
+    }
+}
+#[cfg(feature = "tax")]
+mod miargentina {
+    use crate::services::miargentina;
+    const CASES: &str = include_str!("../tests/fixtures/miargentina.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<miargentina::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(miargentina::Dummy {}).await;
+    }
+    #[test]
+    fn obtener_informacion_laboral() {
+        super::verify::<miargentina::ObtenerInformacionLaboral>(CASES.lines().nth(1).unwrap());
+    }
+}
+#[cfg(feature = "tax")]
+mod sire {
+    use crate::services::sire;
+    const CASES: &str = include_str!("../tests/fixtures/sire.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<sire::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(sire::Dummy {}).await;
+    }
+    #[test]
+    fn emitir() {
+        super::verify::<sire::Emitir>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn anular() {
+        super::verify::<sire::Anular>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn consultar_certificado_por_numero() {
+        super::verify::<sire::ConsultarCertificadoPorNumero>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn consultar_certificado_por_comprobante() {
+        super::verify::<sire::ConsultarCertificadoPorComprobante>(CASES.lines().nth(4).unwrap());
+    }
+}
+#[cfg(feature = "tax")]
+mod trabajo_f931 {
+    use crate::services::trabajo_f931;
+    const CASES: &str = include_str!("../tests/fixtures/trabajo_f931.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<trabajo_f931::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(trabajo_f931::Dummy {}).await;
+    }
+    #[test]
+    fn get_rem_empleado() {
+        super::verify::<trabajo_f931::GetRemEmpleado>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn get_determinativa() {
+        super::verify::<trabajo_f931::GetDeterminativa>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn get_rem_empleado_v2() {
+        super::verify::<trabajo_f931::GetRemEmpleadoV2>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn get_determinativa_v2() {
+        super::verify::<trabajo_f931::GetDeterminativaV2>(CASES.lines().nth(4).unwrap());
+    }
+    #[test]
+    fn get_datos_empleador_repro() {
+        super::verify::<trabajo_f931::GetDatosEmpleadorRepro>(CASES.lines().nth(5).unwrap());
+    }
+}
 #[cfg(feature = "registry")]
 mod ws_sr_constancia_inscripcion {
     use crate::services::ws_sr_constancia_inscripcion;
@@ -127,6 +263,74 @@ mod ws_sr_padron_a4 {
         super::verify::<ws_sr_padron_a4::GetPersona>(CASES.lines().nth(1).unwrap());
     }
 }
+#[cfg(feature = "tax")]
+mod wsagr {
+    use crate::services::wsagr;
+    const CASES: &str = include_str!("../tests/fixtures/wsagr.tsv");
+    #[test]
+    fn consulta() {
+        super::verify::<wsagr::Consulta>(CASES.lines().next().unwrap());
+    }
+    #[test]
+    fn consulta_historica() {
+        super::verify::<wsagr::ConsultaHistorica>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn consulta_rectificada() {
+        super::verify::<wsagr::ConsultaRectificada>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn consulta_cond_ret() {
+        super::verify::<wsagr::ConsultaCondRet>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn consulta_cod_resp() {
+        super::verify::<wsagr::ConsultaCodResp>(CASES.lines().nth(4).unwrap());
+    }
+    #[test]
+    fn consulta_cant_cuit() {
+        super::verify::<wsagr::ConsultaCantCuit>(CASES.lines().nth(5).unwrap());
+    }
+    #[test]
+    fn consulta_obs() {
+        super::verify::<wsagr::ConsultaObs>(CASES.lines().nth(6).unwrap());
+    }
+    #[test]
+    fn dummy() {
+        super::verify::<wsagr::Dummy>(CASES.lines().nth(7).unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wsagr::Dummy {}).await;
+    }
+}
+#[cfg(feature = "tax")]
+mod wsapoc {
+    use crate::services::wsapoc;
+    const CASES: &str = include_str!("../tests/fixtures/wsapoc.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<wsapoc::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wsapoc::Dummy {}).await;
+    }
+    #[test]
+    fn get_all() {
+        super::verify::<wsapoc::GetAll>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn get_publicacion_apoc() {
+        super::verify::<wsapoc::GetPublicacionApoc>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn get_all_by_publicacion() {
+        super::verify::<wsapoc::GetAllByPublicacion>(CASES.lines().nth(3).unwrap());
+    }
+}
 #[cfg(feature = "invoicing")]
 mod wsbfev1 {
     use crate::services::wsbfev1;
@@ -197,6 +401,36 @@ mod wsbfev1 {
         super::verify::<wsbfev1::BfeGetParamCondicionIvaReceptor>(CASES.lines().nth(14).unwrap());
     }
 }
+#[cfg(feature = "tax")]
+mod wsccomu {
+    use crate::services::wsccomu;
+    const CASES: &str = include_str!("../tests/fixtures/wsccomu.tsv");
+    #[test]
+    fn consultar_comunicaciones() {
+        super::verify::<wsccomu::ConsultarComunicaciones>(CASES.lines().next().unwrap());
+    }
+    #[test]
+    fn consultar_sistemas_publicadores() {
+        super::verify::<wsccomu::ConsultarSistemasPublicadores>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn dummy() {
+        super::verify::<wsccomu::Dummy>(CASES.lines().nth(2).unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wsccomu::Dummy {}).await;
+    }
+    #[test]
+    fn consumir_comunicacion() {
+        super::verify::<wsccomu::ConsumirComunicacion>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn consultar_estados() {
+        super::verify::<wsccomu::ConsultarEstados>(CASES.lines().nth(4).unwrap());
+    }
+}
 #[cfg(feature = "invoicing")]
 mod wscdc {
     use crate::services::wscdc;
@@ -229,6 +463,38 @@ mod wscdc {
     #[ignore = "ARCA homologación status only"]
     async fn live_status() {
         super::probe(wscdc::ComprobanteDummy {}).await;
+    }
+}
+#[cfg(feature = "tax")]
+mod wscec {
+    use crate::services::wscec;
+    const CASES: &str = include_str!("../tests/fixtures/wscec.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<wscec::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wscec::Dummy {}).await;
+    }
+    #[test]
+    fn obtener_consultas() {
+        super::verify::<wscec::ObtenerConsultas>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn consultar_comprobantes_expo_inscripcion() {
+        super::verify::<wscec::ConsultarComprobantesExpoInscripcion>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn consultar_comprobantes_expo_periodo() {
+        super::verify::<wscec::ConsultarComprobantesExpoPeriodo>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn consultar_comprobantes_expo_codigo_consulta() {
+        super::verify::<wscec::ConsultarComprobantesExpoCodigoConsulta>(
+            CASES.lines().nth(4).unwrap(),
+        );
     }
 }
 #[cfg(feature = "agriculture")]
@@ -665,6 +931,54 @@ mod wsct {
         super::verify::<wsct::ConsultarTiposTarjeta>(CASES.lines().nth(21).unwrap());
     }
 }
+#[cfg(feature = "tax")]
+mod wscta {
+    use crate::services::wscta;
+    const CASES: &str = include_str!("../tests/fixtures/wscta.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<wscta::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wscta::Dummy {}).await;
+    }
+    #[test]
+    fn get_certificado_pdf() {
+        super::verify::<wscta::GetCertificadoPdf>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn rechazar_certificado() {
+        super::verify::<wscta::RechazarCertificado>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn aprobar_certificado() {
+        super::verify::<wscta::AprobarCertificado>(CASES.lines().nth(3).unwrap());
+    }
+}
+#[cfg(feature = "tax")]
+mod wsddjj {
+    use crate::services::wsddjj;
+    const CASES: &str = include_str!("../tests/fixtures/wsddjj.tsv");
+    #[test]
+    fn upload() {
+        super::verify::<wsddjj::Upload>(CASES.lines().next().unwrap());
+    }
+    #[test]
+    fn dummy() {
+        super::verify::<wsddjj::Dummy>(CASES.lines().nth(1).unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wsddjj::Dummy {}).await;
+    }
+    #[test]
+    fn consulta() {
+        super::verify::<wsddjj::Consulta>(CASES.lines().nth(2).unwrap());
+    }
+}
 #[cfg(feature = "invoicing")]
 mod wsfecred {
     use crate::services::wsfecred;
@@ -1002,6 +1316,48 @@ mod wsfexv1 {
     #[test]
     fn fex_get_param_actividades() {
         super::verify::<wsfexv1::FexGetParamActividades>(CASES.lines().nth(18).unwrap());
+    }
+}
+#[cfg(feature = "tax")]
+mod wsicdb {
+    use crate::services::wsicdb;
+    const CASES: &str = include_str!("../tests/fixtures/wsicdb.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<wsicdb::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wsicdb::Dummy {}).await;
+    }
+    #[test]
+    fn consultar_novedades_por_fecha() {
+        super::verify::<wsicdb::ConsultarNovedadesPorFecha>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn consultar_estado_cuenta_por_fecha() {
+        super::verify::<wsicdb::ConsultarEstadoCuentaPorFecha>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn consultar_beneficios() {
+        super::verify::<wsicdb::ConsultarBeneficios>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn consultar_estados() {
+        super::verify::<wsicdb::ConsultarEstados>(CASES.lines().nth(4).unwrap());
+    }
+    #[test]
+    fn consultar_ente_exento_ley25413() {
+        super::verify::<wsicdb::ConsultarEnteExentoLey25413>(CASES.lines().nth(5).unwrap());
+    }
+    #[test]
+    fn consultar_inscriptos_registro() {
+        super::verify::<wsicdb::ConsultarInscriptosRegistro>(CASES.lines().nth(6).unwrap());
+    }
+    #[test]
+    fn consultar_entes_exentos_ley25413() {
+        super::verify::<wsicdb::ConsultarEntesExentosLey25413>(CASES.lines().nth(7).unwrap());
     }
 }
 #[cfg(feature = "agriculture")]
@@ -2010,6 +2366,24 @@ mod wsremharina {
     #[test]
     fn consultar_receptores_validos() {
         super::verify::<wsremharina::ConsultarReceptoresValidos>(CASES.lines().nth(28).unwrap());
+    }
+}
+#[cfg(feature = "tax")]
+mod wsrgiva {
+    use crate::services::wsrgiva;
+    const CASES: &str = include_str!("../tests/fixtures/wsrgiva.tsv");
+    #[test]
+    fn dummy() {
+        super::verify::<wsrgiva::Dummy>(CASES.lines().next().unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wsrgiva::Dummy {}).await;
+    }
+    #[test]
+    fn consultar_constancia_por_lote_v2() {
+        super::verify::<wsrgiva::ConsultarConstanciaPorLoteV2>(CASES.lines().nth(1).unwrap());
     }
 }
 #[cfg(feature = "invoicing")]

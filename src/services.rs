@@ -1,5 +1,13 @@
 //! Generated ARCA contracts, organized by official service identifier.
 
+#[cfg(feature = "tax")]
+pub mod jaza;
+#[cfg(feature = "tax")]
+pub mod miargentina;
+#[cfg(feature = "tax")]
+pub mod sire;
+#[cfg(feature = "tax")]
+pub mod trabajo_f931;
 #[cfg(feature = "registry")]
 pub mod ws_sr_constancia_inscripcion;
 #[cfg(feature = "registry")]
@@ -10,14 +18,26 @@ pub mod ws_sr_padron_a100;
 pub mod ws_sr_padron_a13;
 #[cfg(feature = "registry")]
 pub mod ws_sr_padron_a4;
+#[cfg(feature = "tax")]
+pub mod wsagr;
+#[cfg(feature = "tax")]
+pub mod wsapoc;
 #[cfg(feature = "invoicing")]
 pub mod wsbfev1;
+#[cfg(feature = "tax")]
+pub mod wsccomu;
 #[cfg(feature = "invoicing")]
 pub mod wscdc;
+#[cfg(feature = "tax")]
+pub mod wscec;
 #[cfg(feature = "agriculture")]
 pub mod wscpe;
 #[cfg(feature = "invoicing")]
 pub mod wsct;
+#[cfg(feature = "tax")]
+pub mod wscta;
+#[cfg(feature = "tax")]
+pub mod wsddjj;
 #[cfg(feature = "invoicing")]
 pub mod wsfecred;
 #[cfg(feature = "invoicing")]
@@ -27,6 +47,8 @@ pub mod wsfecredsca;
 pub mod wsfev1;
 #[cfg(feature = "invoicing")]
 pub mod wsfexv1;
+#[cfg(feature = "tax")]
+pub mod wsicdb;
 #[cfg(feature = "agriculture")]
 pub mod wslca;
 #[cfg(feature = "agriculture")]
@@ -45,6 +67,8 @@ pub mod wsremazucar;
 pub mod wsremcarne;
 #[cfg(feature = "agriculture")]
 pub mod wsremharina;
+#[cfg(feature = "tax")]
+pub mod wsrgiva;
 #[cfg(feature = "invoicing")]
 pub mod wsseg;
 #[cfg(feature = "agriculture")]
