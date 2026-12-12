@@ -1,0 +1,23 @@
+[package]
+name = "arca-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+description = "Typed Rust client for Argentina's ARCA web services"
+publish = false
+
+[workspace]
+resolver = "3"
+
+[features]
+default = []
+production = []
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
