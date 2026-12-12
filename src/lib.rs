@@ -5,3 +5,11 @@
 mod domain;
 
 pub use domain::{Cuit, Decimal, Environment, InvalidValue};
+
+pub mod auth;
+mod error;
+mod http;
+
+pub use auth::Credentials;
+pub use error::{Error, Fault};
+use http::Http;

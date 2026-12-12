@@ -1,3 +1,4 @@
+//! Check privacy and numeric invariants at the public boundary.
 use arca_rs::{Cuit, Decimal};
 use proptest::prelude::*;
 

@@ -1,0 +1,395 @@
+//! WSAA signing, validation and in-memory ticket reuse.
+use std::{
+    collections::HashMap,
+    fmt,
+    future::Future,
+    sync::Arc,
+    time::{Duration, SystemTime},
+};
+
+use base64::{Engine, engine::general_purpose::STANDARD};
+use openssl::{
+    asn1::{Asn1Time, Asn1TimeRef},
+    cms::{CMSOptions, CmsContentInfo},
+    error::ErrorStack,
+    pkey::{Id, PKey, Private},
+    rand,
+    x509::X509,
+};
+use time::{OffsetDateTime, format_description::well_known::Rfc3339};
+use tokio::{sync::Mutex, time::Instant};
+use zeroize::Zeroizing;
+
+use crate::{Environment, Error, Http};
+
+mod response;
+
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+pub(crate) use tests::{test_credentials, test_response};
+
+use crate::http::SOAP;
+const NS: &str = "http://wsaa.view.sua.dvadac.desein.afip.gov";
+
+/// A local credential, ticket validation or login scheduling failure.
+///
+/// A SOAP fault from WSAA is returned separately as [`Error::SoapFault`].
+#[non_exhaustive]
+#[derive(Debug, Copy, Clone, Eq, PartialEq, thiserror::Error)]
+pub enum AuthError {
+    /// The certificate or its validity interval could not be parsed.
+    #[error("expected a PEM X.509 certificate with valid dates")]
+    InvalidCertificate,
+    /// The private key could not be read or decrypted.
+    #[error("check the PEM private key and its passphrase")]
+    InvalidPrivateKey,
+    /// WSASS requires RSA keys with at least 2048 bits.
+    #[error("use an RSA key with at least 2048 bits")]
+    UnsupportedKey,
+    /// The certificate and key belong to different key pairs.
+    #[error("private key does not match the certificate")]
+    KeyMismatch,
+    /// The certificate's validity window has not opened.
+    #[error("certificate is not yet valid, check the system clock")]
+    NotYetValid,
+    /// A new certificate is required.
+    #[error("certificate expired, check the system clock or renew the certificate")]
+    Expired,
+    /// The requested service identifier violates the TRA constraints.
+    #[error("invalid WSAA service identifier")]
+    InvalidService,
+    /// The local cryptographic provider failed to construct the CMS message.
+    #[error("could not sign the WSAA request")]
+    Signing,
+    /// The WSAA reply lacked a unique, well-formed ticket and credentials.
+    #[error("invalid WSAA ticket response")]
+    InvalidResponse,
+    /// The response is expired, implausibly far in the future or inconsistent.
+    #[error("invalid ticket generation or expiration time, check the system clock")]
+    InvalidTicketTime,
+    /// Automatic authentication is temporarily suppressed after a failed attempt.
+    #[error("WSAA login temporarily suspended, wait at least {retry_after:?}")]
+    CoolingDown {
+        /// Remaining minimum wait before asking WSAA again.
+        retry_after: Duration,
+    },
+    /// A previous non-transient fault requires configuration repair.
+    #[error("correct the previous WSAA fault and rebuild the client")]
+    Blocked,
+    /// The runtime interrupted an authentication task.
+    #[error("authentication task interrupted")]
+    Interrupted,
+}
+
+/// A locally validated signing identity bound to one environment.
+///
+/// Supply the leaf certificate first. Local validation checks the key type, pairing
+/// and dates. WSAA checks the issuing authority, environment and permissions.
+/// Keep the source buffers private and erase them after construction.
+pub struct Credentials {
+    environment: Environment,
+    certificate: X509,
+    key: PKey<Private>,
+    not_before: SystemTime,
+    expires_at: SystemTime,
+}
+
+impl fmt::Debug for Credentials {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Credentials")
+            .field("environment", &self.environment)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Credentials {
+    /// Loads a PEM X.509 certificate and its unencrypted RSA private key.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AuthError`] for invalid, expired, unsupported or mismatched material.
+    /// Encrypted keys require [`Self::from_encrypted_pem`]. No terminal prompts are used.
+    pub fn from_pem(
+        environment: Environment,
+        certificate: &[u8],
+        key: &[u8],
+    ) -> Result<Self, AuthError> {
+        Self::load(environment, certificate, key, None)
+    }
+
+    /// Loads PEM credentials using an in-memory passphrase.
+    ///
+    /// # Errors
+    ///
+    /// In addition to [`Self::from_pem`] checks, a missing or incorrect passphrase
+    /// for an encrypted key yields [`AuthError::InvalidPrivateKey`].
+    pub fn from_encrypted_pem(
+        environment: Environment,
+        certificate: &[u8],
+        key: &[u8],
+        passphrase: &[u8],
+    ) -> Result<Self, AuthError> {
+        Self::load(environment, certificate, key, Some(passphrase))
+    }
+
+    fn load(
+        environment: Environment,
+        certificate: &[u8],
+        key: &[u8],
+        passphrase: Option<&[u8]>,
+    ) -> Result<Self, AuthError> {
+        // OpenSSL's memory BIO uses a signed int for the input length.
+        if certificate.len() > i32::MAX as usize {
+            return Err(AuthError::InvalidCertificate);
+        }
+        if key.len() > i32::MAX as usize {
+            return Err(AuthError::InvalidPrivateKey);
+        }
+        let certificate = X509::from_pem(certificate).map_err(|_| AuthError::InvalidCertificate)?;
+        // The default OpenSSL callback may prompt on stdin. Refuse to prompt,
+        // truncate long passphrases or turn arbitrary input into a C string.
+        let key = PKey::private_key_from_pem_callback(key, |dst| {
+            let secret = passphrase.ok_or_else(ErrorStack::get)?;
+            dst.get_mut(..secret.len())
+                .ok_or_else(ErrorStack::get)?
+                .copy_from_slice(secret);
+            Ok(secret.len())
+        })
+        .map_err(|_| AuthError::InvalidPrivateKey)?;
+        if key.id() != Id::RSA || key.bits() < 2048 {
+            return Err(AuthError::UnsupportedKey);
+        }
+        let public = certificate
+            .public_key()
+            .map_err(|_| AuthError::InvalidCertificate)?;
+        if !key.public_eq(&public) {
+            return Err(AuthError::KeyMismatch);
+        }
+        let credentials = Self {
+            environment,
+            not_before: system_time(certificate.not_before())?,
+            expires_at: system_time(certificate.not_after())?,
+            certificate,
+            key,
+        };
+        credentials.validate_time(SystemTime::now())?;
+        Ok(credentials)
+    }
+
+    fn validate_time(&self, now: SystemTime) -> Result<(), AuthError> {
+        if now < self.not_before {
+            Err(AuthError::NotYetValid)
+        } else if now >= self.expires_at {
+            Err(AuthError::Expired)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Returns the environment selected when the credentials were loaded.
+    #[must_use]
+    pub fn environment(&self) -> Environment {
+        self.environment
+    }
+
+    /// Returns the certificate's expiration instant for renewal monitoring.
+    #[must_use]
+    pub fn expires_at(&self) -> SystemTime {
+        self.expires_at
+    }
+
+    fn envelope(&self, service: &str) -> Result<String, AuthError> {
+        let now = SystemTime::now();
+        self.validate_time(now)?;
+        let tra = ticket_request(service, now.into())?;
+        // Attached SignedData includes both the original XML bytes and certificate.
+        let cms = CmsContentInfo::sign(
+            Some(&self.certificate),
+            Some(&self.key),
+            None,
+            Some(tra.as_bytes()),
+            CMSOptions::BINARY | CMSOptions::NOSMIMECAP,
+        )
+        .and_then(|cms| cms.to_der())
+        .map_err(|_| AuthError::Signing)?;
+        let mut xml =
+            format!(r#"<s:Envelope xmlns:s="{SOAP}"><s:Body><loginCms xmlns="{NS}"><in0>"#);
+        xml.reserve(cms.len().div_ceil(3) * 4 + 64);
+        STANDARD.encode_string(Zeroizing::new(cms).as_slice(), &mut xml);
+        xml.push_str("</in0></loginCms></s:Body></s:Envelope>");
+        Ok(xml)
+    }
+}
+
+fn system_time(value: &Asn1TimeRef) -> Result<SystemTime, AuthError> {
+    let delta = Asn1Time::from_unix(0)
+        .and_then(|epoch| epoch.diff(value))
+        .map_err(|_| AuthError::InvalidCertificate)?;
+    let secs = i64::from(delta.days) * 86_400 + i64::from(delta.secs);
+    let duration = Duration::from_secs(secs.unsigned_abs());
+    if secs < 0 {
+        SystemTime::UNIX_EPOCH.checked_sub(duration)
+    } else {
+        SystemTime::UNIX_EPOCH.checked_add(duration)
+    }
+    .ok_or(AuthError::InvalidCertificate)
+}
+
+fn ticket_request(service: &str, now: OffsetDateTime) -> Result<String, AuthError> {
+    if !(3..=32).contains(&service.len())
+        || !service.as_bytes()[0].is_ascii_alphabetic()
+        || !service
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+    {
+        return Err(AuthError::InvalidService);
+    }
+    let mut bytes = [0; 4];
+    rand::rand_bytes(&mut bytes).map_err(|_| AuthError::Signing)?;
+    let id = u32::from_be_bytes(bytes);
+    // The TRA covers the exchange only. WSAA sets the actual ticket lifetime.
+    let generated = (now - time::Duration::minutes(2))
+        .format(&Rfc3339)
+        .map_err(|_| AuthError::Signing)?;
+    let expires = (now + time::Duration::minutes(10))
+        .format(&Rfc3339)
+        .map_err(|_| AuthError::Signing)?;
+    Ok(format!(
+        "<loginTicketRequest version=\"1.0\"><header><uniqueId>{id}</uniqueId>\
+         <generationTime>{generated}</generationTime><expirationTime>{expires}</expirationTime>\
+         </header><service>{service}</service></loginTicketRequest>"
+    ))
+}
+
+pub(crate) struct Ticket {
+    token: Zeroizing<String>,
+    sign: Zeroizing<String>,
+    expires_at: OffsetDateTime,
+    deadline: Instant,
+}
+
+impl Ticket {
+    pub(crate) fn token(&self) -> &str {
+        &self.token
+    }
+
+    pub(crate) fn sign(&self) -> &str {
+        &self.sign
+    }
+
+    fn valid(&self) -> bool {
+        OffsetDateTime::now_utc() < self.expires_at && Instant::now() < self.deadline
+    }
+}
+
+impl fmt::Debug for Ticket {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Ticket([redacted])")
+    }
+}
+
+#[derive(Default)]
+enum State {
+    #[default]
+    Empty,
+    Ready(Arc<Ticket>),
+    CoolingDown(Instant),
+    Blocked,
+}
+
+// One cache per immutable client identity. Service names come from the SDK
+// catalog, so callers cannot fill the map with unbounded keys.
+pub(crate) struct Auth {
+    credentials: Arc<Credentials>,
+    slots: Mutex<HashMap<&'static str, Arc<Mutex<State>>>>,
+}
+
+impl Auth {
+    pub(crate) fn new(credentials: Credentials) -> Self {
+        Self {
+            credentials: Arc::new(credentials),
+            slots: Mutex::default(),
+        }
+    }
+
+    pub(crate) async fn ticket(
+        &self,
+        service: &'static str,
+        http: &Http,
+    ) -> Result<Arc<Ticket>, Error> {
+        self.cached(service, || {
+            let credentials = Arc::clone(&self.credentials);
+            let http = http.clone();
+            async move {
+                let endpoint = match credentials.environment {
+                    Environment::Homologation => {
+                        "https://wsaahomo.afip.gov.ar/ws/services/LoginCms"
+                    }
+                    Environment::Production => "https://wsaa.afip.gov.ar/ws/services/LoginCms",
+                };
+                let request = tokio::task::spawn_blocking(move || credentials.envelope(service))
+                    .await
+                    .map_err(|_| AuthError::Interrupted)??;
+                let xml = Zeroizing::new(http.post(endpoint, "", request).await?);
+                response::parse(&xml, OffsetDateTime::now_utc())
+            }
+        })
+        .await
+    }
+
+    async fn cached<F>(
+        &self,
+        service: &'static str,
+        login: impl FnOnce() -> F,
+    ) -> Result<Arc<Ticket>, Error>
+    where
+        F: Future<Output = Result<Ticket, Error>> + Send + 'static,
+    {
+        let slot = self.slots.lock().await.entry(service).or_default().clone();
+        let mut state = slot.lock_owned().await;
+        self.credentials.validate_time(SystemTime::now())?;
+        match &*state {
+            State::Ready(ticket) if ticket.valid() => return Ok(Arc::clone(ticket)),
+            State::CoolingDown(until) if Instant::now() < *until => {
+                return Err(AuthError::CoolingDown {
+                    retry_after: until.saturating_duration_since(Instant::now()),
+                }
+                .into());
+            }
+            State::Blocked => return Err(AuthError::Blocked.into()),
+            _ => {}
+        }
+
+        // Losing the first caller must not abandon an issued ticket or race
+        // another login. Only this service's lock moves into the bounded task.
+        let pending = login();
+        let environment = self.credentials.environment;
+        tokio::spawn(async move {
+            let result = pending.await.map(Arc::new);
+            *state = match &result {
+                Ok(ticket) => State::Ready(Arc::clone(ticket)),
+                Err(error) => after_error(error, environment),
+            };
+            result
+        })
+        .await
+        .map_err(|_| AuthError::Interrupted)?
+    }
+}
+
+fn after_error(error: &Error, environment: Environment) -> State {
+    // WSAA 1.2.2 p. 8 and developer manual §10.6. There is no automatic replay.
+    let delay = match error {
+        Error::SoapFault(fault) => match fault.code() {
+            "coe.alreadyAuthenticated" => match environment {
+                Environment::Homologation => 600,
+                Environment::Production => 120,
+            },
+            code if code.starts_with("wsaa.") || code == "wsn.unavailable" => 60,
+            _ => return State::Blocked,
+        },
+        _ => 60,
+    };
+    State::CoolingDown(Instant::now() + Duration::from_secs(delay))
+}

@@ -1,0 +1,162 @@
+use std::time::Duration;
+
+use crate::{Error, Fault};
+use roxmltree::{Document, Node, ParsingOptions};
+
+pub(crate) const SOAP: &str = "http://schemas.xmlsoap.org/soap/envelope/";
+
+#[derive(Clone)]
+pub(crate) struct Http {
+    client: reqwest::Client,
+    limit: usize,
+    #[cfg(test)]
+    pub(crate) fixture: Option<String>,
+}
+
+fn transport(error: reqwest::Error) -> Error {
+    if error.is_timeout() {
+        Error::Timeout
+    } else if error.is_connect() {
+        Error::Connect
+    } else {
+        Error::Transport
+    }
+}
+
+impl Http {
+    pub(crate) fn new(connect: Duration, timeout: Duration, limit: usize) -> Result<Self, Error> {
+        let client = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .retry(reqwest::retry::never())
+            .https_only(!cfg!(test))
+            .no_proxy()
+            .connect_timeout(connect)
+            .timeout(timeout)
+            .build()
+            .map_err(|_| Error::Configuration("TLS initialization failed"))?;
+        Ok(Self {
+            client,
+            limit,
+            #[cfg(test)]
+            fixture: None,
+        })
+    }
+
+    pub(crate) async fn post(
+        &self,
+        endpoint: &str,
+        action: &str,
+        envelope: String,
+    ) -> Result<String, Error> {
+        #[cfg(test)]
+        let endpoint = self.fixture.as_deref().unwrap_or(endpoint);
+        let mut response = self
+            .client
+            .post(endpoint)
+            .header("Content-Type", "text/xml; charset=utf-8")
+            .header("SOAPAction", format!("\"{action}\""))
+            .body(envelope)
+            .send()
+            .await
+            .map_err(transport)?;
+        let status = response.status();
+        if response
+            .content_length()
+            .is_some_and(|n| n > self.limit as u64)
+        {
+            return Err(Error::ResponseLimit);
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response.chunk().await.map_err(transport)? {
+            if chunk.len() > self.limit - bytes.len() {
+                return Err(Error::ResponseLimit);
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        let text = String::from_utf8(bytes).map_err(|_| Error::Malformed("encoding"))?;
+        // Preserve SOAP faults sent with HTTP 500, without retaining HTML error pages.
+        if !status.is_success() {
+            if let Ok(doc) = document(&text)
+                && let Err(fault @ Error::SoapFault(_)) = payload(&doc)
+            {
+                return Err(fault);
+            }
+            return Err(Error::Http(status.as_u16()));
+        }
+        // WSAA parses a nested escaped XML document. Surface 200 faults here too.
+        if text.contains("Fault") {
+            payload(&document(&text)?)?;
+        }
+        Ok(text)
+    }
+}
+
+pub(crate) fn document(input: &str) -> Result<Document<'_>, Error> {
+    let options = ParsingOptions {
+        nodes_limit: 200_000,
+        allow_dtd: false,
+        ..Default::default()
+    };
+    Document::parse_with_options(input, options).map_err(|_| Error::Malformed("XML"))
+}
+
+pub(crate) fn payload<'a>(doc: &'a Document<'_>) -> Result<Node<'a, 'a>, Error> {
+    let root = doc.root_element();
+    if !root.has_tag_name((SOAP, "Envelope")) {
+        return Err(Error::Malformed("Envelope"));
+    }
+    let mut bodies = root.children().filter(|n| n.has_tag_name((SOAP, "Body")));
+    let body = bodies.next().ok_or(Error::Malformed("Body"))?;
+    let mut items = body.children().filter(Node::is_element);
+    let item = items.next().ok_or(Error::Malformed("Body"))?;
+    if bodies.next().is_some() || items.next().is_some() {
+        return Err(Error::Malformed("ambiguous Body"));
+    }
+    if item.has_tag_name((SOAP, "Fault")) {
+        let code = item
+            .children()
+            .find(|n| n.has_tag_name("faultcode"))
+            .and_then(|n| n.text())
+            .and_then(|s| s.trim().rsplit(':').next())
+            .filter(|s| {
+                !s.is_empty()
+                    && s.len() <= 96
+                    && s.bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
+            })
+            .unwrap_or("unknown");
+        return Err(Error::SoapFault(Fault(code.to_owned())));
+    }
+    Ok(item)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wrapping_ambiguity_and_entities_are_rejected() {
+        for inner in [
+            "<s:Body/>",
+            "<s:Body><a/><b/></s:Body>",
+            "<Body><a/></Body>",
+            "<s:Body><a/></s:Body><s:Body><b/></s:Body>",
+        ] {
+            let xml = format!("<s:Envelope xmlns:s='{SOAP}'>{inner}</s:Envelope>");
+            assert!(payload(&document(&xml).unwrap()).is_err());
+        }
+        assert!(
+            document("<!DOCTYPE payload [<!ENTITY x 'unsafe'>]><payload>&x;</payload>").is_err()
+        );
+    }
+
+    #[test]
+    fn faults_retain_codes_without_leaking_remote_text() {
+        let xml = format!(
+            "<s:Envelope xmlns:s='{SOAP}'><s:Body><s:Fault><faultcode>ns:coe.alreadyAuthenticated</faultcode><faultstring>private</faultstring></s:Fault></s:Body></s:Envelope>"
+        );
+        let err = payload(&document(&xml).unwrap()).unwrap_err();
+        assert!(!format!("{err:?}/{err}").contains("private"));
+        assert!(matches!(err,Error::SoapFault(f) if f.code() == "coe.alreadyAuthenticated"));
+    }
+}
