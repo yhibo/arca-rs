@@ -5,6 +5,7 @@ edition = "2024"
 rust-version = "1.90"
 description = "Typed Rust client for Argentina's ARCA web services"
 publish = false
+autobenches = false
 
 [workspace]
 resolver = "3"

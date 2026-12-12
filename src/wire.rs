@@ -37,6 +37,17 @@ pub(crate) struct Writer<'a> {
 
 impl Writer<'_> {
     fn escaped(output: &mut String, text: &str) -> Result<(), Error> {
+        // Long base64 tickets dominate small authenticated requests. Copy
+        // printable ASCII in one pass when it cannot change XML structure.
+        let bytes = text.as_bytes();
+        if bytes.len() >= 64
+            && bytes.is_ascii()
+            && memchr::memchr3(b'<', b'>', b'&', bytes).is_none()
+            && bytes.iter().all(|&b| b >= b' ')
+        {
+            output.push_str(text);
+            return Ok(());
+        }
         let mut start = 0;
         for (i, ch) in text.char_indices() {
             let replacement = match ch {
@@ -341,4 +352,87 @@ pub(crate) fn decode<T: Wire>(text: &str, namespace: &str, name: &'static str) -
         return Err(Error::Malformed(name));
     }
     T::read(root, namespace)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::services::wsfev1::{FeCaeSolicitarResponse, FeDummyResponse};
+    use proptest::prelude::*;
+
+    const NS: &str = "http://ar.gov.afip.dif.FEV1/";
+    fn wrap(root: &str) -> String {
+        format!(
+            "<s:Envelope xmlns:s='{}'><s:Body>{root}</s:Body></s:Envelope>",
+            http::SOAP
+        )
+    }
+
+    #[test]
+    fn transport_success_cannot_mask_wrong_namespace_duplicate_or_nil_data() {
+        for inner in [
+            "<AppServer>OK</AppServer><AppServer>OK</AppServer>",
+            "<AppServer xmlns='urn:unrelated'>OK</AppServer>",
+            "<DbServer>A</DbServer><AppServer>B</AppServer>",
+            "<DbServer><DbServer>OK</DbServer></DbServer>",
+            "<DbServer xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xsi:nil='true'/>",
+        ] {
+            let body = wrap(&format!(
+                "<FEDummyResponse xmlns='{NS}'><FEDummyResult>{inner}</FEDummyResult></FEDummyResponse>"
+            ));
+            assert!(decode::<FeDummyResponse>(&body, NS, "FEDummyResponse").is_err());
+        }
+        assert!(
+            decode::<FeDummyResponse>(
+                &wrap("<FEDummyResponse xmlns='urn:other'/>"),
+                NS,
+                "FEDummyResponse"
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn explicit_nil_empty_and_absent_values_remain_distinct() {
+        let doc=http::document("<root xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'><x xsi:nil='1'/><x/></root>").unwrap();
+        let mut fields = Fields::new(doc.root_element(), NS).unwrap();
+        type Values = Option<Nillable<String>>;
+        assert_eq!(
+            Values::field(&mut fields, "x").unwrap(),
+            Some(Nillable::Nil)
+        );
+        assert_eq!(
+            Values::field(&mut fields, "x").unwrap(),
+            Some(Nillable::Value(String::new()))
+        );
+        assert_eq!(Values::field(&mut fields, "x").unwrap(), None);
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(1024))]
+        #[test]
+        fn xml_injection_cannot_create_sibling_fields(
+            value in "[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\u{fffe}\\u{ffff}]{0,128}"
+        ){
+            let input=format!("</tag><Token>other</Token>&\r{value}");
+            let mut w=Writer{xml:String::new(),session:None};
+            input.emit(&mut w,"tag").unwrap();
+            let doc=http::document(&w.xml).unwrap();
+            let output=String::read(doc.root_element(),NS).unwrap();
+            prop_assert_eq!(input,output);
+        }
+
+        #[test]
+        fn mutate_invoice_response(offset in any::<usize>(),count in 0..48usize,garbage in prop::collection::vec(any::<u8>(),0..48)){
+            let row=include_str!("../tests/fixtures/wsfev1.tsv").lines().find(|s|s.starts_with("<FECAESolicitar ")).unwrap();
+            let mut body=wrap(row.split_once('\t').unwrap().1).into_bytes();
+            let pos=offset%body.len();
+            body.splice(pos..body.len().min(pos+count),garbage);
+            let input=String::from_utf8_lossy(&body);
+            match decode::<FeCaeSolicitarResponse>(&input,NS,"FECAESolicitarResponse"){
+                Ok(value)=>prop_assert!(!format!("{value:?}").contains("<"), "unexpected payload disclosure"),
+                Err(e)=>prop_assert!(!format!("{e}").contains("<"), "unexpected payload disclosure"),
+            }
+        }
+    }
 }

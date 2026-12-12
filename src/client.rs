@@ -253,6 +253,10 @@ pub(crate) fn encode<R: Operation>(
         ),
         session,
     };
+    if let Some(s) = &w.session {
+        // Size the opaque fields exactly and leave room for ordinary business data.
+        w.xml.reserve(s.token.len() + s.sign.len() + 1024);
+    }
     if !route.input.is_empty() {
         w.open(route.input);
         request.write(&mut w)?;

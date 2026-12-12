@@ -1,6 +1,26 @@
 //! Typed clients for Argentina's ARCA web services.
 //!
 //! The default environment is homologación. Production requires explicit opt-in.
+//! Start with a public health check, then use [`Credentials`] and
+//! [`ClientBuilder::identity`] for authenticated operations.
+//!
+//! ```no_run
+//! use arca_rs::{Client, Environment, services::wsfev1::FeDummy};
+//!
+//! # async fn status() -> Result<(), Box<dyn std::error::Error>> {
+//! let client = Client::builder().build()?;
+//! assert_eq!(client.environment(), Environment::Homologation);
+//! let response = client.execute(&FeDummy {}).await?;
+//! let status = response.fe_dummy_result.ok_or("missing WSFE status")?;
+//! assert_eq!(status.app_server.as_deref(), Some("OK"));
+//! # Ok(()) }
+//! ```
+//!
+//! [`services`] contains typed requests and responses. [`invoice`] provides
+//! a narrower validated workflow for a domestic Factura C. Always inspect
+//! business results and reconcile writes on [`Error::Uncertain`] or cancellation.
+//! Clones share connections and cached tickets. Use separate clients per
+//! environment, credential and represented CUIT.
 
 mod domain;
 mod fixed_decimal;
@@ -35,3 +55,7 @@ pub mod seti;
 
 #[cfg(feature = "customs")]
 pub mod attributes;
+
+#[cfg(test)]
+#[path = "../benches/codec.rs"]
+mod workloads;
