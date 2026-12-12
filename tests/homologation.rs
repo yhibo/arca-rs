@@ -78,3 +78,18 @@ async fn authenticated_catalogs() -> Result<(), Box<dyn std::error::Error>> {
     assert!(invalid.errors.is_some_and(|e| !e.err.is_empty()));
     Ok(())
 }
+
+#[cfg(feature = "customs")]
+#[tokio::test]
+#[ignore = "contacts ARCA homologación, no credentials"]
+async fn enysa_version() {
+    use arca_rs::services::wenysa::GetVersion;
+    let client = Client::builder().build().unwrap();
+    assert_eq!(client.environment(), Environment::Homologation);
+    let result = client.execute(&GetVersion {}).await.unwrap();
+    assert!(
+        result
+            .get_version_result
+            .is_some_and(|version| !version.trim().is_empty())
+    );
+}
