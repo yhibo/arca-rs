@@ -56,7 +56,7 @@ cargo +stable deny --workspace --locked check -D warnings
 cargo +stable machete --skip-target-dir
 ```
 
-Use a disposable checkout for the next step. Run `cargo +stable generate-lockfile` to resolve the newest compatible graph. Compare it against the committed lockfile. Repeat the checks on any changed graph and run the all-feature and minimal tests above. CI also runs those tests on the weekly snapshot when the graph matches.
+Use a disposable checkout for the next step. Run `cargo +stable generate-lockfile` to resolve the newest compatible graph. Compare it against the committed lockfile. Repeat the checks on any changed graph, including the Rust 1.90.0 compatibility check and the all-feature and minimal tests above. CI also runs those tests on the weekly snapshot when the graph matches.
 
 - [RustSec](https://rustsec.org/advisories/) and the [project policy](deny.toml) govern advisory checks. Review vulnerabilities, unsoundness reports, unmaintained crates, notices and yanks separately. Keep failures visible. Use `cargo tree --locked --all-features --target all -e features -i NAME@VERSION` to trace the responsible features and paths. Upgrade, replace or remove the dependency and rerun the checks and affected tests. Record the advisory identifier, applicability, mitigation, deadline and remediation plan for unresolved findings. Do not release with an applicable vulnerability.
 - Only crates.io is allowed for third-party packages. Review maintainers, provenance, release history, unsafe code, build scripts, native links, minimum Rust version and transitive cost. Prefer the smallest feature set consistent with safe, correct behavior. Review the impact on binary size and build time for changes to the HTTP, TLS or signing stack.

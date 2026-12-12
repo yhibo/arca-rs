@@ -60,6 +60,10 @@ jobs:
       - name: Test a changed resolution or the scheduled snapshot
         shell: bash
         run: |
+          if ! git diff --quiet -- Cargo.lock; then
+            rustup toolchain install 1.90.0 --profile minimal
+            cargo +1.90.0 check --locked --workspace --all-targets --all-features
+          fi
           if [[ "$GITHUB_EVENT_NAME" == schedule ]] || ! git diff --quiet -- Cargo.lock; then
             cargo test --frozen --workspace --all-features
             cargo test --frozen --workspace --no-default-features

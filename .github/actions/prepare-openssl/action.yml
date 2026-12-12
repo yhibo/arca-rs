@@ -6,7 +6,7 @@ runs:
     - name: Install current OpenSSL libraries and headers
       shell: bash
       run: |
-        sudo apt-get update -q
+        sudo apt-get -o APT::Update::Error-Mode=any update -q
         sudo apt-get install -y --no-install-recommends libssl-dev openssl pkg-config
         dpkg-query --show libssl-dev openssl
         pkg-config --modversion openssl
