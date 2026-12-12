@@ -1466,6 +1466,72 @@ mod wsapoc {
     }
 }
 #[cfg(feature = "invoicing")]
+mod wsbfe {
+    use crate::services::wsbfe;
+    const CASES: &str = include_str!("../tests/fixtures/wsbfe.tsv");
+    #[test]
+    fn bfe_get_param_condicion_iva_receptor() {
+        super::verify::<wsbfe::BfeGetParamCondicionIvaReceptor>(CASES.lines().next().unwrap());
+    }
+    #[test]
+    fn bfe_authorize() {
+        super::verify::<wsbfe::BfeAuthorize>(CASES.lines().nth(1).unwrap());
+    }
+    #[test]
+    fn bfe_get_cmp() {
+        super::verify::<wsbfe::BfeGetCmp>(CASES.lines().nth(2).unwrap());
+    }
+    #[test]
+    fn bfe_get_param_tipo_doc() {
+        super::verify::<wsbfe::BfeGetParamTipoDoc>(CASES.lines().nth(3).unwrap());
+    }
+    #[test]
+    fn bfe_get_param_tipo_iva() {
+        super::verify::<wsbfe::BfeGetParamTipoIva>(CASES.lines().nth(4).unwrap());
+    }
+    #[test]
+    fn bfe_get_param_zonas() {
+        super::verify::<wsbfe::BfeGetParamZonas>(CASES.lines().nth(5).unwrap());
+    }
+    #[test]
+    fn bfe_get_param_tipo_cbte() {
+        super::verify::<wsbfe::BfeGetParamTipoCbte>(CASES.lines().nth(6).unwrap());
+    }
+    #[test]
+    fn bfe_get_param_u_med() {
+        super::verify::<wsbfe::BfeGetParamUMed>(CASES.lines().nth(7).unwrap());
+    }
+    #[test]
+    fn bfe_get_param_ncm() {
+        super::verify::<wsbfe::BfeGetParamNcm>(CASES.lines().nth(8).unwrap());
+    }
+    #[test]
+    fn bfe_get_param_mon() {
+        super::verify::<wsbfe::BfeGetParamMon>(CASES.lines().nth(9).unwrap());
+    }
+    #[test]
+    fn bfe_get_last_cmp() {
+        super::verify::<wsbfe::BfeGetLastCmp>(CASES.lines().nth(10).unwrap());
+    }
+    #[test]
+    fn bfe_dummy() {
+        super::verify::<wsbfe::BfeDummy>(CASES.lines().nth(11).unwrap());
+    }
+    #[tokio::test]
+    #[ignore = "ARCA homologación status only"]
+    async fn live_status() {
+        super::probe(wsbfe::BfeDummy {}).await;
+    }
+    #[test]
+    fn bfe_get_last_id() {
+        super::verify::<wsbfe::BfeGetLastId>(CASES.lines().nth(12).unwrap());
+    }
+    #[test]
+    fn bfe_get_cotizacion() {
+        super::verify::<wsbfe::BfeGetCotizacion>(CASES.lines().nth(13).unwrap());
+    }
+}
+#[cfg(feature = "invoicing")]
 mod wsbfev1 {
     use crate::services::wsbfev1;
     const CASES: &str = include_str!("../tests/fixtures/wsbfev1.tsv");

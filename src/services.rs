@@ -7,6 +7,8 @@ pub mod miargentina;
 #[cfg(feature = "tax")]
 pub mod sire;
 #[cfg(feature = "tax")]
+pub mod sud_restricciones;
+#[cfg(feature = "tax")]
 pub mod trabajo_f931;
 #[cfg(feature = "customs")]
 pub mod wconscomunicacionembarque;
@@ -65,6 +67,8 @@ pub mod wsagr;
 #[cfg(feature = "tax")]
 pub mod wsapoc;
 #[cfg(feature = "invoicing")]
+pub mod wsbfe;
+#[cfg(feature = "invoicing")]
 pub mod wsbfev1;
 #[cfg(feature = "tax")]
 pub mod wsccomu;
@@ -121,5 +125,3 @@ pub mod wstabaco;
 pub mod wutidestinaciones;
 #[cfg(feature = "customs")]
 pub mod wutigopdeclaraciones;
-#[cfg(feature = "tax")]
-pub mod sud_restricciones;
