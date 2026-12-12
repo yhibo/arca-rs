@@ -237,11 +237,7 @@ impl Client {
         if environment == Environment::Production && !cfg!(feature = "production") {
             return Err(Error::Configuration("enable the production feature first"));
         }
-        let pool = reqwest::Client::builder()
-            .https_only(!cfg!(test))
-            .redirect(reqwest::redirect::Policy::none())
-            .retry(reqwest::retry::never())
-            .no_proxy()
+        let pool = crate::http::transport_builder()
             .connect_timeout(Duration::from_secs(5))
             .timeout(Duration::from_secs(30))
             .build()

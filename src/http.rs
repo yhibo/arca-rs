@@ -26,13 +26,25 @@ fn transport(error: reqwest::Error) -> Error {
     }
 }
 
+// Cargo can unify reqwest features with those of the consuming application.
+// Select the transport explicitly and keep wire-size accounting predictable.
+pub(crate) fn transport_builder() -> reqwest::ClientBuilder {
+    reqwest::Client::builder()
+        .tls_backend_native()
+        .http1_only()
+        .no_gzip()
+        .no_brotli()
+        .no_deflate()
+        .no_zstd()
+        .https_only(!cfg!(test))
+        .redirect(reqwest::redirect::Policy::none())
+        .retry(reqwest::retry::never())
+        .no_proxy()
+}
+
 impl Http {
     pub(crate) fn new(connect: Duration, timeout: Duration, limit: usize) -> Result<Self, Error> {
-        let client = reqwest::Client::builder()
-            .redirect(reqwest::redirect::Policy::none())
-            .retry(reqwest::retry::never())
-            .https_only(!cfg!(test))
-            .no_proxy()
+        let client = transport_builder()
             .connect_timeout(connect)
             .timeout(timeout)
             .build()
