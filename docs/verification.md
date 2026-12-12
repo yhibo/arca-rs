@@ -16,8 +16,8 @@ The SDK implements **805 of 811 named operations** discovered in public sources.
 | SUD restrictions | 3 operations | Handwritten models tested against manual examples. The published WSDL could not be retrieved. |
 | SETI | 7 routes | HTTP exchanges with loopback servers. Includes raw JSON documents for pre-VEP and key-set reads. A separately issued token is required. |
 | Public homologación | 63 passed of 65 attempted | 61 generated SOAP health checks, SETI status and ENYSA version. Two failed endpoints are listed below. |
-| Authenticated homologación | 0 attempted | A dedicated certificate, matching key and confirmed service association are prerequisites for the credentialed catalog test. |
-| Production | 0 attempted | Separate certificate provisioning remains pending. Production API testing is outside this verification plan. |
+| Authenticated homologación | 0 attempted | Dedicated certificate and key verified locally. The new WSFE association is pending. |
+| Production | 0 attempted | Dedicated certificate and encrypted key verified locally. Production API testing is outside this verification plan. |
 
 The 742 implemented operations without a successful live result include two failed public probes and 740 unattempted operations. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
 
@@ -28,6 +28,10 @@ The 742 implemented operations without a successful live result include two fail
 - `wsfecredagente.obtenerCuitsEmisores` has an abstract WSDL operation and XML types without a corresponding SOAP binding. Obtain a working binding before enabling it.
 
 The seven entries without reliable operation lists include four replaced interfaces, APE, SUD contrataciones and WSAUTH. ARCA’s linked SUD contrataciones PDF describes a different service. The public SETI materials require WSAUTH without specifying a usable issuance contract. See [service-by-service notes](sources.md) for versions and sources.
+
+## Credential checks
+
+Offline checks verified separate RSA key pairs, the signed requests, ARCA’s environment-specific certificate chains, validity windows, the selected identity and direct public-key equality against each private key. The production key is encrypted. No revocation status check or production service authorization was performed. A valid certificate alone cannot establish WSAA access. Keep expiry dates, local paths and all identifying values in restricted operational records.
 
 ## Live evidence
 

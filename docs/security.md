@@ -12,7 +12,7 @@ A key pair, an issued certificate, a service association and a successful busine
 | Enrollment | WSASS | Administración de Certificados Digitales |
 | Authorization | WSASS association for the service and represented CUIT | Administrador de Relaciones de Clave Fiscal |
 | SOAP selection | Default client and `Environment::Homologation` | Cargo feature `production`, builder `.production()` and matching credentials |
-| Verification here | Public probes only. Dedicated certificate and service authorization pending. | Dedicated certificate pending. No production calls. |
+| Verification here | Certificate, chain and key checked offline. New WSFE association pending. Public probes only. | Certificate, chain and encrypted key checked offline. No service changes or production calls. |
 
 Use [ARCA’s certificate directory](https://www.arca.gob.ar/ws/documentacion/certificados.asp) for current prerequisites, enrollment applications and separate trust chains. Sign in personally through the [official portal](https://www.arca.gob.ar/clavefiscal/). Never send your password or one-time code to an integrator.
 
