@@ -27,7 +27,8 @@
 
 mod model;
 pub use model::{
-    Amount, Batch, Created, Detail, FieldType, Health, Obligation, Options, Order, Receipt, Record,
+    Amount, Batch, Created, Detail, DetailDescription, FieldType, Health, Obligation,
+    ObligationDescription, Options, Order, OrderDescriptions, PaymentIdentifier, Receipt, Record,
     Reference, Status, Vep,
 };
 
@@ -167,6 +168,41 @@ pub struct Response<T> {
     pub data: T,
     /// Original response, including any fields outside the typed model.
     pub document: Document,
+}
+
+impl Response<Record> {
+    /// Decode optional line descriptions from the original v1 `VEP` on demand.
+    /// Matches the original line order, even if the caller has since modified `data`.
+    ///
+    /// # Errors
+    /// Returns [`Error::Malformed`] for an invalid description or order structure.
+    pub fn order_descriptions(&self) -> Result<OrderDescriptions> {
+        #[derive(Deserialize)]
+        struct Labels {
+            #[serde(rename = "VEP")]
+            order: OrderDescriptions,
+        }
+        serde_json::from_str::<Labels>(self.document.as_json())
+            .map(|labels| labels.order)
+            .map_err(|_| Error::Malformed)
+    }
+}
+
+impl Response<Batch> {
+    /// Decode line descriptions from the original v2 `vep` on demand. Batches
+    /// with only references have no embedded order and return `Ok(None)`.
+    ///
+    /// # Errors
+    /// Returns [`Error::Malformed`] for an invalid description or order structure.
+    pub fn order_descriptions(&self) -> Result<Option<OrderDescriptions>> {
+        #[derive(Deserialize)]
+        struct Labels {
+            vep: Option<OrderDescriptions>,
+        }
+        serde_json::from_str::<Labels>(self.document.as_json())
+            .map(|labels| labels.vep)
+            .map_err(|_| Error::Malformed)
+    }
 }
 
 struct Identity {
@@ -500,7 +536,7 @@ impl Client {
                 .data
                 .receipt
                 .as_ref()
-                .is_some_and(|r| r.number != order.number)
+                .is_some_and(|r| r.number != order.number || r.conflicts_with(order))
         {
             return Err(Error::Malformed);
         }
@@ -560,10 +596,13 @@ impl Client {
                 .as_ref()
                 .and_then(|o| o.owner.as_ref())
                 .is_some_and(|o| o != owner)
-            || data
-                .numbers()
-                .chain(data.receipts.iter().flatten().map(|cp| cp.number))
-                .any(|n| model::valid_id(n).is_err())
+            || data.numbers().any(|n| model::valid_id(n).is_err())
+            || data.receipts.iter().flatten().any(|receipt| {
+                model::valid_id(receipt.number).is_err()
+                    || data.order.as_ref().is_some_and(|order| {
+                        receipt.number == order.number && receipt.conflicts_with(order)
+                    })
+            })
         {
             return Err(route.outcome(Error::Malformed));
         }

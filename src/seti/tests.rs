@@ -618,3 +618,199 @@ async fn seti_distinguishes_an_absent_order_from_an_owner_rejection_and_a_lost_r
             .starts_with("POST /api/v1/veps HTTP/1.1")
     );
 }
+
+// A synthetic order paid by a different party. The card and bank fields are
+// deliberately long test numbers to catch implicit floating-point conversion.
+const RETURNED_ORDER: &str = r#"{
+    "nroVEP":123,"ownerTransactionId":42,"ownerCuit":20123456786,
+    "fechaHoraCreacion":"2026-01-15 10:00:00","fechaExpiracion":"2026-01-16",
+    "nroFormulario":1931,"orgRecaudDesc":"test-agency","codTipoPago":13,
+    "pagoDesc":"test-payment","pagoDescExtracto":"test-summary",
+    "usuarioCUIT":20123456786,"contribuyenteCUIT":30000000007,
+    "establecimiento":4,"concepto":19,"conceptoDesc":"test-concept",
+    "subConcepto":20,"subConceptoDesc":"test-subconcept","periodoFiscal":202600,
+    "anticipoCuota":2,"importe":12.01,"obligaciones":[
+        {"impuesto":351,"importe":12.00},
+        {"impuesto":301,"impuestoDesc":"test-tax","importe":0.01}
+    ],
+    "detalles":[
+        {"campo":2,"campoTipo":"C","campoDesc":"test-field","contenido":"007","contenidoDesc":"test-label"},
+        {"campo":3,"contenido":"02","campoDesc":null}
+    ],
+    "idVepDuplicado":99,"presentacionNroTransaccion":1234,
+    "pagadorCuit":20123456786,"origenPago":"test-origin"
+}"#;
+const RETURNED_RECEIPT: &str = r#"{
+    "cpId":81,"nroVEP":123,"contribuyenteCUIT":30000000007,"importe":12.01,
+    "sucursal":23,"tipoSucursal":6,"terminal":"test-term","operador":"test-op",
+    "formaPago":2,"moneda":1,"bancoPagador":3,"entidadDePago":1002,
+    "codControl":"000017","nroTransaccion":912,"nroTarjeta":9999999999999999999,
+    "posEstablecimiento":87,"posNombre":"test-name","cbu":9999999999999999999999,
+    "codTipoPago":13,"codRechazoDebDir":9,"fechaHoraPago":"2026-01-15 20:00:00",
+    "fechaAnulacion":"2026-01-17","fechaPosting":"2026-01-16"
+}"#;
+
+fn record_with(receipt: &str) -> String {
+    format!(r#"{{"VEP":{RETURNED_ORDER},"CP":{receipt}}}"#)
+}
+
+#[tokio::test]
+async fn v1_reconciliation_preserves_full_receipt_and_line_descriptions() {
+    let (c, _) = reply(200, &record_with(RETURNED_RECEIPT)).await;
+    let response = c.lookup(Lookup::Transaction(42), Qr::Omit).await.unwrap();
+    let vep = &response.data.order;
+    assert!(vep.matches_obligations());
+    assert_eq!(vep.created_at.as_deref(), Some("2026-01-15 10:00:00"));
+    assert_eq!(vep.expires.as_deref(), Some("2026-01-16"));
+    assert_eq!(vep.form, Some(1931));
+    assert_eq!(vep.agency.as_deref(), Some("test-agency"));
+    assert_eq!(vep.payment_type, Some(13));
+    assert_eq!(vep.payment_description.as_deref(), Some("test-payment"));
+    assert_eq!(vep.statement_description.as_deref(), Some("test-summary"));
+    assert_eq!(vep.establishment, Some(4));
+    assert_eq!(vep.concept, Some(19));
+    assert_eq!(vep.concept_description.as_deref(), Some("test-concept"));
+    assert_eq!(vep.sub_concept, Some(20));
+    assert_eq!(
+        vep.sub_concept_description.as_deref(),
+        Some("test-subconcept")
+    );
+    assert_eq!(vep.period, Some(202600));
+    assert_eq!(vep.installment, Some(2));
+    assert_eq!(vep.duplicate_id, Some(99));
+    assert_eq!(vep.filing_transaction_id, Some(1234));
+    assert_eq!(vep.origin.as_deref(), Some("test-origin"));
+    assert_eq!(vep.payer.as_ref().unwrap().as_str(), OWNER);
+    assert_eq!(vep.user, vep.payer);
+    assert_ne!(vep.taxpayer, vep.payer);
+
+    let labels = response.order_descriptions().unwrap();
+    assert_eq!(labels.obligations.len(), vep.obligations.len());
+    assert!(labels.obligations[0].description.is_none());
+    assert_eq!(
+        labels.obligations[1].description.as_deref(),
+        Some("test-tax")
+    );
+    assert_eq!(labels.details.len(), vep.details.len());
+    assert_eq!(labels.details[0].description.as_deref(), Some("test-field"));
+    assert_eq!(
+        labels.details[0].value_description.as_deref(),
+        Some("test-label")
+    );
+    assert!(labels.details[1].description.is_none());
+
+    let cp = response.data.receipt.as_ref().unwrap();
+    assert!(cp.has_required_fields());
+    assert_eq!(cp.taxpayer, vep.taxpayer);
+    assert_eq!(cp.amount, vep.amount);
+    assert_eq!(cp.cancelled_on.as_deref(), Some("2026-01-17"));
+    assert_eq!(cp.posted_on.as_deref(), Some("2026-01-16"));
+    assert_eq!(cp.id, Some(81));
+    assert_eq!(cp.branch, Some(23));
+    assert_eq!(cp.branch_type, Some(6));
+    assert_eq!(cp.terminal.as_deref(), Some("test-term"));
+    assert_eq!(cp.operator.as_deref(), Some("test-op"));
+    assert_eq!(cp.payment_method, Some(2));
+    assert_eq!(cp.paying_bank, Some(3));
+    assert_eq!(cp.payment_entity, Some(1002));
+    assert_eq!(cp.control_code.as_deref(), Some("000017"));
+    assert_eq!(cp.pos_establishment, Some(87));
+    assert_eq!(cp.pos_name.as_deref(), Some("test-name"));
+    assert_eq!(cp.payment_type, Some(13));
+    assert_eq!(cp.debit_rejection_code, Some(9));
+    let cbu = cp.cbu.as_ref().unwrap();
+    let card = cp.card_number.as_ref().unwrap();
+    assert_eq!(cbu.as_str(), "9999999999999999999999");
+    assert_eq!(card.as_str(), "9999999999999999999");
+    let debug = format!(
+        "{response:?} {labels:?} {:?} {:?} {card:?} {cbu:?} {cp:?} {vep:?}",
+        labels.obligations, labels.details
+    );
+    for marker in ["999999", "test-", OWNER, "30000000007", "000017"] {
+        assert!(!debug.contains(marker));
+    }
+}
+
+#[tokio::test]
+async fn partial_receipts_are_readable_but_do_not_meet_the_openapi_requirements() {
+    for field in [
+        "bancoPagador",
+        "entidadDePago",
+        "tipoSucursal",
+        "contribuyenteCUIT",
+        "fechaPosting",
+    ] {
+        let mut cp: serde_json::Value = serde_json::from_str(RETURNED_RECEIPT).unwrap();
+        cp.as_object_mut().unwrap().remove(field).unwrap();
+        let (c, _) = reply(200, &record_with(&cp.to_string())).await;
+        let record = c.lookup(Lookup::Number(123), Qr::Omit).await.unwrap();
+        assert!(
+            !record.data.receipt.unwrap().has_required_fields(),
+            "{field}"
+        );
+    }
+    for date in ["2026-01-16", "2026-01-15 20:00:00"] {
+        let (c, _) = reply(200, &record_with(&RETURNED_RECEIPT.replace(date, " "))).await;
+        let record = c.lookup(Lookup::Number(123), Qr::Omit).await.unwrap();
+        assert!(!record.data.receipt.unwrap().has_required_fields());
+    }
+}
+
+#[tokio::test]
+async fn invalid_receipt_numbers_and_taxpayer_conflicts_never_match_a_vep() {
+    for receipt in [
+        RETURNED_RECEIPT.replace("30000000007", OWNER),
+        RETURNED_RECEIPT.replace("30000000007", "30000000008"),
+        RETURNED_RECEIPT.replace("9999999999999999999999", "1e21"),
+        RETURNED_RECEIPT.replacen("9999999999999999999,", "123.5,", 1),
+        RETURNED_RECEIPT.replacen("9999999999999999999,", "-4,", 1),
+    ] {
+        let (c, _) = reply(200, &record_with(&receipt)).await;
+        assert!(matches!(
+            c.lookup(Lookup::Number(123), Qr::Omit).await,
+            Err(Error::Malformed)
+        ));
+    }
+}
+
+#[tokio::test]
+async fn v2_receipts_are_checked_only_against_their_own_order() {
+    let batch =
+        |cp: &str| format!(r#"{{"ownerTransaccionId":81,"vep":{RETURNED_ORDER},"CPs":[{cp}]}}"#);
+    let other = RETURNED_RECEIPT.replace("30000000007", OWNER);
+    let (c, _) = reply(200, &batch(&other)).await;
+    assert!(matches!(
+        c.lookup_batch(Lookup::Number(123), Qr::Omit).await,
+        Err(Error::Malformed)
+    ));
+    let (c, _) = reply(201, &batch(&other)).await;
+    assert!(
+        matches!(c.create_batch(81, &[order()], 1001, Qr::Omit).await, Err(Error::Uncertain(cause)) if matches!(*cause, Error::Malformed))
+    );
+
+    let unrelated = other.replace(r#""nroVEP":123"#, r#""nroVEP":456"#);
+    let (c, _) = reply(200, &batch(&unrelated)).await;
+    let response = c.lookup_batch(Lookup::Number(123), Qr::Omit).await.unwrap();
+    assert!(!response.data.references(456));
+    let descriptions = response.order_descriptions().unwrap().unwrap();
+    assert_eq!(
+        descriptions.details[0].value_description.as_deref(),
+        Some("test-label")
+    );
+
+    let (c, _) = reply(200, r#"{"VEPConsolidado":{"nroVEP":123}}"#).await;
+    let response = c.lookup_batch(Lookup::Number(123), Qr::Omit).await.unwrap();
+    assert!(response.order_descriptions().unwrap().is_none());
+}
+
+#[tokio::test]
+async fn malformed_optional_labels_do_not_block_primary_order_reconciliation() {
+    let body = record_with(RETURNED_RECEIPT).replace(r#""test-field""#, "[]");
+    let (c, _) = reply(200, &body).await;
+    let response = c.lookup(Lookup::Number(123), Qr::Omit).await.unwrap();
+    assert!(response.data.order.matches_obligations());
+    assert!(matches!(
+        response.order_descriptions(),
+        Err(Error::Malformed)
+    ));
+}
