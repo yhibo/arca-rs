@@ -38,3 +38,9 @@ Restrict the GitHub environment to release tags and review its protection rules.
 ## After publication
 
 Check the version and downloads on [crates.io](https://crates.io/crates/arca-rs), the [docs.rs build](https://docs.rs/crate/arca-rs/latest/builds) and installation in a fresh project. A version cannot be overwritten. If a workflow fails after upload, check the registry before retrying. Correct a released package in a new patch version. Consider [yanking](https://doc.rust-lang.org/cargo/commands/cargo-yank.html) an affected version if new users should avoid it.
+
+## Keep the public guide in sync
+
+The [Pages workflow](../.github/workflows/pages.yml) publishes just the [static site](https://github.com/yhibo/arca-rs/tree/main/site) and the SDK logo. Before updating the advertised release, check both translations against the registry package, the [service matrix](services.md) and the versioned Rust API. Update the two code examples, service counts, structured data and [text index](https://github.com/yhibo/arca-rs/blob/main/site/llms.txt) together. Keep claims about sandbox checks separate from local test coverage.
+
+To move the guide, configure the new domain in GitHub Pages, update DNS, check HTTPS and rerun **Developer guide** on main. It obtains the canonical base URL from Pages at build time. Verify both languages and the sitemap on the new host, update the repository homepage and README links, and preserve the old paths with permanent redirects.

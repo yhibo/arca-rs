@@ -1,0 +1,79 @@
+name: Developer guide
+
+"on":
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - docs/assets/logo.svg
+      - docs/services.md
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        id: pages
+      - name: Prepare and check the bilingual guide
+        env:
+          PAGES_URL: ${{ steps.pages.outputs.base_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Preserve the project path on github.io and use the origin on a custom domain.
+          if [[ ! "$PAGES_URL" =~ ^https?://[a-zA-Z0-9.-]+(/[a-zA-Z0-9_.-]+)*/?$ ]]; then
+            echo "::error::Invalid GitHub Pages URL"
+            exit 1
+          fi
+          base="https://${PAGES_URL#*://}"
+          base="${base%/}"
+
+          # The artifact action dereferences links. Only publish regular site files.
+          test -z "$(find site docs -type l -print -quit)"
+          cp docs/assets/logo.svg site/assets/logo.svg
+          find site -type f \( -name '*.html' -o -name '*.txt' -o -name '*.xml' \) \
+            -exec sed -i "s|__BASE_URL__|$base|g" {} +
+
+          test -s site/robots.txt
+          test -s site/llms.txt
+          grep -Fq "$base/en/" site/sitemap.xml
+          services=$(grep -c '^| \[' docs/services.md)
+          for page in site/index.html site/en/index.html; do
+            grep -Fq "$base/en/" "$page"
+            rows=$(grep -o '<tr [^>]*data-feature=' "$page" | wc -l)
+            echo "$page has $rows of $services services"
+            test "$rows" -eq "$services"
+          done
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deployment
