@@ -39,6 +39,18 @@ jobs:
       - run: cargo test --frozen --workspace --doc
       - run: cargo doc --frozen --workspace --no-deps
       - run: cargo doc --frozen --workspace --all-features --no-deps
+      - name: Verify the crate and its distribution files
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo package --locked --all-features
+          version=$(cargo metadata --locked --no-deps --format-version 1 |
+            jq -er '.packages[] | select(.name == "arca-rs") | .version')
+          archive="target/package/arca-rs-$version.crate"
+          tar -tzf "$archive" > "$RUNNER_TEMP/arca-rs-files"
+          for file in LICENSE-MIT LICENSE-APACHE CHANGELOG.md README.md README.es.md docs/third-party.md; do
+            grep -Fx "arca-rs-$version/$file" "$RUNNER_TEMP/arca-rs-files"
+          done
 
   features:
     runs-on: ubuntu-24.04

@@ -50,7 +50,7 @@ jobs:
             fi
             cargo fetch --locked
             cargo tree --frozen --workspace --all-features --target all --duplicates
-            # Only the SDK itself may be a local, unpublished package.
+            # Only the SDK itself may be a local package.
             cargo metadata --frozen --all-features --format-version 1 |
               jq -e '.resolve.root as $sdk | all(.packages[]; .id == $sdk or .source == "registry+https://github.com/rust-lang/crates.io-index")'
             cargo audit -D warnings

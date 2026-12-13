@@ -6,8 +6,13 @@ runs:
     - name: Install current OpenSSL libraries and headers
       shell: bash
       run: |
-        sudo apt-get -o APT::Update::Error-Mode=any update -q
-        sudo apt-get install -y --no-install-recommends libssl-dev openssl pkg-config
+        # The hosted image also enables unrelated vendor feeds. Only Ubuntu
+        # provides these packages. Keep the security pocket and strict errors.
+        sources=/etc/apt/sources.list.d/ubuntu.sources
+        grep -qw noble-security "$sources"
+        apt_sources=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=-)
+        sudo apt-get "${apt_sources[@]}" -o APT::Update::Error-Mode=any update -q
+        sudo apt-get "${apt_sources[@]}" install -y --no-install-recommends libssl-dev openssl pkg-config
         dpkg-query --show libssl-dev openssl
         pkg-config --modversion openssl
         openssl version
