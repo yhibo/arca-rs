@@ -3,7 +3,7 @@
 </h1>
 
 <p align="center">
-  <strong>SDK asíncrono en Rust para los servicios web de ARCA (antes AFIP)</strong>
+  <strong>SDK asíncrono en Rust para los servicios web de ARCA (ex AFIP) en Argentina</strong>
 </p>
 
 <p align="center">
@@ -21,13 +21,13 @@
 
 <div align="center">
 
-[English](README.md) | Español &nbsp; · &nbsp; [Ejemplo](examples/status.rs) · [Operaciones](docs/coverage.md) · [Certificados](docs/security.md) · [Verificación](docs/verification.md) · [Fuentes](docs/sources.md)
+[English](README.md) | Español &nbsp; · &nbsp; [Referencia de la API](https://docs.rs/arca-rs/latest/arca_rs/) · [Ejemplo](examples/status.rs) · [Operaciones](docs/coverage.md) · [Certificados](docs/security.md) · [Verificación](docs/verification.md) · [Fuentes](docs/sources.md)
 
 </div>
 
-Accedé a **805 operaciones tipadas en 65 servicios** de padrón, agro, aduana, impuestos, pagos y facturación. [Consultá las pruebas locales y los resultados de homologación por servicio](docs/services.md).
+Con **arca-rs** podés [autenticarte con WSAA](https://docs.rs/arca-rs/latest/arca_rs/auth/index.html), integrar la [facturación electrónica con WSFEv1](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/index.html) y [consultar el padrón A4 por CUIT](https://docs.rs/arca-rs/latest/arca_rs/services/ws_sr_padron_a4/struct.GetPersona.html). Este SDK independiente también cubre agro, aduana, impuestos y pagos.
 
-El cliente se inicia en homologación. El acceso a producción viene desactivado. Consultá las [novedades de la versión 0.1.0](CHANGELOG.md).
+El cliente se inicia en homologación, el ambiente de pruebas de ARCA. Las pruebas locales cubren **805 operaciones tipadas en 65 servicios**. De ellas, [233 pasaron las pruebas en homologación](docs/services.md). Se simularon todas las operaciones que podían modificar datos fiscales. Consultá las [novedades de la versión 0.1.0](CHANGELOG.md).
 
 ## Primeros pasos
 
@@ -38,13 +38,22 @@ Necesitás Rust **1.90** o posterior, herramientas de compilación de C, las cab
 
 ### Agregá el SDK a tu aplicación
 
-El [paquete de crates.io](https://crates.io/crates/arca-rs) y la [documentación de la API](https://docs.rs/arca-rs/) se habilitan después de la primera publicación. Para instalar el SDK desde el registro, agregá estas dependencias al `Cargo.toml` de tu aplicación.
+Instalá [arca-rs desde crates.io](https://crates.io/crates/arca-rs) en tu proyecto de Cargo. Usá `arca-rs` en Cargo y `arca_rs` para importar la biblioteca en Rust. Los ejemplos usan Tokio.
+
+```sh
+cargo add arca-rs
+cargo add tokio --features macros,rt-multi-thread
+```
+
+También podés agregar las dependencias directamente en `Cargo.toml`.
 
 ```toml
 [dependencies]
 arca-rs = "0.1.0"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
+
+Si tu aplicación también usa reqwest con Rustls, [elegí explícitamente el motor TLS](docs/dependencies.md#using-reqwest-in-the-same-application) porque Cargo combina las opciones de ambas dependencias.
 
 ### Ejecutá los ejemplos desde el repositorio
 
@@ -55,8 +64,6 @@ git clone https://github.com/yhibo/arca-rs.git
 cd arca-rs
 cargo test --locked
 ```
-
-Si las carpetas de tu aplicación y del repositorio están una al lado de la otra, reemplazá la dependencia `arca-rs` del ejemplo anterior por `arca-rs = { path = "../arca-rs" }`.
 
 ### Consultá el estado de WSFE sin credenciales
 
@@ -79,7 +86,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-### Consultá el catálogo de monedas
+### Autenticate con WSAA y consultá el catálogo de monedas de WSFE
 
 1. En WSASS, obtené un certificado de homologación y asociá la CUIT representada al servicio `wsfe`. Antes de enviar una solicitud, seguí la [guía de alta](docs/security.md).
 2. Guardá `cert.pem`, `key.pem` y `represented.txt` en un directorio privado fuera del repositorio. El archivo de texto debe contener los 11 dígitos de la CUIT representada. Estos ejemplos requieren una clave privada sin cifrar. En Unix, asignale permisos 700 al directorio y 600 a cada archivo.
@@ -108,17 +115,17 @@ Compartí clones del cliente solo si coinciden el ambiente, la CUIT representada
 
 Consultá la [verificación por servicio](docs/services.md) para ver qué operaciones pasaron pruebas locales y cuáles tienen una respuesta registrada de ARCA. Probamos los 65 servicios implementados en homologación y obtuvimos al menos una respuesta válida de 63. En la mayoría de los servicios solo consultamos el estado.
 
-En el [registro de fuentes](docs/sources.md) podés consultar la opción de Cargo, el manual, el identificador de WSAA y los ambientes disponibles para cada servicio. Buscá el tipo de solicitud en la [matriz de operaciones](docs/coverage.md) y pasáselo a `client.execute(&request).await`. SETI tiene su propio cliente REST. Para ver la definición de los campos de todas las opciones, ejecutá `cargo doc --all-features --no-deps --open` desde el repositorio.
+En el [registro de fuentes](docs/sources.md) podés consultar la opción de Cargo, el manual, el identificador de WSAA y los ambientes disponibles para cada servicio. Para SOAP, buscá el tipo de solicitud en la [matriz de operaciones](docs/coverage.md), revisá sus campos en los [módulos de servicios](https://docs.rs/arca-rs/latest/arca_rs/services/index.html) y pasáselo a `client.execute(&request).await`. SETI tiene su propio cliente REST. Para consultar la documentación sin conexión, ejecutá `cargo doc --all-features --no-deps --open` desde el repositorio.
 
 | Opción de Cargo | Interfaces incluidas | Activada por defecto |
 |---|---|---|
-| Siempre disponible | WSAA, WSFEv1 y emisión de facturas C | Sí |
-| `invoicing` | Exportación, turismo, facturas de crédito, bonos fiscales y facturación con detalle | Sí |
-| `registry` | Consultas al padrón de contribuyentes y constancias de inscripción | Sí |
-| `agriculture` | Granos, ganadería, cartas de porte y remitos | No |
-| `customs` | Declaraciones aduaneras, comunicaciones de embarque y manifiestos | No |
-| `tax` | Retenciones, comunicaciones, seguridad social y servicios para organismos | No |
-| `seti` | Generación y consulta de VEP con un JWT externo de WSAUTH, y consulta pública de estado sin credenciales | No |
+| Siempre disponible | WSAA, WSFEv1 y [emisión de facturas C](https://docs.rs/arca-rs/latest/arca_rs/invoice/struct.InvoiceC.html) | Sí |
+| `invoicing` | [Facturas de exportación (WSFEXv1)](https://docs.rs/arca-rs/latest/arca_rs/services/wsfexv1/index.html), turismo, facturas de crédito, bonos fiscales y [facturación con detalle (WSMTXCA)](https://docs.rs/arca-rs/latest/arca_rs/services/wsmtxca/index.html) | Sí |
+| `registry` | Consultas al padrón de contribuyentes y [constancias de inscripción](https://docs.rs/arca-rs/latest/arca_rs/services/ws_sr_constancia_inscripcion/index.html) | Sí |
+| `agriculture` | Granos, ganadería, [cartas de porte electrónicas (WSCPE)](https://docs.rs/arca-rs/latest/arca_rs/services/wscpe/index.html) y remitos | No |
+| `customs` | [Declaraciones aduaneras (MOA)](https://docs.rs/arca-rs/latest/arca_rs/services/wconsdeclaracion/index.html), comunicaciones de embarque y manifiestos | No |
+| `tax` | [Certificados de retención (SIRE)](https://docs.rs/arca-rs/latest/arca_rs/services/sire/index.html), comunicaciones, seguridad social y servicios para organismos | No |
+| `seti` | [Generación y consulta de VEP](https://docs.rs/arca-rs/latest/arca_rs/seti/struct.Client.html) con un JWT externo de WSAUTH, y consulta pública de estado sin credenciales | No |
 | `production` | Permite seleccionar explícitamente el ambiente de producción | No |
 
 Para usar solo WSAA y WSFEv1, configurá `default-features = false`. Activá las demás opciones según lo que necesites.

@@ -1,4 +1,11 @@
-//! Typed clients for Argentina's ARCA web services.
+//! Async Rust SDK for Argentina's ARCA (formerly AFIP), including WSAA
+//! authentication, WSFEv1 electronic invoicing and taxpayer registries.
+//!
+//! Install with `cargo add arca-rs` and import the library as `arca_rs`.
+//! The [service guide](https://github.com/yhibo/arca-rs/blob/main/docs/services.md)
+//! maps each service to its Cargo feature and verification results.
+//!
+//! # Check WSFEv1 without credentials
 //!
 //! The default environment is homologación. Production requires explicit opt-in.
 //! Start with a public health check, then use [`Credentials`] and
@@ -16,9 +23,17 @@
 //! # Ok(()) }
 //! ```
 //!
-//! [`services`] contains typed requests and responses. [`invoice`] provides
-//! a narrower validated workflow for a domestic Factura C. Always inspect
-//! business results and reconcile writes on [`Error::Uncertain`] or cancellation.
+//! # Choose an interface
+//!
+//! - [`auth`] handles WSAA signing and authentication tickets.
+//! - [`services::wsfev1`] covers electronic invoicing, including CAE requests.
+//!   [`invoice::InvoiceC`] supports a domestic sale of goods in pesos to a final consumer.
+//! - [`services`] lists the SOAP modules enabled in this build. The default
+//!   `registry` feature includes Padrón A4 and proof of registration by CUIT.
+//! - Enable `agriculture`, `customs`, `tax` or `seti` for additional services.
+//!   SETI uses a separate REST client for VEP operations.
+//!
+//! Inspect business results and reconcile writes on [`Error::Uncertain`] or cancellation.
 //! Clones share connections and cached tickets. Use separate clients per
 //! environment, credential and represented CUIT.
 
