@@ -69,7 +69,10 @@ function filter() {
   byId("empty").hidden = count !== 0;
   expand.hidden = filtering || expanded || count <= previewSize;
   const shown = expand.hidden ? count : previewSize;
-  byId("matches").textContent = es ? `${shown} servicios visibles` : `${shown} services shown`;
+  const unit = es
+    ? (shown === 1 ? "servicio visible" : "servicios visibles")
+    : (shown === 1 ? "service shown" : "services shown");
+  byId("matches").textContent = `${shown} ${unit}`;
 }
 
 finder.hidden = false;

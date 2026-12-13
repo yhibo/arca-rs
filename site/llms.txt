@@ -15,6 +15,7 @@ Version 0.1.0 supports Rust 1.90+ and is licensed under MIT OR Apache-2.0. Insta
 ## Choose a service
 
 - [WSAA](https://docs.rs/arca-rs/0.1.0/arca_rs/auth/) and [WSFEv1](https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsfev1/) are always included.
+- [FEDummy](https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsfev1/struct.FeDummy.html) checks WSFEv1 status without credentials. For authenticated WSFEv1 requests, the service identifier in WSASS is `wsfe`.
 - [Factura C](https://docs.rs/arca-rs/0.1.0/arca_rs/invoice/) covers a domestic sale of goods in pesos to a final consumer. Reconcile uncertain authorizations before retrying.
 - [Service directory](https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/services.md) maps features to services. The default features are invoicing and registry. Agriculture, customs, tax and SETI are available through agriculture, customs, tax and seti.
 - [Official contract sources and service IDs](https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/sources.md)
