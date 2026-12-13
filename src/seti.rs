@@ -473,6 +473,9 @@ impl Client {
 
     /// Query a v1 order and any payment receipt.
     ///
+    /// Verify [`Order::matches_obligations`] and compare against your intent.
+    /// Check receipt currency, amount and cancellation separately.
+    ///
     /// # Errors
     /// Rejects invalid input, missing credentials, service failures and mismatched records.
     pub async fn lookup(&self, key: Lookup, qr: Qr) -> Result<Response<Record>> {
@@ -492,6 +495,7 @@ impl Client {
                 .is_none_or(|n| model::valid_id(n).is_err())
             || model::valid_id(order.number).is_err()
             || order.obligations.is_empty()
+            || order.obligations.iter().any(|line| !line.valid_tax())
             || result
                 .data
                 .receipt
@@ -545,15 +549,9 @@ impl Client {
             return Err(route.outcome(Error::Malformed));
         }
         let owner = &self.identity()?.owner;
-        let mut numbers = data
-            .consolidated
-            .iter()
-            .chain(data.orders.iter().flatten())
-            .map(|r| r.number)
-            .chain(data.order.iter().map(|o| o.number));
         let mismatch = match key {
             Lookup::Transaction(id) => data.transaction_id != Some(id),
-            Lookup::Number(id) => !numbers.clone().any(|n| n == id),
+            Lookup::Number(id) => !data.references(id),
         };
         if mismatch
             || data.owner.as_ref().is_some_and(|o| o != owner)
@@ -562,7 +560,10 @@ impl Client {
                 .as_ref()
                 .and_then(|o| o.owner.as_ref())
                 .is_some_and(|o| o != owner)
-            || numbers.any(|n| model::valid_id(n).is_err())
+            || data
+                .numbers()
+                .chain(data.receipts.iter().flatten().map(|cp| cp.number))
+                .any(|n| model::valid_id(n).is_err())
         {
             return Err(route.outcome(Error::Malformed));
         }
@@ -570,6 +571,9 @@ impl Client {
     }
 
     /// Query a v2 consolidated payment or batch.
+    ///
+    /// [`Batch::references`] checks which receipt numbers can be associated with
+    /// returned orders. Keep unmatched receipts pending for reconciliation.
     ///
     /// # Errors
     /// Rejects invalid input, missing credentials, service failures and malformed records.

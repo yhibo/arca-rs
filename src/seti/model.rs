@@ -99,6 +99,12 @@ pub struct Obligation {
     pub amount: Amount,
 }
 
+impl Obligation {
+    pub(super) fn valid_tax(&self) -> bool {
+        (1..=MAX_TAX_CODE).contains(&self.tax)
+    }
+}
+
 /// A form-specific additional field. Check the agreement for accepted fields.
 #[derive(Clone, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Detail {
@@ -193,13 +199,21 @@ pub struct Options {
     pub payer: Option<Cuit>,
 }
 
+// A numeric JSON field cannot preserve an eleven-digit CUIT with a leading zero.
+fn numeric_cuit(value: &Cuit, field: &'static str) -> Result<u64> {
+    if value.as_str().starts_with('0') {
+        return Err(Error::Invalid(field));
+    }
+    value.as_str().parse().map_err(|_| Error::Invalid(field))
+}
+
 fn optional_cuit<S: Serializer>(
     value: &Option<Cuit>,
     s: S,
 ) -> std::result::Result<S::Ok, S::Error> {
     value
         .as_ref()
-        .map(|c| c.as_str().parse::<u64>())
+        .map(|c| numeric_cuit(c, "CUIT"))
         .transpose()
         .map_err(serde::ser::Error::custom)?
         .serialize(s)
@@ -233,6 +247,20 @@ pub(super) fn valid_id(id: u64) -> Result<()> {
     } else {
         Err(Error::Invalid("VEP or transaction identifier"))
     }
+}
+
+fn obligations_total(lines: &[Obligation]) -> Result<Amount> {
+    if lines.is_empty() {
+        return Err(Error::Invalid("obligaciones"));
+    }
+    let total = lines.iter().try_fold(0_u64, |sum, line| {
+        if !line.valid_tax() {
+            return Err(Error::Invalid("impuesto"));
+        }
+        sum.checked_add(line.amount.cents())
+            .ok_or(Error::Invalid("importe"))
+    })?;
+    Amount::from_cents(total)
 }
 
 impl Vep {
@@ -273,33 +301,16 @@ impl Vep {
         {
             return Err(Error::Invalid("optional VEP field"));
         }
-        if self.obligations.is_empty() {
-            return Err(Error::Invalid("obligaciones"));
-        }
-        let total = self.obligations.iter().try_fold(0_u64, |sum, line| {
-            if !(1..=MAX_TAX_CODE).contains(&line.tax) {
-                return Err(Error::Invalid("impuesto"));
-            }
-            sum.checked_add(line.amount.cents())
-                .ok_or(Error::Invalid("importe"))
-        })?;
-        Amount::from_cents(total)
+        obligations_total(&self.obligations)
     }
 
     pub(super) fn wire(&self, owner: &Cuit) -> Result<Form<'_>> {
         Ok(Form {
-            owner: owner
-                .as_str()
-                .parse()
-                .map_err(|_| Error::Invalid("ownerCuit"))?,
+            owner: numeric_cuit(owner, "ownerCuit")?,
             transaction: self.transaction_id,
             form: self.form,
             kind: self.payment_type,
-            taxpayer: self
-                .taxpayer
-                .as_str()
-                .parse()
-                .map_err(|_| Error::Invalid("contribuyenteCUIT"))?,
+            taxpayer: numeric_cuit(&self.taxpayer, "contribuyenteCUIT")?,
             period: self.period,
             obligations: &self.obligations,
             amount: self.validate()?,
@@ -376,6 +387,15 @@ pub struct Order {
     pub details: Vec<Detail>,
 }
 
+impl Order {
+    /// Check that valid tax lines add up to the reported total, in exact cents.
+    /// This does not confirm payment or match the order to your original intent.
+    #[must_use]
+    pub fn matches_obligations(&self) -> bool {
+        obligations_total(&self.obligations).is_ok_and(|amount| amount == self.amount)
+    }
+}
+
 /// Payment record, including cancelled payments. Receipt presence alone
 /// does not establish settlement. Check cancellation, amount and currency.
 #[derive(Deserialize)]
@@ -388,6 +408,7 @@ pub struct Receipt {
     #[serde(rename = "importe")]
     pub amount: Amount,
     /// Currency code. The v1 manual specifies 1 for ARS and 4 for USD.
+    /// Its example omits this required field. The SDK never infers a missing currency.
     #[serde(rename = "moneda")]
     pub currency: u8,
     /// Original cancellation date, when ARCA reports an annulment.
@@ -462,6 +483,24 @@ pub struct Batch {
     /// Untrusted payment URL.
     #[serde(rename = "entidadDePagoUrl")]
     pub payment_url: Option<String>,
+}
+
+impl Batch {
+    pub(super) fn numbers(&self) -> impl Iterator<Item = u64> {
+        self.consolidated
+            .iter()
+            .chain(self.orders.iter().flatten())
+            .map(|r| r.number)
+            .chain(self.order.iter().map(|o| o.number))
+    }
+
+    /// Whether a VEP number appears in the returned order or batch references.
+    /// Check each receipt against these references and your original records.
+    /// A partial response may contain insufficient evidence to settle a payment.
+    #[must_use]
+    pub fn references(&self, number: u64) -> bool {
+        self.numbers().any(|n| n == number)
+    }
 }
 
 macro_rules! redact {

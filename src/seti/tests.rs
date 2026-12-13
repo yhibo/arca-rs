@@ -192,6 +192,18 @@ async fn v1_lookup_uses_one_key_and_matches_receipt() {
         c.lookup(Lookup::Number(99), Qr::Omit).await,
         Err(Error::Malformed)
     ));
+    // SETI 1.1.1 p. 10 requires moneda even though its example omits it.
+    // A missing currency must not turn a payment into an ARS assumption.
+    for incomplete in [
+        record.replace("\"moneda\":4,", ""),
+        record.replace("\"CP\":{\"nroVEP\":123", "\"CP\":{\"nroVEP\":456"),
+    ] {
+        let (c, _) = reply(200, &incomplete).await;
+        assert!(matches!(
+            c.lookup(Lookup::Number(123), Qr::Omit).await,
+            Err(Error::Malformed)
+        ));
+    }
 }
 
 #[tokio::test]
@@ -374,4 +386,235 @@ async fn batch_reconciliation_requires_positive_id_evidence() {
             Err(Error::Uncertain(_))
         ));
     }
+}
+
+#[tokio::test]
+async fn status_requires_both_components_and_known_health_values() {
+    for body in [
+        r#"{"appserver":"OK"}"#,
+        r#"{"appserver":"OK","dbserver":"UNKNOWN"}"#,
+    ] {
+        let (c, _) = reply(200, body).await;
+        assert!(matches!(c.status().await, Err(Error::Malformed)));
+    }
+    let (c, _) = reply(503, r#"{"appserver":"OK","dbserver":"OK"}"#).await;
+    assert!(matches!(
+        c.status().await,
+        Err(Error::Http { status: 503, .. })
+    ));
+}
+
+#[tokio::test]
+async fn v1_submission_preserves_optional_form_fields_and_returned_payment_data() {
+    let mut vep = order();
+    vep.options = Options {
+        agency: Some("á".repeat(60)),
+        origin: Some("test".to_owned()),
+        establishment: Some(99),
+        concept: Some(19),
+        sub_concept: Some(20),
+        installment: Some(2),
+        user: Some(OWNER.parse().unwrap()),
+        payer: Some("30000000007".parse().unwrap()),
+        details: vec![Detail {
+            field: 2,
+            kind: FieldType::Text,
+            value: "A & B".to_owned(),
+        }],
+        ..Options::default()
+    };
+    let (c, req) = reply(
+        201,
+        r#"{"vepId":123,"qrBase64":"cXI=","entidadDePagoUrl":"https://example.invalid/qr"}"#,
+    )
+    .await;
+    let result = c.create(&vep, 1002, Qr::Request).await.unwrap();
+    assert_eq!(result.data.qr.as_deref(), Some("cXI="));
+    assert_eq!(
+        result.data.payment_url.as_deref(),
+        Some("https://example.invalid/qr")
+    );
+    assert!(!format!("{result:?}").contains("example.invalid"));
+    let sent = req.await.unwrap();
+    let body: serde_json::Value =
+        serde_json::from_str(sent.split_once("\r\n\r\n").unwrap().1).unwrap();
+    let submitted = &body["vep"];
+    assert_eq!(submitted["orgRecaudDesc"], "á".repeat(60));
+    assert_eq!(submitted["origenPago"], "test");
+    assert_eq!(submitted["establecimiento"], 99);
+    assert_eq!(submitted["concepto"], 19);
+    assert_eq!(submitted["subConcepto"], 20);
+    assert_eq!(submitted["anticipoCuota"], 2);
+    assert_eq!(submitted["usuarioCUIT"], 20_123_456_786_u64);
+    assert_eq!(submitted["pagadorCuit"], 30_000_000_007_u64);
+    assert_eq!(
+        submitted["detalles"],
+        serde_json::json!([{"campo":2,"campoTipo":"C","contenido":"A & B"}])
+    );
+    vep.options.agency.as_mut().unwrap().push('á');
+    assert!(matches!(
+        vep.validate(),
+        Err(Error::Invalid("optional VEP field"))
+    ));
+}
+
+#[test]
+fn numeric_json_cuits_never_lose_leading_digits() {
+    let leading: Cuit = "01000000007".parse().unwrap();
+    let owner = OWNER.parse().unwrap();
+    let mut vep = order();
+    assert!(matches!(
+        vep.wire(&leading),
+        Err(Error::Invalid("ownerCuit"))
+    ));
+    vep.options.payer = Some(leading.clone());
+    assert!(serde_json::to_string(&vep.wire(&owner).unwrap()).is_err());
+    vep.options.payer = None;
+    vep.taxpayer = leading;
+    assert!(matches!(
+        vep.wire(&owner),
+        Err(Error::Invalid("contribuyenteCUIT"))
+    ));
+}
+
+#[tokio::test]
+async fn v1_pending_orders_expose_cent_differences_without_inferring_payment() {
+    let body = r#"{"VEP":{"nroVEP":123,"ownerCuit":20123456786,"ownerTransactionId":42,"importe":"12.01","obligaciones":[{"impuesto":1,"importe":"12"},{"impuesto":9999,"importe":0.01}],"detalles":[{"campo":1,"contenido":"007"}]},"qrBase64":"cXI="}"#;
+    let (c, request) = reply(200, body).await;
+    let record = c
+        .lookup(Lookup::Number(123), Qr::Request)
+        .await
+        .unwrap()
+        .data;
+    assert!(record.order.matches_obligations());
+    assert_eq!(record.order.details[0].kind, FieldType::Numeric);
+    assert_eq!(record.order.details[0].value, "007");
+    assert!(record.receipt.is_none());
+    assert_eq!(record.qr.as_deref(), Some("cXI="));
+    assert!(request.await.unwrap().starts_with(&format!(
+        "GET /api/v1/veps?with-qr=true&nro-vep=123&owner-cuit={OWNER} HTTP/1.1"
+    )));
+    let (c, _) = reply(200, &body.replace("12.01", "12.00")).await;
+    let pending = c.lookup(Lookup::Number(123), Qr::Omit).await.unwrap();
+    assert!(!pending.data.order.matches_obligations());
+    for invalid in ["0", "10000"] {
+        let (c, _) = reply(200, &body.replace("9999", invalid)).await;
+        assert!(matches!(
+            c.lookup(Lookup::Number(123), Qr::Omit).await,
+            Err(Error::Malformed)
+        ));
+    }
+}
+
+#[tokio::test]
+async fn posted_batch_matches_reordered_member_ids_and_detects_a_partial_result() {
+    let mut second = order();
+    second.transaction_id = 43;
+    let orders = [order(), second];
+    let complete = r#"{"ownerTransaccionId":81,"ownerCuit":20123456786,"VEPConsolidado":{"nroVEP":95},"subVEPs":[{"nroVEP":74,"ownerTransactionId":43},{"nroVEP":73,"ownerTransactionId":42}]}"#;
+    let (c, req) = reply(200, complete).await;
+    let result = c
+        .create_batch(81, &orders, 1001, Qr::Request)
+        .await
+        .unwrap()
+        .data;
+    assert!(result.references(95) && result.references(73) && result.references(74));
+    let sent = req.await.unwrap();
+    assert!(sent.starts_with(
+        "POST /api/v2/veps?with-qr=true&owner-transaccion-id=81&entidad-de-pago=1001 HTTP/1.1"
+    ));
+    let body: serde_json::Value =
+        serde_json::from_str(sent.split_once("\r\n\r\n").unwrap().1).unwrap();
+    assert_eq!(body["veps"][0]["ownerTransactionId"], 42);
+    assert_eq!(body["veps"][1]["ownerTransactionId"], 43);
+
+    let partial = r#"{"ownerTransaccionId":81,"subVEPs":[{"nroVEP":73,"ownerTransactionId":42}]}"#;
+    let (c, _) = reply(200, partial).await;
+    assert!(matches!(
+        c.create_batch(81, &orders, 1001, Qr::Omit).await,
+        Err(Error::Uncertain(_))
+    ));
+}
+
+#[tokio::test]
+async fn batch_receipts_do_not_count_as_order_identity_evidence() {
+    let body = r#"{"ownerTransaccionId":81,"VEPConsolidado":{"nroVEP":95},"subVEPs":[{"nroVEP":73,"ownerTransactionId":42}],"CPs":[{"nroVEP":74,"importe":12.01,"moneda":1,"fechaHoraPago":"2026-10-02 10:10:00","nroTransaccion":7}]}"#;
+    let (c, req) = reply(200, body).await;
+    let data = c
+        .lookup_batch(Lookup::Number(73), Qr::Omit)
+        .await
+        .unwrap()
+        .data;
+    assert!(
+        req.await
+            .unwrap()
+            .starts_with("GET /api/v2/veps?nro-vep=73 HTTP/1.1")
+    );
+    assert!(!data.references(data.receipts.as_ref().unwrap()[0].number));
+    let (c, _) = reply(200, body).await;
+    assert!(matches!(
+        c.lookup_batch(Lookup::Number(74), Qr::Omit).await,
+        Err(Error::Malformed)
+    ));
+    let invalid = body.replace("74,", "0,");
+    let (c, _) = reply(200, &invalid).await;
+    assert!(matches!(
+        c.lookup_batch(Lookup::Transaction(81), Qr::Omit).await,
+        Err(Error::Malformed)
+    ));
+    let (c, _) = reply(200, &invalid).await;
+    assert!(
+        matches!(c.create_batch(81, &[order()], 1001, Qr::Omit).await, Err(Error::Uncertain(source)) if matches!(*source,Error::Malformed))
+    );
+}
+
+#[tokio::test]
+async fn untyped_routes_check_identity_and_json_document_shape() {
+    let mut c = Client::new(Environment::Homologation).unwrap();
+    c.fixture = Some("http://127.0.0.1:1".into());
+    let taxpayer = OWNER.parse().unwrap();
+    assert!(matches!(
+        c.pre_veps(&taxpayer, "group").await,
+        Err(Error::Credentials)
+    ));
+    assert!(matches!(c.jwks().await, Err(Error::Credentials)));
+    assert!(matches!(
+        c.pre_veps(&taxpayer, "  ").await,
+        Err(Error::Invalid("groups"))
+    ));
+    for malformed in ["null", "true", "1", "{}{}", "["] {
+        let (c, _) = reply(200, malformed).await;
+        assert!(matches!(c.jwks().await, Err(Error::Malformed)));
+        let (c, _) = reply(200, malformed).await;
+        assert!(matches!(
+            c.pre_veps(&taxpayer, "group").await,
+            Err(Error::Malformed)
+        ));
+    }
+    let (c, _) = reply(200, r#""opaque response""#).await;
+    let doc = c.jwks().await.unwrap();
+    assert_eq!(doc.as_json(), r#""opaque response""#);
+    assert!(!format!("{doc:?}").contains("opaque"));
+}
+
+#[tokio::test]
+async fn seti_distinguishes_an_absent_order_from_an_owner_rejection_and_a_lost_reply() {
+    for (kind, expected) in [
+        ("VepNotFoundException", Rejection::NotFound),
+        ("OwnerCuitException", Rejection::Forbidden),
+    ] {
+        let (c, _) = reply(404, &format!(r#"{{"type":"{kind}"}}"#)).await;
+        assert!(
+            matches!(c.lookup(Lookup::Transaction(42), Qr::Omit).await, Err(Error::Http {status:404, reason}) if reason == expected)
+        );
+    }
+    let (c, sent) = serve(String::new()).await;
+    assert!(
+        matches!(c.create(&order(), 1002, Qr::Omit).await, Err(Error::Uncertain(source)) if matches!(*source, Error::Transport))
+    );
+    assert!(
+        sent.await
+            .unwrap()
+            .starts_with("POST /api/v1/veps HTTP/1.1")
+    );
 }
