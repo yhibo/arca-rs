@@ -19,6 +19,12 @@ Follow the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/nami
 | Time | The existing time crate covers date arithmetic, fixed offsets and ticket timestamps. Jiff would be worth reconsidering for named time zones. In isolated manifests Jiff with only std and the current time configuration each resolved 12 external packages. |
 | Tests | proptest with std retains the current strategies and shrinking. The suite has no dependency on subprocess isolation or bit sets. |
 
+### Using reqwest in the same application
+
+If another part of your application uses the same version of reqwest as arca-rs, Cargo combines the enabled features. Even a minimal arca-rs build enables `native-tls-no-alpn`. With reqwest 0.13.5, enabling both Rustls and native TLS can change the default for a client that leaves the choice implicit. The SDK explicitly selects native TLS for its own clients.
+
+If your application requires Rustls, enable the appropriate [reqwest TLS feature](https://docs.rs/reqwest/0.13.5/reqwest/tls/index.html) and call [`tls_backend_rustls()`](https://docs.rs/reqwest/0.13.5/reqwest/struct.ClientBuilder.html#method.tls_backend_rustls) on each of your own client builders. Check the combined feature graph with `cargo tree -e features -i reqwest` and test those clients alongside the SDK. Leave your application's existing provider configuration in place when using `rustls-no-provider`.
+
 ### Why this signer
 
 [RUSTSEC-2023-0071](https://rustsec.org/advisories/RUSTSEC-2023-0071.html) covers RSA timing leakage. The advisory lists 0.10.0 as the first patched release. The [RustCrypto CMS 0.2.3 builder](https://docs.rs/crate/cms/0.2.3/features) enables a dependency on `rsa ^0.9.6`, which excludes that fix. Neither crate appears in any target or feature of the audited resolution. [Policy](../deny.toml) blocks affected RSA versions independently of the general RustSec gate. Reassess the builder when upstream changes its requirements.
