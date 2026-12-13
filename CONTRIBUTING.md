@@ -41,6 +41,8 @@ cargo +stable test --frozen --workspace --no-default-features --features seti
 4. Update the [operation inventory](docs/coverage.md). Keep schema checks, offline behavior and observed homologación results separate. A successful status probe only establishes the result of that probe.
 5. Document public API changes in rustdoc. Keep user-facing examples and instructions synchronized in the English and Argentine Spanish READMEs.
 
+The [dispatch table](tests/fixtures/dispatch.tsv) pins each SOAP operation’s type, envelope version, access, effect and action. The final column uses a dash for an empty action. The [additional XML cases](tests/fixtures/alternatives.tsv) use a dash for an unchanged request or response. Both files are tab-separated. Review changes against the published WSDL and the manual before replacing fixtures. A generated request and response should each round-trip through independent XML examples. A changed action, effect or new case also requires an update to the [operation matrix](docs/coverage.md) and [service results](docs/services.md).
+
 ## Review dependency changes
 
 The [dependency workflow](.github/workflows/dependencies.yml) runs on pushes, pull requests, a weekly schedule and manual dispatch. [Dependabot](.github/dependabot.yml) proposes Cargo and GitHub Actions updates for review. Both require a hosted repository with the respective features enabled. The checks need the public package index and RustSec database. No ARCA credentials are involved.

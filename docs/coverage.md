@@ -1,12 +1,12 @@
 # Operation coverage
 
-Snapshot on 2026-12-12. [Source register](sources.md) · [Verification](verification.md) · [Usage](../README.md)
+Snapshot on 2026-12-12. [Service results](services.md) · [Source register](sources.md) · [Verification](verification.md) · [Usage](../README.md)
 
 Each named operation appears once per service. Public sources disagree in places and additional interfaces may require private agreements. Services with no reliable operation list appear only in the source register. An SDK binding may be available even if the account cannot use it.
 
 - **Typed** means the request can be sent using the linked module. For SOAP the last column gives the Rust request type. For SETI it gives the client method. An empty routing entry in the source register requires explicit configuration.
-- **XSD** means the Rust codec passed a synthetic request and response test against independently constructed vectors. See the source notes for normalized and secondary schemas. These tests do not establish fiscal validity.
-- **Manual**, **CMS** and **HTTP** identify separate manual examples, cryptographic checks and loopback exchanges.
+- **XSD** includes the original synthetic pair and further valid XML variants for each operation. The [transport tests](../src/contracts.rs) check real local HTTP, SOAP action, success, a fault and a reply for another operation. See the source notes for normalized and secondary schemas. These tests do not establish fiscal validity.
+- **Manual** uses SUD examples with the same HTTP tests. **CMS** covers WSAA signing, login and renewal. **HTTP** means an exchange with a local test server. **Write** signals a possible side effect. A lost reply requires reconciliation. **Read** is the SDK’s query classification. The SDK never retries either automatically.
 - **Live** records a successfully decoded sandbox reply. The [authenticated test](../tests/homologation.rs) covers WSAA login and WSFE reference queries. It checks both a normal quote and a business error for the same operation, counted once. Other passes are public status or version checks. A response cannot establish broader permissions or downstream availability.
 - **Docs** links to Rust contract definitions or implementation notes. Account permissions and service eligibility remain external requirements.
 
@@ -14,814 +14,814 @@ Each named operation appears once per service. Public sources disagree in places
 
 | Service | Operation | Implemented | Offline | Live in homologación | Docs | Evidence or blocker |
 |---|---|---|---|---|---|---|
-| wsaa | loginCms | Typed | CMS | Pass | Rustdoc | [Automatic ticket](../src/auth.rs) · [Authenticated](verification.md#authenticated-homologación) |
-| wsfev1 | FECAEAConsultar | Typed | XSD | No | Rustdoc | [FeCaeaConsultar](../src/services/wsfev1.rs) |
-| wsfev1 | FECAEARegInformativo | Typed | XSD | No | Rustdoc | [FeCaeaRegInformativo](../src/services/wsfev1.rs) |
-| wsfev1 | FECAEASinMovimientoConsultar | Typed | XSD | No | Rustdoc | [FeCaeaSinMovimientoConsultar](../src/services/wsfev1.rs) |
-| wsfev1 | FECAEASinMovimientoInformar | Typed | XSD | No | Rustdoc | [FeCaeaSinMovimientoInformar](../src/services/wsfev1.rs) |
-| wsfev1 | FECAEASolicitar | Typed | XSD | No | Rustdoc | [FeCaeaSolicitar](../src/services/wsfev1.rs) |
-| wsfev1 | FECAESolicitar | Typed | XSD | No | Rustdoc | [FeCaeSolicitar](../src/services/wsfev1.rs) |
-| wsfev1 | FECompConsultar | Typed | XSD | No | Rustdoc | [FeCompConsultar](../src/services/wsfev1.rs) |
-| wsfev1 | FECompTotXRequest | Typed | XSD | Pass | Rustdoc | [FeCompTotXRequest](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
-| wsfev1 | FECompUltimoAutorizado | Typed | XSD | No | Rustdoc | [FeCompUltimoAutorizado](../src/services/wsfev1.rs) |
-| wsfev1 | FEDummy | Typed | XSD | Pass | Rustdoc | [FeDummy](../src/services/wsfev1.rs) |
-| wsfev1 | FEParamGetActividades | Typed | XSD | No | Rustdoc | [FeParamGetActividades](../src/services/wsfev1.rs) |
-| wsfev1 | FEParamGetCondicionIvaReceptor | Typed | XSD | Pass | Rustdoc | [FeParamGetCondicionIvaReceptor](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
-| wsfev1 | FEParamGetCotizacion | Typed | XSD | Pass | Rustdoc | [FeParamGetCotizacion](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
-| wsfev1 | FEParamGetPtosVenta | Typed | XSD | No | Rustdoc | [FeParamGetPtosVenta](../src/services/wsfev1.rs) |
-| wsfev1 | FEParamGetTiposCbte | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposCbte](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
-| wsfev1 | FEParamGetTiposConcepto | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposConcepto](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
-| wsfev1 | FEParamGetTiposDoc | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposDoc](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
-| wsfev1 | FEParamGetTiposIva | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposIva](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
-| wsfev1 | FEParamGetTiposMonedas | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposMonedas](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
-| wsfev1 | FEParamGetTiposOpcional | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposOpcional](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
-| wsfev1 | FEParamGetTiposPaises | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposPaises](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
-| wsfev1 | FEParamGetTiposTributos | Typed | XSD | Pass | Rustdoc | [FeParamGetTiposTributos](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
-| wsseg | SEGAuthorize | Typed | XSD | No | Rustdoc | [SegAuthorize](../src/services/wsseg.rs) |
-| wsseg | SEGDummy | Typed | XSD | Pass | Rustdoc | [SegDummy](../src/services/wsseg.rs) |
-| wsseg | SEGGetCMP | Typed | XSD | No | Rustdoc | [SegGetCmp](../src/services/wsseg.rs) |
-| wsseg | SEGGetCondicionIvaReceptor | Typed | XSD | No | Rustdoc | [SegGetCondicionIvaReceptor](../src/services/wsseg.rs) |
-| wsseg | SEGGetLast_CMP | Typed | XSD | No | Rustdoc | [SegGetLastCmp](../src/services/wsseg.rs) |
-| wsseg | SEGGetLast_ID | Typed | XSD | No | Rustdoc | [SegGetLastId](../src/services/wsseg.rs) |
-| wsseg | SEGGetPARAM_Ctz | Typed | XSD | No | Rustdoc | [SegGetParamCtz](../src/services/wsseg.rs) |
-| wsseg | SEGGetPARAM_MON | Typed | XSD | No | Rustdoc | [SegGetParamMon](../src/services/wsseg.rs) |
-| wsseg | SEGGetPARAM_Tipo_Cbte | Typed | XSD | No | Rustdoc | [SegGetParamTipoCbte](../src/services/wsseg.rs) |
-| wsseg | SEGGetPARAM_Tipo_IVA | Typed | XSD | No | Rustdoc | [SegGetParamTipoIva](../src/services/wsseg.rs) |
-| wsseg | SEGGetPARAM_Tipo_doc | Typed | XSD | No | Rustdoc | [SegGetParamTipoDoc](../src/services/wsseg.rs) |
-| wsfexv1 | FEXAuthorize | Typed | XSD | No | Rustdoc | [FexAuthorize](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXCheck_Permiso | Typed | XSD | No | Rustdoc | [FexCheckPermiso](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXDummy | Typed | XSD | Pass | Rustdoc | [FexDummy](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetCMP | Typed | XSD | No | Rustdoc | [FexGetCmp](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetLast_CMP | Typed | XSD | No | Rustdoc | [FexGetLastCmp](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetLast_ID | Typed | XSD | No | Rustdoc | [FexGetLastId](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_Actividades | Typed | XSD | No | Rustdoc | [FexGetParamActividades](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_Cbte_Tipo | Typed | XSD | No | Rustdoc | [FexGetParamCbteTipo](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_Ctz | Typed | XSD | No | Rustdoc | [FexGetParamCtz](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_DST_CUIT | Typed | XSD | No | Rustdoc | [FexGetParamDstCuit](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_DST_pais | Typed | XSD | No | Rustdoc | [FexGetParamDstPais](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_Idiomas | Typed | XSD | No | Rustdoc | [FexGetParamIdiomas](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_Incoterms | Typed | XSD | No | Rustdoc | [FexGetParamIncoterms](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_MON | Typed | XSD | No | Rustdoc | [FexGetParamMon](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_MON_CON_COTIZACION | Typed | XSD | No | Rustdoc | [FexGetParamMonConCotizacion](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_Opcionales | Typed | XSD | No | Rustdoc | [FexGetParamOpcionales](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_PtoVenta | Typed | XSD | No | Rustdoc | [FexGetParamPtoVenta](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_Tipo_Expo | Typed | XSD | No | Rustdoc | [FexGetParamTipoExpo](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_UMed | Typed | XSD | No | Rustdoc | [FexGetParamUMed](../src/services/wsfexv1.rs) |
-| wsct | autorizarComprobante | Typed | XSD | No | Rustdoc | [AutorizarComprobante](../src/services/wsct.rs) |
-| wsct | consultarCUITsPaises | Typed | XSD | No | Rustdoc | [ConsultarCuiTsPaises](../src/services/wsct.rs) |
-| wsct | consultarCodigosItemTurismo | Typed | XSD | No | Rustdoc | [ConsultarCodigosItemTurismo](../src/services/wsct.rs) |
-| wsct | consultarComprobanteTipoPVentaNro | Typed | XSD | No | Rustdoc | [ConsultarComprobanteTipoPVentaNro](../src/services/wsct.rs) |
-| wsct | consultarCondicionesIVA | Typed | XSD | No | Rustdoc | [ConsultarCondicionesIva](../src/services/wsct.rs) |
-| wsct | consultarCotizacion | Typed | XSD | No | Rustdoc | [ConsultarCotizacion](../src/services/wsct.rs) |
-| wsct | consultarFormasPago | Typed | XSD | No | Rustdoc | [ConsultarFormasPago](../src/services/wsct.rs) |
-| wsct | consultarMonedas | Typed | XSD | No | Rustdoc | [ConsultarMonedas](../src/services/wsct.rs) |
-| wsct | consultarNovedades | Typed | XSD | No | Rustdoc | [ConsultarNovedades](../src/services/wsct.rs) |
-| wsct | consultarPaises | Typed | XSD | No | Rustdoc | [ConsultarPaises](../src/services/wsct.rs) |
-| wsct | consultarPuntosVenta | Typed | XSD | No | Rustdoc | [ConsultarPuntosVenta](../src/services/wsct.rs) |
-| wsct | consultarRelacionEmisorReceptor | Typed | XSD | No | Rustdoc | [ConsultarRelacionEmisorReceptor](../src/services/wsct.rs) |
-| wsct | consultarTiposComprobantes | Typed | XSD | No | Rustdoc | [ConsultarTiposComprobantes](../src/services/wsct.rs) |
-| wsct | consultarTiposCuenta | Typed | XSD | No | Rustdoc | [ConsultarTiposCuenta](../src/services/wsct.rs) |
-| wsct | consultarTiposDatosAdicionales | Typed | XSD | No | Rustdoc | [ConsultarTiposDatosAdicionales](../src/services/wsct.rs) |
-| wsct | consultarTiposDocumento | Typed | XSD | No | Rustdoc | [ConsultarTiposDocumento](../src/services/wsct.rs) |
-| wsct | consultarTiposIVA | Typed | XSD | No | Rustdoc | [ConsultarTiposIva](../src/services/wsct.rs) |
-| wsct | consultarTiposItem | Typed | XSD | No | Rustdoc | [ConsultarTiposItem](../src/services/wsct.rs) |
-| wsct | consultarTiposTarjeta | Typed | XSD | No | Rustdoc | [ConsultarTiposTarjeta](../src/services/wsct.rs) |
-| wsct | consultarTiposTributo | Typed | XSD | No | Rustdoc | [ConsultarTiposTributo](../src/services/wsct.rs) |
-| wsct | consultarUltimoComprobanteAutorizado | Typed | XSD | No | Rustdoc | [ConsultarUltimoComprobanteAutorizado](../src/services/wsct.rs) |
-| wsct | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wsct.rs) |
-| wsmtxca | autorizarAjusteIVA | Typed | XSD¹ | No | Rustdoc | [AutorizarAjusteIva](../src/services/wsmtxca.rs) |
-| wsmtxca | autorizarComprobante | Typed | XSD¹ | No | Rustdoc | [AutorizarComprobante](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarActividadesVigentes | Typed | XSD¹ | No | Rustdoc | [ConsultarActividadesVigentes](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarAlicuotasIVA | Typed | XSD¹ | No | Rustdoc | [ConsultarAlicuotasIva](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarCAEA | Typed | XSD¹ | No | Rustdoc | [ConsultarCaea](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarCAEAEntreFechas | Typed | XSD¹ | No | Rustdoc | [ConsultarCaeaEntreFechas](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarComprobante | Typed | XSD¹ | No | Rustdoc | [ConsultarComprobante](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarCondicionesIVA | Typed | XSD¹ | No | Rustdoc | [ConsultarCondicionesIva](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarCondicionesIVAReceptor | Typed | XSD¹ | No | Rustdoc | [ConsultarCondicionesIvaReceptor](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarCotizacionMoneda | Typed | XSD¹ | No | Rustdoc | [ConsultarCotizacionMoneda](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarMonedas | Typed | XSD¹ | No | Rustdoc | [ConsultarMonedas](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarPtosVtaCAEANoInformados | Typed | XSD¹ | No | Rustdoc | [ConsultarPtosVtaCaeaNoInformados](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarPuntosVenta | Typed | XSD¹ | No | Rustdoc | [ConsultarPuntosVenta](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarPuntosVentaCAE | Typed | XSD¹ | No | Rustdoc | [ConsultarPuntosVentaCae](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarPuntosVentaCAEA | Typed | XSD¹ | No | Rustdoc | [ConsultarPuntosVentaCaea](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarTiposComprobante | Typed | XSD¹ | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarTiposDatosAdicionales | Typed | XSD¹ | No | Rustdoc | [ConsultarTiposDatosAdicionales](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarTiposDocumento | Typed | XSD¹ | No | Rustdoc | [ConsultarTiposDocumento](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarTiposTributo | Typed | XSD¹ | No | Rustdoc | [ConsultarTiposTributo](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarUltimoComprobanteAutorizado | Typed | XSD¹ | No | Rustdoc | [ConsultarUltimoComprobanteAutorizado](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarUnidadesMedida | Typed | XSD¹ | No | Rustdoc | [ConsultarUnidadesMedida](../src/services/wsmtxca.rs) |
-| wsmtxca | dummy | Typed | XSD¹ | Pass | Rustdoc | [Dummy](../src/services/wsmtxca.rs) |
-| wsmtxca | informarAjusteIVACAEA | Typed | XSD¹ | No | Rustdoc | [InformarAjusteIvacaea](../src/services/wsmtxca.rs) |
-| wsmtxca | informarCAEANoUtilizado | Typed | XSD¹ | No | Rustdoc | [InformarCaeaNoUtilizado](../src/services/wsmtxca.rs) |
-| wsmtxca | informarCAEANoUtilizadoPtoVta | Typed | XSD¹ | No | Rustdoc | [InformarCaeaNoUtilizadoPtoVta](../src/services/wsmtxca.rs) |
-| wsmtxca | informarComprobanteCAEA | Typed | XSD¹ | No | Rustdoc | [InformarComprobanteCaea](../src/services/wsmtxca.rs) |
-| wsmtxca | solicitarCAEA | Typed | XSD¹ | No | Rustdoc | [SolicitarCaea](../src/services/wsmtxca.rs) |
-| wsbfev1 | BFEAuthorize | Typed | XSD | No | Rustdoc | [BfeAuthorize](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEDummy | Typed | XSD | Pass | Rustdoc | [BfeDummy](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetCMP | Typed | XSD | No | Rustdoc | [BfeGetCmp](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetCotizacion | Typed | XSD | No | Rustdoc | [BfeGetCotizacion](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetLast_CMP | Typed | XSD | No | Rustdoc | [BfeGetLastCmp](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetLast_ID | Typed | XSD | No | Rustdoc | [BfeGetLastId](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_CondicionIvaReceptor | Typed | XSD | No | Rustdoc | [BfeGetParamCondicionIvaReceptor](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_MON | Typed | XSD | No | Rustdoc | [BfeGetParamMon](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_NCM | Typed | XSD | No | Rustdoc | [BfeGetParamNcm](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_Tipo_Cbte | Typed | XSD | No | Rustdoc | [BfeGetParamTipoCbte](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_Tipo_IVA | Typed | XSD | No | Rustdoc | [BfeGetParamTipoIva](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_Tipo_Opc | Typed | XSD | No | Rustdoc | [BfeGetParamTipoOpc](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_Tipo_doc | Typed | XSD | No | Rustdoc | [BfeGetParamTipoDoc](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_UMed | Typed | XSD | No | Rustdoc | [BfeGetParamUMed](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_Zonas | Typed | XSD | No | Rustdoc | [BfeGetParamZonas](../src/services/wsbfev1.rs) |
-| wsagr | Consulta | Typed | XSD | No | Rustdoc | [Consulta](../src/services/wsagr.rs) |
-| wsagr | ConsultaCantCuit | Typed | XSD | No | Rustdoc | [ConsultaCantCuit](../src/services/wsagr.rs) |
-| wsagr | ConsultaCodResp | Typed | XSD | No | Rustdoc | [ConsultaCodResp](../src/services/wsagr.rs) |
-| wsagr | ConsultaCondRet | Typed | XSD | No | Rustdoc | [ConsultaCondRet](../src/services/wsagr.rs) |
-| wsagr | ConsultaHistorica | Typed | XSD | No | Rustdoc | [ConsultaHistorica](../src/services/wsagr.rs) |
-| wsagr | ConsultaObs | Typed | XSD | No | Rustdoc | [ConsultaObs](../src/services/wsagr.rs) |
-| wsagr | ConsultaRectificada | Typed | XSD | No | Rustdoc | [ConsultaRectificada](../src/services/wsagr.rs) |
-| wsagr | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wsagr.rs) |
-| wsbfe | BFEAuthorize | Typed | XSD | No | Rustdoc | [BfeAuthorize](../src/services/wsbfe.rs) |
-| wsbfe | BFEDummy | Typed | XSD | Pass | Rustdoc | [BfeDummy](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetCMP | Typed | XSD | No | Rustdoc | [BfeGetCmp](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetCotizacion | Typed | XSD | No | Rustdoc | [BfeGetCotizacion](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetLast_CMP | Typed | XSD | No | Rustdoc | [BfeGetLastCmp](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetLast_ID | Typed | XSD | No | Rustdoc | [BfeGetLastId](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetPARAM_CondicionIvaReceptor | Typed | XSD | No | Rustdoc | [BfeGetParamCondicionIvaReceptor](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetPARAM_MON | Typed | XSD | No | Rustdoc | [BfeGetParamMon](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetPARAM_NCM | Typed | XSD | No | Rustdoc | [BfeGetParamNcm](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetPARAM_Tipo_Cbte | Typed | XSD | No | Rustdoc | [BfeGetParamTipoCbte](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetPARAM_Tipo_IVA | Typed | XSD | No | Rustdoc | [BfeGetParamTipoIva](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetPARAM_Tipo_doc | Typed | XSD | No | Rustdoc | [BfeGetParamTipoDoc](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetPARAM_UMed | Typed | XSD | No | Rustdoc | [BfeGetParamUMed](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetPARAM_Zonas | Typed | XSD | No | Rustdoc | [BfeGetParamZonas](../src/services/wsbfe.rs) |
-| wscpe | aceptarEmisionDG | Typed | XSD | No | Rustdoc | [AceptarEmisionDg](../src/services/wscpe.rs) |
-| wscpe | aceptarEmisionDestinoDG | Typed | XSD | No | Rustdoc | [AceptarEmisionDestinoDg](../src/services/wscpe.rs) |
-| wscpe | anularCPE | Typed | XSD | No | Rustdoc | [AnularCpe](../src/services/wscpe.rs) |
-| wscpe | anularCPEEmisionDestinoDG | Typed | XSD | No | Rustdoc | [AnularCpeEmisionDestinoDg](../src/services/wscpe.rs) |
-| wscpe | autorizarCPEAutomotor | Typed | XSD | No | Rustdoc | [AutorizarCpeAutomotor](../src/services/wscpe.rs) |
-| wscpe | autorizarCPEAutomotorDG | Typed | XSD | No | Rustdoc | [AutorizarCpeAutomotorDg](../src/services/wscpe.rs) |
-| wscpe | autorizarCPEDuctosDG | Typed | XSD | No | Rustdoc | [AutorizarCpeDuctosDg](../src/services/wscpe.rs) |
-| wscpe | autorizarCPEEmisionDestinoDG | Typed | XSD | No | Rustdoc | [AutorizarCpeEmisionDestinoDg](../src/services/wscpe.rs) |
-| wscpe | autorizarCPEFerroviaria | Typed | XSD | No | Rustdoc | [AutorizarCpeFerroviaria](../src/services/wscpe.rs) |
-| wscpe | autorizarCPEFerroviariaDG | Typed | XSD | No | Rustdoc | [AutorizarCpeFerroviariaDg](../src/services/wscpe.rs) |
-| wscpe | cerrarContingenciaCPE | Typed | XSD | No | Rustdoc | [CerrarContingenciaCpe](../src/services/wscpe.rs) |
-| wscpe | cerrarContingenciaCPEEmisionDestinoDG | Typed | XSD | No | Rustdoc | [CerrarContingenciaCpeEmisionDestinoDg](../src/services/wscpe.rs) |
-| wscpe | confirmacionDefinitivaCPEAutomotor | Typed | XSD | No | Rustdoc | [ConfirmacionDefinitivaCpeAutomotor](../src/services/wscpe.rs) |
-| wscpe | confirmacionDefinitivaCPEAutomotorDG | Typed | XSD | No | Rustdoc | [ConfirmacionDefinitivaCpeAutomotorDg](../src/services/wscpe.rs) |
-| wscpe | confirmacionDefinitivaCPEDuctosDG | Typed | XSD | No | Rustdoc | [ConfirmacionDefinitivaCpeDuctosDg](../src/services/wscpe.rs) |
-| wscpe | confirmacionDefinitivaCPEFerroviaria | Typed | XSD | No | Rustdoc | [ConfirmacionDefinitivaCpeFerroviaria](../src/services/wscpe.rs) |
-| wscpe | confirmacionDefinitivaCPEFerroviariaDG | Typed | XSD | No | Rustdoc | [ConfirmacionDefinitivaCpeFerroviariaDg](../src/services/wscpe.rs) |
-| wscpe | confirmarArriboCPE | Typed | XSD | No | Rustdoc | [ConfirmarArriboCpe](../src/services/wscpe.rs) |
-| wscpe | consultaCPEFerroviariaPorNroOperativo | Typed | XSD | No | Rustdoc | [ConsultaCpeFerroviariaPorNroOperativo](../src/services/wscpe.rs) |
-| wscpe | consultarCPEAutomotor | Typed | XSD | No | Rustdoc | [ConsultarCpeAutomotor](../src/services/wscpe.rs) |
-| wscpe | consultarCPEAutomotorDG | Typed | XSD | No | Rustdoc | [ConsultarCpeAutomotorDg](../src/services/wscpe.rs) |
-| wscpe | consultarCPEDGPendienteActivacion | Typed | XSD | No | Rustdoc | [ConsultarCpedgPendienteActivacion](../src/services/wscpe.rs) |
-| wscpe | consultarCPEDuctos | Typed | XSD | No | Rustdoc | [ConsultarCpeDuctos](../src/services/wscpe.rs) |
-| wscpe | consultarCPEEmisionDestinoDG | Typed | XSD | No | Rustdoc | [ConsultarCpeEmisionDestinoDg](../src/services/wscpe.rs) |
-| wscpe | consultarCPEEmitidasDestinoDGPendientesActivacion | Typed | XSD | No | Rustdoc | [ConsultarCpeEmitidasDestinoDgPendientesActivacion](../src/services/wscpe.rs) |
-| wscpe | consultarCPEFerroviaria | Typed | XSD | No | Rustdoc | [ConsultarCpeFerroviaria](../src/services/wscpe.rs) |
-| wscpe | consultarCPEFerroviariaDG | Typed | XSD | No | Rustdoc | [ConsultarCpeFerroviariaDg](../src/services/wscpe.rs) |
-| wscpe | consultarCPEPPendientesDeResolucion | Typed | XSD | No | Rustdoc | [ConsultarCpepPendientesDeResolucion](../src/services/wscpe.rs) |
-| wscpe | consultarCPEPorDestino | Typed | XSD | No | Rustdoc | [ConsultarCpePorDestino](../src/services/wscpe.rs) |
-| wscpe | consultarCategoriasSemillas | Typed | XSD | No | Rustdoc | [ConsultarCategoriasSemillas](../src/services/wscpe.rs) |
-| wscpe | consultarDerivadosGranarios | Typed | XSD | No | Rustdoc | [ConsultarDerivadosGranarios](../src/services/wscpe.rs) |
-| wscpe | consultarDomiciliosPorCUIT | Typed | XSD | No | Rustdoc | [ConsultarDomiciliosPorCuit](../src/services/wscpe.rs) |
-| wscpe | consultarLocalidadesPorProvincia | Typed | XSD | No | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wscpe.rs) |
-| wscpe | consultarLocalidadesProductor | Typed | XSD | No | Rustdoc | [ConsultarLocalidadesProductor](../src/services/wscpe.rs) |
-| wscpe | consultarPlantas | Typed | XSD | No | Rustdoc | [ConsultarPlantas](../src/services/wscpe.rs) |
-| wscpe | consultarPlantasDG | Typed | XSD | No | Rustdoc | [ConsultarPlantasDg](../src/services/wscpe.rs) |
-| wscpe | consultarProvincias | Typed | XSD | No | Rustdoc | [ConsultarProvincias](../src/services/wscpe.rs) |
-| wscpe | consultarRenspa | Typed | XSD | No | Rustdoc | [ConsultarRenspa](../src/services/wscpe.rs) |
-| wscpe | consultarTiposEmbalaje | Typed | XSD | No | Rustdoc | [ConsultarTiposEmbalaje](../src/services/wscpe.rs) |
-| wscpe | consultarTiposGrano | Typed | XSD | No | Rustdoc | [ConsultarTiposGrano](../src/services/wscpe.rs) |
-| wscpe | consultarUltNroOrden | Typed | XSD | No | Rustdoc | [ConsultarUltNroOrden](../src/services/wscpe.rs) |
-| wscpe | consultarUnidadesMedida | Typed | XSD | No | Rustdoc | [ConsultarUnidadesMedida](../src/services/wscpe.rs) |
-| wscpe | consultarVariedadesSemillas | Typed | XSD | No | Rustdoc | [ConsultarVariedadesSemillas](../src/services/wscpe.rs) |
-| wscpe | descargadoDestinoCPE | Typed | XSD | No | Rustdoc | [DescargadoDestinoCpe](../src/services/wscpe.rs) |
-| wscpe | descargadoDestinoCPEEmisionDestinoDG | Typed | XSD | No | Rustdoc | [DescargadoDestinoCpeEmisionDestinoDg](../src/services/wscpe.rs) |
-| wscpe | desvioCPEAutomotor | Typed | XSD | No | Rustdoc | [DesvioCpeAutomotor](../src/services/wscpe.rs) |
-| wscpe | desvioCPEAutomotorDG | Typed | XSD | No | Rustdoc | [DesvioCpeAutomotorDg](../src/services/wscpe.rs) |
-| wscpe | desvioCPEFerroviaria | Typed | XSD | No | Rustdoc | [DesvioCpeFerroviaria](../src/services/wscpe.rs) |
-| wscpe | desvioCPEFerroviariaDG | Typed | XSD | No | Rustdoc | [DesvioCpeFerroviariaDg](../src/services/wscpe.rs) |
-| wscpe | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wscpe.rs) |
-| wscpe | editarCPEAutomotor | Typed | XSD | No | Rustdoc | [EditarCpeAutomotor](../src/services/wscpe.rs) |
-| wscpe | editarCPEConfirmadaAutomotor | Typed | XSD | No | Rustdoc | [EditarCpeConfirmadaAutomotor](../src/services/wscpe.rs) |
-| wscpe | editarCPEConfirmadaDuctos | Typed | XSD | No | Rustdoc | [EditarCpeConfirmadaDuctos](../src/services/wscpe.rs) |
-| wscpe | editarCPEConfirmadaFerroviaria | Typed | XSD | No | Rustdoc | [EditarCpeConfirmadaFerroviaria](../src/services/wscpe.rs) |
-| wscpe | editarCPEDGAutomotor | Typed | XSD | No | Rustdoc | [EditarCpedgAutomotor](../src/services/wscpe.rs) |
-| wscpe | editarCPEDGConfirmadaAutomotor | Typed | XSD | No | Rustdoc | [EditarCpedgConfirmadaAutomotor](../src/services/wscpe.rs) |
-| wscpe | editarCPEDGConfirmadaFerroviaria | Typed | XSD | No | Rustdoc | [EditarCpedgConfirmadaFerroviaria](../src/services/wscpe.rs) |
-| wscpe | editarCPEDGDuctos | Typed | XSD | No | Rustdoc | [EditarCpedgDuctos](../src/services/wscpe.rs) |
-| wscpe | editarCPEDGFerroviaria | Typed | XSD | No | Rustdoc | [EditarCpedgFerroviaria](../src/services/wscpe.rs) |
-| wscpe | editarCPEFerroviaria | Typed | XSD | No | Rustdoc | [EditarCpeFerroviaria](../src/services/wscpe.rs) |
-| wscpe | informarContingencia | Typed | XSD | No | Rustdoc | [InformarContingencia](../src/services/wscpe.rs) |
-| wscpe | informarContingenciaEmisionDestinoDG | Typed | XSD | No | Rustdoc | [InformarContingenciaEmisionDestinoDg](../src/services/wscpe.rs) |
-| wscpe | nuevoDestinoDestinatarioCPEAutomotor | Typed | XSD | No | Rustdoc | [NuevoDestinoDestinatarioCpeAutomotor](../src/services/wscpe.rs) |
-| wscpe | nuevoDestinoDestinatarioCPEAutomotorDG | Typed | XSD | No | Rustdoc | [NuevoDestinoDestinatarioCpeAutomotorDg](../src/services/wscpe.rs) |
-| wscpe | nuevoDestinoDestinatarioCPEEmisionDestinoDG | Typed | XSD | No | Rustdoc | [NuevoDestinoDestinatarioCpeEmisionDestinoDg](../src/services/wscpe.rs) |
-| wscpe | nuevoDestinoDestinatarioCPEFerroviaria | Typed | XSD | No | Rustdoc | [NuevoDestinoDestinatarioCpeFerroviaria](../src/services/wscpe.rs) |
-| wscpe | nuevoDestinoDestinatarioCPEFerroviariaDG | Typed | XSD | No | Rustdoc | [NuevoDestinoDestinatarioCpeFerroviariaDg](../src/services/wscpe.rs) |
-| wscpe | rechazarEmisionDG | Typed | XSD | No | Rustdoc | [RechazarEmisionDg](../src/services/wscpe.rs) |
-| wscpe | rechazarEmisionDestinoDG | Typed | XSD | No | Rustdoc | [RechazarEmisionDestinoDg](../src/services/wscpe.rs) |
-| wscpe | rechazoCPE | Typed | XSD | No | Rustdoc | [RechazoCpe](../src/services/wscpe.rs) |
-| wscpe | regresoOrigenCPEAutomotor | Typed | XSD | No | Rustdoc | [RegresoOrigenCpeAutomotor](../src/services/wscpe.rs) |
-| wscpe | regresoOrigenCPEAutomotorDG | Typed | XSD | No | Rustdoc | [RegresoOrigenCpeAutomotorDg](../src/services/wscpe.rs) |
-| wscpe | regresoOrigenCPEEmisionDestinoDG | Typed | XSD | No | Rustdoc | [RegresoOrigenCpeEmisionDestinoDg](../src/services/wscpe.rs) |
-| wscpe | regresoOrigenCPEFerroviaria | Typed | XSD | No | Rustdoc | [RegresoOrigenCpeFerroviaria](../src/services/wscpe.rs) |
-| wscpe | regresoOrigenCPEFerroviariaDG | Typed | XSD | No | Rustdoc | [RegresoOrigenCpeFerroviariaDg](../src/services/wscpe.rs) |
-| wscta | dummy | Typed | XSD² | HTTP 404 | Rustdoc | [Dummy](../src/services/wscta.rs) |
-| wscta | getCertificadoPDF | Typed | XSD² | No | Rustdoc | [GetCertificadoPdf](../src/services/wscta.rs) |
-| wscta | rechazarCertificado | Typed | XSD² | No | Rustdoc | [RechazarCertificado](../src/services/wscta.rs) |
-| wscta | aprobarCertificado | Typed | XSD² | No | Rustdoc | [AprobarCertificado](../src/services/wscta.rs) |
-| wscdc | ComprobanteConstatar | Typed | XSD | No | Rustdoc | [ComprobanteConstatar](../src/services/wscdc.rs) |
-| wscdc | ComprobanteDummy | Typed | XSD | Pass | Rustdoc | [ComprobanteDummy](../src/services/wscdc.rs) |
-| wscdc | ComprobantesModalidadConsultar | Typed | XSD | No | Rustdoc | [ComprobantesModalidadConsultar](../src/services/wscdc.rs) |
-| wscdc | ComprobantesTipoConsultar | Typed | XSD | No | Rustdoc | [ComprobantesTipoConsultar](../src/services/wscdc.rs) |
-| wscdc | DocumentosTipoConsultar | Typed | XSD | No | Rustdoc | [DocumentosTipoConsultar](../src/services/wscdc.rs) |
-| wscdc | OpcionalesTipoConsultar | Typed | XSD | No | Rustdoc | [OpcionalesTipoConsultar](../src/services/wscdc.rs) |
-| ws_sr_constancia_inscripcion | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/ws_sr_constancia_inscripcion.rs) |
-| ws_sr_constancia_inscripcion | getPersona | Typed | XSD | No | Rustdoc | [GetPersona](../src/services/ws_sr_constancia_inscripcion.rs) |
-| ws_sr_constancia_inscripcion | getPersonaList | Typed | XSD | No | Rustdoc | [GetPersonaList](../src/services/ws_sr_constancia_inscripcion.rs) |
-| ws_sr_constancia_inscripcion | getPersonaList_v2 | Typed | XSD | No | Rustdoc | [GetPersonaListV2](../src/services/ws_sr_constancia_inscripcion.rs) |
-| ws_sr_constancia_inscripcion | getPersonaList_v3 | Typed | XSD | No | Rustdoc | [GetPersonaListV3](../src/services/ws_sr_constancia_inscripcion.rs) |
-| ws_sr_constancia_inscripcion | getPersona_v2 | Typed | XSD | No | Rustdoc | [GetPersonaV2](../src/services/ws_sr_constancia_inscripcion.rs) |
-| ws_sr_constancia_inscripcion | getPersona_v3 | Typed | XSD | No | Rustdoc | [GetPersonaV3](../src/services/ws_sr_constancia_inscripcion.rs) |
-| ws_sr_padron_a4 | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/ws_sr_padron_a4.rs) |
-| ws_sr_padron_a4 | getPersona | Typed | XSD | No | Rustdoc | [GetPersona](../src/services/ws_sr_padron_a4.rs) |
-| ws_sr_padron_a10 | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/ws_sr_padron_a10.rs) |
-| ws_sr_padron_a10 | getPersona | Typed | XSD | No | Rustdoc | [GetPersona](../src/services/ws_sr_padron_a10.rs) |
-| ws_sr_padron_a13 | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/ws_sr_padron_a13.rs) |
-| ws_sr_padron_a13 | getIdPersonaListByDocumento | Typed | XSD | No | Rustdoc | [GetIdPersonaListByDocumento](../src/services/ws_sr_padron_a13.rs) |
-| ws_sr_padron_a13 | getPersona | Typed | XSD | No | Rustdoc | [GetPersona](../src/services/ws_sr_padron_a13.rs) |
-| ws_sr_padron_a13 | getPersonaV2 | Typed | XSD | No | Rustdoc | [GetPersonaV2](../src/services/ws_sr_padron_a13.rs) |
-| ws_sr_padron_a100 | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/ws_sr_padron_a100.rs) |
-| ws_sr_padron_a100 | getParameterCollectionByName | Typed | XSD | No | Rustdoc | [GetParameterCollectionByName](../src/services/ws_sr_padron_a100.rs) |
-| wscec | consultarComprobantesExpoCodigoConsulta | Typed | XSD³ | No | Rustdoc | [ConsultarComprobantesExpoCodigoConsulta](../src/services/wscec.rs) |
-| wscec | consultarComprobantesExpoInscripcion | Typed | XSD | No | Rustdoc | [ConsultarComprobantesExpoInscripcion](../src/services/wscec.rs) |
-| wscec | consultarComprobantesExpoPeriodo | Typed | XSD | No | Rustdoc | [ConsultarComprobantesExpoPeriodo](../src/services/wscec.rs) |
-| wscec | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wscec.rs) |
-| wscec | obtenerConsultas | Typed | XSD | No | Rustdoc | [ObtenerConsultas](../src/services/wscec.rs) |
-| wsapoc | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wsapoc.rs) |
-| wsapoc | GetAll | Typed | XSD | No | Rustdoc | [GetAll](../src/services/wsapoc.rs) |
-| wsapoc | GetAllByPublicacion | Typed | XSD | No | Rustdoc | [GetAllByPublicacion](../src/services/wsapoc.rs) |
-| wsapoc | GetPublicacionAPOC | Typed | XSD | No | Rustdoc | [GetPublicacionApoc](../src/services/wsapoc.rs) |
-| sud_restricciones | dummy | Typed | Manual | Connect failed | Rustdoc | [Dummy](../src/services/sud_restricciones.rs) |
-| sud_restricciones | tieneDeuda | Typed | Manual | No | Rustdoc | [TieneDeuda](../src/services/sud_restricciones.rs) |
-| sud_restricciones | tieneDeudaV2 | Typed | Manual | No | Rustdoc | [TieneDeudaV2](../src/services/sud_restricciones.rs) |
-| wsccomu | consultarComunicaciones | Typed | XSD | No | Rustdoc | [ConsultarComunicaciones](../src/services/wsccomu.rs) |
-| wsccomu | consultarEstados | Typed | XSD | No | Rustdoc | [ConsultarEstados](../src/services/wsccomu.rs) |
-| wsccomu | consultarSistemasPublicadores | Typed | XSD | No | Rustdoc | [ConsultarSistemasPublicadores](../src/services/wsccomu.rs) |
-| wsccomu | consumirComunicacion | Typed | XSD | No | Rustdoc | [ConsumirComunicacion](../src/services/wsccomu.rs) |
-| wsccomu | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wsccomu.rs) |
+| wsaa | loginCms | Typed | CMS · HTTP · login | Pass | Rustdoc | [Automatic ticket](../src/auth.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FECAEAConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [FeCaeaConsultar](../src/services/wsfev1.rs) |
+| wsfev1 | FECAEARegInformativo | Typed | XSD · HTTP · write | No | Rustdoc | [FeCaeaRegInformativo](../src/services/wsfev1.rs) |
+| wsfev1 | FECAEASinMovimientoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [FeCaeaSinMovimientoConsultar](../src/services/wsfev1.rs) |
+| wsfev1 | FECAEASinMovimientoInformar | Typed | XSD · HTTP · write | No | Rustdoc | [FeCaeaSinMovimientoInformar](../src/services/wsfev1.rs) |
+| wsfev1 | FECAEASolicitar | Typed | XSD · HTTP · write | No | Rustdoc | [FeCaeaSolicitar](../src/services/wsfev1.rs) |
+| wsfev1 | FECAESolicitar | Typed | XSD · HTTP · write | No | Rustdoc | [FeCaeSolicitar](../src/services/wsfev1.rs) |
+| wsfev1 | FECompConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [FeCompConsultar](../src/services/wsfev1.rs) |
+| wsfev1 | FECompTotXRequest | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeCompTotXRequest](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FECompUltimoAutorizado | Typed | XSD · HTTP · read | No | Rustdoc | [FeCompUltimoAutorizado](../src/services/wsfev1.rs) |
+| wsfev1 | FEDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeDummy](../src/services/wsfev1.rs) |
+| wsfev1 | FEParamGetActividades | Typed | XSD · HTTP · read | No | Rustdoc | [FeParamGetActividades](../src/services/wsfev1.rs) |
+| wsfev1 | FEParamGetCondicionIvaReceptor | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetCondicionIvaReceptor](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetCotizacion | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetCotizacion](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetPtosVenta | Typed | XSD · HTTP · read | No | Rustdoc | [FeParamGetPtosVenta](../src/services/wsfev1.rs) |
+| wsfev1 | FEParamGetTiposCbte | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetTiposCbte](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetTiposConcepto | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetTiposConcepto](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetTiposDoc | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetTiposDoc](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetTiposIva | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetTiposIva](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetTiposMonedas | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetTiposMonedas](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetTiposOpcional | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetTiposOpcional](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetTiposPaises | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetTiposPaises](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsfev1 | FEParamGetTiposTributos | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetTiposTributos](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
+| wsseg | SEGAuthorize | Typed | XSD · HTTP · write | No | Rustdoc | [SegAuthorize](../src/services/wsseg.rs) |
+| wsseg | SEGDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [SegDummy](../src/services/wsseg.rs) |
+| wsseg | SEGGetCMP | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetCmp](../src/services/wsseg.rs) |
+| wsseg | SEGGetCondicionIvaReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetCondicionIvaReceptor](../src/services/wsseg.rs) |
+| wsseg | SEGGetLast_CMP | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetLastCmp](../src/services/wsseg.rs) |
+| wsseg | SEGGetLast_ID | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetLastId](../src/services/wsseg.rs) |
+| wsseg | SEGGetPARAM_Ctz | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetParamCtz](../src/services/wsseg.rs) |
+| wsseg | SEGGetPARAM_MON | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetParamMon](../src/services/wsseg.rs) |
+| wsseg | SEGGetPARAM_Tipo_Cbte | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetParamTipoCbte](../src/services/wsseg.rs) |
+| wsseg | SEGGetPARAM_Tipo_IVA | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetParamTipoIva](../src/services/wsseg.rs) |
+| wsseg | SEGGetPARAM_Tipo_doc | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetParamTipoDoc](../src/services/wsseg.rs) |
+| wsfexv1 | FEXAuthorize | Typed | XSD · HTTP · write | No | Rustdoc | [FexAuthorize](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXCheck_Permiso | Typed | XSD · HTTP · read | No | Rustdoc | [FexCheckPermiso](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [FexDummy](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetCMP | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetCmp](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetLast_CMP | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetLastCmp](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetLast_ID | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetLastId](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetPARAM_Actividades | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamActividades](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetPARAM_Cbte_Tipo | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamCbteTipo](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetPARAM_Ctz | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamCtz](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetPARAM_DST_CUIT | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamDstCuit](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetPARAM_DST_pais | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamDstPais](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetPARAM_Idiomas | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamIdiomas](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetPARAM_Incoterms | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamIncoterms](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetPARAM_MON | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamMon](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetPARAM_MON_CON_COTIZACION | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamMonConCotizacion](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetPARAM_Opcionales | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamOpcionales](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetPARAM_PtoVenta | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamPtoVenta](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetPARAM_Tipo_Expo | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamTipoExpo](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetPARAM_UMed | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamUMed](../src/services/wsfexv1.rs) |
+| wsct | autorizarComprobante | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarComprobante](../src/services/wsct.rs) |
+| wsct | consultarCUITsPaises | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCuiTsPaises](../src/services/wsct.rs) |
+| wsct | consultarCodigosItemTurismo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCodigosItemTurismo](../src/services/wsct.rs) |
+| wsct | consultarComprobanteTipoPVentaNro | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarComprobanteTipoPVentaNro](../src/services/wsct.rs) |
+| wsct | consultarCondicionesIVA | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCondicionesIva](../src/services/wsct.rs) |
+| wsct | consultarCotizacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCotizacion](../src/services/wsct.rs) |
+| wsct | consultarFormasPago | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarFormasPago](../src/services/wsct.rs) |
+| wsct | consultarMonedas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarMonedas](../src/services/wsct.rs) |
+| wsct | consultarNovedades | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarNovedades](../src/services/wsct.rs) |
+| wsct | consultarPaises | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPaises](../src/services/wsct.rs) |
+| wsct | consultarPuntosVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosVenta](../src/services/wsct.rs) |
+| wsct | consultarRelacionEmisorReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRelacionEmisorReceptor](../src/services/wsct.rs) |
+| wsct | consultarTiposComprobantes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposComprobantes](../src/services/wsct.rs) |
+| wsct | consultarTiposCuenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposCuenta](../src/services/wsct.rs) |
+| wsct | consultarTiposDatosAdicionales | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposDatosAdicionales](../src/services/wsct.rs) |
+| wsct | consultarTiposDocumento | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposDocumento](../src/services/wsct.rs) |
+| wsct | consultarTiposIVA | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposIva](../src/services/wsct.rs) |
+| wsct | consultarTiposItem | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposItem](../src/services/wsct.rs) |
+| wsct | consultarTiposTarjeta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposTarjeta](../src/services/wsct.rs) |
+| wsct | consultarTiposTributo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposTributo](../src/services/wsct.rs) |
+| wsct | consultarUltimoComprobanteAutorizado | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoComprobanteAutorizado](../src/services/wsct.rs) |
+| wsct | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsct.rs) |
+| wsmtxca | autorizarAjusteIVA | Typed | XSD¹ · HTTP · write | No | Rustdoc | [AutorizarAjusteIva](../src/services/wsmtxca.rs) |
+| wsmtxca | autorizarComprobante | Typed | XSD¹ · HTTP · write | No | Rustdoc | [AutorizarComprobante](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarActividadesVigentes | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarActividadesVigentes](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarAlicuotasIVA | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarAlicuotasIva](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarCAEA | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarCaea](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarCAEAEntreFechas | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarCaeaEntreFechas](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarComprobante | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarComprobante](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarCondicionesIVA | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarCondicionesIva](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarCondicionesIVAReceptor | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarCondicionesIvaReceptor](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarCotizacionMoneda | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarCotizacionMoneda](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarMonedas | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarMonedas](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarPtosVtaCAEANoInformados | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarPtosVtaCaeaNoInformados](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarPuntosVenta | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarPuntosVenta](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarPuntosVentaCAE | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarPuntosVentaCae](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarPuntosVentaCAEA | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarPuntosVentaCaea](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarTiposComprobante | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarTiposDatosAdicionales | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarTiposDatosAdicionales](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarTiposDocumento | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarTiposDocumento](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarTiposTributo | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarTiposTributo](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarUltimoComprobanteAutorizado | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarUltimoComprobanteAutorizado](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarUnidadesMedida | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarUnidadesMedida](../src/services/wsmtxca.rs) |
+| wsmtxca | dummy | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsmtxca.rs) |
+| wsmtxca | informarAjusteIVACAEA | Typed | XSD¹ · HTTP · write | No | Rustdoc | [InformarAjusteIvacaea](../src/services/wsmtxca.rs) |
+| wsmtxca | informarCAEANoUtilizado | Typed | XSD¹ · HTTP · write | No | Rustdoc | [InformarCaeaNoUtilizado](../src/services/wsmtxca.rs) |
+| wsmtxca | informarCAEANoUtilizadoPtoVta | Typed | XSD¹ · HTTP · write | No | Rustdoc | [InformarCaeaNoUtilizadoPtoVta](../src/services/wsmtxca.rs) |
+| wsmtxca | informarComprobanteCAEA | Typed | XSD¹ · HTTP · write | No | Rustdoc | [InformarComprobanteCaea](../src/services/wsmtxca.rs) |
+| wsmtxca | solicitarCAEA | Typed | XSD¹ · HTTP · write | No | Rustdoc | [SolicitarCaea](../src/services/wsmtxca.rs) |
+| wsbfev1 | BFEAuthorize | Typed | XSD · HTTP · write | No | Rustdoc | [BfeAuthorize](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeDummy](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetCMP | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetCmp](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetCotizacion | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetCotizacion](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetLast_CMP | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetLastCmp](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetLast_ID | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetLastId](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetPARAM_CondicionIvaReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamCondicionIvaReceptor](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetPARAM_MON | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamMon](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetPARAM_NCM | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamNcm](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetPARAM_Tipo_Cbte | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamTipoCbte](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetPARAM_Tipo_IVA | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamTipoIva](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetPARAM_Tipo_Opc | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamTipoOpc](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetPARAM_Tipo_doc | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamTipoDoc](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetPARAM_UMed | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamUMed](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetPARAM_Zonas | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamZonas](../src/services/wsbfev1.rs) |
+| wsagr | Consulta | Typed | XSD · HTTP · read | No | Rustdoc | [Consulta](../src/services/wsagr.rs) |
+| wsagr | ConsultaCantCuit | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaCantCuit](../src/services/wsagr.rs) |
+| wsagr | ConsultaCodResp | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaCodResp](../src/services/wsagr.rs) |
+| wsagr | ConsultaCondRet | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaCondRet](../src/services/wsagr.rs) |
+| wsagr | ConsultaHistorica | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaHistorica](../src/services/wsagr.rs) |
+| wsagr | ConsultaObs | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaObs](../src/services/wsagr.rs) |
+| wsagr | ConsultaRectificada | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaRectificada](../src/services/wsagr.rs) |
+| wsagr | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsagr.rs) |
+| wsbfe | BFEAuthorize | Typed | XSD · HTTP · write | No | Rustdoc | [BfeAuthorize](../src/services/wsbfe.rs) |
+| wsbfe | BFEDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeDummy](../src/services/wsbfe.rs) |
+| wsbfe | BFEGetCMP | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetCmp](../src/services/wsbfe.rs) |
+| wsbfe | BFEGetCotizacion | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetCotizacion](../src/services/wsbfe.rs) |
+| wsbfe | BFEGetLast_CMP | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetLastCmp](../src/services/wsbfe.rs) |
+| wsbfe | BFEGetLast_ID | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetLastId](../src/services/wsbfe.rs) |
+| wsbfe | BFEGetPARAM_CondicionIvaReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamCondicionIvaReceptor](../src/services/wsbfe.rs) |
+| wsbfe | BFEGetPARAM_MON | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamMon](../src/services/wsbfe.rs) |
+| wsbfe | BFEGetPARAM_NCM | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamNcm](../src/services/wsbfe.rs) |
+| wsbfe | BFEGetPARAM_Tipo_Cbte | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamTipoCbte](../src/services/wsbfe.rs) |
+| wsbfe | BFEGetPARAM_Tipo_IVA | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamTipoIva](../src/services/wsbfe.rs) |
+| wsbfe | BFEGetPARAM_Tipo_doc | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamTipoDoc](../src/services/wsbfe.rs) |
+| wsbfe | BFEGetPARAM_UMed | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamUMed](../src/services/wsbfe.rs) |
+| wsbfe | BFEGetPARAM_Zonas | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamZonas](../src/services/wsbfe.rs) |
+| wscpe | aceptarEmisionDG | Typed | XSD · HTTP · write | No | Rustdoc | [AceptarEmisionDg](../src/services/wscpe.rs) |
+| wscpe | aceptarEmisionDestinoDG | Typed | XSD · HTTP · write | No | Rustdoc | [AceptarEmisionDestinoDg](../src/services/wscpe.rs) |
+| wscpe | anularCPE | Typed | XSD · HTTP · write | No | Rustdoc | [AnularCpe](../src/services/wscpe.rs) |
+| wscpe | anularCPEEmisionDestinoDG | Typed | XSD · HTTP · write | No | Rustdoc | [AnularCpeEmisionDestinoDg](../src/services/wscpe.rs) |
+| wscpe | autorizarCPEAutomotor | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarCpeAutomotor](../src/services/wscpe.rs) |
+| wscpe | autorizarCPEAutomotorDG | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarCpeAutomotorDg](../src/services/wscpe.rs) |
+| wscpe | autorizarCPEDuctosDG | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarCpeDuctosDg](../src/services/wscpe.rs) |
+| wscpe | autorizarCPEEmisionDestinoDG | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarCpeEmisionDestinoDg](../src/services/wscpe.rs) |
+| wscpe | autorizarCPEFerroviaria | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarCpeFerroviaria](../src/services/wscpe.rs) |
+| wscpe | autorizarCPEFerroviariaDG | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarCpeFerroviariaDg](../src/services/wscpe.rs) |
+| wscpe | cerrarContingenciaCPE | Typed | XSD · HTTP · write | No | Rustdoc | [CerrarContingenciaCpe](../src/services/wscpe.rs) |
+| wscpe | cerrarContingenciaCPEEmisionDestinoDG | Typed | XSD · HTTP · write | No | Rustdoc | [CerrarContingenciaCpeEmisionDestinoDg](../src/services/wscpe.rs) |
+| wscpe | confirmacionDefinitivaCPEAutomotor | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmacionDefinitivaCpeAutomotor](../src/services/wscpe.rs) |
+| wscpe | confirmacionDefinitivaCPEAutomotorDG | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmacionDefinitivaCpeAutomotorDg](../src/services/wscpe.rs) |
+| wscpe | confirmacionDefinitivaCPEDuctosDG | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmacionDefinitivaCpeDuctosDg](../src/services/wscpe.rs) |
+| wscpe | confirmacionDefinitivaCPEFerroviaria | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmacionDefinitivaCpeFerroviaria](../src/services/wscpe.rs) |
+| wscpe | confirmacionDefinitivaCPEFerroviariaDG | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmacionDefinitivaCpeFerroviariaDg](../src/services/wscpe.rs) |
+| wscpe | confirmarArriboCPE | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarArriboCpe](../src/services/wscpe.rs) |
+| wscpe | consultaCPEFerroviariaPorNroOperativo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaCpeFerroviariaPorNroOperativo](../src/services/wscpe.rs) |
+| wscpe | consultarCPEAutomotor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpeAutomotor](../src/services/wscpe.rs) |
+| wscpe | consultarCPEAutomotorDG | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpeAutomotorDg](../src/services/wscpe.rs) |
+| wscpe | consultarCPEDGPendienteActivacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpedgPendienteActivacion](../src/services/wscpe.rs) |
+| wscpe | consultarCPEDuctos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpeDuctos](../src/services/wscpe.rs) |
+| wscpe | consultarCPEEmisionDestinoDG | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpeEmisionDestinoDg](../src/services/wscpe.rs) |
+| wscpe | consultarCPEEmitidasDestinoDGPendientesActivacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpeEmitidasDestinoDgPendientesActivacion](../src/services/wscpe.rs) |
+| wscpe | consultarCPEFerroviaria | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpeFerroviaria](../src/services/wscpe.rs) |
+| wscpe | consultarCPEFerroviariaDG | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpeFerroviariaDg](../src/services/wscpe.rs) |
+| wscpe | consultarCPEPPendientesDeResolucion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpepPendientesDeResolucion](../src/services/wscpe.rs) |
+| wscpe | consultarCPEPorDestino | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpePorDestino](../src/services/wscpe.rs) |
+| wscpe | consultarCategoriasSemillas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCategoriasSemillas](../src/services/wscpe.rs) |
+| wscpe | consultarDerivadosGranarios | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDerivadosGranarios](../src/services/wscpe.rs) |
+| wscpe | consultarDomiciliosPorCUIT | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDomiciliosPorCuit](../src/services/wscpe.rs) |
+| wscpe | consultarLocalidadesPorProvincia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wscpe.rs) |
+| wscpe | consultarLocalidadesProductor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLocalidadesProductor](../src/services/wscpe.rs) |
+| wscpe | consultarPlantas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPlantas](../src/services/wscpe.rs) |
+| wscpe | consultarPlantasDG | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPlantasDg](../src/services/wscpe.rs) |
+| wscpe | consultarProvincias | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarProvincias](../src/services/wscpe.rs) |
+| wscpe | consultarRenspa | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRenspa](../src/services/wscpe.rs) |
+| wscpe | consultarTiposEmbalaje | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposEmbalaje](../src/services/wscpe.rs) |
+| wscpe | consultarTiposGrano | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposGrano](../src/services/wscpe.rs) |
+| wscpe | consultarUltNroOrden | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltNroOrden](../src/services/wscpe.rs) |
+| wscpe | consultarUnidadesMedida | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUnidadesMedida](../src/services/wscpe.rs) |
+| wscpe | consultarVariedadesSemillas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarVariedadesSemillas](../src/services/wscpe.rs) |
+| wscpe | descargadoDestinoCPE | Typed | XSD · HTTP · write | No | Rustdoc | [DescargadoDestinoCpe](../src/services/wscpe.rs) |
+| wscpe | descargadoDestinoCPEEmisionDestinoDG | Typed | XSD · HTTP · write | No | Rustdoc | [DescargadoDestinoCpeEmisionDestinoDg](../src/services/wscpe.rs) |
+| wscpe | desvioCPEAutomotor | Typed | XSD · HTTP · write | No | Rustdoc | [DesvioCpeAutomotor](../src/services/wscpe.rs) |
+| wscpe | desvioCPEAutomotorDG | Typed | XSD · HTTP · write | No | Rustdoc | [DesvioCpeAutomotorDg](../src/services/wscpe.rs) |
+| wscpe | desvioCPEFerroviaria | Typed | XSD · HTTP · write | No | Rustdoc | [DesvioCpeFerroviaria](../src/services/wscpe.rs) |
+| wscpe | desvioCPEFerroviariaDG | Typed | XSD · HTTP · write | No | Rustdoc | [DesvioCpeFerroviariaDg](../src/services/wscpe.rs) |
+| wscpe | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wscpe.rs) |
+| wscpe | editarCPEAutomotor | Typed | XSD · HTTP · write | No | Rustdoc | [EditarCpeAutomotor](../src/services/wscpe.rs) |
+| wscpe | editarCPEConfirmadaAutomotor | Typed | XSD · HTTP · write | No | Rustdoc | [EditarCpeConfirmadaAutomotor](../src/services/wscpe.rs) |
+| wscpe | editarCPEConfirmadaDuctos | Typed | XSD · HTTP · write | No | Rustdoc | [EditarCpeConfirmadaDuctos](../src/services/wscpe.rs) |
+| wscpe | editarCPEConfirmadaFerroviaria | Typed | XSD · HTTP · write | No | Rustdoc | [EditarCpeConfirmadaFerroviaria](../src/services/wscpe.rs) |
+| wscpe | editarCPEDGAutomotor | Typed | XSD · HTTP · write | No | Rustdoc | [EditarCpedgAutomotor](../src/services/wscpe.rs) |
+| wscpe | editarCPEDGConfirmadaAutomotor | Typed | XSD · HTTP · write | No | Rustdoc | [EditarCpedgConfirmadaAutomotor](../src/services/wscpe.rs) |
+| wscpe | editarCPEDGConfirmadaFerroviaria | Typed | XSD · HTTP · write | No | Rustdoc | [EditarCpedgConfirmadaFerroviaria](../src/services/wscpe.rs) |
+| wscpe | editarCPEDGDuctos | Typed | XSD · HTTP · write | No | Rustdoc | [EditarCpedgDuctos](../src/services/wscpe.rs) |
+| wscpe | editarCPEDGFerroviaria | Typed | XSD · HTTP · write | No | Rustdoc | [EditarCpedgFerroviaria](../src/services/wscpe.rs) |
+| wscpe | editarCPEFerroviaria | Typed | XSD · HTTP · write | No | Rustdoc | [EditarCpeFerroviaria](../src/services/wscpe.rs) |
+| wscpe | informarContingencia | Typed | XSD · HTTP · write | No | Rustdoc | [InformarContingencia](../src/services/wscpe.rs) |
+| wscpe | informarContingenciaEmisionDestinoDG | Typed | XSD · HTTP · write | No | Rustdoc | [InformarContingenciaEmisionDestinoDg](../src/services/wscpe.rs) |
+| wscpe | nuevoDestinoDestinatarioCPEAutomotor | Typed | XSD · HTTP · write | No | Rustdoc | [NuevoDestinoDestinatarioCpeAutomotor](../src/services/wscpe.rs) |
+| wscpe | nuevoDestinoDestinatarioCPEAutomotorDG | Typed | XSD · HTTP · write | No | Rustdoc | [NuevoDestinoDestinatarioCpeAutomotorDg](../src/services/wscpe.rs) |
+| wscpe | nuevoDestinoDestinatarioCPEEmisionDestinoDG | Typed | XSD · HTTP · write | No | Rustdoc | [NuevoDestinoDestinatarioCpeEmisionDestinoDg](../src/services/wscpe.rs) |
+| wscpe | nuevoDestinoDestinatarioCPEFerroviaria | Typed | XSD · HTTP · write | No | Rustdoc | [NuevoDestinoDestinatarioCpeFerroviaria](../src/services/wscpe.rs) |
+| wscpe | nuevoDestinoDestinatarioCPEFerroviariaDG | Typed | XSD · HTTP · write | No | Rustdoc | [NuevoDestinoDestinatarioCpeFerroviariaDg](../src/services/wscpe.rs) |
+| wscpe | rechazarEmisionDG | Typed | XSD · HTTP · write | No | Rustdoc | [RechazarEmisionDg](../src/services/wscpe.rs) |
+| wscpe | rechazarEmisionDestinoDG | Typed | XSD · HTTP · write | No | Rustdoc | [RechazarEmisionDestinoDg](../src/services/wscpe.rs) |
+| wscpe | rechazoCPE | Typed | XSD · HTTP · write | No | Rustdoc | [RechazoCpe](../src/services/wscpe.rs) |
+| wscpe | regresoOrigenCPEAutomotor | Typed | XSD · HTTP · write | No | Rustdoc | [RegresoOrigenCpeAutomotor](../src/services/wscpe.rs) |
+| wscpe | regresoOrigenCPEAutomotorDG | Typed | XSD · HTTP · write | No | Rustdoc | [RegresoOrigenCpeAutomotorDg](../src/services/wscpe.rs) |
+| wscpe | regresoOrigenCPEEmisionDestinoDG | Typed | XSD · HTTP · write | No | Rustdoc | [RegresoOrigenCpeEmisionDestinoDg](../src/services/wscpe.rs) |
+| wscpe | regresoOrigenCPEFerroviaria | Typed | XSD · HTTP · write | No | Rustdoc | [RegresoOrigenCpeFerroviaria](../src/services/wscpe.rs) |
+| wscpe | regresoOrigenCPEFerroviariaDG | Typed | XSD · HTTP · write | No | Rustdoc | [RegresoOrigenCpeFerroviariaDg](../src/services/wscpe.rs) |
+| wscta | dummy | Typed | XSD² · HTTP · read | HTTP 404 | Rustdoc | [Dummy](../src/services/wscta.rs) |
+| wscta | getCertificadoPDF | Typed | XSD² · HTTP · read | No | Rustdoc | [GetCertificadoPdf](../src/services/wscta.rs) |
+| wscta | rechazarCertificado | Typed | XSD² · HTTP · write | No | Rustdoc | [RechazarCertificado](../src/services/wscta.rs) |
+| wscta | aprobarCertificado | Typed | XSD² · HTTP · write | No | Rustdoc | [AprobarCertificado](../src/services/wscta.rs) |
+| wscdc | ComprobanteConstatar | Typed | XSD · HTTP · read | No | Rustdoc | [ComprobanteConstatar](../src/services/wscdc.rs) |
+| wscdc | ComprobanteDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [ComprobanteDummy](../src/services/wscdc.rs) |
+| wscdc | ComprobantesModalidadConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [ComprobantesModalidadConsultar](../src/services/wscdc.rs) |
+| wscdc | ComprobantesTipoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [ComprobantesTipoConsultar](../src/services/wscdc.rs) |
+| wscdc | DocumentosTipoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [DocumentosTipoConsultar](../src/services/wscdc.rs) |
+| wscdc | OpcionalesTipoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [OpcionalesTipoConsultar](../src/services/wscdc.rs) |
+| ws_sr_constancia_inscripcion | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/ws_sr_constancia_inscripcion.rs) |
+| ws_sr_constancia_inscripcion | getPersona | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersona](../src/services/ws_sr_constancia_inscripcion.rs) |
+| ws_sr_constancia_inscripcion | getPersonaList | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersonaList](../src/services/ws_sr_constancia_inscripcion.rs) |
+| ws_sr_constancia_inscripcion | getPersonaList_v2 | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersonaListV2](../src/services/ws_sr_constancia_inscripcion.rs) |
+| ws_sr_constancia_inscripcion | getPersonaList_v3 | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersonaListV3](../src/services/ws_sr_constancia_inscripcion.rs) |
+| ws_sr_constancia_inscripcion | getPersona_v2 | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersonaV2](../src/services/ws_sr_constancia_inscripcion.rs) |
+| ws_sr_constancia_inscripcion | getPersona_v3 | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersonaV3](../src/services/ws_sr_constancia_inscripcion.rs) |
+| ws_sr_padron_a4 | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/ws_sr_padron_a4.rs) |
+| ws_sr_padron_a4 | getPersona | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersona](../src/services/ws_sr_padron_a4.rs) |
+| ws_sr_padron_a10 | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/ws_sr_padron_a10.rs) |
+| ws_sr_padron_a10 | getPersona | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersona](../src/services/ws_sr_padron_a10.rs) |
+| ws_sr_padron_a13 | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/ws_sr_padron_a13.rs) |
+| ws_sr_padron_a13 | getIdPersonaListByDocumento | Typed | XSD · HTTP · read | No | Rustdoc | [GetIdPersonaListByDocumento](../src/services/ws_sr_padron_a13.rs) |
+| ws_sr_padron_a13 | getPersona | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersona](../src/services/ws_sr_padron_a13.rs) |
+| ws_sr_padron_a13 | getPersonaV2 | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersonaV2](../src/services/ws_sr_padron_a13.rs) |
+| ws_sr_padron_a100 | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/ws_sr_padron_a100.rs) |
+| ws_sr_padron_a100 | getParameterCollectionByName | Typed | XSD · HTTP · read | No | Rustdoc | [GetParameterCollectionByName](../src/services/ws_sr_padron_a100.rs) |
+| wscec | consultarComprobantesExpoCodigoConsulta | Typed | XSD³ · HTTP · read | No | Rustdoc | [ConsultarComprobantesExpoCodigoConsulta](../src/services/wscec.rs) |
+| wscec | consultarComprobantesExpoInscripcion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarComprobantesExpoInscripcion](../src/services/wscec.rs) |
+| wscec | consultarComprobantesExpoPeriodo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarComprobantesExpoPeriodo](../src/services/wscec.rs) |
+| wscec | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wscec.rs) |
+| wscec | obtenerConsultas | Typed | XSD · HTTP · read | No | Rustdoc | [ObtenerConsultas](../src/services/wscec.rs) |
+| wsapoc | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsapoc.rs) |
+| wsapoc | GetAll | Typed | XSD · HTTP · read | No | Rustdoc | [GetAll](../src/services/wsapoc.rs) |
+| wsapoc | GetAllByPublicacion | Typed | XSD · HTTP · read | No | Rustdoc | [GetAllByPublicacion](../src/services/wsapoc.rs) |
+| wsapoc | GetPublicacionAPOC | Typed | XSD · HTTP · read | No | Rustdoc | [GetPublicacionApoc](../src/services/wsapoc.rs) |
+| sud_restricciones | dummy | Typed | Manual · HTTP · read | Connect failed | Rustdoc | [Dummy](../src/services/sud_restricciones.rs) |
+| sud_restricciones | tieneDeuda | Typed | Manual · HTTP · read | No | Rustdoc | [TieneDeuda](../src/services/sud_restricciones.rs) |
+| sud_restricciones | tieneDeudaV2 | Typed | Manual · HTTP · read | No | Rustdoc | [TieneDeudaV2](../src/services/sud_restricciones.rs) |
+| wsccomu | consultarComunicaciones | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarComunicaciones](../src/services/wsccomu.rs) |
+| wsccomu | consultarEstados | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEstados](../src/services/wsccomu.rs) |
+| wsccomu | consultarSistemasPublicadores | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSistemasPublicadores](../src/services/wsccomu.rs) |
+| wsccomu | consumirComunicacion | Typed | XSD · HTTP · write | No | Rustdoc | [ConsumirComunicacion](../src/services/wsccomu.rs) |
+| wsccomu | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsccomu.rs) |
 | wscreatevep | createVEP | No | No | No | Gap | Retired by ARCA. See SETI. |
 | wscreatevep | dummy | No | No | No | Gap | Retired by ARCA. See SETI. |
 | wscreatevep | findMyVEPByNroVEP | No | No | No | Gap | Retired by ARCA. See SETI. |
 | wscreatevep | findMyVEPByTransactionId | No | No | No | Gap | Retired by ARCA. See SETI. |
-| setiws-pago-api | GET /dummy | Typed | HTTP | Pass | Rustdoc | [status](../src/seti.rs) |
-| setiws-pago-api | GET /api/v1/veps | Typed | HTTP | No | Rustdoc | [lookup](../src/seti.rs) |
-| setiws-pago-api | POST /api/v1/veps | Typed | HTTP | No | Rustdoc | [create](../src/seti.rs) |
-| setiws-pago-api | GET /api/v2/veps | Typed | HTTP | No | Rustdoc | [lookup_batch](../src/seti.rs) |
-| setiws-pago-api | POST /api/v2/veps | Typed | HTTP | No | Rustdoc | [create_batch](../src/seti.rs) |
-| setiws-pago-api | GET /api/v1/preveps/{cuit} | Typed | HTTP | No | Rustdoc | [pre_veps](../src/seti.rs) |
-| setiws-pago-api | GET /.well-known/jwks.json | Typed | HTTP | No | Rustdoc | [jwks](../src/seti.rs) |
-| jaza | consultarIdsMEInformadas | Typed | XSD | No | Rustdoc | [ConsultarIdsMeInformadas](../src/services/jaza.rs) |
-| jaza | consultarIdsMEPendientes | Typed | XSD | No | Rustdoc | [ConsultarIdsMePendientes](../src/services/jaza.rs) |
-| jaza | consultarLoteME | Typed | XSD | No | Rustdoc | [ConsultarLoteMe](../src/services/jaza.rs) |
-| jaza | consultarMEInformada | Typed | XSD | No | Rustdoc | [ConsultarMeInformada](../src/services/jaza.rs) |
-| jaza | consultarResumenDiaOtros | Typed | XSD | No | Rustdoc | [ConsultarResumenDiaOtros](../src/services/jaza.rs) |
-| jaza | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/jaza.rs) |
-| jaza | informarLoteME | Typed | XSD | No | Rustdoc | [InformarLoteMe](../src/services/jaza.rs) |
-| jaza | informarResumenDiaME | Typed | XSD | No | Rustdoc | [InformarResumenDiaMe](../src/services/jaza.rs) |
-| jaza | informarResumenDiaOtros | Typed | XSD | No | Rustdoc | [InformarResumenDiaOtros](../src/services/jaza.rs) |
-| jaza | removerResumenDiaME | Typed | XSD | No | Rustdoc | [RemoverResumenDiaMe](../src/services/jaza.rs) |
-| jaza | responderSolicitudME | Typed | XSD | No | Rustdoc | [ResponderSolicitudMe](../src/services/jaza.rs) |
-| wslum | consultarBonificacionesPenalizaciones | Typed | XSD | No | Rustdoc | [ConsultarBonificacionesPenalizaciones](../src/services/wslum.rs) |
-| wslum | consultarLiquidacionPorCae | Typed | XSD | No | Rustdoc | [ConsultarLiquidacionPorCae](../src/services/wslum.rs) |
-| wslum | consultarLiquidacionPorNroComprobante | Typed | XSD | No | Rustdoc | [ConsultarLiquidacionPorNroComprobante](../src/services/wslum.rs) |
-| wslum | consultarLocalidadesPorProvincia | Typed | XSD | No | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wslum.rs) |
-| wslum | consultarOtrosImpuestos | Typed | XSD | No | Rustdoc | [ConsultarOtrosImpuestos](../src/services/wslum.rs) |
-| wslum | consultarProvincias | Typed | XSD | No | Rustdoc | [ConsultarProvincias](../src/services/wslum.rs) |
-| wslum | consultarPuntosVenta | Typed | XSD | No | Rustdoc | [ConsultarPuntosVenta](../src/services/wslum.rs) |
-| wslum | consultarUltimoNroComprobantePorPtoVta | Typed | XSD | No | Rustdoc | [ConsultarUltimoNroComprobantePorPtoVta](../src/services/wslum.rs) |
-| wslum | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wslum.rs) |
-| wslum | generarLiquidacion | Typed | XSD | No | Rustdoc | [GenerarLiquidacion](../src/services/wslum.rs) |
-| wslca | consultarCondicionesVenta | Typed | XSD | No | Rustdoc | [ConsultarCondicionesVenta](../src/services/wslca.rs) |
-| wslca | consultarLiquidacionPorNroComprobante | Typed | XSD | No | Rustdoc | [ConsultarLiquidacionPorNroComprobante](../src/services/wslca.rs) |
-| wslca | consultarLocalidadesPorProvincia | Typed | XSD | No | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wslca.rs) |
-| wslca | consultarMediosPago | Typed | XSD | No | Rustdoc | [ConsultarMediosPago](../src/services/wslca.rs) |
-| wslca | consultarOtrosConceptos | Typed | XSD | No | Rustdoc | [ConsultarOtrosConceptos](../src/services/wslca.rs) |
-| wslca | consultarProvincias | Typed | XSD | No | Rustdoc | [ConsultarProvincias](../src/services/wslca.rs) |
-| wslca | consultarPuntosVenta | Typed | XSD | No | Rustdoc | [ConsultarPuntosVenta](../src/services/wslca.rs) |
-| wslca | consultarTiposComprobante | Typed | XSD | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wslca.rs) |
-| wslca | consultarTributos | Typed | XSD | No | Rustdoc | [ConsultarTributos](../src/services/wslca.rs) |
-| wslca | consultarUltimoNroComprobantePorPtoVta | Typed | XSD | No | Rustdoc | [ConsultarUltimoNroComprobantePorPtoVta](../src/services/wslca.rs) |
-| wslca | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wslca.rs) |
-| wslca | generarAjusteFisico | Typed | XSD | No | Rustdoc | [GenerarAjusteFisico](../src/services/wslca.rs) |
-| wslca | generarAjustePrecio | Typed | XSD | No | Rustdoc | [GenerarAjustePrecio](../src/services/wslca.rs) |
-| wslca | generarLiquidacion | Typed | XSD | No | Rustdoc | [GenerarLiquidacion](../src/services/wslca.rs) |
-| wsltv | ajustarLiquidacion | Typed | XSD | No | Rustdoc | [AjustarLiquidacion](../src/services/wsltv.rs) |
-| wsltv | consultarCondicionesVenta | Typed | XSD | No | Rustdoc | [ConsultarCondicionesVenta](../src/services/wsltv.rs) |
-| wsltv | consultarDepositosAcopio | Typed | XSD | No | Rustdoc | [ConsultarDepositosAcopio](../src/services/wsltv.rs) |
-| wsltv | consultarLiquidacionXCAE | Typed | XSD | No | Rustdoc | [ConsultarLiquidacionXcae](../src/services/wsltv.rs) |
-| wsltv | consultarLiquidacionXNroComprobante | Typed | XSD | No | Rustdoc | [ConsultarLiquidacionXNroComprobante](../src/services/wsltv.rs) |
-| wsltv | consultarProvincias | Typed | XSD | No | Rustdoc | [ConsultarProvincias](../src/services/wsltv.rs) |
-| wsltv | consultarPuntosVentas | Typed | XSD | No | Rustdoc | [ConsultarPuntosVentas](../src/services/wsltv.rs) |
-| wsltv | consultarRetencionesTabacaleras | Typed | XSD | No | Rustdoc | [ConsultarRetencionesTabacaleras](../src/services/wsltv.rs) |
-| wsltv | consultarTotalesDeClasesPorComprobantesParaAjustar | Typed | XSD | No | Rustdoc | [ConsultarTotalesDeClasesPorComprobantesParaAjustar](../src/services/wsltv.rs) |
-| wsltv | consultarTributos | Typed | XSD | No | Rustdoc | [ConsultarTributos](../src/services/wsltv.rs) |
-| wsltv | consultarUltimoComprobanteXPuntoVenta | Typed | XSD | No | Rustdoc | [ConsultarUltimoComprobanteXPuntoVenta](../src/services/wsltv.rs) |
-| wsltv | consultarVariedadesClasesTabaco | Typed | XSD | No | Rustdoc | [ConsultarVariedadesClasesTabaco](../src/services/wsltv.rs) |
-| wsltv | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wsltv.rs) |
-| wsltv | generarAjusteFisico | Typed | XSD | No | Rustdoc | [GenerarAjusteFisico](../src/services/wsltv.rs) |
-| wsltv | generarLiquidacion | Typed | XSD | No | Rustdoc | [GenerarLiquidacion](../src/services/wsltv.rs) |
-| wslpg | ajustePorContratoConsultar | Typed | XSD | No | Rustdoc | [AjustePorContratoConsultar](../src/services/wslpg.rs) |
-| wslpg | ajusteXCoeConsultar | Typed | XSD | No | Rustdoc | [AjusteXCoeConsultar](../src/services/wslpg.rs) |
-| wslpg | ajusteXNroOrdenConsultar | Typed | XSD | No | Rustdoc | [AjusteXNroOrdenConsultar](../src/services/wslpg.rs) |
-| wslpg | asociarLiquidacionAContrato | Typed | XSD | No | Rustdoc | [AsociarLiquidacionAContrato](../src/services/wslpg.rs) |
-| wslpg | campaniasConsultar | Typed | XSD | No | Rustdoc | [CampaniasConsultar](../src/services/wslpg.rs) |
-| wslpg | cgAutorizar | Typed | XSD | No | Rustdoc | [CgAutorizar](../src/services/wslpg.rs) |
-| wslpg | cgBuscarCertConSaldoDisponible | Typed | XSD | No | Rustdoc | [CgBuscarCertConSaldoDisponible](../src/services/wslpg.rs) |
-| wslpg | cgBuscarCtg | Typed | XSD | No | Rustdoc | [CgBuscarCtg](../src/services/wslpg.rs) |
-| wslpg | cgConfirmarAnulacion | Typed | XSD | No | Rustdoc | [CgConfirmarAnulacion](../src/services/wslpg.rs) |
-| wslpg | cgConsultarUltimoNroOrden | Typed | XSD | No | Rustdoc | [CgConsultarUltimoNroOrden](../src/services/wslpg.rs) |
-| wslpg | cgConsultarXCoe | Typed | XSD | No | Rustdoc | [CgConsultarXCoe](../src/services/wslpg.rs) |
-| wslpg | cgConsultarXNroOrden | Typed | XSD | No | Rustdoc | [CgConsultarXNroOrden](../src/services/wslpg.rs) |
-| wslpg | cgInformarCalidad | Typed | XSD | No | Rustdoc | [CgInformarCalidad](../src/services/wslpg.rs) |
-| wslpg | cgSolicitarAnulacion | Typed | XSD | No | Rustdoc | [CgSolicitarAnulacion](../src/services/wslpg.rs) |
-| wslpg | codigoGradoEntregadoXTipoGranoConsultar | Typed | XSD | No | Rustdoc | [CodigoGradoEntregadoXTipoGranoConsultar](../src/services/wslpg.rs) |
-| wslpg | codigoGradoReferenciaConsultar | Typed | XSD | No | Rustdoc | [CodigoGradoReferenciaConsultar](../src/services/wslpg.rs) |
-| wslpg | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wslpg.rs) |
-| wslpg | liquidacionAjustarContrato | Typed | XSD | No | Rustdoc | [LiquidacionAjustarContrato](../src/services/wslpg.rs) |
-| wslpg | liquidacionAjustarUnificado | Typed | XSD | No | Rustdoc | [LiquidacionAjustarUnificado](../src/services/wslpg.rs) |
-| wslpg | liquidacionAnular | Typed | XSD | No | Rustdoc | [LiquidacionAnular](../src/services/wslpg.rs) |
-| wslpg | liquidacionAutorizar | Typed | XSD | No | Rustdoc | [LiquidacionAutorizar](../src/services/wslpg.rs) |
-| wslpg | liquidacionPorContratoConsultar | Typed | XSD | No | Rustdoc | [LiquidacionPorContratoConsultar](../src/services/wslpg.rs) |
-| wslpg | liquidacionUltimoNroOrdenConsultar | Typed | XSD | No | Rustdoc | [LiquidacionUltimoNroOrdenConsultar](../src/services/wslpg.rs) |
-| wslpg | liquidacionXCoeConsultar | Typed | XSD | No | Rustdoc | [LiquidacionXCoeConsultar](../src/services/wslpg.rs) |
-| wslpg | liquidacionXNroOrdenConsultar | Typed | XSD | No | Rustdoc | [LiquidacionXNroOrdenConsultar](../src/services/wslpg.rs) |
-| wslpg | localidadXProvinciaConsultar | Typed | XSD | No | Rustdoc | [LocalidadXProvinciaConsultar](../src/services/wslpg.rs) |
-| wslpg | lpgAnularContraDocumento | Typed | XSD | No | Rustdoc | [LpgAnularContraDocumento](../src/services/wslpg.rs) |
-| wslpg | lpgAutorizarAnticipo | Typed | XSD | No | Rustdoc | [LpgAutorizarAnticipo](../src/services/wslpg.rs) |
-| wslpg | lpgCancelarAnticipo | Typed | XSD | No | Rustdoc | [LpgCancelarAnticipo](../src/services/wslpg.rs) |
-| wslpg | lsgAjustarXCoe | Typed | XSD | No | Rustdoc | [LsgAjustarXCoe](../src/services/wslpg.rs) |
-| wslpg | lsgAjustarXContrato | Typed | XSD | No | Rustdoc | [LsgAjustarXContrato](../src/services/wslpg.rs) |
-| wslpg | lsgAnular | Typed | XSD | No | Rustdoc | [LsgAnular](../src/services/wslpg.rs) |
-| wslpg | lsgAnularContraDocumento | Typed | XSD | No | Rustdoc | [LsgAnularContraDocumento](../src/services/wslpg.rs) |
-| wslpg | lsgAsociarAContrato | Typed | XSD | No | Rustdoc | [LsgAsociarAContrato](../src/services/wslpg.rs) |
-| wslpg | lsgAutorizar | Typed | XSD | No | Rustdoc | [LsgAutorizar](../src/services/wslpg.rs) |
-| wslpg | lsgConsultarUltimoNroOrden | Typed | XSD | No | Rustdoc | [LsgConsultarUltimoNroOrden](../src/services/wslpg.rs) |
-| wslpg | lsgConsultarXCoe | Typed | XSD | No | Rustdoc | [LsgConsultarXCoe](../src/services/wslpg.rs) |
-| wslpg | lsgConsultarXContrato | Typed | XSD | No | Rustdoc | [LsgConsultarXContrato](../src/services/wslpg.rs) |
-| wslpg | lsgConsultarXNroOrden | Typed | XSD | No | Rustdoc | [LsgConsultarXNroOrden](../src/services/wslpg.rs) |
-| wslpg | provinciasConsultar | Typed | XSD | No | Rustdoc | [ProvinciasConsultar](../src/services/wslpg.rs) |
-| wslpg | puertoConsultar | Typed | XSD | No | Rustdoc | [PuertoConsultar](../src/services/wslpg.rs) |
-| wslpg | tipoActividadConsultar | Typed | XSD | No | Rustdoc | [TipoActividadConsultar](../src/services/wslpg.rs) |
-| wslpg | tipoActividadRepresentadoConsultar | Typed | XSD | No | Rustdoc | [TipoActividadRepresentadoConsultar](../src/services/wslpg.rs) |
-| wslpg | tipoCertificadoDepositoConsultar | Typed | XSD | No | Rustdoc | [TipoCertificadoDepositoConsultar](../src/services/wslpg.rs) |
-| wslpg | tipoDeduccionConsultar | Typed | XSD | No | Rustdoc | [TipoDeduccionConsultar](../src/services/wslpg.rs) |
-| wslpg | tipoGranoConsultar | Typed | XSD | No | Rustdoc | [TipoGranoConsultar](../src/services/wslpg.rs) |
-| wslpg | tipoOperacionXActividadConsultar | Typed | XSD | No | Rustdoc | [TipoOperacionXActividadConsultar](../src/services/wslpg.rs) |
-| wslpg | tipoRetencionConsultar | Typed | XSD | No | Rustdoc | [TipoRetencionConsultar](../src/services/wslpg.rs) |
-| wslsp | consultarCaracteresParticipante | Typed | XSD | No | Rustdoc | [ConsultarCaracteresParticipante](../src/services/wslsp.rs) |
-| wslsp | consultarCategorias | Typed | XSD | No | Rustdoc | [ConsultarCategorias](../src/services/wslsp.rs) |
-| wslsp | consultarCategoriasPorMotivo | Typed | XSD | No | Rustdoc | [ConsultarCategoriasPorMotivo](../src/services/wslsp.rs) |
-| wslsp | consultarConceptosAvicola | Typed | XSD | No | Rustdoc | [ConsultarConceptosAvicola](../src/services/wslsp.rs) |
-| wslsp | consultarCortes | Typed | XSD | No | Rustdoc | [ConsultarCortes](../src/services/wslsp.rs) |
-| wslsp | consultarGastos | Typed | XSD | No | Rustdoc | [ConsultarGastos](../src/services/wslsp.rs) |
-| wslsp | consultarLiquidacionAvicolaPorNroComp | Typed | XSD | No | Rustdoc | [ConsultarLiquidacionAvicolaPorNroComp](../src/services/wslsp.rs) |
-| wslsp | consultarLiquidacionPorNroComprobante | Typed | XSD | No | Rustdoc | [ConsultarLiquidacionPorNroComprobante](../src/services/wslsp.rs) |
-| wslsp | consultarLocalidadesPorProvincia | Typed | XSD | No | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wslsp.rs) |
-| wslsp | consultarMotivos | Typed | XSD | No | Rustdoc | [ConsultarMotivos](../src/services/wslsp.rs) |
-| wslsp | consultarOperaciones | Typed | XSD | No | Rustdoc | [ConsultarOperaciones](../src/services/wslsp.rs) |
-| wslsp | consultarProvincias | Typed | XSD | No | Rustdoc | [ConsultarProvincias](../src/services/wslsp.rs) |
-| wslsp | consultarPuntosVenta | Typed | XSD | No | Rustdoc | [ConsultarPuntosVenta](../src/services/wslsp.rs) |
-| wslsp | consultarRazas | Typed | XSD | No | Rustdoc | [ConsultarRazas](../src/services/wslsp.rs) |
-| wslsp | consultarTiposComprobante | Typed | XSD | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wslsp.rs) |
-| wslsp | consultarTiposLiquidacion | Typed | XSD | No | Rustdoc | [ConsultarTiposLiquidacion](../src/services/wslsp.rs) |
-| wslsp | consultarTributos | Typed | XSD | No | Rustdoc | [ConsultarTributos](../src/services/wslsp.rs) |
-| wslsp | consultarUltimoNroComprobantePorPtoVta | Typed | XSD | No | Rustdoc | [ConsultarUltimoNroComprobantePorPtoVta](../src/services/wslsp.rs) |
-| wslsp | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wslsp.rs) |
-| wslsp | generarAjuste | Typed | XSD | No | Rustdoc | [GenerarAjuste](../src/services/wslsp.rs) |
-| wslsp | generarAjusteAvicola | Typed | XSD | No | Rustdoc | [GenerarAjusteAvicola](../src/services/wslsp.rs) |
-| wslsp | generarLiquidacion | Typed | XSD | No | Rustdoc | [GenerarLiquidacion](../src/services/wslsp.rs) |
-| wslsp | generarLiquidacionAvicola | Typed | XSD | No | Rustdoc | [GenerarLiquidacionAvicola](../src/services/wslsp.rs) |
-| miargentina | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/miargentina.rs) |
-| miargentina | ObtenerInformacionLaboral | Typed | XSD | No | Rustdoc | [ObtenerInformacionLaboral](../src/services/miargentina.rs) |
+| setiws-pago-api | GET /dummy | Typed | HTTP · read | Pass | Rustdoc | [status](../src/seti.rs) |
+| setiws-pago-api | GET /api/v1/veps | Typed | HTTP · read | No | Rustdoc | [lookup](../src/seti.rs) |
+| setiws-pago-api | POST /api/v1/veps | Typed | HTTP · write | No | Rustdoc | [create](../src/seti.rs) |
+| setiws-pago-api | GET /api/v2/veps | Typed | HTTP · read | No | Rustdoc | [lookup_batch](../src/seti.rs) |
+| setiws-pago-api | POST /api/v2/veps | Typed | HTTP · write | No | Rustdoc | [create_batch](../src/seti.rs) |
+| setiws-pago-api | GET /api/v1/preveps/{cuit} | Typed | HTTP · read | No | Rustdoc | [pre_veps](../src/seti.rs) |
+| setiws-pago-api | GET /.well-known/jwks.json | Typed | HTTP · read | No | Rustdoc | [jwks](../src/seti.rs) |
+| jaza | consultarIdsMEInformadas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarIdsMeInformadas](../src/services/jaza.rs) |
+| jaza | consultarIdsMEPendientes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarIdsMePendientes](../src/services/jaza.rs) |
+| jaza | consultarLoteME | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLoteMe](../src/services/jaza.rs) |
+| jaza | consultarMEInformada | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarMeInformada](../src/services/jaza.rs) |
+| jaza | consultarResumenDiaOtros | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarResumenDiaOtros](../src/services/jaza.rs) |
+| jaza | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/jaza.rs) |
+| jaza | informarLoteME | Typed | XSD · HTTP · write | No | Rustdoc | [InformarLoteMe](../src/services/jaza.rs) |
+| jaza | informarResumenDiaME | Typed | XSD · HTTP · write | No | Rustdoc | [InformarResumenDiaMe](../src/services/jaza.rs) |
+| jaza | informarResumenDiaOtros | Typed | XSD · HTTP · write | No | Rustdoc | [InformarResumenDiaOtros](../src/services/jaza.rs) |
+| jaza | removerResumenDiaME | Typed | XSD · HTTP · write | No | Rustdoc | [RemoverResumenDiaMe](../src/services/jaza.rs) |
+| jaza | responderSolicitudME | Typed | XSD · HTTP · write | No | Rustdoc | [ResponderSolicitudMe](../src/services/jaza.rs) |
+| wslum | consultarBonificacionesPenalizaciones | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarBonificacionesPenalizaciones](../src/services/wslum.rs) |
+| wslum | consultarLiquidacionPorCae | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionPorCae](../src/services/wslum.rs) |
+| wslum | consultarLiquidacionPorNroComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionPorNroComprobante](../src/services/wslum.rs) |
+| wslum | consultarLocalidadesPorProvincia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wslum.rs) |
+| wslum | consultarOtrosImpuestos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarOtrosImpuestos](../src/services/wslum.rs) |
+| wslum | consultarProvincias | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarProvincias](../src/services/wslum.rs) |
+| wslum | consultarPuntosVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosVenta](../src/services/wslum.rs) |
+| wslum | consultarUltimoNroComprobantePorPtoVta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoNroComprobantePorPtoVta](../src/services/wslum.rs) |
+| wslum | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wslum.rs) |
+| wslum | generarLiquidacion | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarLiquidacion](../src/services/wslum.rs) |
+| wslca | consultarCondicionesVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCondicionesVenta](../src/services/wslca.rs) |
+| wslca | consultarLiquidacionPorNroComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionPorNroComprobante](../src/services/wslca.rs) |
+| wslca | consultarLocalidadesPorProvincia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wslca.rs) |
+| wslca | consultarMediosPago | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarMediosPago](../src/services/wslca.rs) |
+| wslca | consultarOtrosConceptos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarOtrosConceptos](../src/services/wslca.rs) |
+| wslca | consultarProvincias | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarProvincias](../src/services/wslca.rs) |
+| wslca | consultarPuntosVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosVenta](../src/services/wslca.rs) |
+| wslca | consultarTiposComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wslca.rs) |
+| wslca | consultarTributos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTributos](../src/services/wslca.rs) |
+| wslca | consultarUltimoNroComprobantePorPtoVta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoNroComprobantePorPtoVta](../src/services/wslca.rs) |
+| wslca | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wslca.rs) |
+| wslca | generarAjusteFisico | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarAjusteFisico](../src/services/wslca.rs) |
+| wslca | generarAjustePrecio | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarAjustePrecio](../src/services/wslca.rs) |
+| wslca | generarLiquidacion | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarLiquidacion](../src/services/wslca.rs) |
+| wsltv | ajustarLiquidacion | Typed | XSD · HTTP · write | No | Rustdoc | [AjustarLiquidacion](../src/services/wsltv.rs) |
+| wsltv | consultarCondicionesVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCondicionesVenta](../src/services/wsltv.rs) |
+| wsltv | consultarDepositosAcopio | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDepositosAcopio](../src/services/wsltv.rs) |
+| wsltv | consultarLiquidacionXCAE | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionXcae](../src/services/wsltv.rs) |
+| wsltv | consultarLiquidacionXNroComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionXNroComprobante](../src/services/wsltv.rs) |
+| wsltv | consultarProvincias | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarProvincias](../src/services/wsltv.rs) |
+| wsltv | consultarPuntosVentas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosVentas](../src/services/wsltv.rs) |
+| wsltv | consultarRetencionesTabacaleras | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRetencionesTabacaleras](../src/services/wsltv.rs) |
+| wsltv | consultarTotalesDeClasesPorComprobantesParaAjustar | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTotalesDeClasesPorComprobantesParaAjustar](../src/services/wsltv.rs) |
+| wsltv | consultarTributos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTributos](../src/services/wsltv.rs) |
+| wsltv | consultarUltimoComprobanteXPuntoVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoComprobanteXPuntoVenta](../src/services/wsltv.rs) |
+| wsltv | consultarVariedadesClasesTabaco | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarVariedadesClasesTabaco](../src/services/wsltv.rs) |
+| wsltv | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsltv.rs) |
+| wsltv | generarAjusteFisico | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarAjusteFisico](../src/services/wsltv.rs) |
+| wsltv | generarLiquidacion | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarLiquidacion](../src/services/wsltv.rs) |
+| wslpg | ajustePorContratoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [AjustePorContratoConsultar](../src/services/wslpg.rs) |
+| wslpg | ajusteXCoeConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [AjusteXCoeConsultar](../src/services/wslpg.rs) |
+| wslpg | ajusteXNroOrdenConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [AjusteXNroOrdenConsultar](../src/services/wslpg.rs) |
+| wslpg | asociarLiquidacionAContrato | Typed | XSD · HTTP · write | No | Rustdoc | [AsociarLiquidacionAContrato](../src/services/wslpg.rs) |
+| wslpg | campaniasConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [CampaniasConsultar](../src/services/wslpg.rs) |
+| wslpg | cgAutorizar | Typed | XSD · HTTP · write | No | Rustdoc | [CgAutorizar](../src/services/wslpg.rs) |
+| wslpg | cgBuscarCertConSaldoDisponible | Typed | XSD · HTTP · read | No | Rustdoc | [CgBuscarCertConSaldoDisponible](../src/services/wslpg.rs) |
+| wslpg | cgBuscarCtg | Typed | XSD · HTTP · read | No | Rustdoc | [CgBuscarCtg](../src/services/wslpg.rs) |
+| wslpg | cgConfirmarAnulacion | Typed | XSD · HTTP · write | No | Rustdoc | [CgConfirmarAnulacion](../src/services/wslpg.rs) |
+| wslpg | cgConsultarUltimoNroOrden | Typed | XSD · HTTP · read | No | Rustdoc | [CgConsultarUltimoNroOrden](../src/services/wslpg.rs) |
+| wslpg | cgConsultarXCoe | Typed | XSD · HTTP · read | No | Rustdoc | [CgConsultarXCoe](../src/services/wslpg.rs) |
+| wslpg | cgConsultarXNroOrden | Typed | XSD · HTTP · read | No | Rustdoc | [CgConsultarXNroOrden](../src/services/wslpg.rs) |
+| wslpg | cgInformarCalidad | Typed | XSD · HTTP · write | No | Rustdoc | [CgInformarCalidad](../src/services/wslpg.rs) |
+| wslpg | cgSolicitarAnulacion | Typed | XSD · HTTP · write | No | Rustdoc | [CgSolicitarAnulacion](../src/services/wslpg.rs) |
+| wslpg | codigoGradoEntregadoXTipoGranoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [CodigoGradoEntregadoXTipoGranoConsultar](../src/services/wslpg.rs) |
+| wslpg | codigoGradoReferenciaConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [CodigoGradoReferenciaConsultar](../src/services/wslpg.rs) |
+| wslpg | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wslpg.rs) |
+| wslpg | liquidacionAjustarContrato | Typed | XSD · HTTP · write | No | Rustdoc | [LiquidacionAjustarContrato](../src/services/wslpg.rs) |
+| wslpg | liquidacionAjustarUnificado | Typed | XSD · HTTP · write | No | Rustdoc | [LiquidacionAjustarUnificado](../src/services/wslpg.rs) |
+| wslpg | liquidacionAnular | Typed | XSD · HTTP · write | No | Rustdoc | [LiquidacionAnular](../src/services/wslpg.rs) |
+| wslpg | liquidacionAutorizar | Typed | XSD · HTTP · write | No | Rustdoc | [LiquidacionAutorizar](../src/services/wslpg.rs) |
+| wslpg | liquidacionPorContratoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [LiquidacionPorContratoConsultar](../src/services/wslpg.rs) |
+| wslpg | liquidacionUltimoNroOrdenConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [LiquidacionUltimoNroOrdenConsultar](../src/services/wslpg.rs) |
+| wslpg | liquidacionXCoeConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [LiquidacionXCoeConsultar](../src/services/wslpg.rs) |
+| wslpg | liquidacionXNroOrdenConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [LiquidacionXNroOrdenConsultar](../src/services/wslpg.rs) |
+| wslpg | localidadXProvinciaConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [LocalidadXProvinciaConsultar](../src/services/wslpg.rs) |
+| wslpg | lpgAnularContraDocumento | Typed | XSD · HTTP · write | No | Rustdoc | [LpgAnularContraDocumento](../src/services/wslpg.rs) |
+| wslpg | lpgAutorizarAnticipo | Typed | XSD · HTTP · write | No | Rustdoc | [LpgAutorizarAnticipo](../src/services/wslpg.rs) |
+| wslpg | lpgCancelarAnticipo | Typed | XSD · HTTP · write | No | Rustdoc | [LpgCancelarAnticipo](../src/services/wslpg.rs) |
+| wslpg | lsgAjustarXCoe | Typed | XSD · HTTP · write | No | Rustdoc | [LsgAjustarXCoe](../src/services/wslpg.rs) |
+| wslpg | lsgAjustarXContrato | Typed | XSD · HTTP · write | No | Rustdoc | [LsgAjustarXContrato](../src/services/wslpg.rs) |
+| wslpg | lsgAnular | Typed | XSD · HTTP · write | No | Rustdoc | [LsgAnular](../src/services/wslpg.rs) |
+| wslpg | lsgAnularContraDocumento | Typed | XSD · HTTP · write | No | Rustdoc | [LsgAnularContraDocumento](../src/services/wslpg.rs) |
+| wslpg | lsgAsociarAContrato | Typed | XSD · HTTP · write | No | Rustdoc | [LsgAsociarAContrato](../src/services/wslpg.rs) |
+| wslpg | lsgAutorizar | Typed | XSD · HTTP · write | No | Rustdoc | [LsgAutorizar](../src/services/wslpg.rs) |
+| wslpg | lsgConsultarUltimoNroOrden | Typed | XSD · HTTP · read | No | Rustdoc | [LsgConsultarUltimoNroOrden](../src/services/wslpg.rs) |
+| wslpg | lsgConsultarXCoe | Typed | XSD · HTTP · read | No | Rustdoc | [LsgConsultarXCoe](../src/services/wslpg.rs) |
+| wslpg | lsgConsultarXContrato | Typed | XSD · HTTP · read | No | Rustdoc | [LsgConsultarXContrato](../src/services/wslpg.rs) |
+| wslpg | lsgConsultarXNroOrden | Typed | XSD · HTTP · read | No | Rustdoc | [LsgConsultarXNroOrden](../src/services/wslpg.rs) |
+| wslpg | provinciasConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [ProvinciasConsultar](../src/services/wslpg.rs) |
+| wslpg | puertoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [PuertoConsultar](../src/services/wslpg.rs) |
+| wslpg | tipoActividadConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [TipoActividadConsultar](../src/services/wslpg.rs) |
+| wslpg | tipoActividadRepresentadoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [TipoActividadRepresentadoConsultar](../src/services/wslpg.rs) |
+| wslpg | tipoCertificadoDepositoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [TipoCertificadoDepositoConsultar](../src/services/wslpg.rs) |
+| wslpg | tipoDeduccionConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [TipoDeduccionConsultar](../src/services/wslpg.rs) |
+| wslpg | tipoGranoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [TipoGranoConsultar](../src/services/wslpg.rs) |
+| wslpg | tipoOperacionXActividadConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [TipoOperacionXActividadConsultar](../src/services/wslpg.rs) |
+| wslpg | tipoRetencionConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [TipoRetencionConsultar](../src/services/wslpg.rs) |
+| wslsp | consultarCaracteresParticipante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCaracteresParticipante](../src/services/wslsp.rs) |
+| wslsp | consultarCategorias | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCategorias](../src/services/wslsp.rs) |
+| wslsp | consultarCategoriasPorMotivo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCategoriasPorMotivo](../src/services/wslsp.rs) |
+| wslsp | consultarConceptosAvicola | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarConceptosAvicola](../src/services/wslsp.rs) |
+| wslsp | consultarCortes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCortes](../src/services/wslsp.rs) |
+| wslsp | consultarGastos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarGastos](../src/services/wslsp.rs) |
+| wslsp | consultarLiquidacionAvicolaPorNroComp | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionAvicolaPorNroComp](../src/services/wslsp.rs) |
+| wslsp | consultarLiquidacionPorNroComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionPorNroComprobante](../src/services/wslsp.rs) |
+| wslsp | consultarLocalidadesPorProvincia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wslsp.rs) |
+| wslsp | consultarMotivos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarMotivos](../src/services/wslsp.rs) |
+| wslsp | consultarOperaciones | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarOperaciones](../src/services/wslsp.rs) |
+| wslsp | consultarProvincias | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarProvincias](../src/services/wslsp.rs) |
+| wslsp | consultarPuntosVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosVenta](../src/services/wslsp.rs) |
+| wslsp | consultarRazas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRazas](../src/services/wslsp.rs) |
+| wslsp | consultarTiposComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wslsp.rs) |
+| wslsp | consultarTiposLiquidacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposLiquidacion](../src/services/wslsp.rs) |
+| wslsp | consultarTributos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTributos](../src/services/wslsp.rs) |
+| wslsp | consultarUltimoNroComprobantePorPtoVta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoNroComprobantePorPtoVta](../src/services/wslsp.rs) |
+| wslsp | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wslsp.rs) |
+| wslsp | generarAjuste | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarAjuste](../src/services/wslsp.rs) |
+| wslsp | generarAjusteAvicola | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarAjusteAvicola](../src/services/wslsp.rs) |
+| wslsp | generarLiquidacion | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarLiquidacion](../src/services/wslsp.rs) |
+| wslsp | generarLiquidacionAvicola | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarLiquidacionAvicola](../src/services/wslsp.rs) |
+| miargentina | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/miargentina.rs) |
+| miargentina | ObtenerInformacionLaboral | Typed | XSD · HTTP · read | No | Rustdoc | [ObtenerInformacionLaboral](../src/services/miargentina.rs) |
 | miargentina | ObtenerResumenLiquidacion | No | No | No | Gap | Manual 2.2 only. [Sandbox reports method missing](https://webserviceshomoext.afip.gob.ar/miargentina-ws/servicios.asmx?op=ObtenerResumenLiquidacion). |
-| wsddjj | consulta | Typed | XSD | No | Rustdoc | [Consulta](../src/services/wsddjj.rs) |
-| wsddjj | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wsddjj.rs) |
-| wsddjj | upload | Typed | XSD | No | Rustdoc | [Upload](../src/services/wsddjj.rs) |
-| wsrgiva | consultarConstanciaPorLote_v2 | Typed | XSD | No | Rustdoc | [ConsultarConstanciaPorLoteV2](../src/services/wsrgiva.rs) |
-| wsrgiva | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wsrgiva.rs) |
-| wstabaco | confirmarCambioTitularSinMovFisico | Typed | XSD | No | Rustdoc | [ConfirmarCambioTitularSinMovFisico](../src/services/wstabaco.rs) |
-| wstabaco | consultarCathesSolicitados | Typed | XSD | No | Rustdoc | [ConsultarCathesSolicitados](../src/services/wstabaco.rs) |
-| wstabaco | consultarCathesVinculados | Typed | XSD | No | Rustdoc | [ConsultarCathesVinculados](../src/services/wstabaco.rs) |
-| wstabaco | consultarElaboracionProductos | Typed | XSD | No | Rustdoc | [ConsultarElaboracionProductos](../src/services/wstabaco.rs) |
-| wstabaco | consultarExistenciaInicialCata | Typed | XSD | No | Rustdoc | [ConsultarExistenciaInicialCata](../src/services/wstabaco.rs) |
-| wstabaco | consultarParametrosProductivos | Typed | XSD | No | Rustdoc | [ConsultarParametrosProductivos](../src/services/wstabaco.rs) |
-| wstabaco | consultarSolicCambioTitularAprobadas | Typed | XSD | No | Rustdoc | [ConsultarSolicCambioTitularAprobadas](../src/services/wstabaco.rs) |
-| wstabaco | consultarSolicCambioTitularPendientes | Typed | XSD | No | Rustdoc | [ConsultarSolicCambioTitularPendientes](../src/services/wstabaco.rs) |
-| wstabaco | consultarSolicCambioTitularRechazadas | Typed | XSD | No | Rustdoc | [ConsultarSolicCambioTitularRechazadas](../src/services/wstabaco.rs) |
-| wstabaco | consultarSolicDesnatPendientes | Typed | XSD | No | Rustdoc | [ConsultarSolicDesnatPendientes](../src/services/wstabaco.rs) |
-| wstabaco | consultarSolicDesnatProcesadas | Typed | XSD | No | Rustdoc | [ConsultarSolicDesnatProcesadas](../src/services/wstabaco.rs) |
-| wstabaco | consultarSolicitudCambioTitular | Typed | XSD | No | Rustdoc | [ConsultarSolicitudCambioTitular](../src/services/wstabaco.rs) |
-| wstabaco | consultarSolicitudDesnaturalizacion | Typed | XSD | No | Rustdoc | [ConsultarSolicitudDesnaturalizacion](../src/services/wstabaco.rs) |
-| wstabaco | consultarTiposComprobante | Typed | XSD | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wstabaco.rs) |
-| wstabaco | consultarTiposEstadoCathe | Typed | XSD | No | Rustdoc | [ConsultarTiposEstadoCathe](../src/services/wstabaco.rs) |
-| wstabaco | consultarTiposEstadoSolicitudCambioTitular | Typed | XSD | No | Rustdoc | [ConsultarTiposEstadoSolicitudCambioTitular](../src/services/wstabaco.rs) |
-| wstabaco | consultarTiposMercaderia | Typed | XSD | No | Rustdoc | [ConsultarTiposMercaderia](../src/services/wstabaco.rs) |
-| wstabaco | consultarTiposProductoElaborado | Typed | XSD | No | Rustdoc | [ConsultarTiposProductoElaborado](../src/services/wstabaco.rs) |
-| wstabaco | consultarTiposResultadoDesnaturalizacion | Typed | XSD | No | Rustdoc | [ConsultarTiposResultadoDesnaturalizacion](../src/services/wstabaco.rs) |
-| wstabaco | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wstabaco.rs) |
-| wstabaco | informarElaboracionProductos | Typed | XSD | No | Rustdoc | [InformarElaboracionProductos](../src/services/wstabaco.rs) |
-| wstabaco | informarExistenciaInicialCata | Typed | XSD | No | Rustdoc | [InformarExistenciaInicialCata](../src/services/wstabaco.rs) |
-| wstabaco | informarParametrosProductivos | Typed | XSD | No | Rustdoc | [InformarParametrosProductivos](../src/services/wstabaco.rs) |
-| wstabaco | solicitarCambioTitularSinMovFisico | Typed | XSD | No | Rustdoc | [SolicitarCambioTitularSinMovFisico](../src/services/wstabaco.rs) |
-| wstabaco | solicitarCathesTabacoElaborado | Typed | XSD | No | Rustdoc | [SolicitarCathesTabacoElaborado](../src/services/wstabaco.rs) |
-| wstabaco | solicitarCathesTabacoImportado | Typed | XSD | No | Rustdoc | [SolicitarCathesTabacoImportado](../src/services/wstabaco.rs) |
-| wstabaco | solicitarDesnaturalizacion | Typed | XSD | No | Rustdoc | [SolicitarDesnaturalizacion](../src/services/wstabaco.rs) |
-| wstabaco | vincularCathesTabacoElaborado | Typed | XSD | No | Rustdoc | [VincularCathesTabacoElaborado](../src/services/wstabaco.rs) |
-| wstabaco | vincularCathesTabacoImportado | Typed | XSD | No | Rustdoc | [VincularCathesTabacoImportado](../src/services/wstabaco.rs) |
-| wsicdb | consultarBeneficios | Typed | XSD | No | Rustdoc | [ConsultarBeneficios](../src/services/wsicdb.rs) |
-| wsicdb | consultarEnteExentoLey25413 | Typed | XSD | No | Rustdoc | [ConsultarEnteExentoLey25413](../src/services/wsicdb.rs) |
-| wsicdb | consultarEntesExentosLey25413 | Typed | XSD | No | Rustdoc | [ConsultarEntesExentosLey25413](../src/services/wsicdb.rs) |
-| wsicdb | consultarEstadoCuentaPorFecha | Typed | XSD | No | Rustdoc | [ConsultarEstadoCuentaPorFecha](../src/services/wsicdb.rs) |
-| wsicdb | consultarEstados | Typed | XSD | No | Rustdoc | [ConsultarEstados](../src/services/wsicdb.rs) |
-| wsicdb | consultarInscriptosRegistro | Typed | XSD | No | Rustdoc | [ConsultarInscriptosRegistro](../src/services/wsicdb.rs) |
-| wsicdb | consultarNovedadesPorFecha | Typed | XSD | No | Rustdoc | [ConsultarNovedadesPorFecha](../src/services/wsicdb.rs) |
-| wsicdb | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wsicdb.rs) |
-| wsremharina | anularRemito | Typed | XSD | No | Rustdoc | [AnularRemito](../src/services/wsremharina.rs) |
-| wsremharina | autorizarRemito | Typed | XSD | No | Rustdoc | [AutorizarRemito](../src/services/wsremharina.rs) |
-| wsremharina | consultarAduanas | Typed | XSD | No | Rustdoc | [ConsultarAduanas](../src/services/wsremharina.rs) |
-| wsremharina | consultarCodigosDomicilio | Typed | XSD | No | Rustdoc | [ConsultarCodigosDomicilio](../src/services/wsremharina.rs) |
-| wsremharina | consultarEstadosRemito | Typed | XSD | No | Rustdoc | [ConsultarEstadosRemito](../src/services/wsremharina.rs) |
-| wsremharina | consultarPaises | Typed | XSD | No | Rustdoc | [ConsultarPaises](../src/services/wsremharina.rs) |
-| wsremharina | consultarProvincias | Typed | XSD | No | Rustdoc | [ConsultarProvincias](../src/services/wsremharina.rs) |
-| wsremharina | consultarPuntosEmision | Typed | XSD | No | Rustdoc | [ConsultarPuntosEmision](../src/services/wsremharina.rs) |
-| wsremharina | consultarReceptoresValidos | Typed | XSD | No | Rustdoc | [ConsultarReceptoresValidos](../src/services/wsremharina.rs) |
-| wsremharina | consultarRemito | Typed | XSD | No | Rustdoc | [ConsultarRemito](../src/services/wsremharina.rs) |
-| wsremharina | consultarRemitosAutorizador | Typed | XSD | No | Rustdoc | [ConsultarRemitosAutorizador](../src/services/wsremharina.rs) |
-| wsremharina | consultarRemitosEmisor | Typed | XSD | No | Rustdoc | [ConsultarRemitosEmisor](../src/services/wsremharina.rs) |
-| wsremharina | consultarRemitosReceptor | Typed | XSD | No | Rustdoc | [ConsultarRemitosReceptor](../src/services/wsremharina.rs) |
-| wsremharina | consultarTiposComprobante | Typed | XSD | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wsremharina.rs) |
-| wsremharina | consultarTiposContingencia | Typed | XSD | No | Rustdoc | [ConsultarTiposContingencia](../src/services/wsremharina.rs) |
-| wsremharina | consultarTiposEmbalaje | Typed | XSD | No | Rustdoc | [ConsultarTiposEmbalaje](../src/services/wsremharina.rs) |
-| wsremharina | consultarTiposEstado | Typed | XSD | No | Rustdoc | [ConsultarTiposEstado](../src/services/wsremharina.rs) |
-| wsremharina | consultarTiposMercaderia | Typed | XSD | No | Rustdoc | [ConsultarTiposMercaderia](../src/services/wsremharina.rs) |
-| wsremharina | consultarUltimoRemitoEmitido | Typed | XSD | No | Rustdoc | [ConsultarUltimoRemitoEmitido](../src/services/wsremharina.rs) |
-| wsremharina | consultarUnidadesVenta | Typed | XSD | No | Rustdoc | [ConsultarUnidadesVenta](../src/services/wsremharina.rs) |
-| wsremharina | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wsremharina.rs) |
-| wsremharina | emitirRemito | Typed | XSD | No | Rustdoc | [EmitirRemito](../src/services/wsremharina.rs) |
-| wsremharina | generarRemito | Typed | XSD | No | Rustdoc | [GenerarRemito](../src/services/wsremharina.rs) |
-| wsremharina | informarContingencia | Typed | XSD | No | Rustdoc | [InformarContingencia](../src/services/wsremharina.rs) |
-| wsremharina | modificarViaje | Typed | XSD | No | Rustdoc | [ModificarViaje](../src/services/wsremharina.rs) |
-| wsremharina | registrarExportacion | Typed | XSD | No | Rustdoc | [RegistrarExportacion](../src/services/wsremharina.rs) |
-| wsremharina | registrarRecepcion | Typed | XSD | No | Rustdoc | [RegistrarRecepcion](../src/services/wsremharina.rs) |
-| wsremharina | registrarRedestino | Typed | XSD | No | Rustdoc | [RegistrarRedestino](../src/services/wsremharina.rs) |
-| wsremharina | registrarReingreso | Typed | XSD | No | Rustdoc | [RegistrarReingreso](../src/services/wsremharina.rs) |
-| wsremazucar | autorizarRemitoTitular | Typed | XSD | No | Rustdoc | [AutorizarRemitoTitular](../src/services/wsremazucar.rs) |
-| wsremazucar | confirmarExportacionMercaderia | Typed | XSD | No | Rustdoc | [ConfirmarExportacionMercaderia](../src/services/wsremazucar.rs) |
-| wsremazucar | confirmarRecepcionMercaderia | Typed | XSD | No | Rustdoc | [ConfirmarRecepcionMercaderia](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarAduanas | Typed | XSD | No | Rustdoc | [ConsultarAduanas](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarCodigosDomicilio | Typed | XSD | No | Rustdoc | [ConsultarCodigosDomicilio](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarEstadosRemito | Typed | XSD | No | Rustdoc | [ConsultarEstadosRemito](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarPaises | Typed | XSD | No | Rustdoc | [ConsultarPaises](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarPuntosEmision | Typed | XSD | No | Rustdoc | [ConsultarPuntosEmision](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarRedesOperativasTrenes | Typed | XSD | No | Rustdoc | [ConsultarRedesOperativasTrenes](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarRemito | Typed | XSD | No | Rustdoc | [ConsultarRemito](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarRemitosEmisor | Typed | XSD | No | Rustdoc | [ConsultarRemitosEmisor](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarRemitosReceptor | Typed | XSD | No | Rustdoc | [ConsultarRemitosReceptor](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarRemitosTitular | Typed | XSD | No | Rustdoc | [ConsultarRemitosTitular](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarTiposComprobante | Typed | XSD | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarTiposContingencia | Typed | XSD | No | Rustdoc | [ConsultarTiposContingencia](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarTiposEmbalaje | Typed | XSD | No | Rustdoc | [ConsultarTiposEmbalaje](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarTiposEstado | Typed | XSD | No | Rustdoc | [ConsultarTiposEstado](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarTiposMercaderia | Typed | XSD | No | Rustdoc | [ConsultarTiposMercaderia](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarTiposTitular | Typed | XSD | No | Rustdoc | [ConsultarTiposTitular](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarUnidadesMedida | Typed | XSD | No | Rustdoc | [ConsultarUnidadesMedida](../src/services/wsremazucar.rs) |
-| wsremazucar | convalidarEmisor | Typed | XSD | No | Rustdoc | [ConvalidarEmisor](../src/services/wsremazucar.rs) |
-| wsremazucar | corregirConvalidacionEmisor | Typed | XSD | No | Rustdoc | [CorregirConvalidacionEmisor](../src/services/wsremazucar.rs) |
-| wsremazucar | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wsremazucar.rs) |
-| wsremazucar | emitirRemito | Typed | XSD | No | Rustdoc | [EmitirRemito](../src/services/wsremazucar.rs) |
-| wsremazucar | generarRemito | Typed | XSD | No | Rustdoc | [GenerarRemito](../src/services/wsremazucar.rs) |
-| wsremazucar | informarContingencia | Typed | XSD | No | Rustdoc | [InformarContingencia](../src/services/wsremazucar.rs) |
-| wsremazucar | modificarConductor | Typed | XSD | No | Rustdoc | [ModificarConductor](../src/services/wsremazucar.rs) |
-| wsremcarne | anularRemito | Typed | XSD | No | Rustdoc | [AnularRemito](../src/services/wsremcarne.rs) |
-| wsremcarne | autorizarRemito | Typed | XSD | No | Rustdoc | [AutorizarRemito](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarCodigosDomicilio | Typed | XSD | No | Rustdoc | [ConsultarCodigosDomicilio](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarEstadosRemito | Typed | XSD | No | Rustdoc | [ConsultarEstadosRemito](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarGruposCarne | Typed | XSD | No | Rustdoc | [ConsultarGruposCarne](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarProvincias | Typed | XSD | No | Rustdoc | [ConsultarProvincias](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarPuntosEmision | Typed | XSD | No | Rustdoc | [ConsultarPuntosEmision](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarReceptoresValidos | Typed | XSD | No | Rustdoc | [ConsultarReceptoresValidos](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarRemito | Typed | XSD | No | Rustdoc | [ConsultarRemito](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarRemitoImporte | Typed | XSD | No | Rustdoc | [ConsultarRemitoImporte](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarRemitosAutorizador | Typed | XSD | No | Rustdoc | [ConsultarRemitosAutorizador](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarRemitosEmisor | Typed | XSD | No | Rustdoc | [ConsultarRemitosEmisor](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarRemitosReceptor | Typed | XSD | No | Rustdoc | [ConsultarRemitosReceptor](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarTiposCarne | Typed | XSD | No | Rustdoc | [ConsultarTiposCarne](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarTiposCategoriaEmisor | Typed | XSD | No | Rustdoc | [ConsultarTiposCategoriaEmisor](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarTiposCategoriaReceptor | Typed | XSD | No | Rustdoc | [ConsultarTiposCategoriaReceptor](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarTiposComprobante | Typed | XSD | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarTiposContingencia | Typed | XSD | No | Rustdoc | [ConsultarTiposContingencia](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarTiposEstado | Typed | XSD | No | Rustdoc | [ConsultarTiposEstado](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarUltimoRemitoEmitido | Typed | XSD | No | Rustdoc | [ConsultarUltimoRemitoEmitido](../src/services/wsremcarne.rs) |
-| wsremcarne | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wsremcarne.rs) |
-| wsremcarne | emitirRemito | Typed | XSD | No | Rustdoc | [EmitirRemito](../src/services/wsremcarne.rs) |
-| wsremcarne | generarRemito | Typed | XSD | No | Rustdoc | [GenerarRemito](../src/services/wsremcarne.rs) |
-| wsremcarne | generarRemitoImporte | Typed | XSD | No | Rustdoc | [GenerarRemitoImporte](../src/services/wsremcarne.rs) |
-| wsremcarne | generarRemitoRecNoCateg | Typed | XSD | No | Rustdoc | [GenerarRemitoRecNoCateg](../src/services/wsremcarne.rs) |
-| wsremcarne | generarRemitoRecNoCategImporte | Typed | XSD | No | Rustdoc | [GenerarRemitoRecNoCategImporte](../src/services/wsremcarne.rs) |
-| wsremcarne | informarContingencia | Typed | XSD | No | Rustdoc | [InformarContingencia](../src/services/wsremcarne.rs) |
-| wsremcarne | modificarViaje | Typed | XSD | No | Rustdoc | [ModificarViaje](../src/services/wsremcarne.rs) |
-| wsremcarne | registrarRecepcion | Typed | XSD | No | Rustdoc | [RegistrarRecepcion](../src/services/wsremcarne.rs) |
-| sire | anular | Typed | XSD | No | Rustdoc | [Anular](../src/services/sire.rs) |
-| sire | consultarCertificadoPorComprobante | Typed | XSD | No | Rustdoc | [ConsultarCertificadoPorComprobante](../src/services/sire.rs) |
-| sire | consultarCertificadoPorNumero | Typed | XSD | No | Rustdoc | [ConsultarCertificadoPorNumero](../src/services/sire.rs) |
-| sire | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/sire.rs) |
-| sire | emitir | Typed | XSD | No | Rustdoc | [Emitir](../src/services/sire.rs) |
-| trabajo_f931 | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/trabajo_f931.rs) |
-| trabajo_f931 | getDatosEmpleadorREPRO | Typed | XSD | No | Rustdoc | [GetDatosEmpleadorRepro](../src/services/trabajo_f931.rs) |
-| trabajo_f931 | getDeterminativa | Typed | XSD | No | Rustdoc | [GetDeterminativa](../src/services/trabajo_f931.rs) |
-| trabajo_f931 | getDeterminativaV2 | Typed | XSD | No | Rustdoc | [GetDeterminativaV2](../src/services/trabajo_f931.rs) |
-| trabajo_f931 | getRemEmpleado | Typed | XSD | No | Rustdoc | [GetRemEmpleado](../src/services/trabajo_f931.rs) |
-| trabajo_f931 | getRemEmpleadoV2 | Typed | XSD | No | Rustdoc | [GetRemEmpleadoV2](../src/services/trabajo_f931.rs) |
-| wdiautides | ActualizaDispositivo | Typed | XSD | No | Rustdoc | [ActualizaDispositivo](../src/services/wdiautides.rs) |
-| wdiautides | ConsultaContenedor | Typed | XSD | No | Rustdoc | [ConsultaContenedor](../src/services/wdiautides.rs) |
-| wdiautides | ConsultaDatosATA | Typed | XSD | No | Rustdoc | [ConsultaDatosAta](../src/services/wdiautides.rs) |
-| wdiautides | ConsultaDispositivo | Typed | XSD | No | Rustdoc | [ConsultaDispositivo](../src/services/wdiautides.rs) |
-| wdiautides | ConsultaPemaPadron | Typed | XSD | No | Rustdoc | [ConsultaPemaPadron](../src/services/wdiautides.rs) |
-| wdiautides | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wdiautides.rs) |
-| wdiautides | InicioCargaSuelta | Typed | XSD | No | Rustdoc | [InicioCargaSuelta](../src/services/wdiautides.rs) |
-| wdiautides | NovedadDispositivo | Typed | XSD | No | Rustdoc | [NovedadDispositivo](../src/services/wdiautides.rs) |
-| wgesinv | AprobarDespacho | Typed | XSD | No | Rustdoc | [AprobarDespacho](../src/services/wgesinv.rs) |
-| wgesinv | AsignarEstadoVUCEA | Typed | XSD | No | Rustdoc | [AsignarEstadoVucea](../src/services/wgesinv.rs) |
-| wgesinv | ConsultaDespachosPendientes | Typed | XSD | No | Rustdoc | [ConsultaDespachosPendientes](../src/services/wgesinv.rs) |
-| wgesinv | ConsultaIdTransaccionDespacho | Typed | XSD | No | Rustdoc | [ConsultaIdTransaccionDespacho](../src/services/wgesinv.rs) |
-| wgesinv | ConsultaVUCEAPendientes | Typed | XSD | No | Rustdoc | [ConsultaVuceaPendientes](../src/services/wgesinv.rs) |
-| wgesinv | DenegarDespacho | Typed | XSD | No | Rustdoc | [DenegarDespacho](../src/services/wgesinv.rs) |
-| wgesinv | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wgesinv.rs) |
-| wgestabref | ConsultarFechaUltAct | Typed | XSD | No | Rustdoc | [ConsultarFechaUltAct](../src/services/wgestabref.rs) |
-| wgestabref | DocumentosVigentes | Typed | XSD | No | Rustdoc | [DocumentosVigentes](../src/services/wgestabref.rs) |
-| wgestabref | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wgestabref.rs) |
-| wgestabref | ListaArancel | Typed | XSD | No | Rustdoc | [ListaArancel](../src/services/wgestabref.rs) |
-| wgestabref | ListaDatoComplementario | Typed | XSD | No | Rustdoc | [ListaDatoComplementario](../src/services/wgestabref.rs) |
-| wgestabref | ListaDescripcion | Typed | XSD | No | Rustdoc | [ListaDescripcion](../src/services/wgestabref.rs) |
-| wgestabref | ListaDescripcionDecodificacion | Typed | XSD | No | Rustdoc | [ListaDescripcionDecodificacion](../src/services/wgestabref.rs) |
-| wgestabref | ListaEmpresas | Typed | XSD | No | Rustdoc | [ListaEmpresas](../src/services/wgestabref.rs) |
-| wgestabref | ListaLugaresOperativos | Typed | XSD | No | Rustdoc | [ListaLugaresOperativos](../src/services/wgestabref.rs) |
-| wgestabref | ListaPaisesAduanas | Typed | XSD | No | Rustdoc | [ListaPaisesAduanas](../src/services/wgestabref.rs) |
-| wgestabref | ListaTablasReferencia | Typed | XSD | No | Rustdoc | [ListaTablasReferencia](../src/services/wgestabref.rs) |
-| wgestabref | ListaTablasReferenciaServicio | Typed | XSD | No | Rustdoc | [ListaTablasReferenciaServicio](../src/services/wgestabref.rs) |
-| wgestabref | ListaVigencias | Typed | XSD | No | Rustdoc | [ListaVigencias](../src/services/wgestabref.rs) |
-| wconsdepfiel | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wconsdepfiel.rs) |
-| wconsdepfiel | ListaEstado | Typed | XSD | No | Rustdoc | [ListaEstado](../src/services/wconsdepfiel.rs) |
-| wconsdepfiel | PndListaEndo | Typed | XSD | No | Rustdoc | [PndListaEndo](../src/services/wconsdepfiel.rs) |
-| wgestiendaslibres | ArmarPack | Typed | XSD | No | Rustdoc | [ArmarPack](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | CambiarCodigoProducto | Typed | XSD | No | Rustdoc | [CambiarCodigoProducto](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | ConsultarDIFE | Typed | XSD | No | Rustdoc | [ConsultarDife](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | ConsultarMovimientos | Typed | XSD | No | Rustdoc | [ConsultarMovimientos](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | ConsultarPack | Typed | XSD | No | Rustdoc | [ConsultarPack](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | ConsultarStock | Typed | XSD | No | Rustdoc | [ConsultarStock](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | DesarmarPack | Typed | XSD | No | Rustdoc | [DesarmarPack](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | DestruirMercaderia | Typed | XSD | No | Rustdoc | [DestruirMercaderia](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | DevolverMercaderia | Typed | XSD | No | Rustdoc | [DevolverMercaderia](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | GetMovimiento | Typed | XSD | No | Rustdoc | [GetMovimiento](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | IngresarMercaderia | Typed | XSD | No | Rustdoc | [IngresarMercaderia](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | RegistrarJustificacionDIFE | Typed | XSD | No | Rustdoc | [RegistrarJustificacionDife](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | RegistrarNotaDebitoCredito | Typed | XSD | No | Rustdoc | [RegistrarNotaDebitoCredito](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | SalidaParticular | Typed | XSD | No | Rustdoc | [SalidaParticular](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | TrasladarMercaderia | Typed | XSD | No | Rustdoc | [TrasladarMercaderia](../src/services/wgestiendaslibres.rs) |
-| wgestiendaslibres | VentaMercaderia | Typed | XSD | No | Rustdoc | [VentaMercaderia](../src/services/wgestiendaslibres.rs) |
-| wgesprecintosdepfis | ConsultaCemaPadron | Typed | XSD | No | Rustdoc | [ConsultaCemaPadron](../src/services/wgesprecintosdepfis.rs) |
-| wgesprecintosdepfis | ConsultarPrecintos | Typed | XSD | No | Rustdoc | [ConsultarPrecintos](../src/services/wgesprecintosdepfis.rs) |
-| wgesprecintosdepfis | ConsultarPrecintosPendientes | Typed | XSD | No | Rustdoc | [ConsultarPrecintosPendientes](../src/services/wgesprecintosdepfis.rs) |
-| wgesprecintosdepfis | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wgesprecintosdepfis.rs) |
-| wgesprecintosdepfis | InformarEstadoPrecintos | Typed | XSD | No | Rustdoc | [InformarEstadoPrecintos](../src/services/wgesprecintosdepfis.rs) |
-| wgesprecintosdepfis | IniciarMonitoreo | Typed | XSD | No | Rustdoc | [IniciarMonitoreo](../src/services/wgesprecintosdepfis.rs) |
-| wgesprecintosdepfis | NovedadPrecinto | Typed | XSD | No | Rustdoc | [NovedadPrecinto](../src/services/wgesprecintosdepfis.rs) |
-| wgesprecintosdepfis | TerminarMonitoreo | Typed | XSD | No | Rustdoc | [TerminarMonitoreo](../src/services/wgesprecintosdepfis.rs) |
-| wdigdepfiel | AvisoDigit | Typed | XSD | No | Rustdoc | [AvisoDigit](../src/services/wdigdepfiel.rs) |
-| wdigdepfiel | AvisoRecepAcept | Typed | XSD | No | Rustdoc | [AvisoRecepAcept](../src/services/wdigdepfiel.rs) |
-| wdigdepfiel | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wdigdepfiel.rs) |
-| wutigopdeclaraciones | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wutigopdeclaraciones.rs) |
-| wutigopdeclaraciones | ListaGOPBloqueos | Typed | XSD | No | Rustdoc | [ListaGopBloqueos](../src/services/wutigopdeclaraciones.rs) |
-| wutigopdeclaraciones | ListaGOPCancelaA | Typed | XSD | No | Rustdoc | [ListaGopCancelaA](../src/services/wutigopdeclaraciones.rs) |
-| wutigopdeclaraciones | ListaGOPCaratDeta | Typed | XSD | No | Rustdoc | [ListaGopCaratDeta](../src/services/wutigopdeclaraciones.rs) |
-| wutigopdeclaraciones | ListaGOPEstados | Typed | XSD | No | Rustdoc | [ListaGopEstados](../src/services/wutigopdeclaraciones.rs) |
-| wutigopdeclaraciones | ListaGOPItemsCancelados | Typed | XSD | No | Rustdoc | [ListaGopItemsCancelados](../src/services/wutigopdeclaraciones.rs) |
-| wutigopdeclaraciones | ListaGOPItemsDeta | Typed | XSD | No | Rustdoc | [ListaGopItemsDeta](../src/services/wutigopdeclaraciones.rs) |
-| wutigopdeclaraciones | ListaGOPLiquiDeta | Typed | XSD | No | Rustdoc | [ListaGopLiquiDeta](../src/services/wutigopdeclaraciones.rs) |
-| wutigopdeclaraciones | PndListaGOPDetallada | Typed | XSD | No | Rustdoc | [PndListaGopDetallada](../src/services/wutigopdeclaraciones.rs) |
-| wutigopdeclaraciones | PndListaGOPEstados | Typed | XSD | No | Rustdoc | [PndListaGopEstados](../src/services/wutigopdeclaraciones.rs) |
-| wdepmovimientos | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wdepmovimientos.rs) |
-| wdepmovimientos | WdepIngresos | Typed | XSD | No | Rustdoc | [WdepIngresos](../src/services/wdepmovimientos.rs) |
-| wdepmovimientos | WdepListaTitulosPorContenedor | Typed | XSD | No | Rustdoc | [WdepListaTitulosPorContenedor](../src/services/wdepmovimientos.rs) |
-| wdepmovimientos | WdepListarRutas | Typed | XSD | No | Rustdoc | [WdepListarRutas](../src/services/wdepmovimientos.rs) |
-| wdepmovimientos | WdepSalidas | Typed | XSD | No | Rustdoc | [WdepSalidas](../src/services/wdepmovimientos.rs) |
-| wdepmovimientos | WdepSalidasPorMT | Typed | XSD | No | Rustdoc | [WdepSalidasPorMt](../src/services/wdepmovimientos.rs) |
-| wenysa | CargaDatosVehiculo | Typed | XSD | No | Rustdoc | [CargaDatosVehiculo](../src/services/wenysa.rs) |
-| wenysa | CargaEventoEntradaSalida | Typed | XSD | No | Rustdoc | [CargaEventoEntradaSalida](../src/services/wenysa.rs) |
-| wenysa | ConsultaDatosVehiculo | Typed | XSD | No | Rustdoc | [ConsultaDatosVehiculo](../src/services/wenysa.rs) |
-| wenysa | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wenysa.rs) |
-| wenysa | GetVersion | Typed | XSD | Pass | Rustdoc | [GetVersion](../src/services/wenysa.rs) |
-| wenysa | NotificaSalidaObservada | Typed | XSD | No | Rustdoc | [NotificaSalidaObservada](../src/services/wenysa.rs) |
-| wssv | ListarAlarmas | Typed | XSD | No | Rustdoc | [ListarAlarmas](../src/services/wssv.rs) |
-| wssv | ListarTraslado | Typed | XSD | No | Rustdoc | [ListarTraslado](../src/services/wssv.rs) |
-| wssv | ListarTrasladosActivos | Typed | XSD | No | Rustdoc | [ListarTrasladosActivos](../src/services/wssv.rs) |
-| wssv | Reporte | Typed | XSD | No | Rustdoc | [Reporte](../src/services/wssv.rs) |
-| wssv | TrasladoBegin | Typed | XSD | No | Rustdoc | [TrasladoBegin](../src/services/wssv.rs) |
-| wssv | TrasladoEnd | Typed | XSD | No | Rustdoc | [TrasladoEnd](../src/services/wssv.rs) |
-| wssv | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wssv.rs) |
-| wconsdeclaracion | BloqueosIntervenciones | Typed | XSD | No | Rustdoc | [BloqueosIntervenciones](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | BloqueosLista | Typed | XSD | No | Rustdoc | [BloqueosLista](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | ConsultarBloqueosSEDI | Typed | XSD | No | Rustdoc | [ConsultarBloqueosSedi](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | ConsultarCancelacionDetallada | Typed | XSD | No | Rustdoc | [ConsultarCancelacionDetallada](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | ConsultarDenunciasDetallada | Typed | XSD | No | Rustdoc | [ConsultarDenunciasDetallada](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DestinacionesExpoCumplidasLista | Typed | XSD | No | Rustdoc | [DestinacionesExpoCumplidasLista](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaBultos | Typed | XSD | No | Rustdoc | [DetalladaBultos](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaCaratula | Typed | XSD | No | Rustdoc | [DetalladaCaratula](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaCaratulaOfic | Typed | XSD | No | Rustdoc | [DetalladaCaratulaOfic](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaDocumentos | Typed | XSD | No | Rustdoc | [DetalladaDocumentos](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaEstado | Typed | XSD | No | Rustdoc | [DetalladaEstado](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaItems | Typed | XSD | No | Rustdoc | [DetalladaItems](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaLiquidacionItems | Typed | XSD | No | Rustdoc | [DetalladaLiquidacionItems](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaLiquidaciones | Typed | XSD | No | Rustdoc | [DetalladaLiquidaciones](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaLiquidacionesBoletas | Typed | XSD | No | Rustdoc | [DetalladaLiquidacionesBoletas](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaLiquidacionesBoletasDetalle | Typed | XSD | No | Rustdoc | [DetalladaLiquidacionesBoletasDetalle](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaLiquidacionesDetalle | Typed | XSD | No | Rustdoc | [DetalladaLiquidacionesDetalle](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaLiquidacionesGarantias | Typed | XSD | No | Rustdoc | [DetalladaLiquidacionesGarantias](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaLiquidacionesGarantiasDetalle | Typed | XSD | No | Rustdoc | [DetalladaLiquidacionesGarantiasDetalle](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaListaDeclaraciones | Typed | XSD | No | Rustdoc | [DetalladaListaDeclaraciones](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaOtrosDatos | Typed | XSD | No | Rustdoc | [DetalladaOtrosDatos](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaSubitem | Typed | XSD | No | Rustdoc | [DetalladaSubitem](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaSubitemOfic | Typed | XSD | No | Rustdoc | [DetalladaSubitemOfic](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | DetalladaTituloTransporte | Typed | XSD | No | Rustdoc | [DetalladaTituloTransporte](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | Intervencion3OrgDetalle | Typed | XSD | No | Rustdoc | [Intervencion3OrgDetalle](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | Intervenciones3OrgLista | Typed | XSD | No | Rustdoc | [Intervenciones3OrgLista](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | PENListaNovedades | Typed | XSD | No | Rustdoc | [PenListaNovedades](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | SimiDjaiCancelaciones | Typed | XSD | No | Rustdoc | [SimiDjaiCancelaciones](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | SimiDjaiItems | Typed | XSD | No | Rustdoc | [SimiDjaiItems](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | SimiDjaiListaDeclaraciones | Typed | XSD | No | Rustdoc | [SimiDjaiListaDeclaraciones](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | SimiDjaiSubitems | Typed | XSD | No | Rustdoc | [SimiDjaiSubitems](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | SuspensivasCancelaciones | Typed | XSD | No | Rustdoc | [SuspensivasCancelaciones](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | SuspensivasItems | Typed | XSD | No | Rustdoc | [SuspensivasItems](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | SuspensivasListaDeclaraciones | Typed | XSD | No | Rustdoc | [SuspensivasListaDeclaraciones](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | SuspensivasSubitems | Typed | XSD | No | Rustdoc | [SuspensivasSubitems](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | ZonaFrancaCanceladasPorDecla | Typed | XSD | No | Rustdoc | [ZonaFrancaCanceladasPorDecla](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | ZonaFrancaItems | Typed | XSD | No | Rustdoc | [ZonaFrancaItems](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | ZonaFrancaListaDeclaraciones | Typed | XSD | No | Rustdoc | [ZonaFrancaListaDeclaraciones](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | ZonaFrancaQueCancelanDecla | Typed | XSD | No | Rustdoc | [ZonaFrancaQueCancelanDecla](../src/services/wconsdeclaracion.rs) |
-| wconsdeclaracion | ZonaFrancaSubitems | Typed | XSD | No | Rustdoc | [ZonaFrancaSubitems](../src/services/wconsdeclaracion.rs) |
-| wconsrecaudacion | BeneficiosExpoDestinaciones | Typed | XSD | No | Rustdoc | [BeneficiosExpoDestinaciones](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | BeneficiosExpoDetalle | Typed | XSD | No | Rustdoc | [BeneficiosExpoDetalle](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | BeneficiosExpoDevoluciones | Typed | XSD | No | Rustdoc | [BeneficiosExpoDevoluciones](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | BeneficiosExpoRequisitos | Typed | XSD | No | Rustdoc | [BeneficiosExpoRequisitos](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | ConsultarCumpCtrlDivisaXEst | Typed | XSD | No | Rustdoc | [ConsultarCumpCtrlDivisaXEst](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | ConsultarResultadoValoracion | Typed | XSD | No | Rustdoc | [ConsultarResultadoValoracion](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | ConsultarVepXDestinacion | Typed | XSD | No | Rustdoc | [ConsultarVepXDestinacion](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | ConsultarVepXFechaCumplido | Typed | XSD | No | Rustdoc | [ConsultarVepXFechaCumplido](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | ConsultarVepXFechaPago | Typed | XSD | No | Rustdoc | [ConsultarVepXFechaPago](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | ConsultarVepXLiqManual | Typed | XSD | No | Rustdoc | [ConsultarVepXLiqManual](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | CtrlDivDestInformadaLista | Typed | XSD | No | Rustdoc | [CtrlDivDestInformadaLista](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | DepAfecPorBoleta | Typed | XSD | No | Rustdoc | [DepAfecPorBoleta](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | DepAfecPorBoletaDetalle | Typed | XSD | No | Rustdoc | [DepAfecPorBoletaDetalle](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | DepAfecPorFecha | Typed | XSD | No | Rustdoc | [DepAfecPorFecha](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | DepAfecPorFechaDetalle | Typed | XSD | No | Rustdoc | [DepAfecPorFechaDetalle](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | DepAfecPorSaldo | Typed | XSD | No | Rustdoc | [DepAfecPorSaldo](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | DepAfecPorSaldoDetalle | Typed | XSD | No | Rustdoc | [DepAfecPorSaldoDetalle](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | GarantiasAfectaciones | Typed | XSD | No | Rustdoc | [GarantiasAfectaciones](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | GarantiasLista | Typed | XSD | No | Rustdoc | [GarantiasLista](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | LiqManualesDetallePago | Typed | XSD | No | Rustdoc | [LiqManualesDetallePago](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | LiqManualesLista | Typed | XSD | No | Rustdoc | [LiqManualesLista](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | LiquidacionesLista | Typed | XSD | No | Rustdoc | [LiquidacionesLista](../src/services/wconsrecaudacion.rs) |
-| wconsrecaudacion | LiquidacionesOperAsociadas | Typed | XSD | No | Rustdoc | [LiquidacionesOperAsociadas](../src/services/wconsrecaudacion.rs) |
-| wconscuit | ConsultarBenefExpoDet | Typed | XSD | No | Rustdoc | [ConsultarBenefExpoDet](../src/services/wconscuit.rs) |
-| wconscuit | ConsultarBenefExpoTot | Typed | XSD | No | Rustdoc | [ConsultarBenefExpoTot](../src/services/wconscuit.rs) |
-| wconscuit | ConsultarDeudaAduaNoVencEnc | Typed | XSD | No | Rustdoc | [ConsultarDeudaAduaNoVencEnc](../src/services/wconscuit.rs) |
-| wconscuit | ConsultarDeudaAduaVencEnc | Typed | XSD | No | Rustdoc | [ConsultarDeudaAduaVencEnc](../src/services/wconscuit.rs) |
-| wconscuit | ConsultarDeudaAduaVencExcPag | Typed | XSD | No | Rustdoc | [ConsultarDeudaAduaVencExcPag](../src/services/wconscuit.rs) |
-| wconscuit | ConsultarDeudaAduaVencImpPmf | Typed | XSD | No | Rustdoc | [ConsultarDeudaAduaVencImpPmf](../src/services/wconscuit.rs) |
-| wconscuit | ConsultarDeudores | Typed | XSD | No | Rustdoc | [ConsultarDeudores](../src/services/wconscuit.rs) |
-| wconscuit | ConsultarHabilitRegCVDI | Typed | XSD | No | Rustdoc | [ConsultarHabilitRegCvdi](../src/services/wconscuit.rs) |
-| wconscuit | ConsultarSanciones | Typed | XSD | No | Rustdoc | [ConsultarSanciones](../src/services/wconscuit.rs) |
-| wconscuit | ConsultarTransfCbuExpoDet | Typed | XSD | No | Rustdoc | [ConsultarTransfCbuExpoDet](../src/services/wconscuit.rs) |
-| wconscuit | ConsultarTransfCbuExpoList | Typed | XSD | No | Rustdoc | [ConsultarTransfCbuExpoList](../src/services/wconscuit.rs) |
-| wconscuit | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wconscuit.rs) |
-| wconscuit | DummyTestConnection | Typed | XSD | No | Rustdoc | [DummyTestConnection](../src/services/wconscuit.rs) |
-| wconsdepositariofiel | ConsultarDevPendRpta | Typed | XSD | No | Rustdoc | [ConsultarDevPendRpta](../src/services/wconsdepositariofiel.rs) |
-| wconsdepositariofiel | ConsultarDocNoDigitalizada | Typed | XSD | No | Rustdoc | [ConsultarDocNoDigitalizada](../src/services/wconsdepositariofiel.rs) |
-| wconsdepositariofiel | ConsultarDocPendienteRpta | Typed | XSD | No | Rustdoc | [ConsultarDocPendienteRpta](../src/services/wconsdepositariofiel.rs) |
-| wconsdepositariofiel | ConsultarEstadoDelLegajo | Typed | XSD | No | Rustdoc | [ConsultarEstadoDelLegajo](../src/services/wconsdepositariofiel.rs) |
-| wconsdepositariofiel | ConsultarHistorialDelLegajo | Typed | XSD | No | Rustdoc | [ConsultarHistorialDelLegajo](../src/services/wconsdepositariofiel.rs) |
-| wconsdepositariofiel | ConsultarLegajoRatificacion | Typed | XSD | No | Rustdoc | [ConsultarLegajoRatificacion](../src/services/wconsdepositariofiel.rs) |
-| wconsdepositariofiel | ConsultarLegajosPorInhabilitar | Typed | XSD | No | Rustdoc | [ConsultarLegajosPorInhabilitar](../src/services/wconsdepositariofiel.rs) |
-| wconsdepositariofiel | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wconsdepositariofiel.rs) |
-| wconsdepositariofiel | DummyTestConnection | Typed | XSD | No | Rustdoc | [DummyTestConnection](../src/services/wconsdepositariofiel.rs) |
-| wgescomunicacionembarque | AnularCOEM | Typed | XSD | No | Rustdoc | [AnularCoem](../src/services/wgescomunicacionembarque.rs) |
-| wgescomunicacionembarque | AnularCaratula | Typed | XSD | No | Rustdoc | [AnularCaratula](../src/services/wgescomunicacionembarque.rs) |
-| wgescomunicacionembarque | AnularSolicitud | Typed | XSD | No | Rustdoc | [AnularSolicitud](../src/services/wgescomunicacionembarque.rs) |
-| wgescomunicacionembarque | CerrarCOEM | Typed | XSD | No | Rustdoc | [CerrarCoem](../src/services/wgescomunicacionembarque.rs) |
-| wgescomunicacionembarque | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wgescomunicacionembarque.rs) |
-| wgescomunicacionembarque | RectificarCOEM | Typed | XSD | No | Rustdoc | [RectificarCoem](../src/services/wgescomunicacionembarque.rs) |
-| wgescomunicacionembarque | RectificarCaratula | Typed | XSD | No | Rustdoc | [RectificarCaratula](../src/services/wgescomunicacionembarque.rs) |
-| wgescomunicacionembarque | RegistrarCOEM | Typed | XSD | No | Rustdoc | [RegistrarCoem](../src/services/wgescomunicacionembarque.rs) |
-| wgescomunicacionembarque | RegistrarCaratula | Typed | XSD | No | Rustdoc | [RegistrarCaratula](../src/services/wgescomunicacionembarque.rs) |
-| wgescomunicacionembarque | SolicitarAnulacionCOEM | Typed | XSD | No | Rustdoc | [SolicitarAnulacionCoem](../src/services/wgescomunicacionembarque.rs) |
-| wgescomunicacionembarque | SolicitarCambioBuque | Typed | XSD | No | Rustdoc | [SolicitarCambioBuque](../src/services/wgescomunicacionembarque.rs) |
-| wgescomunicacionembarque | SolicitarCambioFechas | Typed | XSD | No | Rustdoc | [SolicitarCambioFechas](../src/services/wgescomunicacionembarque.rs) |
-| wgescomunicacionembarque | SolicitarCambioLOT | Typed | XSD | No | Rustdoc | [SolicitarCambioLot](../src/services/wgescomunicacionembarque.rs) |
-| wgescomunicacionembarque | SolicitarCierreCargaContoBulto | Typed | XSD | No | Rustdoc | [SolicitarCierreCargaContoBulto](../src/services/wgescomunicacionembarque.rs) |
-| wgescomunicacionembarque | SolicitarCierreCargaGranel | Typed | XSD | No | Rustdoc | [SolicitarCierreCargaGranel](../src/services/wgescomunicacionembarque.rs) |
-| wgescomunicacionembarque | SolicitarNoABordo | Typed | XSD | No | Rustdoc | [SolicitarNoABordo](../src/services/wgescomunicacionembarque.rs) |
-| wconscomunicacionembarque | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wconscomunicacionembarque.rs) |
-| wconscomunicacionembarque | DummyTestConnection | Typed | XSD | No | Rustdoc | [DummyTestConnection](../src/services/wconscomunicacionembarque.rs) |
-| wconscomunicacionembarque | DummyTestConnectionOrg | Typed | XSD | No | Rustdoc | [DummyTestConnectionOrg](../src/services/wconscomunicacionembarque.rs) |
-| wconscomunicacionembarque | ObtenerConsultaEstadosCOEM | Typed | XSD | No | Rustdoc | [ObtenerConsultaEstadosCoem](../src/services/wconscomunicacionembarque.rs) |
-| wconscomunicacionembarque | ObtenerConsultaNoAbordo | Typed | XSD | No | Rustdoc | [ObtenerConsultaNoAbordo](../src/services/wconscomunicacionembarque.rs) |
-| wconscomunicacionembarque | ObtenerConsultaSolicitudes | Typed | XSD | No | Rustdoc | [ObtenerConsultaSolicitudes](../src/services/wconscomunicacionembarque.rs) |
-| wutidestinaciones | ConsultaDesconsolidacion | Typed | XSD | No | Rustdoc | [ConsultaDesconsolidacion](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ConsultaPorContenedor | Typed | XSD | No | Rustdoc | [ConsultaPorContenedor](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ConsultaPorNroSalida | Typed | XSD | No | Rustdoc | [ConsultaPorNroSalida](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaContenedoresExpo | Typed | XSD | No | Rustdoc | [ListaContenedoresExpo](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaDepositos | Typed | XSD | No | Rustdoc | [ListaDepositos](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaDetallada | Typed | XSD | No | Rustdoc | [ListaDetallada](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaSumaria | Typed | XSD | No | Rustdoc | [ListaSumaria](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaSumariaContenedores | Typed | XSD | No | Rustdoc | [ListaSumariaContenedores](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaSumariaLineaMercaderia | Typed | XSD | No | Rustdoc | [ListaSumariaLineaMercaderia](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaSumariaNoRel | Typed | XSD | No | Rustdoc | [ListaSumariaNoRel](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaSumariaNroVuelo | Typed | XSD | No | Rustdoc | [ListaSumariaNroVuelo](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaSumariaSoloCaratula | Typed | XSD | No | Rustdoc | [ListaSumariaSoloCaratula](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaSumariaTitulos | Typed | XSD | No | Rustdoc | [ListaSumariaTitulos](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaTitulo | Typed | XSD | No | Rustdoc | [ListaTitulo](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | PndListaContenedores | Typed | XSD | No | Rustdoc | [PndListaContenedores](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | PndListaContenedoresConFecha | Typed | XSD | No | Rustdoc | [PndListaContenedoresConFecha](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | PndListaDeposito | Typed | XSD | No | Rustdoc | [PndListaDeposito](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | PndListaDepositoConFecha | Typed | XSD | No | Rustdoc | [PndListaDepositoConFecha](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | PndListaDetallada | Typed | XSD | No | Rustdoc | [PndListaDetallada](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | PndListaDetalladaConFecha | Typed | XSD | No | Rustdoc | [PndListaDetalladaConFecha](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | PndListaSumaria | Typed | XSD | No | Rustdoc | [PndListaSumaria](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | PndListaSumariaConFecha | Typed | XSD | No | Rustdoc | [PndListaSumariaConFecha](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | PndListaTitulos | Typed | XSD | No | Rustdoc | [PndListaTitulos](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | PndListaTitulosConFecha | Typed | XSD | No | Rustdoc | [PndListaTitulosConFecha](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | listaDestinacionesPorArribar | Typed | XSD | No | Rustdoc | [ListaDestinacionesPorArribar](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | listaPemaPorMedioTransporte | Typed | XSD | No | Rustdoc | [ListaPemaPorMedioTransporte](../src/services/wutidestinaciones.rs) |
-| wsfecred | aceptarFECred | Typed | XSD | No | Rustdoc | [AceptarFeCred](../src/services/wsfecred.rs) |
-| wsfecred | consultarComprobantes | Typed | XSD | No | Rustdoc | [ConsultarComprobantes](../src/services/wsfecred.rs) |
-| wsfecred | consultarCtaCte | Typed | XSD | No | Rustdoc | [ConsultarCtaCte](../src/services/wsfecred.rs) |
-| wsfecred | consultarCtasCtes | Typed | XSD | No | Rustdoc | [ConsultarCtasCtes](../src/services/wsfecred.rs) |
-| wsfecred | consultarCuentasEnAgtDptoCltv | Typed | XSD | No | Rustdoc | [ConsultarCuentasEnAgtDptoCltv](../src/services/wsfecred.rs) |
-| wsfecred | consultarFacturasAgtDptoCltv | Typed | XSD | No | Rustdoc | [ConsultarFacturasAgtDptoCltv](../src/services/wsfecred.rs) |
-| wsfecred | consultarHistorialEstadosComprobante | Typed | XSD | No | Rustdoc | [ConsultarHistorialEstadosComprobante](../src/services/wsfecred.rs) |
-| wsfecred | consultarHistorialEstadosCtaCte | Typed | XSD | No | Rustdoc | [ConsultarHistorialEstadosCtaCte](../src/services/wsfecred.rs) |
-| wsfecred | consultarMontoObligadoRecepcion | Typed | XSD | No | Rustdoc | [ConsultarMontoObligadoRecepcion](../src/services/wsfecred.rs) |
-| wsfecred | consultarObligadoRecepcion | Typed | XSD | No | Rustdoc | [ConsultarObligadoRecepcion](../src/services/wsfecred.rs) |
-| wsfecred | consultarTiposAjustesOperacion | Typed | XSD | No | Rustdoc | [ConsultarTiposAjustesOperacion](../src/services/wsfecred.rs) |
-| wsfecred | consultarTiposFormasCancelacion | Typed | XSD | No | Rustdoc | [ConsultarTiposFormasCancelacion](../src/services/wsfecred.rs) |
-| wsfecred | consultarTiposMotivosRechazo | Typed | XSD | No | Rustdoc | [ConsultarTiposMotivosRechazo](../src/services/wsfecred.rs) |
-| wsfecred | consultarTiposRetenciones | Typed | XSD | No | Rustdoc | [ConsultarTiposRetenciones](../src/services/wsfecred.rs) |
-| wsfecred | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wsfecred.rs) |
-| wsfecred | informarCancelacionTotalFECred | Typed | XSD | No | Rustdoc | [InformarCancelacionTotalFeCred](../src/services/wsfecred.rs) |
-| wsfecred | informarFacturaAgtDptoCltv | Typed | XSD | No | Rustdoc | [InformarFacturaAgtDptoCltv](../src/services/wsfecred.rs) |
-| wsfecred | modificarOpcionTransferencia | Typed | XSD | No | Rustdoc | [ModificarOpcionTransferencia](../src/services/wsfecred.rs) |
-| wsfecred | obtenerRemitos | Typed | XSD | No | Rustdoc | [ObtenerRemitos](../src/services/wsfecred.rs) |
-| wsfecred | rechazarFECred | Typed | XSD | No | Rustdoc | [RechazarFeCred](../src/services/wsfecred.rs) |
-| wsfecred | rechazarNotaDC | Typed | XSD | No | Rustdoc | [RechazarNotaDc](../src/services/wsfecred.rs) |
-| wsfecredsca | confirmarRecepcionFacturas | Typed | XSD | No | Rustdoc | [ConfirmarRecepcionFacturas](../src/services/wsfecredsca.rs) |
-| wsfecredsca | consultarFacturasAceptadas | Typed | XSD | No | Rustdoc | [ConsultarFacturasAceptadas](../src/services/wsfecredsca.rs) |
-| wsfecredsca | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wsfecredsca.rs) |
-| wsfecredagente | altaCuentasAgente | Typed | XSD | No | Rustdoc | [AltaCuentasAgente](../src/services/wsfecredagente.rs) |
-| wsfecredagente | bajaCuentasAgente | Typed | XSD | No | Rustdoc | [BajaCuentasAgente](../src/services/wsfecredagente.rs) |
-| wsfecredagente | confirmarFacturasInformadas | Typed | XSD | No | Rustdoc | [ConfirmarFacturasInformadas](../src/services/wsfecredagente.rs) |
-| wsfecredagente | consultarCuentasAgente | Typed | XSD | No | Rustdoc | [ConsultarCuentasAgente](../src/services/wsfecredagente.rs) |
-| wsfecredagente | consultarFacturasInformadas | Typed | XSD | No | Rustdoc | [ConsultarFacturasInformadas](../src/services/wsfecredagente.rs) |
-| wsfecredagente | dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wsfecredagente.rs) |
+| wsddjj | consulta | Typed | XSD · HTTP · read | No | Rustdoc | [Consulta](../src/services/wsddjj.rs) |
+| wsddjj | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsddjj.rs) |
+| wsddjj | upload | Typed | XSD · HTTP · write | No | Rustdoc | [Upload](../src/services/wsddjj.rs) |
+| wsrgiva | consultarConstanciaPorLote_v2 | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarConstanciaPorLoteV2](../src/services/wsrgiva.rs) |
+| wsrgiva | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsrgiva.rs) |
+| wstabaco | confirmarCambioTitularSinMovFisico | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarCambioTitularSinMovFisico](../src/services/wstabaco.rs) |
+| wstabaco | consultarCathesSolicitados | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCathesSolicitados](../src/services/wstabaco.rs) |
+| wstabaco | consultarCathesVinculados | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCathesVinculados](../src/services/wstabaco.rs) |
+| wstabaco | consultarElaboracionProductos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarElaboracionProductos](../src/services/wstabaco.rs) |
+| wstabaco | consultarExistenciaInicialCata | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarExistenciaInicialCata](../src/services/wstabaco.rs) |
+| wstabaco | consultarParametrosProductivos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarParametrosProductivos](../src/services/wstabaco.rs) |
+| wstabaco | consultarSolicCambioTitularAprobadas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicCambioTitularAprobadas](../src/services/wstabaco.rs) |
+| wstabaco | consultarSolicCambioTitularPendientes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicCambioTitularPendientes](../src/services/wstabaco.rs) |
+| wstabaco | consultarSolicCambioTitularRechazadas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicCambioTitularRechazadas](../src/services/wstabaco.rs) |
+| wstabaco | consultarSolicDesnatPendientes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicDesnatPendientes](../src/services/wstabaco.rs) |
+| wstabaco | consultarSolicDesnatProcesadas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicDesnatProcesadas](../src/services/wstabaco.rs) |
+| wstabaco | consultarSolicitudCambioTitular | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicitudCambioTitular](../src/services/wstabaco.rs) |
+| wstabaco | consultarSolicitudDesnaturalizacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicitudDesnaturalizacion](../src/services/wstabaco.rs) |
+| wstabaco | consultarTiposComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wstabaco.rs) |
+| wstabaco | consultarTiposEstadoCathe | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposEstadoCathe](../src/services/wstabaco.rs) |
+| wstabaco | consultarTiposEstadoSolicitudCambioTitular | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposEstadoSolicitudCambioTitular](../src/services/wstabaco.rs) |
+| wstabaco | consultarTiposMercaderia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposMercaderia](../src/services/wstabaco.rs) |
+| wstabaco | consultarTiposProductoElaborado | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposProductoElaborado](../src/services/wstabaco.rs) |
+| wstabaco | consultarTiposResultadoDesnaturalizacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposResultadoDesnaturalizacion](../src/services/wstabaco.rs) |
+| wstabaco | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wstabaco.rs) |
+| wstabaco | informarElaboracionProductos | Typed | XSD · HTTP · write | No | Rustdoc | [InformarElaboracionProductos](../src/services/wstabaco.rs) |
+| wstabaco | informarExistenciaInicialCata | Typed | XSD · HTTP · write | No | Rustdoc | [InformarExistenciaInicialCata](../src/services/wstabaco.rs) |
+| wstabaco | informarParametrosProductivos | Typed | XSD · HTTP · write | No | Rustdoc | [InformarParametrosProductivos](../src/services/wstabaco.rs) |
+| wstabaco | solicitarCambioTitularSinMovFisico | Typed | XSD · HTTP · write | No | Rustdoc | [SolicitarCambioTitularSinMovFisico](../src/services/wstabaco.rs) |
+| wstabaco | solicitarCathesTabacoElaborado | Typed | XSD · HTTP · write | No | Rustdoc | [SolicitarCathesTabacoElaborado](../src/services/wstabaco.rs) |
+| wstabaco | solicitarCathesTabacoImportado | Typed | XSD · HTTP · write | No | Rustdoc | [SolicitarCathesTabacoImportado](../src/services/wstabaco.rs) |
+| wstabaco | solicitarDesnaturalizacion | Typed | XSD · HTTP · write | No | Rustdoc | [SolicitarDesnaturalizacion](../src/services/wstabaco.rs) |
+| wstabaco | vincularCathesTabacoElaborado | Typed | XSD · HTTP · write | No | Rustdoc | [VincularCathesTabacoElaborado](../src/services/wstabaco.rs) |
+| wstabaco | vincularCathesTabacoImportado | Typed | XSD · HTTP · write | No | Rustdoc | [VincularCathesTabacoImportado](../src/services/wstabaco.rs) |
+| wsicdb | consultarBeneficios | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarBeneficios](../src/services/wsicdb.rs) |
+| wsicdb | consultarEnteExentoLey25413 | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEnteExentoLey25413](../src/services/wsicdb.rs) |
+| wsicdb | consultarEntesExentosLey25413 | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEntesExentosLey25413](../src/services/wsicdb.rs) |
+| wsicdb | consultarEstadoCuentaPorFecha | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEstadoCuentaPorFecha](../src/services/wsicdb.rs) |
+| wsicdb | consultarEstados | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEstados](../src/services/wsicdb.rs) |
+| wsicdb | consultarInscriptosRegistro | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarInscriptosRegistro](../src/services/wsicdb.rs) |
+| wsicdb | consultarNovedadesPorFecha | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarNovedadesPorFecha](../src/services/wsicdb.rs) |
+| wsicdb | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsicdb.rs) |
+| wsremharina | anularRemito | Typed | XSD · HTTP · write | No | Rustdoc | [AnularRemito](../src/services/wsremharina.rs) |
+| wsremharina | autorizarRemito | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarRemito](../src/services/wsremharina.rs) |
+| wsremharina | consultarAduanas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarAduanas](../src/services/wsremharina.rs) |
+| wsremharina | consultarCodigosDomicilio | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCodigosDomicilio](../src/services/wsremharina.rs) |
+| wsremharina | consultarEstadosRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEstadosRemito](../src/services/wsremharina.rs) |
+| wsremharina | consultarPaises | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPaises](../src/services/wsremharina.rs) |
+| wsremharina | consultarProvincias | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarProvincias](../src/services/wsremharina.rs) |
+| wsremharina | consultarPuntosEmision | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosEmision](../src/services/wsremharina.rs) |
+| wsremharina | consultarReceptoresValidos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarReceptoresValidos](../src/services/wsremharina.rs) |
+| wsremharina | consultarRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemito](../src/services/wsremharina.rs) |
+| wsremharina | consultarRemitosAutorizador | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosAutorizador](../src/services/wsremharina.rs) |
+| wsremharina | consultarRemitosEmisor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosEmisor](../src/services/wsremharina.rs) |
+| wsremharina | consultarRemitosReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosReceptor](../src/services/wsremharina.rs) |
+| wsremharina | consultarTiposComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wsremharina.rs) |
+| wsremharina | consultarTiposContingencia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposContingencia](../src/services/wsremharina.rs) |
+| wsremharina | consultarTiposEmbalaje | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposEmbalaje](../src/services/wsremharina.rs) |
+| wsremharina | consultarTiposEstado | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposEstado](../src/services/wsremharina.rs) |
+| wsremharina | consultarTiposMercaderia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposMercaderia](../src/services/wsremharina.rs) |
+| wsremharina | consultarUltimoRemitoEmitido | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoRemitoEmitido](../src/services/wsremharina.rs) |
+| wsremharina | consultarUnidadesVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUnidadesVenta](../src/services/wsremharina.rs) |
+| wsremharina | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsremharina.rs) |
+| wsremharina | emitirRemito | Typed | XSD · HTTP · write | No | Rustdoc | [EmitirRemito](../src/services/wsremharina.rs) |
+| wsremharina | generarRemito | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarRemito](../src/services/wsremharina.rs) |
+| wsremharina | informarContingencia | Typed | XSD · HTTP · write | No | Rustdoc | [InformarContingencia](../src/services/wsremharina.rs) |
+| wsremharina | modificarViaje | Typed | XSD · HTTP · write | No | Rustdoc | [ModificarViaje](../src/services/wsremharina.rs) |
+| wsremharina | registrarExportacion | Typed | XSD · HTTP · write | No | Rustdoc | [RegistrarExportacion](../src/services/wsremharina.rs) |
+| wsremharina | registrarRecepcion | Typed | XSD · HTTP · write | No | Rustdoc | [RegistrarRecepcion](../src/services/wsremharina.rs) |
+| wsremharina | registrarRedestino | Typed | XSD · HTTP · write | No | Rustdoc | [RegistrarRedestino](../src/services/wsremharina.rs) |
+| wsremharina | registrarReingreso | Typed | XSD · HTTP · write | No | Rustdoc | [RegistrarReingreso](../src/services/wsremharina.rs) |
+| wsremazucar | autorizarRemitoTitular | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarRemitoTitular](../src/services/wsremazucar.rs) |
+| wsremazucar | confirmarExportacionMercaderia | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarExportacionMercaderia](../src/services/wsremazucar.rs) |
+| wsremazucar | confirmarRecepcionMercaderia | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarRecepcionMercaderia](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarAduanas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarAduanas](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarCodigosDomicilio | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCodigosDomicilio](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarEstadosRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEstadosRemito](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarPaises | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPaises](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarPuntosEmision | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosEmision](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarRedesOperativasTrenes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRedesOperativasTrenes](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemito](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarRemitosEmisor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosEmisor](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarRemitosReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosReceptor](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarRemitosTitular | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosTitular](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarTiposComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarTiposContingencia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposContingencia](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarTiposEmbalaje | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposEmbalaje](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarTiposEstado | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposEstado](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarTiposMercaderia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposMercaderia](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarTiposTitular | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposTitular](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarUnidadesMedida | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUnidadesMedida](../src/services/wsremazucar.rs) |
+| wsremazucar | convalidarEmisor | Typed | XSD · HTTP · write | No | Rustdoc | [ConvalidarEmisor](../src/services/wsremazucar.rs) |
+| wsremazucar | corregirConvalidacionEmisor | Typed | XSD · HTTP · write | No | Rustdoc | [CorregirConvalidacionEmisor](../src/services/wsremazucar.rs) |
+| wsremazucar | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsremazucar.rs) |
+| wsremazucar | emitirRemito | Typed | XSD · HTTP · write | No | Rustdoc | [EmitirRemito](../src/services/wsremazucar.rs) |
+| wsremazucar | generarRemito | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarRemito](../src/services/wsremazucar.rs) |
+| wsremazucar | informarContingencia | Typed | XSD · HTTP · write | No | Rustdoc | [InformarContingencia](../src/services/wsremazucar.rs) |
+| wsremazucar | modificarConductor | Typed | XSD · HTTP · write | No | Rustdoc | [ModificarConductor](../src/services/wsremazucar.rs) |
+| wsremcarne | anularRemito | Typed | XSD · HTTP · write | No | Rustdoc | [AnularRemito](../src/services/wsremcarne.rs) |
+| wsremcarne | autorizarRemito | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarRemito](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarCodigosDomicilio | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCodigosDomicilio](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarEstadosRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEstadosRemito](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarGruposCarne | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarGruposCarne](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarProvincias | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarProvincias](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarPuntosEmision | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosEmision](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarReceptoresValidos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarReceptoresValidos](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemito](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarRemitoImporte | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitoImporte](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarRemitosAutorizador | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosAutorizador](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarRemitosEmisor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosEmisor](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarRemitosReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosReceptor](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarTiposCarne | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposCarne](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarTiposCategoriaEmisor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposCategoriaEmisor](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarTiposCategoriaReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposCategoriaReceptor](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarTiposComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarTiposContingencia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposContingencia](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarTiposEstado | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposEstado](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarUltimoRemitoEmitido | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoRemitoEmitido](../src/services/wsremcarne.rs) |
+| wsremcarne | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsremcarne.rs) |
+| wsremcarne | emitirRemito | Typed | XSD · HTTP · write | No | Rustdoc | [EmitirRemito](../src/services/wsremcarne.rs) |
+| wsremcarne | generarRemito | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarRemito](../src/services/wsremcarne.rs) |
+| wsremcarne | generarRemitoImporte | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarRemitoImporte](../src/services/wsremcarne.rs) |
+| wsremcarne | generarRemitoRecNoCateg | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarRemitoRecNoCateg](../src/services/wsremcarne.rs) |
+| wsremcarne | generarRemitoRecNoCategImporte | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarRemitoRecNoCategImporte](../src/services/wsremcarne.rs) |
+| wsremcarne | informarContingencia | Typed | XSD · HTTP · write | No | Rustdoc | [InformarContingencia](../src/services/wsremcarne.rs) |
+| wsremcarne | modificarViaje | Typed | XSD · HTTP · write | No | Rustdoc | [ModificarViaje](../src/services/wsremcarne.rs) |
+| wsremcarne | registrarRecepcion | Typed | XSD · HTTP · write | No | Rustdoc | [RegistrarRecepcion](../src/services/wsremcarne.rs) |
+| sire | anular | Typed | XSD · HTTP · write | No | Rustdoc | [Anular](../src/services/sire.rs) |
+| sire | consultarCertificadoPorComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCertificadoPorComprobante](../src/services/sire.rs) |
+| sire | consultarCertificadoPorNumero | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCertificadoPorNumero](../src/services/sire.rs) |
+| sire | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/sire.rs) |
+| sire | emitir | Typed | XSD · HTTP · write | No | Rustdoc | [Emitir](../src/services/sire.rs) |
+| trabajo_f931 | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/trabajo_f931.rs) |
+| trabajo_f931 | getDatosEmpleadorREPRO | Typed | XSD · HTTP · read | No | Rustdoc | [GetDatosEmpleadorRepro](../src/services/trabajo_f931.rs) |
+| trabajo_f931 | getDeterminativa | Typed | XSD · HTTP · read | No | Rustdoc | [GetDeterminativa](../src/services/trabajo_f931.rs) |
+| trabajo_f931 | getDeterminativaV2 | Typed | XSD · HTTP · read | No | Rustdoc | [GetDeterminativaV2](../src/services/trabajo_f931.rs) |
+| trabajo_f931 | getRemEmpleado | Typed | XSD · HTTP · read | No | Rustdoc | [GetRemEmpleado](../src/services/trabajo_f931.rs) |
+| trabajo_f931 | getRemEmpleadoV2 | Typed | XSD · HTTP · read | No | Rustdoc | [GetRemEmpleadoV2](../src/services/trabajo_f931.rs) |
+| wdiautides | ActualizaDispositivo | Typed | XSD · HTTP · write | No | Rustdoc | [ActualizaDispositivo](../src/services/wdiautides.rs) |
+| wdiautides | ConsultaContenedor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaContenedor](../src/services/wdiautides.rs) |
+| wdiautides | ConsultaDatosATA | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaDatosAta](../src/services/wdiautides.rs) |
+| wdiautides | ConsultaDispositivo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaDispositivo](../src/services/wdiautides.rs) |
+| wdiautides | ConsultaPemaPadron | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaPemaPadron](../src/services/wdiautides.rs) |
+| wdiautides | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wdiautides.rs) |
+| wdiautides | InicioCargaSuelta | Typed | XSD · HTTP · write | No | Rustdoc | [InicioCargaSuelta](../src/services/wdiautides.rs) |
+| wdiautides | NovedadDispositivo | Typed | XSD · HTTP · write | No | Rustdoc | [NovedadDispositivo](../src/services/wdiautides.rs) |
+| wgesinv | AprobarDespacho | Typed | XSD · HTTP · write | No | Rustdoc | [AprobarDespacho](../src/services/wgesinv.rs) |
+| wgesinv | AsignarEstadoVUCEA | Typed | XSD · HTTP · write | No | Rustdoc | [AsignarEstadoVucea](../src/services/wgesinv.rs) |
+| wgesinv | ConsultaDespachosPendientes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaDespachosPendientes](../src/services/wgesinv.rs) |
+| wgesinv | ConsultaIdTransaccionDespacho | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaIdTransaccionDespacho](../src/services/wgesinv.rs) |
+| wgesinv | ConsultaVUCEAPendientes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaVuceaPendientes](../src/services/wgesinv.rs) |
+| wgesinv | DenegarDespacho | Typed | XSD · HTTP · write | No | Rustdoc | [DenegarDespacho](../src/services/wgesinv.rs) |
+| wgesinv | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wgesinv.rs) |
+| wgestabref | ConsultarFechaUltAct | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarFechaUltAct](../src/services/wgestabref.rs) |
+| wgestabref | DocumentosVigentes | Typed | XSD · HTTP · read | No | Rustdoc | [DocumentosVigentes](../src/services/wgestabref.rs) |
+| wgestabref | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wgestabref.rs) |
+| wgestabref | ListaArancel | Typed | XSD · HTTP · read | No | Rustdoc | [ListaArancel](../src/services/wgestabref.rs) |
+| wgestabref | ListaDatoComplementario | Typed | XSD · HTTP · read | No | Rustdoc | [ListaDatoComplementario](../src/services/wgestabref.rs) |
+| wgestabref | ListaDescripcion | Typed | XSD · HTTP · read | No | Rustdoc | [ListaDescripcion](../src/services/wgestabref.rs) |
+| wgestabref | ListaDescripcionDecodificacion | Typed | XSD · HTTP · read | No | Rustdoc | [ListaDescripcionDecodificacion](../src/services/wgestabref.rs) |
+| wgestabref | ListaEmpresas | Typed | XSD · HTTP · read | No | Rustdoc | [ListaEmpresas](../src/services/wgestabref.rs) |
+| wgestabref | ListaLugaresOperativos | Typed | XSD · HTTP · read | No | Rustdoc | [ListaLugaresOperativos](../src/services/wgestabref.rs) |
+| wgestabref | ListaPaisesAduanas | Typed | XSD · HTTP · read | No | Rustdoc | [ListaPaisesAduanas](../src/services/wgestabref.rs) |
+| wgestabref | ListaTablasReferencia | Typed | XSD · HTTP · read | No | Rustdoc | [ListaTablasReferencia](../src/services/wgestabref.rs) |
+| wgestabref | ListaTablasReferenciaServicio | Typed | XSD · HTTP · read | No | Rustdoc | [ListaTablasReferenciaServicio](../src/services/wgestabref.rs) |
+| wgestabref | ListaVigencias | Typed | XSD · HTTP · read | No | Rustdoc | [ListaVigencias](../src/services/wgestabref.rs) |
+| wconsdepfiel | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wconsdepfiel.rs) |
+| wconsdepfiel | ListaEstado | Typed | XSD · HTTP · read | No | Rustdoc | [ListaEstado](../src/services/wconsdepfiel.rs) |
+| wconsdepfiel | PndListaEndo | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaEndo](../src/services/wconsdepfiel.rs) |
+| wgestiendaslibres | ArmarPack | Typed | XSD · HTTP · write | No | Rustdoc | [ArmarPack](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | CambiarCodigoProducto | Typed | XSD · HTTP · write | No | Rustdoc | [CambiarCodigoProducto](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | ConsultarDIFE | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDife](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | ConsultarMovimientos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarMovimientos](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | ConsultarPack | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPack](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | ConsultarStock | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarStock](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | DesarmarPack | Typed | XSD · HTTP · write | No | Rustdoc | [DesarmarPack](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | DestruirMercaderia | Typed | XSD · HTTP · write | No | Rustdoc | [DestruirMercaderia](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | DevolverMercaderia | Typed | XSD · HTTP · write | No | Rustdoc | [DevolverMercaderia](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | GetMovimiento | Typed | XSD · HTTP · read | No | Rustdoc | [GetMovimiento](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | IngresarMercaderia | Typed | XSD · HTTP · write | No | Rustdoc | [IngresarMercaderia](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | RegistrarJustificacionDIFE | Typed | XSD · HTTP · write | No | Rustdoc | [RegistrarJustificacionDife](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | RegistrarNotaDebitoCredito | Typed | XSD · HTTP · write | No | Rustdoc | [RegistrarNotaDebitoCredito](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | SalidaParticular | Typed | XSD · HTTP · write | No | Rustdoc | [SalidaParticular](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | TrasladarMercaderia | Typed | XSD · HTTP · write | No | Rustdoc | [TrasladarMercaderia](../src/services/wgestiendaslibres.rs) |
+| wgestiendaslibres | VentaMercaderia | Typed | XSD · HTTP · write | No | Rustdoc | [VentaMercaderia](../src/services/wgestiendaslibres.rs) |
+| wgesprecintosdepfis | ConsultaCemaPadron | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaCemaPadron](../src/services/wgesprecintosdepfis.rs) |
+| wgesprecintosdepfis | ConsultarPrecintos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPrecintos](../src/services/wgesprecintosdepfis.rs) |
+| wgesprecintosdepfis | ConsultarPrecintosPendientes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPrecintosPendientes](../src/services/wgesprecintosdepfis.rs) |
+| wgesprecintosdepfis | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wgesprecintosdepfis.rs) |
+| wgesprecintosdepfis | InformarEstadoPrecintos | Typed | XSD · HTTP · write | No | Rustdoc | [InformarEstadoPrecintos](../src/services/wgesprecintosdepfis.rs) |
+| wgesprecintosdepfis | IniciarMonitoreo | Typed | XSD · HTTP · write | No | Rustdoc | [IniciarMonitoreo](../src/services/wgesprecintosdepfis.rs) |
+| wgesprecintosdepfis | NovedadPrecinto | Typed | XSD · HTTP · write | No | Rustdoc | [NovedadPrecinto](../src/services/wgesprecintosdepfis.rs) |
+| wgesprecintosdepfis | TerminarMonitoreo | Typed | XSD · HTTP · write | No | Rustdoc | [TerminarMonitoreo](../src/services/wgesprecintosdepfis.rs) |
+| wdigdepfiel | AvisoDigit | Typed | XSD · HTTP · write | No | Rustdoc | [AvisoDigit](../src/services/wdigdepfiel.rs) |
+| wdigdepfiel | AvisoRecepAcept | Typed | XSD · HTTP · write | No | Rustdoc | [AvisoRecepAcept](../src/services/wdigdepfiel.rs) |
+| wdigdepfiel | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wdigdepfiel.rs) |
+| wutigopdeclaraciones | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wutigopdeclaraciones.rs) |
+| wutigopdeclaraciones | ListaGOPBloqueos | Typed | XSD · HTTP · read | No | Rustdoc | [ListaGopBloqueos](../src/services/wutigopdeclaraciones.rs) |
+| wutigopdeclaraciones | ListaGOPCancelaA | Typed | XSD · HTTP · read | No | Rustdoc | [ListaGopCancelaA](../src/services/wutigopdeclaraciones.rs) |
+| wutigopdeclaraciones | ListaGOPCaratDeta | Typed | XSD · HTTP · read | No | Rustdoc | [ListaGopCaratDeta](../src/services/wutigopdeclaraciones.rs) |
+| wutigopdeclaraciones | ListaGOPEstados | Typed | XSD · HTTP · read | No | Rustdoc | [ListaGopEstados](../src/services/wutigopdeclaraciones.rs) |
+| wutigopdeclaraciones | ListaGOPItemsCancelados | Typed | XSD · HTTP · read | No | Rustdoc | [ListaGopItemsCancelados](../src/services/wutigopdeclaraciones.rs) |
+| wutigopdeclaraciones | ListaGOPItemsDeta | Typed | XSD · HTTP · read | No | Rustdoc | [ListaGopItemsDeta](../src/services/wutigopdeclaraciones.rs) |
+| wutigopdeclaraciones | ListaGOPLiquiDeta | Typed | XSD · HTTP · read | No | Rustdoc | [ListaGopLiquiDeta](../src/services/wutigopdeclaraciones.rs) |
+| wutigopdeclaraciones | PndListaGOPDetallada | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaGopDetallada](../src/services/wutigopdeclaraciones.rs) |
+| wutigopdeclaraciones | PndListaGOPEstados | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaGopEstados](../src/services/wutigopdeclaraciones.rs) |
+| wdepmovimientos | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wdepmovimientos.rs) |
+| wdepmovimientos | WdepIngresos | Typed | XSD · HTTP · write | No | Rustdoc | [WdepIngresos](../src/services/wdepmovimientos.rs) |
+| wdepmovimientos | WdepListaTitulosPorContenedor | Typed | XSD · HTTP · read | No | Rustdoc | [WdepListaTitulosPorContenedor](../src/services/wdepmovimientos.rs) |
+| wdepmovimientos | WdepListarRutas | Typed | XSD · HTTP · read | No | Rustdoc | [WdepListarRutas](../src/services/wdepmovimientos.rs) |
+| wdepmovimientos | WdepSalidas | Typed | XSD · HTTP · write | No | Rustdoc | [WdepSalidas](../src/services/wdepmovimientos.rs) |
+| wdepmovimientos | WdepSalidasPorMT | Typed | XSD · HTTP · write | No | Rustdoc | [WdepSalidasPorMt](../src/services/wdepmovimientos.rs) |
+| wenysa | CargaDatosVehiculo | Typed | XSD · HTTP · write | No | Rustdoc | [CargaDatosVehiculo](../src/services/wenysa.rs) |
+| wenysa | CargaEventoEntradaSalida | Typed | XSD · HTTP · write | No | Rustdoc | [CargaEventoEntradaSalida](../src/services/wenysa.rs) |
+| wenysa | ConsultaDatosVehiculo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaDatosVehiculo](../src/services/wenysa.rs) |
+| wenysa | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wenysa.rs) |
+| wenysa | GetVersion | Typed | XSD · HTTP · read | Pass | Rustdoc | [GetVersion](../src/services/wenysa.rs) |
+| wenysa | NotificaSalidaObservada | Typed | XSD · HTTP · write | No | Rustdoc | [NotificaSalidaObservada](../src/services/wenysa.rs) |
+| wssv | ListarAlarmas | Typed | XSD · HTTP · read | No | Rustdoc | [ListarAlarmas](../src/services/wssv.rs) |
+| wssv | ListarTraslado | Typed | XSD · HTTP · read | No | Rustdoc | [ListarTraslado](../src/services/wssv.rs) |
+| wssv | ListarTrasladosActivos | Typed | XSD · HTTP · read | No | Rustdoc | [ListarTrasladosActivos](../src/services/wssv.rs) |
+| wssv | Reporte | Typed | XSD · HTTP · write | No | Rustdoc | [Reporte](../src/services/wssv.rs) |
+| wssv | TrasladoBegin | Typed | XSD · HTTP · write | No | Rustdoc | [TrasladoBegin](../src/services/wssv.rs) |
+| wssv | TrasladoEnd | Typed | XSD · HTTP · write | No | Rustdoc | [TrasladoEnd](../src/services/wssv.rs) |
+| wssv | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wssv.rs) |
+| wconsdeclaracion | BloqueosIntervenciones | Typed | XSD · HTTP · read | No | Rustdoc | [BloqueosIntervenciones](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | BloqueosLista | Typed | XSD · HTTP · read | No | Rustdoc | [BloqueosLista](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | ConsultarBloqueosSEDI | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarBloqueosSedi](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | ConsultarCancelacionDetallada | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCancelacionDetallada](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | ConsultarDenunciasDetallada | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDenunciasDetallada](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DestinacionesExpoCumplidasLista | Typed | XSD · HTTP · read | No | Rustdoc | [DestinacionesExpoCumplidasLista](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaBultos | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaBultos](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaCaratula | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaCaratula](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaCaratulaOfic | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaCaratulaOfic](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaDocumentos | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaDocumentos](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaEstado | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaEstado](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaItems | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaItems](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaLiquidacionItems | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaLiquidacionItems](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaLiquidaciones | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaLiquidaciones](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaLiquidacionesBoletas | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaLiquidacionesBoletas](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaLiquidacionesBoletasDetalle | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaLiquidacionesBoletasDetalle](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaLiquidacionesDetalle | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaLiquidacionesDetalle](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaLiquidacionesGarantias | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaLiquidacionesGarantias](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaLiquidacionesGarantiasDetalle | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaLiquidacionesGarantiasDetalle](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaListaDeclaraciones | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaListaDeclaraciones](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaOtrosDatos | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaOtrosDatos](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaSubitem | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaSubitem](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaSubitemOfic | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaSubitemOfic](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | DetalladaTituloTransporte | Typed | XSD · HTTP · read | No | Rustdoc | [DetalladaTituloTransporte](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | Intervencion3OrgDetalle | Typed | XSD · HTTP · read | No | Rustdoc | [Intervencion3OrgDetalle](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | Intervenciones3OrgLista | Typed | XSD · HTTP · read | No | Rustdoc | [Intervenciones3OrgLista](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | PENListaNovedades | Typed | XSD · HTTP · read | No | Rustdoc | [PenListaNovedades](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | SimiDjaiCancelaciones | Typed | XSD · HTTP · read | No | Rustdoc | [SimiDjaiCancelaciones](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | SimiDjaiItems | Typed | XSD · HTTP · read | No | Rustdoc | [SimiDjaiItems](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | SimiDjaiListaDeclaraciones | Typed | XSD · HTTP · read | No | Rustdoc | [SimiDjaiListaDeclaraciones](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | SimiDjaiSubitems | Typed | XSD · HTTP · read | No | Rustdoc | [SimiDjaiSubitems](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | SuspensivasCancelaciones | Typed | XSD · HTTP · read | No | Rustdoc | [SuspensivasCancelaciones](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | SuspensivasItems | Typed | XSD · HTTP · read | No | Rustdoc | [SuspensivasItems](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | SuspensivasListaDeclaraciones | Typed | XSD · HTTP · read | No | Rustdoc | [SuspensivasListaDeclaraciones](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | SuspensivasSubitems | Typed | XSD · HTTP · read | No | Rustdoc | [SuspensivasSubitems](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | ZonaFrancaCanceladasPorDecla | Typed | XSD · HTTP · read | No | Rustdoc | [ZonaFrancaCanceladasPorDecla](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | ZonaFrancaItems | Typed | XSD · HTTP · read | No | Rustdoc | [ZonaFrancaItems](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | ZonaFrancaListaDeclaraciones | Typed | XSD · HTTP · read | No | Rustdoc | [ZonaFrancaListaDeclaraciones](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | ZonaFrancaQueCancelanDecla | Typed | XSD · HTTP · read | No | Rustdoc | [ZonaFrancaQueCancelanDecla](../src/services/wconsdeclaracion.rs) |
+| wconsdeclaracion | ZonaFrancaSubitems | Typed | XSD · HTTP · read | No | Rustdoc | [ZonaFrancaSubitems](../src/services/wconsdeclaracion.rs) |
+| wconsrecaudacion | BeneficiosExpoDestinaciones | Typed | XSD · HTTP · read | No | Rustdoc | [BeneficiosExpoDestinaciones](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | BeneficiosExpoDetalle | Typed | XSD · HTTP · read | No | Rustdoc | [BeneficiosExpoDetalle](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | BeneficiosExpoDevoluciones | Typed | XSD · HTTP · read | No | Rustdoc | [BeneficiosExpoDevoluciones](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | BeneficiosExpoRequisitos | Typed | XSD · HTTP · read | No | Rustdoc | [BeneficiosExpoRequisitos](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | ConsultarCumpCtrlDivisaXEst | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCumpCtrlDivisaXEst](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | ConsultarResultadoValoracion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarResultadoValoracion](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | ConsultarVepXDestinacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarVepXDestinacion](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | ConsultarVepXFechaCumplido | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarVepXFechaCumplido](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | ConsultarVepXFechaPago | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarVepXFechaPago](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | ConsultarVepXLiqManual | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarVepXLiqManual](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | CtrlDivDestInformadaLista | Typed | XSD · HTTP · read | No | Rustdoc | [CtrlDivDestInformadaLista](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | DepAfecPorBoleta | Typed | XSD · HTTP · read | No | Rustdoc | [DepAfecPorBoleta](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | DepAfecPorBoletaDetalle | Typed | XSD · HTTP · read | No | Rustdoc | [DepAfecPorBoletaDetalle](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | DepAfecPorFecha | Typed | XSD · HTTP · read | No | Rustdoc | [DepAfecPorFecha](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | DepAfecPorFechaDetalle | Typed | XSD · HTTP · read | No | Rustdoc | [DepAfecPorFechaDetalle](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | DepAfecPorSaldo | Typed | XSD · HTTP · read | No | Rustdoc | [DepAfecPorSaldo](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | DepAfecPorSaldoDetalle | Typed | XSD · HTTP · read | No | Rustdoc | [DepAfecPorSaldoDetalle](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | GarantiasAfectaciones | Typed | XSD · HTTP · read | No | Rustdoc | [GarantiasAfectaciones](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | GarantiasLista | Typed | XSD · HTTP · read | No | Rustdoc | [GarantiasLista](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | LiqManualesDetallePago | Typed | XSD · HTTP · read | No | Rustdoc | [LiqManualesDetallePago](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | LiqManualesLista | Typed | XSD · HTTP · read | No | Rustdoc | [LiqManualesLista](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | LiquidacionesLista | Typed | XSD · HTTP · read | No | Rustdoc | [LiquidacionesLista](../src/services/wconsrecaudacion.rs) |
+| wconsrecaudacion | LiquidacionesOperAsociadas | Typed | XSD · HTTP · read | No | Rustdoc | [LiquidacionesOperAsociadas](../src/services/wconsrecaudacion.rs) |
+| wconscuit | ConsultarBenefExpoDet | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarBenefExpoDet](../src/services/wconscuit.rs) |
+| wconscuit | ConsultarBenefExpoTot | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarBenefExpoTot](../src/services/wconscuit.rs) |
+| wconscuit | ConsultarDeudaAduaNoVencEnc | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDeudaAduaNoVencEnc](../src/services/wconscuit.rs) |
+| wconscuit | ConsultarDeudaAduaVencEnc | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDeudaAduaVencEnc](../src/services/wconscuit.rs) |
+| wconscuit | ConsultarDeudaAduaVencExcPag | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDeudaAduaVencExcPag](../src/services/wconscuit.rs) |
+| wconscuit | ConsultarDeudaAduaVencImpPmf | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDeudaAduaVencImpPmf](../src/services/wconscuit.rs) |
+| wconscuit | ConsultarDeudores | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDeudores](../src/services/wconscuit.rs) |
+| wconscuit | ConsultarHabilitRegCVDI | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarHabilitRegCvdi](../src/services/wconscuit.rs) |
+| wconscuit | ConsultarSanciones | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSanciones](../src/services/wconscuit.rs) |
+| wconscuit | ConsultarTransfCbuExpoDet | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTransfCbuExpoDet](../src/services/wconscuit.rs) |
+| wconscuit | ConsultarTransfCbuExpoList | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTransfCbuExpoList](../src/services/wconscuit.rs) |
+| wconscuit | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wconscuit.rs) |
+| wconscuit | DummyTestConnection | Typed | XSD · HTTP · read | No | Rustdoc | [DummyTestConnection](../src/services/wconscuit.rs) |
+| wconsdepositariofiel | ConsultarDevPendRpta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDevPendRpta](../src/services/wconsdepositariofiel.rs) |
+| wconsdepositariofiel | ConsultarDocNoDigitalizada | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDocNoDigitalizada](../src/services/wconsdepositariofiel.rs) |
+| wconsdepositariofiel | ConsultarDocPendienteRpta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDocPendienteRpta](../src/services/wconsdepositariofiel.rs) |
+| wconsdepositariofiel | ConsultarEstadoDelLegajo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEstadoDelLegajo](../src/services/wconsdepositariofiel.rs) |
+| wconsdepositariofiel | ConsultarHistorialDelLegajo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarHistorialDelLegajo](../src/services/wconsdepositariofiel.rs) |
+| wconsdepositariofiel | ConsultarLegajoRatificacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLegajoRatificacion](../src/services/wconsdepositariofiel.rs) |
+| wconsdepositariofiel | ConsultarLegajosPorInhabilitar | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLegajosPorInhabilitar](../src/services/wconsdepositariofiel.rs) |
+| wconsdepositariofiel | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wconsdepositariofiel.rs) |
+| wconsdepositariofiel | DummyTestConnection | Typed | XSD · HTTP · read | No | Rustdoc | [DummyTestConnection](../src/services/wconsdepositariofiel.rs) |
+| wgescomunicacionembarque | AnularCOEM | Typed | XSD · HTTP · write | No | Rustdoc | [AnularCoem](../src/services/wgescomunicacionembarque.rs) |
+| wgescomunicacionembarque | AnularCaratula | Typed | XSD · HTTP · write | No | Rustdoc | [AnularCaratula](../src/services/wgescomunicacionembarque.rs) |
+| wgescomunicacionembarque | AnularSolicitud | Typed | XSD · HTTP · write | No | Rustdoc | [AnularSolicitud](../src/services/wgescomunicacionembarque.rs) |
+| wgescomunicacionembarque | CerrarCOEM | Typed | XSD · HTTP · write | No | Rustdoc | [CerrarCoem](../src/services/wgescomunicacionembarque.rs) |
+| wgescomunicacionembarque | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wgescomunicacionembarque.rs) |
+| wgescomunicacionembarque | RectificarCOEM | Typed | XSD · HTTP · write | No | Rustdoc | [RectificarCoem](../src/services/wgescomunicacionembarque.rs) |
+| wgescomunicacionembarque | RectificarCaratula | Typed | XSD · HTTP · write | No | Rustdoc | [RectificarCaratula](../src/services/wgescomunicacionembarque.rs) |
+| wgescomunicacionembarque | RegistrarCOEM | Typed | XSD · HTTP · write | No | Rustdoc | [RegistrarCoem](../src/services/wgescomunicacionembarque.rs) |
+| wgescomunicacionembarque | RegistrarCaratula | Typed | XSD · HTTP · write | No | Rustdoc | [RegistrarCaratula](../src/services/wgescomunicacionembarque.rs) |
+| wgescomunicacionembarque | SolicitarAnulacionCOEM | Typed | XSD · HTTP · write | No | Rustdoc | [SolicitarAnulacionCoem](../src/services/wgescomunicacionembarque.rs) |
+| wgescomunicacionembarque | SolicitarCambioBuque | Typed | XSD · HTTP · write | No | Rustdoc | [SolicitarCambioBuque](../src/services/wgescomunicacionembarque.rs) |
+| wgescomunicacionembarque | SolicitarCambioFechas | Typed | XSD · HTTP · write | No | Rustdoc | [SolicitarCambioFechas](../src/services/wgescomunicacionembarque.rs) |
+| wgescomunicacionembarque | SolicitarCambioLOT | Typed | XSD · HTTP · write | No | Rustdoc | [SolicitarCambioLot](../src/services/wgescomunicacionembarque.rs) |
+| wgescomunicacionembarque | SolicitarCierreCargaContoBulto | Typed | XSD · HTTP · write | No | Rustdoc | [SolicitarCierreCargaContoBulto](../src/services/wgescomunicacionembarque.rs) |
+| wgescomunicacionembarque | SolicitarCierreCargaGranel | Typed | XSD · HTTP · write | No | Rustdoc | [SolicitarCierreCargaGranel](../src/services/wgescomunicacionembarque.rs) |
+| wgescomunicacionembarque | SolicitarNoABordo | Typed | XSD · HTTP · write | No | Rustdoc | [SolicitarNoABordo](../src/services/wgescomunicacionembarque.rs) |
+| wconscomunicacionembarque | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wconscomunicacionembarque.rs) |
+| wconscomunicacionembarque | DummyTestConnection | Typed | XSD · HTTP · read | No | Rustdoc | [DummyTestConnection](../src/services/wconscomunicacionembarque.rs) |
+| wconscomunicacionembarque | DummyTestConnectionOrg | Typed | XSD · HTTP · read | No | Rustdoc | [DummyTestConnectionOrg](../src/services/wconscomunicacionembarque.rs) |
+| wconscomunicacionembarque | ObtenerConsultaEstadosCOEM | Typed | XSD · HTTP · read | No | Rustdoc | [ObtenerConsultaEstadosCoem](../src/services/wconscomunicacionembarque.rs) |
+| wconscomunicacionembarque | ObtenerConsultaNoAbordo | Typed | XSD · HTTP · read | No | Rustdoc | [ObtenerConsultaNoAbordo](../src/services/wconscomunicacionembarque.rs) |
+| wconscomunicacionembarque | ObtenerConsultaSolicitudes | Typed | XSD · HTTP · read | No | Rustdoc | [ObtenerConsultaSolicitudes](../src/services/wconscomunicacionembarque.rs) |
+| wutidestinaciones | ConsultaDesconsolidacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaDesconsolidacion](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ConsultaPorContenedor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaPorContenedor](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ConsultaPorNroSalida | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaPorNroSalida](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaContenedoresExpo | Typed | XSD · HTTP · read | No | Rustdoc | [ListaContenedoresExpo](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaDepositos | Typed | XSD · HTTP · read | No | Rustdoc | [ListaDepositos](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaDetallada | Typed | XSD · HTTP · read | No | Rustdoc | [ListaDetallada](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaSumaria | Typed | XSD · HTTP · read | No | Rustdoc | [ListaSumaria](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaSumariaContenedores | Typed | XSD · HTTP · read | No | Rustdoc | [ListaSumariaContenedores](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaSumariaLineaMercaderia | Typed | XSD · HTTP · read | No | Rustdoc | [ListaSumariaLineaMercaderia](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaSumariaNoRel | Typed | XSD · HTTP · read | No | Rustdoc | [ListaSumariaNoRel](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaSumariaNroVuelo | Typed | XSD · HTTP · read | No | Rustdoc | [ListaSumariaNroVuelo](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaSumariaSoloCaratula | Typed | XSD · HTTP · read | No | Rustdoc | [ListaSumariaSoloCaratula](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaSumariaTitulos | Typed | XSD · HTTP · read | No | Rustdoc | [ListaSumariaTitulos](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaTitulo | Typed | XSD · HTTP · read | No | Rustdoc | [ListaTitulo](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | PndListaContenedores | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaContenedores](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | PndListaContenedoresConFecha | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaContenedoresConFecha](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | PndListaDeposito | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaDeposito](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | PndListaDepositoConFecha | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaDepositoConFecha](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | PndListaDetallada | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaDetallada](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | PndListaDetalladaConFecha | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaDetalladaConFecha](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | PndListaSumaria | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaSumaria](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | PndListaSumariaConFecha | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaSumariaConFecha](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | PndListaTitulos | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaTitulos](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | PndListaTitulosConFecha | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaTitulosConFecha](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | listaDestinacionesPorArribar | Typed | XSD · HTTP · read | No | Rustdoc | [ListaDestinacionesPorArribar](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | listaPemaPorMedioTransporte | Typed | XSD · HTTP · read | No | Rustdoc | [ListaPemaPorMedioTransporte](../src/services/wutidestinaciones.rs) |
+| wsfecred | aceptarFECred | Typed | XSD · HTTP · write | No | Rustdoc | [AceptarFeCred](../src/services/wsfecred.rs) |
+| wsfecred | consultarComprobantes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarComprobantes](../src/services/wsfecred.rs) |
+| wsfecred | consultarCtaCte | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCtaCte](../src/services/wsfecred.rs) |
+| wsfecred | consultarCtasCtes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCtasCtes](../src/services/wsfecred.rs) |
+| wsfecred | consultarCuentasEnAgtDptoCltv | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCuentasEnAgtDptoCltv](../src/services/wsfecred.rs) |
+| wsfecred | consultarFacturasAgtDptoCltv | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarFacturasAgtDptoCltv](../src/services/wsfecred.rs) |
+| wsfecred | consultarHistorialEstadosComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarHistorialEstadosComprobante](../src/services/wsfecred.rs) |
+| wsfecred | consultarHistorialEstadosCtaCte | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarHistorialEstadosCtaCte](../src/services/wsfecred.rs) |
+| wsfecred | consultarMontoObligadoRecepcion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarMontoObligadoRecepcion](../src/services/wsfecred.rs) |
+| wsfecred | consultarObligadoRecepcion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarObligadoRecepcion](../src/services/wsfecred.rs) |
+| wsfecred | consultarTiposAjustesOperacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposAjustesOperacion](../src/services/wsfecred.rs) |
+| wsfecred | consultarTiposFormasCancelacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposFormasCancelacion](../src/services/wsfecred.rs) |
+| wsfecred | consultarTiposMotivosRechazo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposMotivosRechazo](../src/services/wsfecred.rs) |
+| wsfecred | consultarTiposRetenciones | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposRetenciones](../src/services/wsfecred.rs) |
+| wsfecred | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsfecred.rs) |
+| wsfecred | informarCancelacionTotalFECred | Typed | XSD · HTTP · write | No | Rustdoc | [InformarCancelacionTotalFeCred](../src/services/wsfecred.rs) |
+| wsfecred | informarFacturaAgtDptoCltv | Typed | XSD · HTTP · write | No | Rustdoc | [InformarFacturaAgtDptoCltv](../src/services/wsfecred.rs) |
+| wsfecred | modificarOpcionTransferencia | Typed | XSD · HTTP · write | No | Rustdoc | [ModificarOpcionTransferencia](../src/services/wsfecred.rs) |
+| wsfecred | obtenerRemitos | Typed | XSD · HTTP · read | No | Rustdoc | [ObtenerRemitos](../src/services/wsfecred.rs) |
+| wsfecred | rechazarFECred | Typed | XSD · HTTP · write | No | Rustdoc | [RechazarFeCred](../src/services/wsfecred.rs) |
+| wsfecred | rechazarNotaDC | Typed | XSD · HTTP · write | No | Rustdoc | [RechazarNotaDc](../src/services/wsfecred.rs) |
+| wsfecredsca | confirmarRecepcionFacturas | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarRecepcionFacturas](../src/services/wsfecredsca.rs) |
+| wsfecredsca | consultarFacturasAceptadas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarFacturasAceptadas](../src/services/wsfecredsca.rs) |
+| wsfecredsca | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsfecredsca.rs) |
+| wsfecredagente | altaCuentasAgente | Typed | XSD · HTTP · write | No | Rustdoc | [AltaCuentasAgente](../src/services/wsfecredagente.rs) |
+| wsfecredagente | bajaCuentasAgente | Typed | XSD · HTTP · write | No | Rustdoc | [BajaCuentasAgente](../src/services/wsfecredagente.rs) |
+| wsfecredagente | confirmarFacturasInformadas | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarFacturasInformadas](../src/services/wsfecredagente.rs) |
+| wsfecredagente | consultarCuentasAgente | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCuentasAgente](../src/services/wsfecredagente.rs) |
+| wsfecredagente | consultarFacturasInformadas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarFacturasInformadas](../src/services/wsfecredagente.rs) |
+| wsfecredagente | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsfecredagente.rs) |
 | wsfecredagente | obtenerCuitsEmisores | No | No | No | Gap | Declared by portType only. No SOAP binding. |
-| wsfecredagente | obtenerMotivosRechazo | Typed | XSD | No | Rustdoc | [ObtenerMotivosRechazo](../src/services/wsfecredagente.rs) |
-| wgescouparticulares | ConfirmarEnvio | Typed | XSD | No | Rustdoc | [ConfirmarEnvio](../src/services/wgescouparticulares.rs) |
-| wgescouparticulares | ConsultarDomicilioFiscalyCupo | Typed | XSD | No | Rustdoc | [ConsultarDomicilioFiscalyCupo](../src/services/wgescouparticulares.rs) |
-| wgescouparticulares | ConsultarEnvioNoConfirmado | Typed | XSD | No | Rustdoc | [ConsultarEnvioNoConfirmado](../src/services/wgescouparticulares.rs) |
-| wgescouparticulares | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wgescouparticulares.rs) |
-| wgesinfantiataxffm | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wgesinfantiataxffm.rs) |
-| wgesinfantiataxffm | InfAntIataXFFM | Typed | XSD | No | Rustdoc | [InfAntIataXffm](../src/services/wgesinfantiataxffm.rs) |
-| wgesinfantiataxfhl | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wgesinfantiataxfhl.rs) |
-| wgesinfantiataxfhl | InfAntIataXFHL | Typed | XSD | No | Rustdoc | [InfAntIataXfhl](../src/services/wgesinfantiataxfhl.rs) |
-| wgesinfantiataxfwb | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wgesinfantiataxfwb.rs) |
-| wgesinfantiataxfwb | InfAntIataXFWB | Typed | XSD | No | Rustdoc | [InfAntIataXfwb](../src/services/wgesinfantiataxfwb.rs) |
-| wgesinfantiataxfzb | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wgesinfantiataxfzb.rs) |
-| wgesinfantiataxfzb | InfAntIataXFZB | Typed | XSD | No | Rustdoc | [InfAntIataXfzb](../src/services/wgesinfantiataxfzb.rs) |
-| wgesinformacionanticipada | CerrarViaje | Typed | XSD | No | Rustdoc | [CerrarViaje](../src/services/wgesinformacionanticipada.rs) |
-| wgesinformacionanticipada | Dummy | Typed | XSD | Pass | Rustdoc | [Dummy](../src/services/wgesinformacionanticipada.rs) |
-| wgesinformacionanticipada | EliminarPeboMGC | Typed | XSD | No | Rustdoc | [EliminarPeboMgc](../src/services/wgesinformacionanticipada.rs) |
-| wgesinformacionanticipada | EliminarTitulosCbc | Typed | XSD | No | Rustdoc | [EliminarTitulosCbc](../src/services/wgesinformacionanticipada.rs) |
-| wgesinformacionanticipada | EliminarTitulosDesconsolidador | Typed | XSD | No | Rustdoc | [EliminarTitulosDesconsolidador](../src/services/wgesinformacionanticipada.rs) |
-| wgesinformacionanticipada | RectificarTitulosCbc | Typed | XSD | No | Rustdoc | [RectificarTitulosCbc](../src/services/wgesinformacionanticipada.rs) |
-| wgesinformacionanticipada | RectificarTitulosDesconsolidador | Typed | XSD | No | Rustdoc | [RectificarTitulosDesconsolidador](../src/services/wgesinformacionanticipada.rs) |
-| wgesinformacionanticipada | RectificarViaje | Typed | XSD | No | Rustdoc | [RectificarViaje](../src/services/wgesinformacionanticipada.rs) |
-| wgesinformacionanticipada | RegistrarPeboMGC | Typed | XSD | No | Rustdoc | [RegistrarPeboMgc](../src/services/wgesinformacionanticipada.rs) |
-| wgesinformacionanticipada | RegistrarTitulosCbc | Typed | XSD | No | Rustdoc | [RegistrarTitulosCbc](../src/services/wgesinformacionanticipada.rs) |
-| wgesinformacionanticipada | RegistrarTitulosDesconsolidador | Typed | XSD | No | Rustdoc | [RegistrarTitulosDesconsolidador](../src/services/wgesinformacionanticipada.rs) |
-| wgesinformacionanticipada | RegistrarViaje | Typed | XSD | No | Rustdoc | [RegistrarViaje](../src/services/wgesinformacionanticipada.rs) |
+| wsfecredagente | obtenerMotivosRechazo | Typed | XSD · HTTP · read | No | Rustdoc | [ObtenerMotivosRechazo](../src/services/wsfecredagente.rs) |
+| wgescouparticulares | ConfirmarEnvio | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarEnvio](../src/services/wgescouparticulares.rs) |
+| wgescouparticulares | ConsultarDomicilioFiscalyCupo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDomicilioFiscalyCupo](../src/services/wgescouparticulares.rs) |
+| wgescouparticulares | ConsultarEnvioNoConfirmado | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEnvioNoConfirmado](../src/services/wgescouparticulares.rs) |
+| wgescouparticulares | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wgescouparticulares.rs) |
+| wgesinfantiataxffm | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wgesinfantiataxffm.rs) |
+| wgesinfantiataxffm | InfAntIataXFFM | Typed | XSD · HTTP · write | No | Rustdoc | [InfAntIataXffm](../src/services/wgesinfantiataxffm.rs) |
+| wgesinfantiataxfhl | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wgesinfantiataxfhl.rs) |
+| wgesinfantiataxfhl | InfAntIataXFHL | Typed | XSD · HTTP · write | No | Rustdoc | [InfAntIataXfhl](../src/services/wgesinfantiataxfhl.rs) |
+| wgesinfantiataxfwb | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wgesinfantiataxfwb.rs) |
+| wgesinfantiataxfwb | InfAntIataXFWB | Typed | XSD · HTTP · write | No | Rustdoc | [InfAntIataXfwb](../src/services/wgesinfantiataxfwb.rs) |
+| wgesinfantiataxfzb | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wgesinfantiataxfzb.rs) |
+| wgesinfantiataxfzb | InfAntIataXFZB | Typed | XSD · HTTP · write | No | Rustdoc | [InfAntIataXfzb](../src/services/wgesinfantiataxfzb.rs) |
+| wgesinformacionanticipada | CerrarViaje | Typed | XSD · HTTP · write | No | Rustdoc | [CerrarViaje](../src/services/wgesinformacionanticipada.rs) |
+| wgesinformacionanticipada | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wgesinformacionanticipada.rs) |
+| wgesinformacionanticipada | EliminarPeboMGC | Typed | XSD · HTTP · write | No | Rustdoc | [EliminarPeboMgc](../src/services/wgesinformacionanticipada.rs) |
+| wgesinformacionanticipada | EliminarTitulosCbc | Typed | XSD · HTTP · write | No | Rustdoc | [EliminarTitulosCbc](../src/services/wgesinformacionanticipada.rs) |
+| wgesinformacionanticipada | EliminarTitulosDesconsolidador | Typed | XSD · HTTP · write | No | Rustdoc | [EliminarTitulosDesconsolidador](../src/services/wgesinformacionanticipada.rs) |
+| wgesinformacionanticipada | RectificarTitulosCbc | Typed | XSD · HTTP · write | No | Rustdoc | [RectificarTitulosCbc](../src/services/wgesinformacionanticipada.rs) |
+| wgesinformacionanticipada | RectificarTitulosDesconsolidador | Typed | XSD · HTTP · write | No | Rustdoc | [RectificarTitulosDesconsolidador](../src/services/wgesinformacionanticipada.rs) |
+| wgesinformacionanticipada | RectificarViaje | Typed | XSD · HTTP · write | No | Rustdoc | [RectificarViaje](../src/services/wgesinformacionanticipada.rs) |
+| wgesinformacionanticipada | RegistrarPeboMGC | Typed | XSD · HTTP · write | No | Rustdoc | [RegistrarPeboMgc](../src/services/wgesinformacionanticipada.rs) |
+| wgesinformacionanticipada | RegistrarTitulosCbc | Typed | XSD · HTTP · write | No | Rustdoc | [RegistrarTitulosCbc](../src/services/wgesinformacionanticipada.rs) |
+| wgesinformacionanticipada | RegistrarTitulosDesconsolidador | Typed | XSD · HTTP · write | No | Rustdoc | [RegistrarTitulosDesconsolidador](../src/services/wgesinformacionanticipada.rs) |
+| wgesinformacionanticipada | RegistrarViaje | Typed | XSD · HTTP · write | No | Rustdoc | [RegistrarViaje](../src/services/wgesinformacionanticipada.rs) |
