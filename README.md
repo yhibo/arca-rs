@@ -1,10 +1,8 @@
-<h1 align="center">
-  <img src="docs/assets/banner.svg" alt="arca-rs" width="100%">
-</h1>
-
 <p align="center">
-  <strong>Async Rust SDK for Argentina’s ARCA web services (formerly AFIP)</strong>
+  <img src="docs/assets/banner.svg" alt="arca-rs" width="100%">
 </p>
+
+<h1 align="center">arca-rs · Rust SDK for ARCA (formerly AFIP)</h1>
 
 <p align="center">
   <a href="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml"><img src="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml/badge.svg?branch=main" alt="Rust checks"></a>
@@ -25,7 +23,7 @@ English | [Español](README.es.md) &nbsp; · &nbsp; <a href="https://arca.yhibo.
 
 </div>
 
-Use **arca-rs** for [WSAA authentication](https://docs.rs/arca-rs/latest/arca_rs/auth/index.html), [electronic invoicing with WSFEv1](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/index.html) and [taxpayer lookups by CUIT in Padrón A4](https://docs.rs/arca-rs/latest/arca_rs/services/ws_sr_padron_a4/struct.GetPersona.html). This independent SDK also covers agriculture, customs, taxes and payments.
+**arca-rs** is an independent async SDK for Argentina’s ARCA web services. Use it for [WSAA authentication](https://docs.rs/arca-rs/latest/arca_rs/auth/index.html), [electronic invoicing with WSFEv1](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/index.html) and [taxpayer lookups by CUIT in Padrón A4](https://docs.rs/arca-rs/latest/arca_rs/services/ws_sr_padron_a4/struct.GetPersona.html). It also covers agriculture, customs, taxes and payments.
 
 The client defaults to ARCA’s test environment (homologación). Local tests cover **805 typed operations across 65 services**. Of these, [233 passed live checks in homologación](docs/services.md). Tests simulated all operations that could change tax records. See the [0.1.0 release notes](CHANGELOG.md).
 

@@ -1,10 +1,8 @@
-<h1 align="center">
-  <img src="docs/assets/banner.svg" alt="arca-rs" width="100%">
-</h1>
-
 <p align="center">
-  <strong>SDK asíncrono en Rust para los servicios web de ARCA (ex AFIP) en Argentina</strong>
+  <img src="docs/assets/banner.svg" alt="arca-rs" width="100%">
 </p>
+
+<h1 align="center">arca-rs · SDK de Rust para ARCA (ex AFIP)</h1>
 
 <p align="center">
   <a href="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml"><img src="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml/badge.svg?branch=main" alt="Pruebas de Rust"></a>
@@ -25,7 +23,7 @@
 
 </div>
 
-Con **arca-rs** podés [autenticarte con WSAA](https://docs.rs/arca-rs/latest/arca_rs/auth/index.html), integrar la [facturación electrónica con WSFEv1](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/index.html) y [consultar el padrón A4 por CUIT](https://docs.rs/arca-rs/latest/arca_rs/services/ws_sr_padron_a4/struct.GetPersona.html). Este SDK independiente también cubre agro, aduana, impuestos y pagos.
+**arca-rs** es un SDK asíncrono e independiente para los servicios web de ARCA en Argentina. Podés [autenticarte con WSAA](https://docs.rs/arca-rs/latest/arca_rs/auth/index.html), integrar la [facturación electrónica con WSFEv1](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/index.html) y [consultar el padrón A4 por CUIT](https://docs.rs/arca-rs/latest/arca_rs/services/ws_sr_padron_a4/struct.GetPersona.html). También cubre agro, aduana, impuestos y pagos.
 
 El cliente se inicia en homologación, el ambiente de pruebas de ARCA. Las pruebas locales cubren **805 operaciones tipadas en 65 servicios**. De ellas, [233 pasaron las pruebas en homologación](docs/services.md). Se simularon todas las operaciones que podían modificar datos fiscales. Consultá las [novedades de la versión 0.1.0](CHANGELOG.md).
 
