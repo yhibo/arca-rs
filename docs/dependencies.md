@@ -2,7 +2,7 @@
 
 [Feature table](../README.md#choose-a-service) · [Security checks](../CONTRIBUTING.md#review-dependency-changes) · [Test evidence](verification.md)
 
-Reviewed 2026-12-12 on macOS arm64. The root package is unpublished. Release decisions require a new review of the consuming application's dependency graph, runtime libraries, operating system and trust store.
+Reviewed 2026-12-13 on macOS arm64. The root package is unpublished. Release decisions require a new review of the consuming application's dependency graph, runtime libraries, operating system and trust store.
 
 ## Supported configurations
 
@@ -41,9 +41,9 @@ Check openssl-sys build output for the expected search path, version and static 
 
 ## Auditable costs and exceptions
 
-The [lockfile](../Cargo.lock) covers 136 external packages across run, build, development and platform-specific edges. Consolidating base64 and disabling unused proptest defaults removed 18 entries. Other HTTP dependencies still enable base64's default features, including `simd-unsafe`. The SDK uses the general-purpose engine. The crate forbids unsafe Rust in its own code. Native code, build scripts, procedural macros and dependencies have separate trust boundaries.
+The [lockfile](../Cargo.lock) covers 135 external packages across run, build, development and platform-specific edges. Consolidating base64 and disabling unused proptest defaults removed 18 entries. Other HTTP dependencies still enable base64's default features, including `simd-unsafe`. The SDK uses the general-purpose engine. The crate forbids unsafe Rust in its own code. Native code, build scripts, procedural macros and dependencies have separate trust boundaries.
 
-The only allowed duplicate is `syn 2.0.119` for `openssl-macros 0.1.1` alongside syn 3. Reassess by 2027-03-12 or at the next relevant upstream change. There are no advisory exceptions. The license policy covers third-party packages including development dependencies. Distribution licensing for the unpublished SDK and notices for system libraries still require review.
+Updating `openssl-macros` to 0.1.2 removed the last dependency on `syn` 2. Both the locked and freshly resolved graphs use one version of each crate. The [policy](../deny.toml) allows no duplicate versions or advisory exceptions. The license policy covers third-party packages including development dependencies. Distribution licensing for the unpublished SDK and notices for system libraries still require review.
 
 The [workflow](../.github/workflows/dependencies.yml) audits locked and fresh resolutions. Matching graphs share results. It checks vulnerability, maintenance, unsoundness, yank, license, source and duplicate findings and rejects unused direct dependencies. The [contributor guide](../CONTRIBUTING.md) describes reproduction and remediation. A successful run only covers known issues and the checked resolution.
 

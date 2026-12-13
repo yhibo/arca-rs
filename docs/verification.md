@@ -208,7 +208,7 @@ Local runs used Rust 1.99.1 and 1.100.1 with the checked-in lockfile. The six pr
 | Feature isolation | All seven features passed individual test runs with defaults disabled. An earlier run checked all 21 two-feature pairs across all targets on macOS arm64. The all-feature build passed. Intermediate groups of three to six features were not exhaustively tested. |
 | Documentation | 6 default doctests passed. Both default and all-feature rustdoc builds passed with warnings denied. The published names and response links for 797 SOAP operations, 7 SETI method anchors and the public WSAA setup and execution path were checked against the rendered HTML. Compile-only live examples were never executed as doctests. |
 | Compatibility | Rust 1.90.0 passed a locked all-feature check across all targets, including examples and tests. |
-| Dependencies | The 137 lockfile entries include 136 external packages. Locked and fresh graphs matched. cargo-audit loaded 1,641 advisories and reported no warnings. cargo-deny and cargo-machete passed. [Native verification and duplicate exception](dependencies.md). |
+| Dependencies | The lockfile contains the SDK and 135 external packages. The fresh resolution matched the lockfile. Neither graph has duplicate versions. [Dependency policy and native verification](dependencies.md). |
 | Credential example | Seven unsafe configurations rejected, covering relative paths, in-tree storage, directory permissions, file permissions, symlinks, hard links and oversized files. A file of exactly 64 KiB passed the size check. |
 
 ### Feature runs
