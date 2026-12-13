@@ -1,4 +1,4 @@
-//! Explicit, authenticated read of a single non-personal reference catalog in homologación.
+//! Explicit, authenticated read of non-personal reference catalogs in homologación.
 //! Choose a service for which the signing identity has an association (docs/sources.md).
 //! With the private sandbox directory already configured, for example:
 //! ```sh
@@ -7,46 +7,55 @@
 //! ```
 #![cfg(any(feature = "agriculture", feature = "tax", feature = "invoicing"))]
 
-use arca_rs::{Environment, Error, Operation, services};
+use arca_rs::{Client, Environment, Error, Operation, services};
 
 #[path = "../examples/support/mod.rs"]
 mod support;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-// The caller selects a fixed, parameterless request before we touch credentials.
-// The selector never determines an endpoint, WSAA name or taxpayer identifier.
-async fn read<R: Operation>(request: R) -> Result<R::Response> {
-    let route = R::ROUTE;
-    assert!(route.authenticated && !route.write);
-    let host = route
-        .service
-        .sandbox
-        .strip_prefix("https://")
-        .and_then(|url| url.split_once('/'));
-    assert!(matches!(
-        host,
-        Some((
-            "wswhomo.afip.gov.ar"
-                | "fwshomo.afip.gov.ar"
-                | "cpea-ws-qaext.afip.gob.ar"
-                | "stable-middleware-tecno-ext.afip.gob.ar",
-            _
-        ))
-    ));
-    let client = support::sandbox()?;
-    assert_eq!(client.environment(), Environment::Homologation);
-    // Preserve the retry advice from the WSAA specification without printing
-    // the remote fault, the certificate or any service response.
-    match client.execute(&request).await {
-        Ok(reply) => Ok(reply),
-        Err(Error::SoapFault(fault)) if fault.code() == "coe.notAuthorized" => {
-            Err("WSAA authorization required. Check the service in WSASS before retrying.".into())
+// Load credentials only after selecting a fixed, parameterless request.
+// Keep the client for both bindings when checking the shared BFE audience.
+#[derive(Default)]
+struct Sandbox(Option<Client>);
+
+impl Sandbox {
+    // The selector never determines an endpoint, WSAA name or taxpayer identifier.
+    async fn read<R: Operation>(&mut self, request: R) -> Result<R::Response> {
+        let route = R::ROUTE;
+        assert!(route.authenticated && !route.write);
+        let host = route
+            .service
+            .sandbox
+            .strip_prefix("https://")
+            .and_then(|url| url.split_once('/'));
+        assert!(matches!(
+            host,
+            Some((
+                "wswhomo.afip.gov.ar"
+                    | "fwshomo.afip.gov.ar"
+                    | "cpea-ws-qaext.afip.gob.ar"
+                    | "stable-middleware-tecno-ext.afip.gob.ar",
+                _
+            ))
+        ));
+        let client = match &self.0 {
+            Some(client) => client,
+            None => self.0.insert(support::sandbox()?),
+        };
+        assert_eq!(client.environment(), Environment::Homologation);
+        // Preserve the retry advice from the WSAA specification without printing
+        // the remote fault, the certificate or any service response.
+        match client.execute(&request).await {
+            Ok(reply) => Ok(reply),
+            Err(Error::SoapFault(fault)) if fault.code() == "coe.notAuthorized" => Err(
+                "WSAA authorization required. Check the service in WSASS before retrying.".into(),
+            ),
+            Err(Error::SoapFault(fault)) if fault.code() == "coe.alreadyAuthenticated" => {
+                Err("WSAA already issued a ticket. Respect the login wait before retrying.".into())
+            }
+            Err(error) => Err(error.into()),
         }
-        Err(Error::SoapFault(fault)) if fault.code() == "coe.alreadyAuthenticated" => {
-            Err("WSAA already issued a ticket. Respect the login wait before retrying.".into())
-        }
-        Err(error) => Err(error.into()),
     }
 }
 
@@ -85,8 +94,9 @@ macro_rules! currencies {
 
 #[cfg(feature = "agriculture")]
 macro_rules! provinces {
-    ($service:ident) => {{
-        let catalog = read(services::$service::ConsultarProvincias {})
+    ($sandbox:ident, $service:ident) => {{
+        let catalog = $sandbox
+            .read(services::$service::ConsultarProvincias {})
             .await?
             .respuesta;
         catalog.errores.is_none_or(|errors| errors.error.is_empty())
@@ -99,8 +109,9 @@ macro_rules! provinces {
 
 #[cfg(feature = "agriculture")]
 macro_rules! dispatch_provinces {
-    ($service:ident) => {{
-        let catalog = read(services::$service::ConsultarProvincias {})
+    ($sandbox:ident, $service:ident) => {{
+        let catalog = $sandbox
+            .read(services::$service::ConsultarProvincias {})
             .await?
             .consultar_provincias_return;
         catalog.array_errores.is_none()
@@ -118,10 +129,23 @@ macro_rules! dispatch_provinces {
 async fn reference_catalog() -> Result<()> {
     let service = std::env::var("ARCA_REFERENCE_SERVICE")
         .map_err(|_| "select one authorized reference service with ARCA_REFERENCE_SERVICE")?;
-    let usable = match service.as_str() {
+    let mut sandbox = Sandbox::default();
+    #[cfg(feature = "invoicing")]
+    if service == "wsbfe-pair" {
+        // One login. Stop on the first failure instead of retrying a rejected login.
+        check_catalog(&mut sandbox, "wsbfev1").await?;
+        eprintln!("checked wsbfev1");
+        return check_catalog(&mut sandbox, "wsbfe").await;
+    }
+    check_catalog(&mut sandbox, &service).await
+}
+
+async fn check_catalog(sandbox: &mut Sandbox, service: &str) -> Result<()> {
+    let usable = match service {
         #[cfg(feature = "invoicing")]
         "wsfexv1" => currencies!(
-            read(services::wsfexv1::FexGetParamMon {})
+            sandbox
+                .read(services::wsfexv1::FexGetParamMon {})
                 .await?
                 .fex_get_param_mon_result,
             fex_err,
@@ -130,17 +154,18 @@ async fn reference_catalog() -> Result<()> {
         ),
         #[cfg(feature = "invoicing")]
         "wsseg" => currencies!(
-            read(services::wsseg::SegGetParamMon {})
+            sandbox
+                .read(services::wsseg::SegGetParamMon {})
                 .await?
                 .seg_get_param_mon_result,
             seg_err,
             seg_result_get,
             cls_seg_response_mon
         ),
-        // Both BFE bindings use the same WSAA audience. Choose one per login window.
         #[cfg(feature = "invoicing")]
         "wsbfev1" => currencies!(
-            read(services::wsbfev1::BfeGetParamMon {})
+            sandbox
+                .read(services::wsbfev1::BfeGetParamMon {})
                 .await?
                 .bfe_get_param_mon_result,
             bfe_err,
@@ -149,7 +174,8 @@ async fn reference_catalog() -> Result<()> {
         ),
         #[cfg(feature = "invoicing")]
         "wsbfe" => currencies!(
-            read(services::wsbfe::BfeGetParamMon {})
+            sandbox
+                .read(services::wsbfe::BfeGetParamMon {})
                 .await?
                 .bfe_get_param_mon_result,
             bfe_err,
@@ -157,7 +183,8 @@ async fn reference_catalog() -> Result<()> {
             cls_bfe_response_mon
         ),
         #[cfg(feature = "invoicing")]
-        "wsmtxca" => read(services::wsmtxca::ConsultarMonedas {})
+        "wsmtxca" => sandbox
+            .read(services::wsmtxca::ConsultarMonedas {})
             .await?
             .array_monedas
             .codigo_descripcion
@@ -165,20 +192,27 @@ async fn reference_catalog() -> Result<()> {
             .any(|row| coded(&row.codigo, &row.descripcion)),
         #[cfg(feature = "invoicing")]
         "wsct" => {
-            let catalog = read(services::wsct::ConsultarMonedas {})
+            let catalog = sandbox
+                .read(services::wsct::ConsultarMonedas {})
                 .await?
                 .consultar_monedas_return;
-            catalog.array_errores.is_none()
-                && catalog.array_errores_formato.is_none()
-                && catalog.array_tipos_moneda.is_some_and(|rows| {
-                    rows.codigo_descripcion_string
-                        .iter()
-                        .any(|row| coded(&row.codigo, &row.descripcion))
-                })
+            if catalog.array_errores_formato.is_some() {
+                return Err("catalog format errors".into());
+            }
+            if catalog.array_errores.is_some() {
+                return Err("catalog service errors".into());
+            }
+            catalog
+                .array_tipos_moneda
+                .ok_or("missing currency catalog")?
+                .codigo_descripcion_string
+                .iter()
+                .any(|row| coded(&row.codigo, &row.descripcion))
         }
         #[cfg(feature = "invoicing")]
         "wscdc" => {
-            let catalog = read(services::wscdc::DocumentosTipoConsultar {})
+            let catalog = sandbox
+                .read(services::wscdc::DocumentosTipoConsultar {})
                 .await?
                 .documentos_tipo_consultar_result
                 .ok_or("missing document types")?;
@@ -191,7 +225,8 @@ async fn reference_catalog() -> Result<()> {
         }
         #[cfg(feature = "invoicing")]
         "wsfecred" => {
-            let catalog = read(services::wsfecred::ConsultarTiposMotivosRechazo {})
+            let catalog = sandbox
+                .read(services::wsfecred::ConsultarTiposMotivosRechazo {})
                 .await?
                 .codigo_descripcion_return;
             catalog.array_errores_formato.is_none()
@@ -203,43 +238,51 @@ async fn reference_catalog() -> Result<()> {
         }
         #[cfg(feature = "invoicing")]
         "wsfecredagente" => {
-            let catalog = read(services::wsfecredagente::ObtenerMotivosRechazo {})
+            let catalog = sandbox
+                .read(services::wsfecredagente::ObtenerMotivosRechazo {})
                 .await?
                 .resultado;
             // Manual 1.1.0 §2.4.6 permits numeric or string codes, both with descriptions.
-            catalog.errores.is_none()
-                && catalog.errores_formato.is_none()
-                && catalog.parametros.is_some_and(|p| {
-                    p.parametros_tipo_codigos_descripciones.is_some_and(|rows| {
-                        rows.codigo_descripcion
-                            .iter()
-                            .any(|row| !row.descripcion.trim().is_empty())
-                    }) || p
-                        .parametros_tipo_codigos_descripciones_string
-                        .is_some_and(|rows| {
-                            rows.codigo_descripcion_string
-                                .iter()
-                                .any(|row| coded(&row.codigo, &row.descripcion))
-                        })
+            if catalog.errores_formato.is_some() {
+                return Err("catalog format errors".into());
+            }
+            if catalog.errores.is_some() {
+                return Err("catalog service errors".into());
+            }
+            let p = catalog.parametros.ok_or("missing rejection catalog")?;
+            if p.parametros_tipo_codigos.is_some() || p.parametros_tipo_codigos_string.is_some() {
+                return Err("codes without descriptions".into());
+            }
+            p.parametros_tipo_codigos_descripciones.is_some_and(|rows| {
+                rows.codigo_descripcion
+                    .iter()
+                    .any(|row| !row.descripcion.trim().is_empty())
+            }) || p
+                .parametros_tipo_codigos_descripciones_string
+                .is_some_and(|rows| {
+                    rows.codigo_descripcion_string
+                        .iter()
+                        .any(|row| coded(&row.codigo, &row.descripcion))
                 })
         }
         #[cfg(feature = "agriculture")]
-        "wscpe" => provinces!(wscpe),
+        "wscpe" => provinces!(sandbox, wscpe),
         #[cfg(feature = "agriculture")]
-        "wslca" => provinces!(wslca),
+        "wslca" => provinces!(sandbox, wslca),
         #[cfg(feature = "agriculture")]
-        "wslsp" => provinces!(wslsp),
+        "wslsp" => provinces!(sandbox, wslsp),
         #[cfg(feature = "agriculture")]
-        "wsltv" => provinces!(wsltv),
+        "wsltv" => provinces!(sandbox, wsltv),
         #[cfg(feature = "agriculture")]
-        "wslum" => provinces!(wslum),
+        "wslum" => provinces!(sandbox, wslum),
         #[cfg(feature = "agriculture")]
-        "wsremharina" => dispatch_provinces!(wsremharina),
+        "wsremharina" => dispatch_provinces!(sandbox, wsremharina),
         #[cfg(feature = "agriculture")]
-        "wsremcarne" => dispatch_provinces!(wsremcarne),
+        "wsremcarne" => dispatch_provinces!(sandbox, wsremcarne),
         #[cfg(feature = "agriculture")]
         "wslpg" => {
-            let catalog = read(services::wslpg::ProvinciasConsultar {})
+            let catalog = sandbox
+                .read(services::wslpg::ProvinciasConsultar {})
                 .await?
                 .provincias_return;
             catalog.errores.is_none()
@@ -252,7 +295,8 @@ async fn reference_catalog() -> Result<()> {
         }
         #[cfg(feature = "agriculture")]
         "wsremazucar" => {
-            let catalog = read(services::wsremazucar::ConsultarTiposEmbalaje {})
+            let catalog = sandbox
+                .read(services::wsremazucar::ConsultarTiposEmbalaje {})
                 .await?
                 .codigo_descripcion_return;
             catalog
@@ -266,7 +310,8 @@ async fn reference_catalog() -> Result<()> {
                 })
         }
         #[cfg(feature = "agriculture")]
-        "wstabaco" => read(services::wstabaco::ConsultarTiposMercaderia {})
+        "wstabaco" => sandbox
+            .read(services::wstabaco::ConsultarTiposMercaderia {})
             .await?
             .array_tipos_mercaderia
             .codigo_descripcion
@@ -274,7 +319,8 @@ async fn reference_catalog() -> Result<()> {
             .any(|row| coded(&row.codigo, &row.descripcion)),
         #[cfg(feature = "tax")]
         "wsagr" => {
-            let catalog = read(services::wsagr::ConsultaCodResp {})
+            let catalog = sandbox
+                .read(services::wsagr::ConsultaCodResp {})
                 .await?
                 .respuesta
                 .ok_or("missing code catalog")?;
@@ -286,7 +332,8 @@ async fn reference_catalog() -> Result<()> {
                 })
         }
         #[cfg(feature = "tax")]
-        "wsccomu" => read(services::wsccomu::ConsultarEstados {})
+        "wsccomu" => sandbox
+            .read(services::wsccomu::ConsultarEstados {})
             .await?
             .estados
             .is_some_and(|rows| {
@@ -296,7 +343,10 @@ async fn reference_catalog() -> Result<()> {
             }),
         #[cfg(feature = "tax")]
         "wsicdb" => {
-            let catalog = read(services::wsicdb::ConsultarEstados {}).await?.respuesta;
+            let catalog = sandbox
+                .read(services::wsicdb::ConsultarEstados {})
+                .await?
+                .respuesta;
             catalog.errores.is_none_or(|errors| errors.error.is_empty())
                 && catalog.estado.iter().any(|row| {
                     row.codigo_descripcion
