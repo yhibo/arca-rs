@@ -87,7 +87,7 @@ jobs:
           rustup toolchain install stable --profile minimal --component llvm-tools-preview
           cargo install --locked --version 0.9.4 cargo-llvm-cov
           cargo fetch --locked
-      - name: Report coverage for the offline test suite
+      - name: Measure library coverage with the same scope as the README
         env:
           CARGO_NET_OFFLINE: "true"
-        run: cargo llvm-cov --locked --workspace --all-features --summary-only
+        run: cargo llvm-cov --locked --workspace --lib --all-features --summary-only
