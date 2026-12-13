@@ -135,21 +135,26 @@ pub(crate) struct Fields<'a> {
 }
 
 impl<'a> Fields<'a> {
-    pub(crate) fn new(n: Node<'a, 'a>, ns: &'a str) -> Result<Self, Error> {
+    pub(crate) fn new(n: Node<'a, 'a>, ns: &'a str, schema_type: &str) -> Result<Self, Error> {
         if nil(n)?
             || n.children()
                 .any(|c| c.is_text() && c.text().is_some_and(|s| !s.trim().is_empty()))
         {
             return Err(Error::Malformed("complex content"));
         }
-        // WSLPG permits xs:all. WSCCOMU homologación returns appserver
-        // before dbserver, reversing the sequence in its public contract.
-        let unordered = (ns == "http://serviciosjava.afip.gob.ar/wslpg/"
-            && n.has_tag_name("oReturn"))
-            || n.has_tag_name((
+        // Many WSLPG responses use the same oReturn element. Only the
+        // cancellation type is xs:all. Preserve order and cardinality for lists.
+        // WSCCOMU homologación also reverses appserver and dbserver on Dummy.
+        let unordered = matches!(
+            (ns, schema_type),
+            (
+                "http://serviciosjava.afip.gob.ar/wslpg/",
+                "CgSolicitarAnulacionReturnType"
+            ) | (
                 "http://ve.tecno.afip.gov.ar/domain/service/ws",
-                "DummyResult",
-            ));
+                "DummyResult"
+            )
+        );
         if unordered {
             let nodes: Vec<_> = n
                 .children()
@@ -411,7 +416,7 @@ mod tests {
     #[test]
     fn explicit_nil_empty_and_absent_values_remain_distinct() {
         let doc=http::document("<root xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'><x xsi:nil='1'/><x/></root>").unwrap();
-        let mut fields = Fields::new(doc.root_element(), NS).unwrap();
+        let mut fields = Fields::new(doc.root_element(), NS, "root").unwrap();
         type Values = Option<Nillable<String>>;
         assert_eq!(
             Values::field(&mut fields, "x").unwrap(),
@@ -467,3 +472,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(all(test, feature = "agriculture"))]
+mod wslpg_tests;

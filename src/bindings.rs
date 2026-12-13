@@ -52,7 +52,7 @@ macro_rules! record {
         impl crate::wire::Wire for $name {
             fn read(n: roxmltree::Node<'_, '_>, ns: &str) -> Result<Self, crate::Error> {
                 #[allow(unused_mut)]
-                let mut fields = crate::wire::Fields::new(n,ns)?;
+                let mut fields = crate::wire::Fields::new(n,ns,$label)?;
                 $(fields.skip_credential($before,$src)?;)*
                 let result = Self {
                     $($field: {
