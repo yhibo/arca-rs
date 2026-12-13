@@ -35,6 +35,60 @@ async fn seti_status() {
     assert_eq!(result.dbserver, Health::Ok);
 }
 
+// Keep account configuration reads separate from the general catalog test.
+// Inspect the fields in memory and print only the names of completed checks.
+#[tokio::test]
+#[ignore = "reads the authorized issuer's own WSFE setup in homologación"]
+async fn issuer_configuration() -> Result<(), Box<dyn std::error::Error>> {
+    use arca_rs::{
+        Nillable,
+        services::wsfev1::{FeParamGetActividades, FeParamGetPtosVenta},
+    };
+
+    let client = support::sandbox()?;
+    assert_eq!(client.environment(), Environment::Homologation);
+
+    // The first successful result does not imply the other list is usable.
+    // Check the two independent replies before reporting a partial result.
+    let activities =
+        client
+            .execute(&FeParamGetActividades {})
+            .await?
+            .fe_param_get_actividades_result
+            .is_some_and(|reply| {
+                reply.errors.is_none_or(|errors| errors.err.is_empty())
+                    && reply.result_get.is_some_and(|rows| {
+                        !rows.actividades_tipo.is_empty()
+                        && rows.actividades_tipo.iter().all(|row| matches!(row,
+                            Nillable::Value(entry) if entry.id > 0 && entry.orden > 0
+                                && entry.desc.as_deref().is_some_and(|s| !s.trim().is_empty())
+                        ))
+                    })
+            });
+    if activities {
+        eprintln!("checked FEParamGetActividades");
+    }
+    let points = client.execute(&FeParamGetPtosVenta {}).await?
+        .fe_param_get_ptos_venta_result.is_some_and(|reply| {
+            reply.errors.is_none_or(|errors| errors.err.is_empty())
+                && reply.result_get.is_some_and(|rows| {
+                    !rows.pto_venta.is_empty()
+                        && rows.pto_venta.iter().all(|row| matches!(row,
+                            Nillable::Value(entry) if entry.nro > 0
+                                && matches!(entry.bloqueado.as_deref(), Some("S" | "N"))
+                                && entry.emision_tipo.as_deref().is_some_and(|s| !s.trim().is_empty())
+                        ))
+                })
+        });
+    if points {
+        eprintln!("checked FEParamGetPtosVenta");
+    }
+    if !activities || !points {
+        return Err("missing, incomplete or rejected WSFE setup list".into());
+    }
+    Ok(())
+}
+
 #[path = "../examples/support/mod.rs"]
 mod support;
 
