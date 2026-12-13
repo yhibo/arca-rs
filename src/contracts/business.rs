@@ -180,6 +180,41 @@ fn grain_order_lookup_never_invents_a_starting_number_on_error() {
 
 #[cfg(feature = "agriculture")]
 #[test]
+fn tobacco_product_catalog_requires_products_but_allows_missing_announcements() {
+    use crate::services::wstabaco::ConsultarTiposProductoElaborado;
+
+    // WSTABACO 1.0 pp. 151–152 allows the service to omit eventos.
+    let products = "<arrayTiposProductoElaborado><codigoDescripcion>
+        <codigo>A</codigo><descripcion>Producto</descripcion>
+    </codigoDescripcion></arrayTiposProductoElaborado>";
+    let events = "<eventos><codigoDescripcion>
+        <codigo>B</codigo><descripcion>Aviso</descripcion>
+    </codigoDescripcion></eventos>";
+    let parse = |items: &str, announcements: &str| {
+        decode::<ConsultarTiposProductoElaborado>(&format!(
+            "<m:consultarTiposProductoElaboradoResponse xmlns:m='http://ar.gob.afip.wstabaco/TabacoService/'>
+                {items}{announcements}
+            </m:consultarTiposProductoElaboradoResponse>"
+        ))
+    };
+    let plain = parse(products, "").unwrap();
+    assert!(plain.eventos.is_none());
+    let list = plain.array_tipos_producto_elaborado;
+    assert_eq!(list.codigo_descripcion[0].codigo, "A");
+    let announced = parse(products, events).unwrap();
+    assert_eq!(announced.array_tipos_producto_elaborado, list);
+    assert_eq!(announced.eventos.unwrap().codigo_descripcion[0].codigo, "B");
+    for invalid in [
+        parse("", events),
+        parse("<arrayTiposProductoElaborado/>", ""),
+        parse(products, "<eventos/>"),
+    ] {
+        assert!(matches!(invalid, Err(Error::Malformed(_))));
+    }
+}
+
+#[cfg(feature = "agriculture")]
+#[test]
 fn sugar_dispatch_validates_alternate_recipient_and_cargo_before_serializing() {
     use crate::{
         client,

@@ -60,7 +60,7 @@ record!(ConsultarTiposProductoElaborado "consultarTiposProductoElaboradoRequest"
 
 record!(ConsultarTiposProductoElaboradoResponse "consultarTiposProductoElaboradoResponse" [] {
     array_tipos_producto_elaborado: ArrayCodigoDescripcionType => "arrayTiposProductoElaborado",
-    eventos: ArrayCodigoDescripcionType => "eventos",
+    eventos: Option<ArrayCodigoDescripcionType> => "eventos",
 } []);
 
 record!(InformarParametrosProductivos "informarParametrosProductivosRequest" ["auth" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuitRepresentada" => "nestedcuit", "auth" => "close"] {
