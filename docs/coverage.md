@@ -7,11 +7,11 @@ Each named operation appears once per service. Public sources disagree in places
 - **Typed** means the request can be sent using the linked module. For SOAP the last column gives the Rust request type. For SETI it gives the client method. An empty routing entry in the source register requires explicit configuration.
 - **XSD** includes the original synthetic pair and further valid XML variants for each operation. The [transport tests](../src/contracts.rs) check real local HTTP, SOAP action, success, a fault and a reply for another operation. See the source notes for normalized and secondary schemas. These tests do not establish fiscal validity.
 - **Manual** uses SUD examples with the same HTTP tests. **CMS** covers WSAA signing, login and renewal. **HTTP** means an exchange with a local test server. **Write** signals a possible side effect. A lost reply requires reconciliation. **Read** is the SDK’s query classification. The SDK never retries either automatically.
-- **Live** records the outcome in homologación. A pass requires a successful check. An unavailable or incomplete list is inconclusive. A WSAA denial before dispatch leaves the operation marked No. The [authenticated test](../tests/homologation.rs) covers WSAA login and WSFE reference queries. It checks both a normal quote and a business error for the same operation, counted once. The [single catalog test](../tests/reference.rs) and [grouped catalog test](../tests/expanded.rs) check authenticated reference data with fixed queries. Repeated diagnostics count once per operation. For additional issuer setup, **Private check** records only that the method was tested. No per-method outcome or issuer data is published. Other passes are public status or version checks. A response cannot establish broader permissions or downstream availability.
+- **Live** records the outcome in homologación. A pass requires a successful check. An unavailable or incomplete list is inconclusive. A WSAA denial before dispatch leaves the operation marked No. The [authenticated test](../tests/homologation.rs) covers WSAA login and WSFE reference queries. It checks both a normal quote and a business error for the same operation, counted once. The [single catalog test](../tests/reference.rs) and [grouped catalog test](../tests/expanded.rs) check authenticated reference data with fixed queries. Repeated diagnostics count once per operation. For additional issuer setup, **Private check** records only that the method was tested. No per-method outcome or issuer data is published. The [registry checks](verification.md#registry-checks) cover a public parameter collection and an ARCA test record, both using WSAA. Other passes are public status or version checks. A response cannot establish broader permissions or downstream availability.
 - **Synthetic check** records a [lookup with test inputs](verification.md#synthetic-lookups) sent in homologación. Some inputs deliberately test rejection. Only the invocation is recorded, and it contributes neither a pass nor a failure. A listed selector alone never counts as a call.
 - **Docs** links to Rust contract definitions or implementation notes. Account permissions and service eligibility remain external requirements.
 
-**811** named operations · **805** typed · **231** passed in homologación (63 public and 168 authenticated). ¹ MTXCA supplemental schema. ² WSCTA manual schema. ³ WSCEC name normalization.
+**811** named operations · **805** typed · **233** passed in homologación (63 public and 170 authenticated). ¹ MTXCA supplemental schema. ² WSCTA manual schema. ³ WSCEC name normalization.
 
 | Service | Operation | Implemented | Offline | Live in homologación | Docs | Evidence or blocker |
 |---|---|---|---|---|---|---|
@@ -240,22 +240,22 @@ Each named operation appears once per service. Public sources disagree in places
 | wscdc | DocumentosTipoConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [DocumentosTipoConsultar](../src/services/wscdc.rs) · [Authenticated](verification.md#additional-read-only-checks) |
 | wscdc | OpcionalesTipoConsultar | Typed | XSD · HTTP · read | Service errors | Rustdoc | [OpcionalesTipoConsultar](../src/services/wscdc.rs) · [Catalog check](verification.md#expanded-catalog-results) |
 | ws_sr_constancia_inscripcion | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/ws_sr_constancia_inscripcion.rs) |
-| ws_sr_constancia_inscripcion | getPersona | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersona](../src/services/ws_sr_constancia_inscripcion.rs) |
-| ws_sr_constancia_inscripcion | getPersonaList | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersonaList](../src/services/ws_sr_constancia_inscripcion.rs) |
-| ws_sr_constancia_inscripcion | getPersonaList_v2 | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersonaListV2](../src/services/ws_sr_constancia_inscripcion.rs) |
-| ws_sr_constancia_inscripcion | getPersonaList_v3 | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersonaListV3](../src/services/ws_sr_constancia_inscripcion.rs) |
-| ws_sr_constancia_inscripcion | getPersona_v2 | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersonaV2](../src/services/ws_sr_constancia_inscripcion.rs) |
-| ws_sr_constancia_inscripcion | getPersona_v3 | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersonaV3](../src/services/ws_sr_constancia_inscripcion.rs) |
+| ws_sr_constancia_inscripcion | getPersona | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [GetPersona](../src/services/ws_sr_constancia_inscripcion.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| ws_sr_constancia_inscripcion | getPersonaList | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [GetPersonaList](../src/services/ws_sr_constancia_inscripcion.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| ws_sr_constancia_inscripcion | getPersonaList_v2 | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [GetPersonaListV2](../src/services/ws_sr_constancia_inscripcion.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| ws_sr_constancia_inscripcion | getPersonaList_v3 | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [GetPersonaListV3](../src/services/ws_sr_constancia_inscripcion.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| ws_sr_constancia_inscripcion | getPersona_v2 | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [GetPersonaV2](../src/services/ws_sr_constancia_inscripcion.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| ws_sr_constancia_inscripcion | getPersona_v3 | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [GetPersonaV3](../src/services/ws_sr_constancia_inscripcion.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | ws_sr_padron_a4 | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/ws_sr_padron_a4.rs) |
-| ws_sr_padron_a4 | getPersona | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersona](../src/services/ws_sr_padron_a4.rs) |
+| ws_sr_padron_a4 | getPersona | Typed | XSD · HTTP · read | Pass | Rustdoc | [GetPersona](../src/services/ws_sr_padron_a4.rs) · [Authenticated](verification.md#registry-checks) |
 | ws_sr_padron_a10 | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/ws_sr_padron_a10.rs) |
-| ws_sr_padron_a10 | getPersona | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersona](../src/services/ws_sr_padron_a10.rs) |
+| ws_sr_padron_a10 | getPersona | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [GetPersona](../src/services/ws_sr_padron_a10.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | ws_sr_padron_a13 | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/ws_sr_padron_a13.rs) |
-| ws_sr_padron_a13 | getIdPersonaListByDocumento | Typed | XSD · HTTP · read | No | Rustdoc | [GetIdPersonaListByDocumento](../src/services/ws_sr_padron_a13.rs) |
-| ws_sr_padron_a13 | getPersona | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersona](../src/services/ws_sr_padron_a13.rs) |
-| ws_sr_padron_a13 | getPersonaV2 | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersonaV2](../src/services/ws_sr_padron_a13.rs) |
+| ws_sr_padron_a13 | getIdPersonaListByDocumento | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [GetIdPersonaListByDocumento](../src/services/ws_sr_padron_a13.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| ws_sr_padron_a13 | getPersona | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [GetPersona](../src/services/ws_sr_padron_a13.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| ws_sr_padron_a13 | getPersonaV2 | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [GetPersonaV2](../src/services/ws_sr_padron_a13.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | ws_sr_padron_a100 | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/ws_sr_padron_a100.rs) |
-| ws_sr_padron_a100 | getParameterCollectionByName | Typed | XSD · HTTP · read | No | Rustdoc | [GetParameterCollectionByName](../src/services/ws_sr_padron_a100.rs) |
+| ws_sr_padron_a100 | getParameterCollectionByName | Typed | XSD · HTTP · read | Pass | Rustdoc | [GetParameterCollectionByName](../src/services/ws_sr_padron_a100.rs) · [Authenticated](verification.md#registry-checks) |
 | wscec | consultarComprobantesExpoCodigoConsulta | Typed | XSD³ · HTTP · read | No | Rustdoc | [ConsultarComprobantesExpoCodigoConsulta](../src/services/wscec.rs) |
 | wscec | consultarComprobantesExpoInscripcion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarComprobantesExpoInscripcion](../src/services/wscec.rs) |
 | wscec | consultarComprobantesExpoPeriodo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarComprobantesExpoPeriodo](../src/services/wscec.rs) |
@@ -264,7 +264,7 @@ Each named operation appears once per service. Public sources disagree in places
 | wsapoc | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsapoc.rs) |
 | wsapoc | GetAll | Typed | XSD · HTTP · read | No | Rustdoc | [GetAll](../src/services/wsapoc.rs) |
 | wsapoc | GetAllByPublicacion | Typed | XSD · HTTP · read | No | Rustdoc | [GetAllByPublicacion](../src/services/wsapoc.rs) |
-| wsapoc | GetPublicacionAPOC | Typed | XSD · HTTP · read | No | Rustdoc | [GetPublicacionApoc](../src/services/wsapoc.rs) |
+| wsapoc | GetPublicacionAPOC | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [GetPublicacionApoc](../src/services/wsapoc.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | sud_restricciones | dummy | Typed | Manual · HTTP · read | Connect failed | Rustdoc | [Dummy](../src/services/sud_restricciones.rs) |
 | sud_restricciones | tieneDeuda | Typed | Manual · HTTP · read | No | Rustdoc | [TieneDeuda](../src/services/sud_restricciones.rs) |
 | sud_restricciones | tieneDeudaV2 | Typed | Manual · HTTP · read | No | Rustdoc | [TieneDeudaV2](../src/services/sud_restricciones.rs) |

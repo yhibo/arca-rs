@@ -4,7 +4,7 @@
 
 [Results by service](services.md) · [Operation matrix](coverage.md) · [Source register](sources.md) · [Enrollment](security.md) · [Reproduce the checks](../CONTRIBUTING.md)
 
-The SDK implements **805 of 811 named operations** discovered in public sources. **231 of 241** distinct operations with reported outcomes passed in homologación. The successful checks include **63** public reads and **168** authenticated operations across **23** service modules. The latter include WSAA login, WSFE queries and [reference catalogs](#expanded-catalog-results) for agriculture, tax and invoicing. The run also included **34 private checks** and [**96 synthetic checks**](#synthetic-lookups). This brings the total to **371** distinct operations attempted. Only the first 241 have published pass or fail results. No live invoice submission, other fiscal write or production API was tested. Do not treat this snapshot as clearance for fiscal use.
+The SDK implements **805 of 811 named operations** discovered in public sources. **233 of 243** distinct operations with reported outcomes passed in homologación. The successful checks include **63** public reads and **170** authenticated operations across **25** service modules. The latter include WSAA login, WSFE queries, [two registry checks](#registry-checks) and [reference catalogs](#expanded-catalog-results) for agriculture, tax and invoicing. The run also included **34 private checks** and [**107 synthetic checks**](#synthetic-lookups). This brings the total to **384** distinct operations attempted. There are 243 published pass or fail results. No live invoice submission, other fiscal write or production API was tested. Do not treat this snapshot as clearance for fiscal use.
 
 ## What each count establishes
 
@@ -20,12 +20,13 @@ The SDK implements **805 of 811 named operations** discovered in public sources.
 | Initial authenticated catalogs | 20 passed of 22 attempted | All 10 agriculture and 3 tax catalogs passed. In invoicing, 7 of 9 passed. See [results and prerequisites](#additional-read-only-checks). |
 | Expanded catalogs | 136 passed of 140 new operations | [Grouped results](#expanded-catalog-results) exclude two diagnostics already counted above. |
 | Private checks | 34 additional operations | Only the scope of these [issuer checks](#issuer-configuration) is published. They are excluded from the pass and fail counts. |
-| Synthetic checks | 96 additional operations | [Fixed test inputs](#synthetic-lookups) exercised lookups and error handling. These calls contribute only to the attempted count. |
+| Registry checks | 2 passed | The [A100 province table and the A4 testing record](#registry-checks) both passed field checks. |
+| Synthetic checks | 107 additional operations | [Fixed test inputs](#synthetic-lookups) exercised lookups and error handling. These calls contribute only to the attempted count. |
 | Production | 0 attempted | Offline checks only. Production API testing is outside this verification plan. |
 
-At least one call was attempted for each of the 65 implemented services. In 63 services at least one response passed its checks. The run included every public method in the SDK, with two attempts for WSFE status and both a status and a version query for ENYSA. Authenticated checks reached 24 modules. At least one authenticated operation passed in 23 of them. The public and authenticated counts overlap at the service level.
+At least one call was attempted for each of the 65 implemented services. In 63 services at least one response passed its checks. The run included every public method in the SDK, with two attempts for WSFE status and both a status and a version query for ENYSA. Authenticated checks reached 30 modules. At least one authenticated operation passed in 25 of them. The public and authenticated counts overlap at the service level.
 
-Of the 805 implemented operations, 434 have no recorded call in homologación. They comprise 214 reads and all 220 possible writes. Ten reported checks did not pass. Two public endpoints failed, two WSFE issuer checks were inconclusive and six general catalog replies did not pass validation. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
+Of the 805 implemented operations, 421 have no recorded call in homologación. They comprise 201 reads and all 220 possible writes. Ten reported checks did not pass. Two public endpoints failed, two WSFE issuer checks were inconclusive and six general catalog replies did not pass validation. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
 
 ### Six named gaps
 
@@ -168,11 +169,20 @@ ARCA_ISSUER_GROUP=wsmtxca cargo test --frozen --no-default-features --features a
 ARCA_NUMBERS_GROUP=wsfev1 cargo test --frozen --no-default-features --features agriculture,tax,invoicing --test expanded issuer_numbers -- --ignored --exact
 ```
 
+### Registry checks
+
+Both calls used WSAA in homologación. They cover two distinct operations.
+
+- **A100** `getParameterCollectionByName` returned the requested [province collection](https://www.arca.gob.ar/ws/ws_sr_padron_a100/manual_ws_sr_padron_a100_v2.1.pdf#page=15), `SUPA.E_PROVINCIA`. The check required the matching collection name and at least one entry with a nonempty code and description.
+- **A4** `getPersona` used the first legal entity in the [A4 testing list published by ARCA](https://www.arca.gob.ar/ws/documentacion/catalogo.asp). The identifier matched the request, the type was a legal entity and both the registered name and registration status were present. The checker discarded the record in memory. It never used that identifier with another service.
+
+The remaining registry probes used an impossible identifier. They cannot confirm positive lookups for Constancia, A10, A13 or WSAPOC. Both WSAPOC bulk methods remain untested in homologación.
+
 ### Synthetic lookups
 
-The read-only runner sent 96 requests with test inputs in homologación. It used fixed document numbers, bounded date ranges and deliberately invalid identifiers. It never reused data from a response in another request. The runner kept credentials outside the checkout and recorded only operation names with the label **Synthetic check**. This label covers negative tests and responses that could not be validated. A rejection can exercise error handling without demonstrating that an authorized caller can retrieve a valid record.
+The read-only checks covered 107 operations with test inputs in homologación. The original 96 used fixed document numbers, bounded date ranges and deliberately invalid identifiers. Another 11 covered six Constancia operations, one A10 lookup, three A13 queries and one WSAPOC lookup. Each list request supplied a single impossible identifier. The runners kept credentials outside the checkout, discarded replies and recorded only operation names with the label **Synthetic check**. This label covers negative tests and responses that could not be validated. A rejection can exercise error handling without demonstrating that an authorized caller can retrieve a valid record.
 
-The remaining 214 reads have different prerequisites. 193 use 31 WSAA service names and five require confirmation of the service profile. Four SETI reads use WSAUTH. Seven WSCPE queries need an isolated test context and five queries lack filters that would limit results to test records. A WSAA ticket request alone never counts as a call to a business operation.
+The remaining 201 reads have different prerequisites. 178 use 25 WSAA service names and five require confirmation of the service profile. Four SETI reads use WSAUTH. Seven WSCPE queries need an isolated test context and five queries lack filters that would limit results to test records. Two further WSAPOC methods retrieve lists for all cases or a range of publication dates. A WSAA ticket request alone never counts as a call to a business operation.
 
 **Side effects.** The [agent manual, p. 25](https://servicioscf.afip.gob.ar/facturadecreditoelectronica/documentos/Manual_Desarrollador_WSFECREDAGENTE-1.1.0.pdf#page=25) states that `wsfecredagente::consultarFacturasInformadas` moves available invoices to pending confirmation. The SDK treats it as a write. It was tested only on loopback. Reconcile any `Error::Uncertain` before deciding whether to retry.
 

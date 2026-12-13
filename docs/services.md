@@ -6,7 +6,7 @@ Find the service and Cargo feature first. Then check the exact operation in the 
 
 **Local** counts distinct implemented operations with a passing Rust test. The denominator is the number of named operations in the inventory. **Writes** flags methods where a lost reply can leave the outcome unknown. **Extra XML** counts additional request or response roots checked against pinned schemas, beyond the primary pair. WSAA, SUD and SETI have separate tests.
 
-The last five columns partition the implemented operations by homologación evidence. **Public** means a status or version check. **Authorized** counts successful WSAA login, WSFE reads and [single](verification.md#additional-read-only-checks) or [grouped](verification.md#expanded-catalog-results) catalog checks. Each operation counts once, including repeated diagnostics. **Failed** includes unavailable endpoints, invalid responses and lists that failed validation. A login denial before the method was sent leaves that method untested. **Private** combines [issuer checks](verification.md#issuer-configuration) and [lookups with synthetic inputs](verification.md#synthetic-lookups). For both groups only the invocation is disclosed. Neither contributes to success or failure counts. **Untested** means no recorded call. All business writes were simulated locally. No production API was tested.
+The last five columns partition the implemented operations by homologación evidence. **Public** means a status or version check. **Authorized** counts successful WSAA login, WSFE reads, [single](verification.md#additional-read-only-checks) or [grouped](verification.md#expanded-catalog-results) catalog checks, the A100 province table and an A4 lookup using ARCA’s test data. Each operation counts once, including repeated diagnostics. **Failed** includes unavailable endpoints, invalid responses and lists that failed validation. A login denial before the method was sent leaves that method untested. **Private** combines [issuer checks](verification.md#issuer-configuration) and [lookups with synthetic inputs](verification.md#synthetic-lookups), including registry rejection tests. For both groups only the invocation is disclosed. Neither contributes to success or failure counts. **Untested** means no recorded call. All business writes were simulated locally. No production API was tested.
 
 ## core
 
@@ -23,11 +23,11 @@ The last five columns partition the implemented operations by homologación evid
 
 | Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Private | Untested |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| [ws_sr_constancia_inscripcion](../src/services/ws_sr_constancia_inscripcion.rs) | Constancia de inscripción | 7/7 | 0 | 19 | 1 | 0 | 0 | 0 | 6 |
-| [ws_sr_padron_a10](../src/services/ws_sr_padron_a10.rs) | Padrón A10 | 2/2 | 0 | 4 | 1 | 0 | 0 | 0 | 1 |
-| [ws_sr_padron_a100](../src/services/ws_sr_padron_a100.rs) | Padrón A100 | 2/2 | 0 | 4 | 1 | 0 | 0 | 0 | 1 |
-| [ws_sr_padron_a13](../src/services/ws_sr_padron_a13.rs) | Padrón A13 | 4/4 | 0 | 10 | 1 | 0 | 0 | 0 | 3 |
-| [ws_sr_padron_a4](../src/services/ws_sr_padron_a4.rs) | Padrón A4 | 2/2 | 0 | 4 | 1 | 0 | 0 | 0 | 1 |
+| [ws_sr_constancia_inscripcion](../src/services/ws_sr_constancia_inscripcion.rs) | Constancia de inscripción | 7/7 | 0 | 19 | 1 | 0 | 0 | 6 | 0 |
+| [ws_sr_padron_a10](../src/services/ws_sr_padron_a10.rs) | Padrón A10 | 2/2 | 0 | 4 | 1 | 0 | 0 | 1 | 0 |
+| [ws_sr_padron_a100](../src/services/ws_sr_padron_a100.rs) | Padrón A100 | 2/2 | 0 | 4 | 1 | 1 | 0 | 0 | 0 |
+| [ws_sr_padron_a13](../src/services/ws_sr_padron_a13.rs) | Padrón A13 | 4/4 | 0 | 10 | 1 | 0 | 0 | 3 | 0 |
+| [ws_sr_padron_a4](../src/services/ws_sr_padron_a4.rs) | Padrón A4 | 2/2 | 0 | 4 | 1 | 1 | 0 | 0 | 0 |
 
 ## agriculture
 
@@ -89,7 +89,7 @@ The last five columns partition the implemented operations by homologación evid
 | [sud_restricciones](../src/services/sud_restricciones.rs) | Consulta de deuda | 3/3 | 0 | 0 | 0 | 0 | 1 | 0 | 2 |
 | [trabajo_f931](../src/services/trabajo_f931.rs) | Declaraciones juradas F931 | 6/6 | 0 | 13 | 1 | 0 | 0 | 0 | 5 |
 | [wsagr](../src/services/wsagr.rs) | AGR (Reproweb) | 8/8 | 0 | 22 | 1 | 2 | 1 | 4 | 0 |
-| [wsapoc](../src/services/wsapoc.rs) | Contribuyentes apócrifos | 4/4 | 0 | 11 | 1 | 0 | 0 | 0 | 3 |
+| [wsapoc](../src/services/wsapoc.rs) | Contribuyentes apócrifos | 4/4 | 0 | 11 | 1 | 0 | 0 | 1 | 2 |
 | [wsccomu](../src/services/wsccomu.rs) | Comunicaciones de ventanilla electrónica | 5/5 | 1 | 13 | 1 | 2 | 0 | 1 | 1 |
 | [wscec](../src/services/wscec.rs) | Comprobantes de economía del conocimiento | 5/5 | 0 | 13 | 1 | 0 | 0 | 0 | 4 |
 | [wscta](../src/services/wscta.rs) | Certificados DNRPA | 4/4 | 2 | 7 | 0 | 0 | 1 | 0 | 3 |
