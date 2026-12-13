@@ -34,7 +34,34 @@ fn coded(code: &str, description: &str) -> bool {
     !code.trim().is_empty() && !description.trim().is_empty()
 }
 
+// Never print descriptions. Call sites restrict diagnostics to public manual codes.
+fn diagnostic(code: i64) {
+    if std::env::var("ARCA_SHOW_CATALOG_CODES").as_deref() == Ok("1") {
+        eprintln!("catalog-code {code}");
+    }
+}
+
+fn follow_up(service: &str, operation: &str) -> bool {
+    matches!(
+        (service, operation),
+        ("wsagr", "ConsultaObs")
+            | ("wsbfe", "BFEGetCotizacion")
+            | ("wscdc", "OpcionalesTipoConsultar")
+            | (
+                "wsct",
+                "consultarMonedas" | "consultarFormasPago" | "consultarTiposTarjeta"
+            )
+            | ("wsfecredagente", "obtenerMotivosRechazo")
+            | ("wsfexv1", "FEXGetPARAM_MON_CON_COTIZACION")
+            | (
+                "wstabaco",
+                "consultarTiposComprobante" | "consultarTiposProductoElaborado"
+            )
+    )
+}
+
 struct Probe {
+    recheck: bool,
     sandbox: Sandbox,
     service: String,
     passed: usize,
@@ -49,6 +76,9 @@ impl Probe {
     ) -> Result<()> {
         let id = R::ROUTE.service.id;
         assert_eq!(id, self.service);
+        if self.recheck && !follow_up(id, R::NAME) {
+            return Ok(());
+        }
         let result = match self.sandbox.read(request).await {
             Ok(reply) => inspect(reply),
             // Once this service has responded, its cached ticket lets us
@@ -77,6 +107,7 @@ async fn expanded_catalogs() -> Result<()> {
     let selection =
         std::env::var("ARCA_CATALOG_GROUP").map_err(|_| "select an authorized catalog group")?;
     let mut probe = Probe {
+        recheck: std::env::var("ARCA_CATALOG_RECHECK").as_deref() == Ok("1"),
         sandbox: Sandbox::default(),
         service: selection.clone(),
         passed: 0,

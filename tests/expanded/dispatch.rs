@@ -307,7 +307,11 @@ pub(super) async fn run(probe: &mut Probe, service: &str) -> Result<()> {
                     let Some(data) = r.respuesta else {
                         return Outcome::NoData;
                     };
-                    if data.err.is_some_and(|e| e.code != 0) {
+                    if let Some(error) = data.err.filter(|e| e.code != 0) {
+                        // WSAGR §1.3, common errors.
+                        if matches!(error.code, 103 | 112 | 500) {
+                            super::diagnostic(error.code.into());
+                        }
                         return Outcome::ServiceError;
                     }
                     Outcome::catalog(data.obs.is_some_and(|rows| {

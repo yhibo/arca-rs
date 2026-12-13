@@ -15,6 +15,10 @@ const USD: &str = "DOL";
 const RATE_DAY: &str = "20250604";
 const RATE_DAY_ISO: &str = "2025-06-04";
 
+fn compact_day(date: &str) -> bool {
+    date.len() == "YYYYMMDD".len() && date.bytes().all(|b| b.is_ascii_digit())
+}
+
 fn present(value: Option<&str>) -> bool {
     value.is_some_and(|s| !s.trim().is_empty())
 }
@@ -181,17 +185,21 @@ pub(super) async fn run(probe: &mut Probe, service: &str) -> Result<()> {
                 .check(
                     wsbfe::BfeGetCotizacion {
                         mon_id: Some(USD.into()),
-                        fch_cotiz: Some(RATE_DAY.into()),
+                        fch_cotiz: None,
                     },
                     |r| {
-                        result!(
-                            r.bfe_get_cotizacion_result,
-                            bfe_err,
-                            bfe_result_get,
-                            |quote| quote.mon_id.as_deref() == Some(USD)
-                                && positive(quote.mon_cotiz.as_str())
-                                && quote.fch_cotiz.as_deref() == Some(RATE_DAY)
-                        )
+                        let result = r.bfe_get_cotizacion_result;
+                        if let Some(err) = result.as_ref().and_then(|v| v.bfe_err.as_ref())
+                            && matches!(err.err_code, 500..=502)
+                        {
+                            super::diagnostic(err.err_code.into());
+                        }
+                        result!(result, bfe_err, bfe_result_get, |quote| quote
+                            .mon_id
+                            .as_deref()
+                            == Some(USD)
+                            && positive(quote.mon_cotiz.as_str())
+                            && quote.fch_cotiz.as_deref().is_some_and(compact_day))
                     },
                 )
                 .await?;
@@ -466,21 +474,31 @@ pub(super) async fn run(probe: &mut Probe, service: &str) -> Result<()> {
                 )
                 .await?;
             // This route exposes the decimal quote as a string in the WSDL.
+            const FEX_DAY: &str = "20261209";
             probe
                 .check(
                     wsfexv1::FexGetParamMonConCotizacion {
-                        fecha_ctz: Some(RATE_DAY.into()),
+                        fecha_ctz: Some(FEX_DAY.into()),
                     },
                     |r| {
                         rows!(
                             fex,
                             r.fex_get_param_mon_con_cotizacion_result,
                             cls_fex_response_mon_con_cotizacion,
-                            |row| present(row.mon_id.as_deref())
-                                && row.fecha_ctz.as_deref() == Some(RATE_DAY)
-                                && row.mon_ctz.as_deref().is_some_and(|v| v
-                                    .parse::<arca_rs::FixedDecimal>()
-                                    .is_ok_and(|rate| positive(rate.as_str())))
+                            |row| {
+                                let currency = present(row.mon_id.as_deref());
+                                let date = row.fecha_ctz.as_deref() == Some(FEX_DAY);
+                                let amount = row.mon_ctz.as_deref().is_some_and(|v| {
+                                    v.parse::<arca_rs::FixedDecimal>()
+                                        .is_ok_and(|rate| positive(rate.as_str()))
+                                });
+                                if std::env::var("ARCA_SHOW_CATALOG_CODES").as_deref() == Ok("1") {
+                                    let comma =
+                                        row.mon_ctz.as_deref().is_some_and(|v| v.contains(','));
+                                    eprintln!("quote-check {currency} {date} {amount} {comma}");
+                                }
+                                currency && date && amount
+                            }
                         )
                     },
                 )
@@ -509,12 +527,18 @@ pub(super) async fn run(probe: &mut Probe, service: &str) -> Result<()> {
                 .await?;
             probe
                 .check(wscdc::OpcionalesTipoConsultar {}, |r| {
-                    rows!(
-                        cdc,
-                        r.opcionales_tipo_consultar_result,
-                        opcional_tipo,
-                        |row| present(row.id.as_deref()) && present(row.desc.as_deref())
-                    )
+                    let result = r.opcionales_tipo_consultar_result;
+                    if let Some(errors) = result.as_ref().and_then(|v| v.errors.as_ref()) {
+                        for entry in &errors.err {
+                            if let Nillable::Value(row) = entry
+                                && matches!(row.code, 500..=503)
+                            {
+                                super::diagnostic(row.code.into());
+                            }
+                        }
+                    }
+                    rows!(cdc, result, opcional_tipo, |row| present(row.id.as_deref())
+                        && present(row.desc.as_deref()))
                 })
                 .await?;
         }

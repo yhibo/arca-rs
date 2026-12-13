@@ -2,13 +2,7 @@
 use super::{Outcome, Probe, Result};
 use arca_rs::services::{wsct, wsfecredagente};
 
-// The manuals publish numeric categories. Only show recognized codes when
-// requested locally. Server descriptions may contain identifying details.
-fn diagnostic(code: i64) {
-    if std::env::var("ARCA_SHOW_CATALOG_CODES").as_deref() == Ok("1") {
-        eprintln!("catalog-code {code}");
-    }
-}
+use super::diagnostic;
 
 fn tourism_error(errors: wsct::ArrayCodigosDescripcionesType) -> Outcome {
     // WSCT manual 1.6.4, pp. 14, 18 and the validation for card types.
@@ -147,9 +141,27 @@ pub(super) async fn run(probe: &mut Probe, service: &str) -> Result<()> {
             check_list!(r.consultar_novedades_return, array_novedades, text)
         })
         .await?;
+    // WSCT 1.6.4 p. 115 refers callers to the payment-method catalog.
+    // Prefer its unique credit-card entry over the manual's example code.
+    const CREDIT: i16 = 2;
+    let mut credit = CREDIT;
     probe
         .check(wsct::ConsultarFormasPago {}, |r| {
-            check_list!(r.consultar_formas_pago_return, array_formas_pago, numeric)
+            let forms = r.consultar_formas_pago_return;
+            if forms.array_errores.is_none()
+                && forms.array_errores_formato.is_none()
+                && let Some(list) = &forms.array_formas_pago
+            {
+                let mut cards = list.codigo_descripcion.iter().filter(|item| {
+                    let name = item.descripcion.to_lowercase();
+                    name.contains("tarjeta")
+                        && (name.contains("crédito") || name.contains("credito"))
+                });
+                if let (Some(card), None) = (cards.next(), cards.next()) {
+                    credit = card.codigo;
+                }
+            }
+            check_list!(forms, array_formas_pago, numeric)
         })
         .await?;
     probe
@@ -180,10 +192,8 @@ pub(super) async fn run(probe: &mut Probe, service: &str) -> Result<()> {
             check_list!(r.consultar_tipos_cuenta_return, array_tipos_cuenta, numeric)
         })
         .await?;
-    // WSCT manual, validation 1200.
-    const DEBIT: i16 = 1;
     probe
-        .check(wsct::ConsultarTiposTarjeta { forma_pago: DEBIT }, |r| {
+        .check(wsct::ConsultarTiposTarjeta { forma_pago: credit }, |r| {
             check_list!(
                 r.consultar_tipos_tarjeta_return,
                 array_tipos_tarjeta,
