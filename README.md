@@ -10,8 +10,8 @@
   <a href=".github/workflows/ci.yml"><img src="docs/assets/badges/ci.svg" alt="CI configured"></a>
   <a href="Cargo.toml"><img src="docs/assets/badges/crates.svg" alt="Unpublished on crates.io"></a>
   <a href="CONTRIBUTING.md#prepare-a-checkout"><img src="docs/assets/badges/rust.svg" alt="Rust 1.90 or newer"></a>
-  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests.svg" alt="908 local tests passed"></a>
-  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage.svg" alt="91.62% library line coverage"></a>
+  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests.svg" alt="913 local tests passed"></a>
+  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage.svg" alt="91.72% library line coverage"></a>
 </p>
 
 <div align="center">
@@ -125,7 +125,7 @@ Each of the **805 implemented operations** has local test evidence. For the 797 
 | SETI | `Order::matches_obligations` checks exact totals and `Batch::references` helps reconcile partial results |
 | Invoicing | After a lost response, query the exact document and check its buyer before accepting a match |
 
-SETI models cover selected fields. For example, the paying bank and posting date are only in the original JSON available via `response.document.as_json()`. Validate any additional fields you use. Never log the document.
+SETI exposes all 83 properties across the 12 published object schemas. Use `Receipt::has_required_fields()` to detect incomplete receipts and `response.order_descriptions()` to read optional labels. Check the amount, currency and cancellation status separately. Never log the original document.
 
 ## Handle an invoice safely
 
@@ -151,9 +151,9 @@ The single-attempt guard belongs to the invoice instance. Coordinate across work
 | Scope | Result |
 |---|---|
 | Operation tests | [805 of 805 implemented operations](docs/services.md) have a passing local test. All 219 potential writes were simulated. |
-| Local tests | 908 tests passed with all features enabled. Library line coverage reached 91.62%. |
+| Local tests | 913 tests passed with all features enabled. Library line coverage reached 91.72%. |
 | Homologación | **75 distinct operations returned usable responses**. These cover 63 public probes, WSAA login and 11 WSFE queries. In [14 status replies](docs/services.md#component-reports), at least one component returned a value other than OK. |
-| Outstanding | 2 public checks failed and 728 implemented operations remain untested in homologación. |
+| Outstanding | 2 public checks failed, 2 [issuer checks](docs/verification.md#issuer-configuration) were inconclusive and 726 implemented operations have no recorded call in homologación. |
 | Production | No live test submitted an invoice or called a production API. |
 
 The SDK implements 805 of the 811 named operations in the [inventory](docs/coverage.md). Six lack bindings. Four belong to retired WSCREATEVEP and two have incomplete public contracts. Seven additional service entries lack a reliable method list. Private agreements and role restrictions can further limit access.

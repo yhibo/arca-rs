@@ -7,7 +7,7 @@ Each named operation appears once per service. Public sources disagree in places
 - **Typed** means the request can be sent using the linked module. For SOAP the last column gives the Rust request type. For SETI it gives the client method. An empty routing entry in the source register requires explicit configuration.
 - **XSD** includes the original synthetic pair and further valid XML variants for each operation. The [transport tests](../src/contracts.rs) check real local HTTP, SOAP action, success, a fault and a reply for another operation. See the source notes for normalized and secondary schemas. These tests do not establish fiscal validity.
 - **Manual** uses SUD examples with the same HTTP tests. **CMS** covers WSAA signing, login and renewal. **HTTP** means an exchange with a local test server. **Write** signals a possible side effect. A lost reply requires reconciliation. **Read** is the SDK’s query classification. The SDK never retries either automatically.
-- **Live** records a successfully decoded sandbox reply. The [authenticated test](../tests/homologation.rs) covers WSAA login and WSFE reference queries. It checks both a normal quote and a business error for the same operation, counted once. Other passes are public status or version checks. A response cannot establish broader permissions or downstream availability.
+- **Live** records the outcome in homologación. A pass requires a successful check. An unavailable or incomplete list is inconclusive. A WSAA denial before dispatch leaves the operation marked No. The [authenticated test](../tests/homologation.rs) covers WSAA login and WSFE reference queries. It checks both a normal quote and a business error for the same operation, counted once. Other passes are public status or version checks. A response cannot establish broader permissions or downstream availability.
 - **Docs** links to Rust contract definitions or implementation notes. Account permissions and service eligibility remain external requirements.
 
 **811** named operations · **805** typed · **75** passed in homologación (63 public and 12 authenticated). ¹ MTXCA supplemental schema. ² WSCTA manual schema. ³ WSCEC name normalization.
@@ -25,10 +25,10 @@ Each named operation appears once per service. Public sources disagree in places
 | wsfev1 | FECompTotXRequest | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeCompTotXRequest](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
 | wsfev1 | FECompUltimoAutorizado | Typed | XSD · HTTP · read | No | Rustdoc | [FeCompUltimoAutorizado](../src/services/wsfev1.rs) |
 | wsfev1 | FEDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeDummy](../src/services/wsfev1.rs) |
-| wsfev1 | FEParamGetActividades | Typed | XSD · HTTP · read | No | Rustdoc | [FeParamGetActividades](../src/services/wsfev1.rs) |
+| wsfev1 | FEParamGetActividades | Typed | XSD · HTTP · read | No usable list | Rustdoc | [FeParamGetActividades](../src/services/wsfev1.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsfev1 | FEParamGetCondicionIvaReceptor | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetCondicionIvaReceptor](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
 | wsfev1 | FEParamGetCotizacion | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetCotizacion](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
-| wsfev1 | FEParamGetPtosVenta | Typed | XSD · HTTP · read | No | Rustdoc | [FeParamGetPtosVenta](../src/services/wsfev1.rs) |
+| wsfev1 | FEParamGetPtosVenta | Typed | XSD · HTTP · read | No usable list | Rustdoc | [FeParamGetPtosVenta](../src/services/wsfev1.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsfev1 | FEParamGetTiposCbte | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetTiposCbte](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
 | wsfev1 | FEParamGetTiposConcepto | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetTiposConcepto](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
 | wsfev1 | FEParamGetTiposDoc | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetTiposDoc](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |

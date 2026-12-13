@@ -16,12 +16,12 @@ The SDK implements **805 of 811 named operations** discovered in public sources.
 | SUD restrictions | 3 operations | Handwritten models tested against manual examples. The published WSDL could not be retrieved. |
 | SETI | 7 routes | HTTP exchanges with loopback servers. Includes raw JSON documents for pre-VEP and key-set reads. A separately issued token is required. |
 | Public homologación | 63 passed of 65 attempted | 61 generated SOAP health checks, SETI status and ENYSA version. Two failed endpoints are listed below. |
-| Authenticated homologación | 12 passed of 12 distinct operations | WSAA login, nine WSFE reference catalogs, batch limit and exchange rate. Also checked a business rejection for the same rate operation. |
+| Authenticated homologación | 12 passed of 14 distinct operations | WSAA login, nine WSFE reference catalogs, batch limit and exchange rate. The rate test also checked a business rejection. Two [issuer checks](#issuer-configuration) were inconclusive. |
 | Production | 0 attempted | Offline checks only. Production API testing is outside this verification plan. |
 
 At least one call was attempted for each of the 65 implemented services. In 63 services at least one response passed its checks. The run included every public method in the SDK, with two attempts for WSFE status and both a status and a version query for ENYSA. Only WSAA and WSFE had authenticated evidence.
 
-The 730 implemented operations without a successful live result include two failed public probes and 728 unattempted operations. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
+The 730 implemented operations without a successful live result include two failed public probes, two inconclusive issuer checks and 726 operations without a recorded call. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
 
 ### Six named gaps
 
@@ -61,8 +61,13 @@ ARCA_REFERENCE_SERVICE=wscpe cargo test --frozen --no-default-features --feature
 | `agriculture` | `wscpe`, `wslca`, `wslsp`, `wsltv`, `wslum`, `wsremcarne`, `wsremharina`, `wslpg` | Provinces |
 | `agriculture` | `wsremazucar`, `wstabaco` | Packaging or goods types |
 | `tax` | `wsagr`, `wsccomu`, `wsicdb` | Response codes or states |
+| `invoicing` | `wsfexv1`, `wsseg`, `wsbfev1`, `wsbfe`, `wsmtxca`, `wsct` | Currencies |
+| `invoicing` | `wscdc` | Document types |
+| `invoicing` | `wsfecred`, `wsfecredagente` | Rejection reasons |
 
-An available test is separate from a recorded success. Consult the operation matrix for observed calls.
+These 22 modules use 21 WSAA service identifiers. Both versions of BFE share `wsbfe`. Check the [sandbox mapping](sources.md) before requesting access. Run one selector per invocation with defaults disabled and omit the production feature. Observe the [WSAA login interval](https://www.arca.gob.ar/ws/WSAA/WSAAmanualDev.pdf) even when switching BFE versions.
+
+In the first authorization check, WSAA denied access for four service identifiers before any catalog call. These checks do not count as catalog attempts. Verify the association in [WSASS](https://www.arca.gob.ar/ws/WSASS/WSASS_manual.pdf) before retrying. See the [operation matrix](coverage.md) for calls that actually reached the service.
 
 ## Credential checks
 
@@ -70,7 +75,7 @@ Offline verification covered key pairing, signed requests, environment-specific 
 
 ## Live evidence
 
-The latest run repeated the public and authenticated checks after the transport, credential handling and privacy changes. All public probes assert homologación before sending. Each generated status probe also checks the selected host against the test-host list and requires one nonempty value for each of the application, database and authentication components.
+An earlier run repeated the public and authenticated checks after the transport, credential handling and privacy changes. All public probes assert homologación before sending. Each generated status probe also checks the selected host against the test-host list and requires one nonempty value for each of the application, database and authentication components.
 
 Of 65 distinct public probes, 48 reported OK for all checked components, [14 returned other values](services.md#component-reports), one reported a version and two failed. A decoded status is evidence of a usable exchange. It cannot determine the cause of a non-OK indicator or confirm downstream availability. WSFE was checked twice and counted once. SETI checks application and database only. The table also preserves earlier findings from troubleshooting.
 
@@ -102,7 +107,17 @@ The [read-only integration test](../tests/homologation.rs) ran with defaults dis
 | `FECompTotXRequest` | Positive record limit with no business errors. |
 | `FEParamGetCotizacion` | A DOL query returned the expected currency and a positive quote. A deliberately unknown code returned a nonzero business error and no quote. The test does not rely on the wording or assign a specific error cause. |
 
-Each run covered 11 distinct WSFE operations in 12 exchanges. Adding login gives 12 authenticated operations. A second run after the [WSAA duplicate-login window](https://www.arca.gob.ar/ws/WSAA/WSAAmanualDev.pdf) passed with the stricter rate assertion that checks only the significand. A third run with the current credential loader and redacted diagnostics reproduced all 12 checks. Repeated calls do not increase the count of distinct operations. The [sandbox guide](security.md#run-the-read-only-checks) describes prerequisites, the exact test filter and duplicate-login limits. Additional services require their own associations, some with separate agreements. An invoice end-to-end trial needs an eligible synthetic issuer, point of sale and permitted test data. No automated live test creates an invoice, payment or filing.
+Each WSFE catalog run covered 11 distinct WSFE operations in 12 exchanges. Adding login gives 12 authenticated operations. A second run after the [WSAA duplicate-login window](https://www.arca.gob.ar/ws/WSAA/WSAAmanualDev.pdf) passed with the stricter rate assertion that checks only the significand. A third run with the current credential loader and redacted diagnostics reproduced all 12 checks. Repeated calls do not increase the count of distinct operations. The [sandbox guide](security.md#run-the-read-only-checks) describes prerequisites, the exact test filter and duplicate-login limits. Additional services require their own associations, some with separate agreements. An invoice end-to-end trial needs an eligible synthetic issuer, point of sale and permitted test data. No automated live test creates an invoice, payment or filing.
+
+### Issuer configuration
+
+The separate `issuer_configuration` test reads only the authorized issuer’s WSFE setup in homologación. Both `FEParamGetActividades` and `FEParamGetPtosVenta` returned decodable replies. Neither met the requirement for a nonempty list of complete entries without business errors. The matrix records **No usable list** for both. This result does not establish whether an issuer lacks a registration or a service is unavailable.
+
+To repeat this check, first follow the [private directory setup](security.md#run-the-read-only-checks) and respect the WSAA login interval after the catalog test. The test reports only which checks passed and discards the returned lists.
+
+```sh
+cargo +stable test --workspace --frozen --no-default-features --test homologation issuer_configuration -- --ignored --exact
+```
 
 ## Quality gates
 
@@ -111,7 +126,7 @@ Local runs used Rust 1.99.1 and 1.100.1 with the checked-in lockfile. The six pr
 | Check | Local result |
 |---|---|
 | Formatting, all-target all-feature Clippy with warnings denied, default all-target check | Passed |
-| All features | 893 library tests, 5 integration tests and 10 doctests passed. 69 cases ignored by default, covering live probes and a microbenchmark. |
+| All features | 898 library tests, 5 integration tests and 10 doctests passed. 70 cases ignored by default, covering live probes and a microbenchmark. |
 | Default and minimal feature sets | 252 and 86 tests passed respectively, including doctests. |
 | Feature isolation | All seven features passed individual test runs with defaults disabled. An earlier run checked all 21 two-feature pairs across all targets on macOS arm64. The all-feature build passed. Intermediate groups of three to six features were not exhaustively tested. |
 | Documentation | 6 default doctests passed. Both default and all-feature rustdoc builds passed with warnings denied. The published names and response links for 797 SOAP operations, 7 SETI method anchors and the public WSAA setup and execution path were checked against the rendered HTML. Compile-only live examples were never executed as doctests. |
@@ -125,17 +140,17 @@ Each row is a separate offline `cargo test --workspace --frozen --no-default-fea
 
 | Feature | Passed | Ignored by default |
 |---|---:|---:|
-| `agriculture` | 390 | 15 |
-| `customs` | 339 | 29 |
-| `invoicing` | 233 | 14 |
-| `production` | 87 | 4 |
-| `registry` | 105 | 9 |
-| `seti` | 108 | 5 |
-| `tax` | 161 | 18 |
+| `agriculture` | 390 | 16 |
+| `customs` | 339 | 30 |
+| `invoicing` | 233 | 16 |
+| `production` | 87 | 5 |
+| `registry` | 105 | 10 |
+| `seti` | 113 | 6 |
+| `tax` | 161 | 19 |
 
 ### Coverage and test design
 
-The final instrumented library run passed 893 tests. LLVM reported **91.62% of lines** (5,507 of 6,011), **89.70% of regions** and **88.00% of functions**. Run `cargo llvm-cov --workspace --lib --all-features --show-missing-lines` to reproduce it. Branch counts were unavailable. The instrumented set includes the contract harness and ignored status probes. For comparison, excluding the four contract test files (`contract_cases.rs`, `contracts.rs` and both files in `contracts/`) leaves 2,434 covered lines of 2,582 in the report. The badge uses the full measured total. Most generated declarations expand through shared macros and do not appear as separate files in LLVM’s totals. The operation matrix is the better measure of contract breadth.
+The final instrumented library run passed 898 tests. LLVM reported **91.72% of lines** (5,551 of 6,052), **89.81% of regions** and **88.26% of functions**. Run `cargo llvm-cov --workspace --lib --all-features --show-missing-lines` to reproduce it. Branch counts were unavailable. The instrumented set includes the contract harness and ignored status probes. For comparison, excluding the four contract test files (`contract_cases.rs`, `contracts.rs` and both files in `contracts/`) leaves 2,478 covered lines of 2,623 in the report. The badge uses the full measured total. Most generated declarations expand through shared macros and do not appear as separate files in LLVM’s totals. The operation matrix is the better measure of contract breadth.
 
 The first successful measurement showed 89.79% line coverage. Inspecting uncovered code led to regression tests for a missing production endpoint, a service-specific ticket name, a SOAP 1.2 fault, XML control characters after long ASCII text and a header-only rejection without diagnostics. The final measurement still misses parts of the cryptographic and task-failure paths, some multipart and SETI error handling, and alternative wire types. The live probes were run separately without instrumentation. A separate integration regression checks that exponent digits in a zero quote cannot satisfy a positive-rate assertion.
 
@@ -146,7 +161,7 @@ The first successful measurement showed 89.79% line coverage. Inspecting uncover
 - [Transport tests](../src/client/tests.rs) simulate dropped replies, malformed XML, SOAP faults, redirects and size limits. A synthetic invoice submission loses its response, then a read confirms the same invoice without a second authorization request. [Invoice tests](../src/invoice/tests.rs) cover contradictory replies, rejections, mismatched identities, amount and issue-window limits.
 - [Property tests](../src/wire.rs) include 1,024 XML injection cases and 1,024 mutations of invoice responses per run. Additional properties exercise CUIT changes, exact amounts and decimal scale. These are bounded randomized tests.
 - An external mutation run applied 32,768 deterministic byte edits to a synthetic WSAA response and another 32,768 to a synthetic MTOM message. No panic, empty accepted ticket credential, oversized decoded attachment result or tested error-marker disclosure occurred. Some edits preserve valid structure. This run checks specific properties and cannot establish that every accepted message is valid. Long-running coverage-guided fuzzing remains future work.
-- [SETI tests](../src/seti/tests.rs) exercise owner and transaction matching, cancelled payments, query escaping, duplicated or missing sub-order identifiers and uncertain writes. The [OpenAPI comparison](https://seti-setipago-api-qaext.arca.gob.ar/v3/api-docs) matched the seven route names and verbs, including the distinct transaction spellings. The request and response models together expose 56 of 83 distinct schema properties by name and JSON kind across twelve schemas. That count combines directions. Even required receipt properties such as the paying bank and posting date lack typed fields. The original JSON remains available in successful VEP responses. The pre-VEP and key-set routes return documents without a typed payload. Validate any additional fields needed for your workflow. The v1 selector conflict with the manual remains open.
+- [SETI tests](../src/seti/tests.rs) exercise owner and transaction matching, cancelled payments, query escaping, duplicated or missing sub-order identifiers and uncertain writes. The [OpenAPI comparison](https://seti-setipago-api-qaext.arca.gob.ar/v3/api-docs) matched the seven route names and verbs, including the distinct transaction spellings. The request and response models together expose all 83 properties by name and JSON kind across 12 object schemas. This comparison combines directions and does not check every constraint. The tests cover typed payment identifiers, taxpayer mismatches, optional descriptions, posting dates and partial receipts. Use `Receipt::has_required_fields()` to detect a partial receipt and `response.order_descriptions()` to read labels on demand. A complete receipt can still be cancelled. The pre-VEP and key-set routes return documents without a typed payload. Validate any additional fields needed for your workflow. The v1 selector conflict with the manual remains open.
 
 ### Independent evidence
 

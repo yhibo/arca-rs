@@ -10,8 +10,8 @@
   <a href=".github/workflows/ci.yml"><img src="docs/assets/badges/ci-es.svg" alt="CI configurada"></a>
   <a href="Cargo.toml"><img src="docs/assets/badges/crates-es.svg" alt="Sin publicar en crates.io"></a>
   <a href="CONTRIBUTING.md#prepare-a-checkout"><img src="docs/assets/badges/rust.svg" alt="Rust 1.90 o posterior"></a>
-  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests-es.svg" alt="908 pruebas locales exitosas"></a>
-  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage-es.svg" alt="91,62 % de cobertura de líneas de la biblioteca"></a>
+  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests-es.svg" alt="913 pruebas locales exitosas"></a>
+  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage-es.svg" alt="91,72 % de cobertura de líneas de la biblioteca"></a>
 </p>
 
 <div align="center">
@@ -125,7 +125,7 @@ Las **805 operaciones implementadas** tienen pruebas locales. Para los 797 méto
 | SETI | `Order::matches_obligations` comprueba importes exactos y `Batch::references` ayuda a conciliar resultados parciales |
 | Facturación | Ante una respuesta perdida, se consulta el comprobante exacto y se coteja el receptor antes de confirmarlo |
 
-Los modelos de SETI cubren una selección de campos. Por ejemplo, el banco pagador y la fecha de registración solo están en el JSON original, disponible en `response.document.as_json()`. Validá los campos adicionales que uses y nunca guardes ese documento en los registros de la aplicación.
+SETI expone las 83 propiedades de los 12 esquemas de objetos publicados. Usá `Receipt::has_required_fields()` para detectar comprobantes incompletos y `response.order_descriptions()` para leer las descripciones opcionales. Verificá por separado el importe, la moneda y el estado de anulación. Nunca guardes el documento original en los registros de la aplicación.
 
 ## Emití una factura de forma segura
 
@@ -151,9 +151,9 @@ El límite de un intento se aplica a cada instancia de la factura. Tu aplicació
 | Alcance | Resultado |
 |---|---|
 | Pruebas por operación | [805 de 805 operaciones implementadas](docs/services.md) tienen una prueba local exitosa. Se simularon las 219 operaciones que podrían modificar datos. |
-| Pruebas locales | 908 pruebas exitosas con todas las opciones de Cargo activadas. Cobertura de líneas de la biblioteca del 91,62 %. |
+| Pruebas locales | 913 pruebas exitosas con todas las opciones de Cargo activadas. Cobertura de líneas de la biblioteca del 91,72 %. |
 | Homologación | **75 operaciones distintas tuvieron respuestas válidas**. Se verificaron 63 consultas públicas, el inicio de sesión en WSAA y 11 consultas de WSFE. En [14 respuestas de estado](docs/services.md#component-reports), al menos un componente devolvió un valor distinto de OK. |
-| Pendientes | Fallaron 2 consultas públicas y quedaron 728 operaciones implementadas sin probar en homologación. |
+| Pendientes | Fallaron 2 consultas públicas, hubo 2 [consultas del emisor](docs/verification.md#issuer-configuration) sin resultado concluyente y quedaron 726 operaciones implementadas sin llamadas registradas en homologación. |
 | Producción | Las pruebas no emitieron facturas ni llamaron a las API de producción. |
 
 El SDK implementa 805 de las 811 operaciones del [inventario](docs/coverage.md). Faltan seis. Cuatro pertenecen a WSCREATEVEP, dado de baja, y las otras dos tienen contratos públicos incompletos. Para otros siete servicios no se pudo confirmar la lista de métodos. Los convenios privados y los permisos de cada perfil también pueden limitar el acceso.

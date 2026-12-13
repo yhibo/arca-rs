@@ -6,7 +6,7 @@ Find the service and Cargo feature first. Then check the exact operation in the 
 
 **Local** counts distinct implemented operations with a passing Rust test. The denominator is the number of named operations in the inventory. **Writes** flags methods where a lost reply can leave the outcome unknown. **Extra XML** counts additional request or response roots checked against pinned schemas, beyond the primary pair. WSAA, SUD and SETI have separate tests.
 
-The last four columns partition the implemented operations by homologación evidence. **Public** means a status or version check. **Authorized** covers WSAA and authenticated read-only catalogs. **Failed** means the real probe did not complete. **Untested** means no recorded call. All business writes were simulated locally. No production API was tested.
+The last four columns partition the implemented operations by homologación evidence. **Public** means a status or version check. **Authorized** covers WSAA and authenticated read-only catalogs. **Failed** includes an unavailable endpoint or a decoded reply that failed the test. A login denial before the method was sent leaves that method untested. **Untested** means no recorded call. All business writes were simulated locally. No production API was tested.
 
 ## core
 
@@ -15,7 +15,7 @@ The last four columns partition the implemented operations by homologación evid
 | Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Untested |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | [wsaa](../src/auth.rs) | Autenticación y Autorización | 1/1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| [wsfev1](../src/services/wsfev1.rs) | Factura electrónica sin detalle | 22/22 | 4 | 55 | 1 | 11 | 0 | 10 |
+| [wsfev1](../src/services/wsfev1.rs) | Factura electrónica sin detalle | 22/22 | 4 | 55 | 1 | 11 | 2 | 8 |
 
 ## registry
 
