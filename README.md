@@ -150,10 +150,10 @@ The single-attempt guard belongs to the invoice instance. Coordinate across work
 
 | Scope | Result |
 |---|---|
-| Operation tests | [805 of 805 implemented operations](docs/services.md) have a passing local test. All 219 potential writes were simulated. |
+| Operation tests | [805 of 805 implemented operations](docs/services.md) have a passing local test. All 220 potential writes were simulated. |
 | Local tests | 914 tests passed with all features enabled. Library line coverage reached 91.73%. |
 | Homologación | **231 distinct operations passed**. These include 63 public probes, WSAA login, 11 WSFE queries and [156 more catalogs](docs/verification.md#expanded-catalog-results) across agriculture, tax and invoicing. In [14 status replies](docs/services.md#component-reports), at least one component returned a value other than OK. |
-| Outstanding | 2 public probes failed. We could not validate 2 [issuer lists](docs/verification.md#issuer-configuration) or 6 additional catalogs. We report 34 private checks separately. There are 530 implemented operations without a recorded call in homologación. |
+| Outstanding | 2 public probes failed. We could not validate 2 [issuer lists](docs/verification.md#issuer-configuration) or 6 additional catalogs. We count 34 private checks and [96 synthetic checks](docs/verification.md#synthetic-lookups) separately. There are 434 implemented operations without a recorded call in homologación. |
 | Production | No live test submitted an invoice or called a production API. |
 
 The SDK implements 805 of the 811 named operations in the [inventory](docs/coverage.md). Six lack bindings. Four belong to retired WSCREATEVEP and two have incomplete public contracts. Seven additional service entries lack a reliable method list. Private agreements and role restrictions can further limit access.

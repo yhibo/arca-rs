@@ -8,6 +8,7 @@ Each named operation appears once per service. Public sources disagree in places
 - **XSD** includes the original synthetic pair and further valid XML variants for each operation. The [transport tests](../src/contracts.rs) check real local HTTP, SOAP action, success, a fault and a reply for another operation. See the source notes for normalized and secondary schemas. These tests do not establish fiscal validity.
 - **Manual** uses SUD examples with the same HTTP tests. **CMS** covers WSAA signing, login and renewal. **HTTP** means an exchange with a local test server. **Write** signals a possible side effect. A lost reply requires reconciliation. **Read** is the SDK’s query classification. The SDK never retries either automatically.
 - **Live** records the outcome in homologación. A pass requires a successful check. An unavailable or incomplete list is inconclusive. A WSAA denial before dispatch leaves the operation marked No. The [authenticated test](../tests/homologation.rs) covers WSAA login and WSFE reference queries. It checks both a normal quote and a business error for the same operation, counted once. The [single catalog test](../tests/reference.rs) and [grouped catalog test](../tests/expanded.rs) check authenticated reference data with fixed queries. Repeated diagnostics count once per operation. For additional issuer setup, **Private check** records only that the method was tested. No per-method outcome or issuer data is published. Other passes are public status or version checks. A response cannot establish broader permissions or downstream availability.
+- **Synthetic check** records a [lookup with test inputs](verification.md#synthetic-lookups) sent in homologación. Some inputs deliberately test rejection. Only the invocation is recorded, and it contributes neither a pass nor a failure. A listed selector alone never counts as a call.
 - **Docs** links to Rust contract definitions or implementation notes. Account permissions and service eligibility remain external requirements.
 
 **811** named operations · **805** typed · **231** passed in homologación (63 public and 168 authenticated). ¹ MTXCA supplemental schema. ² WSCTA manual schema. ³ WSCEC name normalization.
@@ -15,13 +16,13 @@ Each named operation appears once per service. Public sources disagree in places
 | Service | Operation | Implemented | Offline | Live in homologación | Docs | Evidence or blocker |
 |---|---|---|---|---|---|---|
 | wsaa | loginCms | Typed | CMS · HTTP · login | Pass | Rustdoc | [Automatic ticket](../src/auth.rs) · [Authenticated](verification.md#authenticated-homologación) |
-| wsfev1 | FECAEAConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [FeCaeaConsultar](../src/services/wsfev1.rs) |
+| wsfev1 | FECAEAConsultar | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [FeCaeaConsultar](../src/services/wsfev1.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsfev1 | FECAEARegInformativo | Typed | XSD · HTTP · write | No | Rustdoc | [FeCaeaRegInformativo](../src/services/wsfev1.rs) |
-| wsfev1 | FECAEASinMovimientoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [FeCaeaSinMovimientoConsultar](../src/services/wsfev1.rs) |
+| wsfev1 | FECAEASinMovimientoConsultar | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [FeCaeaSinMovimientoConsultar](../src/services/wsfev1.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsfev1 | FECAEASinMovimientoInformar | Typed | XSD · HTTP · write | No | Rustdoc | [FeCaeaSinMovimientoInformar](../src/services/wsfev1.rs) |
 | wsfev1 | FECAEASolicitar | Typed | XSD · HTTP · write | No | Rustdoc | [FeCaeaSolicitar](../src/services/wsfev1.rs) |
 | wsfev1 | FECAESolicitar | Typed | XSD · HTTP · write | No | Rustdoc | [FeCaeSolicitar](../src/services/wsfev1.rs) |
-| wsfev1 | FECompConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [FeCompConsultar](../src/services/wsfev1.rs) |
+| wsfev1 | FECompConsultar | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [FeCompConsultar](../src/services/wsfev1.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsfev1 | FECompTotXRequest | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeCompTotXRequest](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
 | wsfev1 | FECompUltimoAutorizado | Typed | XSD · HTTP · read | Private check | Rustdoc | [FeCompUltimoAutorizado](../src/services/wsfev1.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsfev1 | FEDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeDummy](../src/services/wsfev1.rs) |
@@ -39,7 +40,7 @@ Each named operation appears once per service. Public sources disagree in places
 | wsfev1 | FEParamGetTiposTributos | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetTiposTributos](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
 | wsseg | SEGAuthorize | Typed | XSD · HTTP · write | No | Rustdoc | [SegAuthorize](../src/services/wsseg.rs) |
 | wsseg | SEGDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [SegDummy](../src/services/wsseg.rs) |
-| wsseg | SEGGetCMP | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetCmp](../src/services/wsseg.rs) |
+| wsseg | SEGGetCMP | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [SegGetCmp](../src/services/wsseg.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsseg | SEGGetCondicionIvaReceptor | Typed | XSD · HTTP · read | Pass | Rustdoc | [SegGetCondicionIvaReceptor](../src/services/wsseg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsseg | SEGGetLast_CMP | Typed | XSD · HTTP · read | Private check | Rustdoc | [SegGetLastCmp](../src/services/wsseg.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsseg | SEGGetLast_ID | Typed | XSD · HTTP · read | Private check | Rustdoc | [SegGetLastId](../src/services/wsseg.rs) · [Issuer setup](verification.md#issuer-configuration) |
@@ -49,9 +50,9 @@ Each named operation appears once per service. Public sources disagree in places
 | wsseg | SEGGetPARAM_Tipo_IVA | Typed | XSD · HTTP · read | Pass | Rustdoc | [SegGetParamTipoIva](../src/services/wsseg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsseg | SEGGetPARAM_Tipo_doc | Typed | XSD · HTTP · read | Pass | Rustdoc | [SegGetParamTipoDoc](../src/services/wsseg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsfexv1 | FEXAuthorize | Typed | XSD · HTTP · write | No | Rustdoc | [FexAuthorize](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXCheck_Permiso | Typed | XSD · HTTP · read | No | Rustdoc | [FexCheckPermiso](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXCheck_Permiso | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [FexCheckPermiso](../src/services/wsfexv1.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsfexv1 | FEXDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [FexDummy](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetCMP | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetCmp](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetCMP | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [FexGetCmp](../src/services/wsfexv1.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsfexv1 | FEXGetLast_CMP | Typed | XSD · HTTP · read | Private check | Rustdoc | [FexGetLastCmp](../src/services/wsfexv1.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsfexv1 | FEXGetLast_ID | Typed | XSD · HTTP · read | Private check | Rustdoc | [FexGetLastId](../src/services/wsfexv1.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsfexv1 | FEXGetPARAM_Actividades | Typed | XSD · HTTP · read | Private check | Rustdoc | [FexGetParamActividades](../src/services/wsfexv1.rs) · [Issuer setup](verification.md#issuer-configuration) |
@@ -70,7 +71,7 @@ Each named operation appears once per service. Public sources disagree in places
 | wsct | autorizarComprobante | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarComprobante](../src/services/wsct.rs) |
 | wsct | consultarCUITsPaises | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCuiTsPaises](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsct | consultarCodigosItemTurismo | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCodigosItemTurismo](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
-| wsct | consultarComprobanteTipoPVentaNro | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarComprobanteTipoPVentaNro](../src/services/wsct.rs) |
+| wsct | consultarComprobanteTipoPVentaNro | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarComprobanteTipoPVentaNro](../src/services/wsct.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsct | consultarCondicionesIVA | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCondicionesIva](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsct | consultarCotizacion | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCotizacion](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsct | consultarFormasPago | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarFormasPago](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
@@ -93,14 +94,14 @@ Each named operation appears once per service. Public sources disagree in places
 | wsmtxca | autorizarComprobante | Typed | XSD¹ · HTTP · write | No | Rustdoc | [AutorizarComprobante](../src/services/wsmtxca.rs) |
 | wsmtxca | consultarActividadesVigentes | Typed | XSD¹ · HTTP · read | Private check | Rustdoc | [ConsultarActividadesVigentes](../src/services/wsmtxca.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsmtxca | consultarAlicuotasIVA | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [ConsultarAlicuotasIva](../src/services/wsmtxca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
-| wsmtxca | consultarCAEA | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarCaea](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarCAEAEntreFechas | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarCaeaEntreFechas](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarComprobante | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarComprobante](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarCAEA | Typed | XSD¹ · HTTP · read | Synthetic check | Rustdoc | [ConsultarCaea](../src/services/wsmtxca.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsmtxca | consultarCAEAEntreFechas | Typed | XSD¹ · HTTP · read | Synthetic check | Rustdoc | [ConsultarCaeaEntreFechas](../src/services/wsmtxca.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsmtxca | consultarComprobante | Typed | XSD¹ · HTTP · read | Synthetic check | Rustdoc | [ConsultarComprobante](../src/services/wsmtxca.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsmtxca | consultarCondicionesIVA | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [ConsultarCondicionesIva](../src/services/wsmtxca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsmtxca | consultarCondicionesIVAReceptor | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [ConsultarCondicionesIvaReceptor](../src/services/wsmtxca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsmtxca | consultarCotizacionMoneda | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [ConsultarCotizacionMoneda](../src/services/wsmtxca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsmtxca | consultarMonedas | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [ConsultarMonedas](../src/services/wsmtxca.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wsmtxca | consultarPtosVtaCAEANoInformados | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarPtosVtaCaeaNoInformados](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarPtosVtaCAEANoInformados | Typed | XSD¹ · HTTP · read | Synthetic check | Rustdoc | [ConsultarPtosVtaCaeaNoInformados](../src/services/wsmtxca.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsmtxca | consultarPuntosVenta | Typed | XSD¹ · HTTP · read | Private check | Rustdoc | [ConsultarPuntosVenta](../src/services/wsmtxca.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsmtxca | consultarPuntosVentaCAE | Typed | XSD¹ · HTTP · read | Private check | Rustdoc | [ConsultarPuntosVentaCae](../src/services/wsmtxca.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsmtxca | consultarPuntosVentaCAEA | Typed | XSD¹ · HTTP · read | Private check | Rustdoc | [ConsultarPuntosVentaCaea](../src/services/wsmtxca.rs) · [Issuer setup](verification.md#issuer-configuration) |
@@ -118,7 +119,7 @@ Each named operation appears once per service. Public sources disagree in places
 | wsmtxca | solicitarCAEA | Typed | XSD¹ · HTTP · write | No | Rustdoc | [SolicitarCaea](../src/services/wsmtxca.rs) |
 | wsbfev1 | BFEAuthorize | Typed | XSD · HTTP · write | No | Rustdoc | [BfeAuthorize](../src/services/wsbfev1.rs) |
 | wsbfev1 | BFEDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeDummy](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetCMP | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetCmp](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetCMP | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [BfeGetCmp](../src/services/wsbfev1.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsbfev1 | BFEGetCotizacion | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetCotizacion](../src/services/wsbfev1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsbfev1 | BFEGetLast_CMP | Typed | XSD · HTTP · read | Private check | Rustdoc | [BfeGetLastCmp](../src/services/wsbfev1.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsbfev1 | BFEGetLast_ID | Typed | XSD · HTTP · read | Private check | Rustdoc | [BfeGetLastId](../src/services/wsbfev1.rs) · [Issuer setup](verification.md#issuer-configuration) |
@@ -131,17 +132,17 @@ Each named operation appears once per service. Public sources disagree in places
 | wsbfev1 | BFEGetPARAM_Tipo_doc | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamTipoDoc](../src/services/wsbfev1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsbfev1 | BFEGetPARAM_UMed | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamUMed](../src/services/wsbfev1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsbfev1 | BFEGetPARAM_Zonas | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamZonas](../src/services/wsbfev1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
-| wsagr | Consulta | Typed | XSD · HTTP · read | No | Rustdoc | [Consulta](../src/services/wsagr.rs) |
+| wsagr | Consulta | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [Consulta](../src/services/wsagr.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsagr | ConsultaCantCuit | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultaCantCuit](../src/services/wsagr.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsagr | ConsultaCodResp | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultaCodResp](../src/services/wsagr.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wsagr | ConsultaCondRet | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaCondRet](../src/services/wsagr.rs) |
-| wsagr | ConsultaHistorica | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaHistorica](../src/services/wsagr.rs) |
+| wsagr | ConsultaCondRet | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultaCondRet](../src/services/wsagr.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsagr | ConsultaHistorica | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultaHistorica](../src/services/wsagr.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsagr | ConsultaObs | Typed | XSD · HTTP · read | Service errors | Rustdoc | [ConsultaObs](../src/services/wsagr.rs) · [Catalog check](verification.md#expanded-catalog-results) |
-| wsagr | ConsultaRectificada | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaRectificada](../src/services/wsagr.rs) |
+| wsagr | ConsultaRectificada | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultaRectificada](../src/services/wsagr.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsagr | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsagr.rs) |
 | wsbfe | BFEAuthorize | Typed | XSD · HTTP · write | No | Rustdoc | [BfeAuthorize](../src/services/wsbfe.rs) |
 | wsbfe | BFEDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeDummy](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetCMP | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetCmp](../src/services/wsbfe.rs) |
+| wsbfe | BFEGetCMP | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [BfeGetCmp](../src/services/wsbfe.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsbfe | BFEGetCotizacion | Typed | XSD · HTTP · read | Service errors | Rustdoc | [BfeGetCotizacion](../src/services/wsbfe.rs) · [Catalog check](verification.md#expanded-catalog-results) |
 | wsbfe | BFEGetLast_CMP | Typed | XSD · HTTP · read | Private check | Rustdoc | [BfeGetLastCmp](../src/services/wsbfe.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsbfe | BFEGetLast_ID | Typed | XSD · HTTP · read | Private check | Rustdoc | [BfeGetLastId](../src/services/wsbfe.rs) · [Issuer setup](verification.md#issuer-configuration) |
@@ -171,17 +172,17 @@ Each named operation appears once per service. Public sources disagree in places
 | wscpe | confirmacionDefinitivaCPEFerroviaria | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmacionDefinitivaCpeFerroviaria](../src/services/wscpe.rs) |
 | wscpe | confirmacionDefinitivaCPEFerroviariaDG | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmacionDefinitivaCpeFerroviariaDg](../src/services/wscpe.rs) |
 | wscpe | confirmarArriboCPE | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarArriboCpe](../src/services/wscpe.rs) |
-| wscpe | consultaCPEFerroviariaPorNroOperativo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaCpeFerroviariaPorNroOperativo](../src/services/wscpe.rs) |
-| wscpe | consultarCPEAutomotor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpeAutomotor](../src/services/wscpe.rs) |
-| wscpe | consultarCPEAutomotorDG | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpeAutomotorDg](../src/services/wscpe.rs) |
+| wscpe | consultaCPEFerroviariaPorNroOperativo | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultaCpeFerroviariaPorNroOperativo](../src/services/wscpe.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wscpe | consultarCPEAutomotor | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCpeAutomotor](../src/services/wscpe.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wscpe | consultarCPEAutomotorDG | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCpeAutomotorDg](../src/services/wscpe.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wscpe | consultarCPEDGPendienteActivacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpedgPendienteActivacion](../src/services/wscpe.rs) |
-| wscpe | consultarCPEDuctos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpeDuctos](../src/services/wscpe.rs) |
-| wscpe | consultarCPEEmisionDestinoDG | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpeEmisionDestinoDg](../src/services/wscpe.rs) |
+| wscpe | consultarCPEDuctos | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCpeDuctos](../src/services/wscpe.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wscpe | consultarCPEEmisionDestinoDG | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCpeEmisionDestinoDg](../src/services/wscpe.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wscpe | consultarCPEEmitidasDestinoDGPendientesActivacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpeEmitidasDestinoDgPendientesActivacion](../src/services/wscpe.rs) |
-| wscpe | consultarCPEFerroviaria | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpeFerroviaria](../src/services/wscpe.rs) |
-| wscpe | consultarCPEFerroviariaDG | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpeFerroviariaDg](../src/services/wscpe.rs) |
+| wscpe | consultarCPEFerroviaria | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCpeFerroviaria](../src/services/wscpe.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wscpe | consultarCPEFerroviariaDG | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCpeFerroviariaDg](../src/services/wscpe.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wscpe | consultarCPEPPendientesDeResolucion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpepPendientesDeResolucion](../src/services/wscpe.rs) |
-| wscpe | consultarCPEPorDestino | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpePorDestino](../src/services/wscpe.rs) |
+| wscpe | consultarCPEPorDestino | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCpePorDestino](../src/services/wscpe.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wscpe | consultarCategoriasSemillas | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCategoriasSemillas](../src/services/wscpe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wscpe | consultarDerivadosGranarios | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarDerivadosGranarios](../src/services/wscpe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wscpe | consultarDomiciliosPorCUIT | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDomiciliosPorCuit](../src/services/wscpe.rs) |
@@ -190,7 +191,7 @@ Each named operation appears once per service. Public sources disagree in places
 | wscpe | consultarPlantas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPlantas](../src/services/wscpe.rs) |
 | wscpe | consultarPlantasDG | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPlantasDg](../src/services/wscpe.rs) |
 | wscpe | consultarProvincias | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarProvincias](../src/services/wscpe.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wscpe | consultarRenspa | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRenspa](../src/services/wscpe.rs) |
+| wscpe | consultarRenspa | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarRenspa](../src/services/wscpe.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wscpe | consultarTiposEmbalaje | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposEmbalaje](../src/services/wscpe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wscpe | consultarTiposGrano | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposGrano](../src/services/wscpe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wscpe | consultarUltNroOrden | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarUltNroOrden](../src/services/wscpe.rs) · [Issuer setup](verification.md#issuer-configuration) |
@@ -232,7 +233,7 @@ Each named operation appears once per service. Public sources disagree in places
 | wscta | getCertificadoPDF | Typed | XSD² · HTTP · read | No | Rustdoc | [GetCertificadoPdf](../src/services/wscta.rs) |
 | wscta | rechazarCertificado | Typed | XSD² · HTTP · write | No | Rustdoc | [RechazarCertificado](../src/services/wscta.rs) |
 | wscta | aprobarCertificado | Typed | XSD² · HTTP · write | No | Rustdoc | [AprobarCertificado](../src/services/wscta.rs) |
-| wscdc | ComprobanteConstatar | Typed | XSD · HTTP · read | No | Rustdoc | [ComprobanteConstatar](../src/services/wscdc.rs) |
+| wscdc | ComprobanteConstatar | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ComprobanteConstatar](../src/services/wscdc.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wscdc | ComprobanteDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [ComprobanteDummy](../src/services/wscdc.rs) |
 | wscdc | ComprobantesModalidadConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [ComprobantesModalidadConsultar](../src/services/wscdc.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wscdc | ComprobantesTipoConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [ComprobantesTipoConsultar](../src/services/wscdc.rs) · [Authenticated](verification.md#expanded-catalog-results) |
@@ -267,7 +268,7 @@ Each named operation appears once per service. Public sources disagree in places
 | sud_restricciones | dummy | Typed | Manual · HTTP · read | Connect failed | Rustdoc | [Dummy](../src/services/sud_restricciones.rs) |
 | sud_restricciones | tieneDeuda | Typed | Manual · HTTP · read | No | Rustdoc | [TieneDeuda](../src/services/sud_restricciones.rs) |
 | sud_restricciones | tieneDeudaV2 | Typed | Manual · HTTP · read | No | Rustdoc | [TieneDeudaV2](../src/services/sud_restricciones.rs) |
-| wsccomu | consultarComunicaciones | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarComunicaciones](../src/services/wsccomu.rs) |
+| wsccomu | consultarComunicaciones | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarComunicaciones](../src/services/wsccomu.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsccomu | consultarEstados | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarEstados](../src/services/wsccomu.rs) · [Authenticated](verification.md#additional-read-only-checks) |
 | wsccomu | consultarSistemasPublicadores | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarSistemasPublicadores](../src/services/wsccomu.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsccomu | consumirComunicacion | Typed | XSD · HTTP · write | No | Rustdoc | [ConsumirComunicacion](../src/services/wsccomu.rs) |
@@ -295,8 +296,8 @@ Each named operation appears once per service. Public sources disagree in places
 | jaza | removerResumenDiaME | Typed | XSD · HTTP · write | No | Rustdoc | [RemoverResumenDiaMe](../src/services/jaza.rs) |
 | jaza | responderSolicitudME | Typed | XSD · HTTP · write | No | Rustdoc | [ResponderSolicitudMe](../src/services/jaza.rs) |
 | wslum | consultarBonificacionesPenalizaciones | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarBonificacionesPenalizaciones](../src/services/wslum.rs) · [Authenticated](verification.md#expanded-catalog-results) |
-| wslum | consultarLiquidacionPorCae | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionPorCae](../src/services/wslum.rs) |
-| wslum | consultarLiquidacionPorNroComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionPorNroComprobante](../src/services/wslum.rs) |
+| wslum | consultarLiquidacionPorCae | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarLiquidacionPorCae](../src/services/wslum.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wslum | consultarLiquidacionPorNroComprobante | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarLiquidacionPorNroComprobante](../src/services/wslum.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wslum | consultarLocalidadesPorProvincia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wslum.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslum | consultarOtrosImpuestos | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarOtrosImpuestos](../src/services/wslum.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslum | consultarProvincias | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarProvincias](../src/services/wslum.rs) · [Authenticated](verification.md#additional-read-only-checks) |
@@ -305,7 +306,7 @@ Each named operation appears once per service. Public sources disagree in places
 | wslum | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wslum.rs) |
 | wslum | generarLiquidacion | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarLiquidacion](../src/services/wslum.rs) |
 | wslca | consultarCondicionesVenta | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCondicionesVenta](../src/services/wslca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
-| wslca | consultarLiquidacionPorNroComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionPorNroComprobante](../src/services/wslca.rs) |
+| wslca | consultarLiquidacionPorNroComprobante | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarLiquidacionPorNroComprobante](../src/services/wslca.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wslca | consultarLocalidadesPorProvincia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wslca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslca | consultarMediosPago | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarMediosPago](../src/services/wslca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslca | consultarOtrosConceptos | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarOtrosConceptos](../src/services/wslca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
@@ -321,30 +322,30 @@ Each named operation appears once per service. Public sources disagree in places
 | wsltv | ajustarLiquidacion | Typed | XSD · HTTP · write | No | Rustdoc | [AjustarLiquidacion](../src/services/wsltv.rs) |
 | wsltv | consultarCondicionesVenta | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCondicionesVenta](../src/services/wsltv.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsltv | consultarDepositosAcopio | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDepositosAcopio](../src/services/wsltv.rs) |
-| wsltv | consultarLiquidacionXCAE | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionXcae](../src/services/wsltv.rs) |
-| wsltv | consultarLiquidacionXNroComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionXNroComprobante](../src/services/wsltv.rs) |
+| wsltv | consultarLiquidacionXCAE | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarLiquidacionXcae](../src/services/wsltv.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsltv | consultarLiquidacionXNroComprobante | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarLiquidacionXNroComprobante](../src/services/wsltv.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsltv | consultarProvincias | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarProvincias](../src/services/wsltv.rs) · [Authenticated](verification.md#additional-read-only-checks) |
 | wsltv | consultarPuntosVentas | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarPuntosVentas](../src/services/wsltv.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsltv | consultarRetencionesTabacaleras | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarRetencionesTabacaleras](../src/services/wsltv.rs) · [Authenticated](verification.md#expanded-catalog-results) |
-| wsltv | consultarTotalesDeClasesPorComprobantesParaAjustar | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTotalesDeClasesPorComprobantesParaAjustar](../src/services/wsltv.rs) |
+| wsltv | consultarTotalesDeClasesPorComprobantesParaAjustar | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarTotalesDeClasesPorComprobantesParaAjustar](../src/services/wsltv.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsltv | consultarTributos | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTributos](../src/services/wsltv.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsltv | consultarUltimoComprobanteXPuntoVenta | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarUltimoComprobanteXPuntoVenta](../src/services/wsltv.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsltv | consultarVariedadesClasesTabaco | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarVariedadesClasesTabaco](../src/services/wsltv.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsltv | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsltv.rs) |
 | wsltv | generarAjusteFisico | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarAjusteFisico](../src/services/wsltv.rs) |
 | wsltv | generarLiquidacion | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarLiquidacion](../src/services/wsltv.rs) |
-| wslpg | ajustePorContratoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [AjustePorContratoConsultar](../src/services/wslpg.rs) |
-| wslpg | ajusteXCoeConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [AjusteXCoeConsultar](../src/services/wslpg.rs) |
-| wslpg | ajusteXNroOrdenConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [AjusteXNroOrdenConsultar](../src/services/wslpg.rs) |
+| wslpg | ajustePorContratoConsultar | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [AjustePorContratoConsultar](../src/services/wslpg.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wslpg | ajusteXCoeConsultar | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [AjusteXCoeConsultar](../src/services/wslpg.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wslpg | ajusteXNroOrdenConsultar | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [AjusteXNroOrdenConsultar](../src/services/wslpg.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wslpg | asociarLiquidacionAContrato | Typed | XSD · HTTP · write | No | Rustdoc | [AsociarLiquidacionAContrato](../src/services/wslpg.rs) |
 | wslpg | campaniasConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [CampaniasConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslpg | cgAutorizar | Typed | XSD · HTTP · write | No | Rustdoc | [CgAutorizar](../src/services/wslpg.rs) |
-| wslpg | cgBuscarCertConSaldoDisponible | Typed | XSD · HTTP · read | No | Rustdoc | [CgBuscarCertConSaldoDisponible](../src/services/wslpg.rs) |
-| wslpg | cgBuscarCtg | Typed | XSD · HTTP · read | No | Rustdoc | [CgBuscarCtg](../src/services/wslpg.rs) |
+| wslpg | cgBuscarCertConSaldoDisponible | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [CgBuscarCertConSaldoDisponible](../src/services/wslpg.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wslpg | cgBuscarCtg | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [CgBuscarCtg](../src/services/wslpg.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wslpg | cgConfirmarAnulacion | Typed | XSD · HTTP · write | No | Rustdoc | [CgConfirmarAnulacion](../src/services/wslpg.rs) |
 | wslpg | cgConsultarUltimoNroOrden | Typed | XSD · HTTP · read | Private check | Rustdoc | [CgConsultarUltimoNroOrden](../src/services/wslpg.rs) · [Issuer setup](verification.md#issuer-configuration) |
-| wslpg | cgConsultarXCoe | Typed | XSD · HTTP · read | No | Rustdoc | [CgConsultarXCoe](../src/services/wslpg.rs) |
-| wslpg | cgConsultarXNroOrden | Typed | XSD · HTTP · read | No | Rustdoc | [CgConsultarXNroOrden](../src/services/wslpg.rs) |
+| wslpg | cgConsultarXCoe | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [CgConsultarXCoe](../src/services/wslpg.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wslpg | cgConsultarXNroOrden | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [CgConsultarXNroOrden](../src/services/wslpg.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wslpg | cgInformarCalidad | Typed | XSD · HTTP · write | No | Rustdoc | [CgInformarCalidad](../src/services/wslpg.rs) |
 | wslpg | cgSolicitarAnulacion | Typed | XSD · HTTP · write | No | Rustdoc | [CgSolicitarAnulacion](../src/services/wslpg.rs) |
 | wslpg | codigoGradoEntregadoXTipoGranoConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [CodigoGradoEntregadoXTipoGranoConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
@@ -354,10 +355,10 @@ Each named operation appears once per service. Public sources disagree in places
 | wslpg | liquidacionAjustarUnificado | Typed | XSD · HTTP · write | No | Rustdoc | [LiquidacionAjustarUnificado](../src/services/wslpg.rs) |
 | wslpg | liquidacionAnular | Typed | XSD · HTTP · write | No | Rustdoc | [LiquidacionAnular](../src/services/wslpg.rs) |
 | wslpg | liquidacionAutorizar | Typed | XSD · HTTP · write | No | Rustdoc | [LiquidacionAutorizar](../src/services/wslpg.rs) |
-| wslpg | liquidacionPorContratoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [LiquidacionPorContratoConsultar](../src/services/wslpg.rs) |
+| wslpg | liquidacionPorContratoConsultar | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [LiquidacionPorContratoConsultar](../src/services/wslpg.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wslpg | liquidacionUltimoNroOrdenConsultar | Typed | XSD · HTTP · read | Private check | Rustdoc | [LiquidacionUltimoNroOrdenConsultar](../src/services/wslpg.rs) · [Issuer setup](verification.md#issuer-configuration) |
-| wslpg | liquidacionXCoeConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [LiquidacionXCoeConsultar](../src/services/wslpg.rs) |
-| wslpg | liquidacionXNroOrdenConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [LiquidacionXNroOrdenConsultar](../src/services/wslpg.rs) |
+| wslpg | liquidacionXCoeConsultar | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [LiquidacionXCoeConsultar](../src/services/wslpg.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wslpg | liquidacionXNroOrdenConsultar | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [LiquidacionXNroOrdenConsultar](../src/services/wslpg.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wslpg | localidadXProvinciaConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [LocalidadXProvinciaConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslpg | lpgAnularContraDocumento | Typed | XSD · HTTP · write | No | Rustdoc | [LpgAnularContraDocumento](../src/services/wslpg.rs) |
 | wslpg | lpgAutorizarAnticipo | Typed | XSD · HTTP · write | No | Rustdoc | [LpgAutorizarAnticipo](../src/services/wslpg.rs) |
@@ -369,9 +370,9 @@ Each named operation appears once per service. Public sources disagree in places
 | wslpg | lsgAsociarAContrato | Typed | XSD · HTTP · write | No | Rustdoc | [LsgAsociarAContrato](../src/services/wslpg.rs) |
 | wslpg | lsgAutorizar | Typed | XSD · HTTP · write | No | Rustdoc | [LsgAutorizar](../src/services/wslpg.rs) |
 | wslpg | lsgConsultarUltimoNroOrden | Typed | XSD · HTTP · read | Private check | Rustdoc | [LsgConsultarUltimoNroOrden](../src/services/wslpg.rs) · [Issuer setup](verification.md#issuer-configuration) |
-| wslpg | lsgConsultarXCoe | Typed | XSD · HTTP · read | No | Rustdoc | [LsgConsultarXCoe](../src/services/wslpg.rs) |
-| wslpg | lsgConsultarXContrato | Typed | XSD · HTTP · read | No | Rustdoc | [LsgConsultarXContrato](../src/services/wslpg.rs) |
-| wslpg | lsgConsultarXNroOrden | Typed | XSD · HTTP · read | No | Rustdoc | [LsgConsultarXNroOrden](../src/services/wslpg.rs) |
+| wslpg | lsgConsultarXCoe | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [LsgConsultarXCoe](../src/services/wslpg.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wslpg | lsgConsultarXContrato | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [LsgConsultarXContrato](../src/services/wslpg.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wslpg | lsgConsultarXNroOrden | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [LsgConsultarXNroOrden](../src/services/wslpg.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wslpg | provinciasConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [ProvinciasConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#additional-read-only-checks) |
 | wslpg | puertoConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [PuertoConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslpg | tipoActividadConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [TipoActividadConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
@@ -387,8 +388,8 @@ Each named operation appears once per service. Public sources disagree in places
 | wslsp | consultarConceptosAvicola | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarConceptosAvicola](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslsp | consultarCortes | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCortes](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslsp | consultarGastos | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarGastos](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
-| wslsp | consultarLiquidacionAvicolaPorNroComp | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionAvicolaPorNroComp](../src/services/wslsp.rs) |
-| wslsp | consultarLiquidacionPorNroComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionPorNroComprobante](../src/services/wslsp.rs) |
+| wslsp | consultarLiquidacionAvicolaPorNroComp | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarLiquidacionAvicolaPorNroComp](../src/services/wslsp.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wslsp | consultarLiquidacionPorNroComprobante | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarLiquidacionPorNroComprobante](../src/services/wslsp.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wslsp | consultarLocalidadesPorProvincia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslsp | consultarMotivos | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarMotivos](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslsp | consultarOperaciones | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarOperaciones](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
@@ -413,18 +414,18 @@ Each named operation appears once per service. Public sources disagree in places
 | wsrgiva | consultarConstanciaPorLote_v2 | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarConstanciaPorLoteV2](../src/services/wsrgiva.rs) |
 | wsrgiva | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsrgiva.rs) |
 | wstabaco | confirmarCambioTitularSinMovFisico | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarCambioTitularSinMovFisico](../src/services/wstabaco.rs) |
-| wstabaco | consultarCathesSolicitados | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCathesSolicitados](../src/services/wstabaco.rs) |
-| wstabaco | consultarCathesVinculados | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCathesVinculados](../src/services/wstabaco.rs) |
-| wstabaco | consultarElaboracionProductos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarElaboracionProductos](../src/services/wstabaco.rs) |
-| wstabaco | consultarExistenciaInicialCata | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarExistenciaInicialCata](../src/services/wstabaco.rs) |
+| wstabaco | consultarCathesSolicitados | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCathesSolicitados](../src/services/wstabaco.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wstabaco | consultarCathesVinculados | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCathesVinculados](../src/services/wstabaco.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wstabaco | consultarElaboracionProductos | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarElaboracionProductos](../src/services/wstabaco.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wstabaco | consultarExistenciaInicialCata | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarExistenciaInicialCata](../src/services/wstabaco.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wstabaco | consultarParametrosProductivos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarParametrosProductivos](../src/services/wstabaco.rs) |
-| wstabaco | consultarSolicCambioTitularAprobadas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicCambioTitularAprobadas](../src/services/wstabaco.rs) |
-| wstabaco | consultarSolicCambioTitularPendientes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicCambioTitularPendientes](../src/services/wstabaco.rs) |
-| wstabaco | consultarSolicCambioTitularRechazadas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicCambioTitularRechazadas](../src/services/wstabaco.rs) |
-| wstabaco | consultarSolicDesnatPendientes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicDesnatPendientes](../src/services/wstabaco.rs) |
-| wstabaco | consultarSolicDesnatProcesadas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicDesnatProcesadas](../src/services/wstabaco.rs) |
-| wstabaco | consultarSolicitudCambioTitular | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicitudCambioTitular](../src/services/wstabaco.rs) |
-| wstabaco | consultarSolicitudDesnaturalizacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicitudDesnaturalizacion](../src/services/wstabaco.rs) |
+| wstabaco | consultarSolicCambioTitularAprobadas | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarSolicCambioTitularAprobadas](../src/services/wstabaco.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wstabaco | consultarSolicCambioTitularPendientes | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarSolicCambioTitularPendientes](../src/services/wstabaco.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wstabaco | consultarSolicCambioTitularRechazadas | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarSolicCambioTitularRechazadas](../src/services/wstabaco.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wstabaco | consultarSolicDesnatPendientes | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarSolicDesnatPendientes](../src/services/wstabaco.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wstabaco | consultarSolicDesnatProcesadas | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarSolicDesnatProcesadas](../src/services/wstabaco.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wstabaco | consultarSolicitudCambioTitular | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarSolicitudCambioTitular](../src/services/wstabaco.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wstabaco | consultarSolicitudDesnaturalizacion | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarSolicitudDesnaturalizacion](../src/services/wstabaco.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wstabaco | consultarTiposComprobante | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposComprobante](../src/services/wstabaco.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wstabaco | consultarTiposEstadoCathe | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposEstadoCathe](../src/services/wstabaco.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wstabaco | consultarTiposEstadoSolicitudCambioTitular | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposEstadoSolicitudCambioTitular](../src/services/wstabaco.rs) · [Authenticated](verification.md#expanded-catalog-results) |
@@ -442,32 +443,32 @@ Each named operation appears once per service. Public sources disagree in places
 | wstabaco | vincularCathesTabacoElaborado | Typed | XSD · HTTP · write | No | Rustdoc | [VincularCathesTabacoElaborado](../src/services/wstabaco.rs) |
 | wstabaco | vincularCathesTabacoImportado | Typed | XSD · HTTP · write | No | Rustdoc | [VincularCathesTabacoImportado](../src/services/wstabaco.rs) |
 | wsicdb | consultarBeneficios | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarBeneficios](../src/services/wsicdb.rs) · [Authenticated](verification.md#expanded-catalog-results) |
-| wsicdb | consultarEnteExentoLey25413 | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEnteExentoLey25413](../src/services/wsicdb.rs) |
+| wsicdb | consultarEnteExentoLey25413 | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarEnteExentoLey25413](../src/services/wsicdb.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsicdb | consultarEntesExentosLey25413 | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEntesExentosLey25413](../src/services/wsicdb.rs) |
-| wsicdb | consultarEstadoCuentaPorFecha | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEstadoCuentaPorFecha](../src/services/wsicdb.rs) |
+| wsicdb | consultarEstadoCuentaPorFecha | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarEstadoCuentaPorFecha](../src/services/wsicdb.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsicdb | consultarEstados | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarEstados](../src/services/wsicdb.rs) · [Authenticated](verification.md#additional-read-only-checks) |
 | wsicdb | consultarInscriptosRegistro | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarInscriptosRegistro](../src/services/wsicdb.rs) |
-| wsicdb | consultarNovedadesPorFecha | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarNovedadesPorFecha](../src/services/wsicdb.rs) |
+| wsicdb | consultarNovedadesPorFecha | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarNovedadesPorFecha](../src/services/wsicdb.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsicdb | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsicdb.rs) |
 | wsremharina | anularRemito | Typed | XSD · HTTP · write | No | Rustdoc | [AnularRemito](../src/services/wsremharina.rs) |
 | wsremharina | autorizarRemito | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarRemito](../src/services/wsremharina.rs) |
 | wsremharina | consultarAduanas | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarAduanas](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
-| wsremharina | consultarCodigosDomicilio | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCodigosDomicilio](../src/services/wsremharina.rs) |
-| wsremharina | consultarEstadosRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEstadosRemito](../src/services/wsremharina.rs) |
+| wsremharina | consultarCodigosDomicilio | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCodigosDomicilio](../src/services/wsremharina.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsremharina | consultarEstadosRemito | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarEstadosRemito](../src/services/wsremharina.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsremharina | consultarPaises | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarPaises](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremharina | consultarProvincias | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarProvincias](../src/services/wsremharina.rs) · [Authenticated](verification.md#additional-read-only-checks) |
 | wsremharina | consultarPuntosEmision | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarPuntosEmision](../src/services/wsremharina.rs) · [Issuer setup](verification.md#issuer-configuration) |
-| wsremharina | consultarReceptoresValidos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarReceptoresValidos](../src/services/wsremharina.rs) |
-| wsremharina | consultarRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemito](../src/services/wsremharina.rs) |
-| wsremharina | consultarRemitosAutorizador | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosAutorizador](../src/services/wsremharina.rs) |
-| wsremharina | consultarRemitosEmisor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosEmisor](../src/services/wsremharina.rs) |
-| wsremharina | consultarRemitosReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosReceptor](../src/services/wsremharina.rs) |
+| wsremharina | consultarReceptoresValidos | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarReceptoresValidos](../src/services/wsremharina.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsremharina | consultarRemito | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarRemito](../src/services/wsremharina.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsremharina | consultarRemitosAutorizador | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarRemitosAutorizador](../src/services/wsremharina.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsremharina | consultarRemitosEmisor | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarRemitosEmisor](../src/services/wsremharina.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsremharina | consultarRemitosReceptor | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarRemitosReceptor](../src/services/wsremharina.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsremharina | consultarTiposComprobante | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposComprobante](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremharina | consultarTiposContingencia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposContingencia](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremharina | consultarTiposEmbalaje | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposEmbalaje](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremharina | consultarTiposEstado | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposEstado](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremharina | consultarTiposMercaderia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposMercaderia](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
-| wsremharina | consultarUltimoRemitoEmitido | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoRemitoEmitido](../src/services/wsremharina.rs) |
+| wsremharina | consultarUltimoRemitoEmitido | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarUltimoRemitoEmitido](../src/services/wsremharina.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsremharina | consultarUnidadesVenta | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarUnidadesVenta](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremharina | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsremharina.rs) |
 | wsremharina | emitirRemito | Typed | XSD · HTTP · write | No | Rustdoc | [EmitirRemito](../src/services/wsremharina.rs) |
@@ -482,15 +483,15 @@ Each named operation appears once per service. Public sources disagree in places
 | wsremazucar | confirmarExportacionMercaderia | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarExportacionMercaderia](../src/services/wsremazucar.rs) |
 | wsremazucar | confirmarRecepcionMercaderia | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarRecepcionMercaderia](../src/services/wsremazucar.rs) |
 | wsremazucar | consultarAduanas | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarAduanas](../src/services/wsremazucar.rs) · [Authenticated](verification.md#expanded-catalog-results) |
-| wsremazucar | consultarCodigosDomicilio | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCodigosDomicilio](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarEstadosRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEstadosRemito](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarCodigosDomicilio | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCodigosDomicilio](../src/services/wsremazucar.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsremazucar | consultarEstadosRemito | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarEstadosRemito](../src/services/wsremazucar.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsremazucar | consultarPaises | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarPaises](../src/services/wsremazucar.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremazucar | consultarPuntosEmision | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarPuntosEmision](../src/services/wsremazucar.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsremazucar | consultarRedesOperativasTrenes | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarRedesOperativasTrenes](../src/services/wsremazucar.rs) · [Authenticated](verification.md#expanded-catalog-results) |
-| wsremazucar | consultarRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemito](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarRemitosEmisor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosEmisor](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarRemitosReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosReceptor](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarRemitosTitular | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosTitular](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarRemito | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarRemito](../src/services/wsremazucar.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsremazucar | consultarRemitosEmisor | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarRemitosEmisor](../src/services/wsremazucar.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsremazucar | consultarRemitosReceptor | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarRemitosReceptor](../src/services/wsremazucar.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsremazucar | consultarRemitosTitular | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarRemitosTitular](../src/services/wsremazucar.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsremazucar | consultarTiposComprobante | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposComprobante](../src/services/wsremazucar.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremazucar | consultarTiposContingencia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposContingencia](../src/services/wsremazucar.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremazucar | consultarTiposEmbalaje | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposEmbalaje](../src/services/wsremazucar.rs) · [Authenticated](verification.md#additional-read-only-checks) |
@@ -507,24 +508,24 @@ Each named operation appears once per service. Public sources disagree in places
 | wsremazucar | modificarConductor | Typed | XSD · HTTP · write | No | Rustdoc | [ModificarConductor](../src/services/wsremazucar.rs) |
 | wsremcarne | anularRemito | Typed | XSD · HTTP · write | No | Rustdoc | [AnularRemito](../src/services/wsremcarne.rs) |
 | wsremcarne | autorizarRemito | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarRemito](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarCodigosDomicilio | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCodigosDomicilio](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarEstadosRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEstadosRemito](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarCodigosDomicilio | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCodigosDomicilio](../src/services/wsremcarne.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsremcarne | consultarEstadosRemito | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarEstadosRemito](../src/services/wsremcarne.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsremcarne | consultarGruposCarne | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarGruposCarne](../src/services/wsremcarne.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremcarne | consultarProvincias | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarProvincias](../src/services/wsremcarne.rs) · [Authenticated](verification.md#additional-read-only-checks) |
 | wsremcarne | consultarPuntosEmision | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarPuntosEmision](../src/services/wsremcarne.rs) · [Issuer setup](verification.md#issuer-configuration) |
-| wsremcarne | consultarReceptoresValidos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarReceptoresValidos](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemito](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarRemitoImporte | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitoImporte](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarRemitosAutorizador | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosAutorizador](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarRemitosEmisor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosEmisor](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarRemitosReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosReceptor](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarReceptoresValidos | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarReceptoresValidos](../src/services/wsremcarne.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsremcarne | consultarRemito | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarRemito](../src/services/wsremcarne.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsremcarne | consultarRemitoImporte | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarRemitoImporte](../src/services/wsremcarne.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsremcarne | consultarRemitosAutorizador | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarRemitosAutorizador](../src/services/wsremcarne.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsremcarne | consultarRemitosEmisor | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarRemitosEmisor](../src/services/wsremcarne.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsremcarne | consultarRemitosReceptor | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarRemitosReceptor](../src/services/wsremcarne.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsremcarne | consultarTiposCarne | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposCarne](../src/services/wsremcarne.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremcarne | consultarTiposCategoriaEmisor | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposCategoriaEmisor](../src/services/wsremcarne.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremcarne | consultarTiposCategoriaReceptor | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposCategoriaReceptor](../src/services/wsremcarne.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremcarne | consultarTiposComprobante | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposComprobante](../src/services/wsremcarne.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremcarne | consultarTiposContingencia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposContingencia](../src/services/wsremcarne.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremcarne | consultarTiposEstado | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposEstado](../src/services/wsremcarne.rs) · [Authenticated](verification.md#expanded-catalog-results) |
-| wsremcarne | consultarUltimoRemitoEmitido | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoRemitoEmitido](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarUltimoRemitoEmitido | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarUltimoRemitoEmitido](../src/services/wsremcarne.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsremcarne | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsremcarne.rs) |
 | wsremcarne | emitirRemito | Typed | XSD · HTTP · write | No | Rustdoc | [EmitirRemito](../src/services/wsremcarne.rs) |
 | wsremcarne | generarRemito | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarRemito](../src/services/wsremcarne.rs) |
@@ -770,15 +771,15 @@ Each named operation appears once per service. Public sources disagree in places
 | wutidestinaciones | listaDestinacionesPorArribar | Typed | XSD · HTTP · read | No | Rustdoc | [ListaDestinacionesPorArribar](../src/services/wutidestinaciones.rs) |
 | wutidestinaciones | listaPemaPorMedioTransporte | Typed | XSD · HTTP · read | No | Rustdoc | [ListaPemaPorMedioTransporte](../src/services/wutidestinaciones.rs) |
 | wsfecred | aceptarFECred | Typed | XSD · HTTP · write | No | Rustdoc | [AceptarFeCred](../src/services/wsfecred.rs) |
-| wsfecred | consultarComprobantes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarComprobantes](../src/services/wsfecred.rs) |
-| wsfecred | consultarCtaCte | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCtaCte](../src/services/wsfecred.rs) |
-| wsfecred | consultarCtasCtes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCtasCtes](../src/services/wsfecred.rs) |
+| wsfecred | consultarComprobantes | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarComprobantes](../src/services/wsfecred.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsfecred | consultarCtaCte | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCtaCte](../src/services/wsfecred.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsfecred | consultarCtasCtes | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCtasCtes](../src/services/wsfecred.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsfecred | consultarCuentasEnAgtDptoCltv | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCuentasEnAgtDptoCltv](../src/services/wsfecred.rs) |
-| wsfecred | consultarFacturasAgtDptoCltv | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarFacturasAgtDptoCltv](../src/services/wsfecred.rs) |
-| wsfecred | consultarHistorialEstadosComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarHistorialEstadosComprobante](../src/services/wsfecred.rs) |
-| wsfecred | consultarHistorialEstadosCtaCte | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarHistorialEstadosCtaCte](../src/services/wsfecred.rs) |
-| wsfecred | consultarMontoObligadoRecepcion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarMontoObligadoRecepcion](../src/services/wsfecred.rs) |
-| wsfecred | consultarObligadoRecepcion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarObligadoRecepcion](../src/services/wsfecred.rs) |
+| wsfecred | consultarFacturasAgtDptoCltv | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarFacturasAgtDptoCltv](../src/services/wsfecred.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsfecred | consultarHistorialEstadosComprobante | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarHistorialEstadosComprobante](../src/services/wsfecred.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsfecred | consultarHistorialEstadosCtaCte | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarHistorialEstadosCtaCte](../src/services/wsfecred.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsfecred | consultarMontoObligadoRecepcion | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarMontoObligadoRecepcion](../src/services/wsfecred.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsfecred | consultarObligadoRecepcion | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarObligadoRecepcion](../src/services/wsfecred.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsfecred | consultarTiposAjustesOperacion | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposAjustesOperacion](../src/services/wsfecred.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsfecred | consultarTiposFormasCancelacion | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposFormasCancelacion](../src/services/wsfecred.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsfecred | consultarTiposMotivosRechazo | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposMotivosRechazo](../src/services/wsfecred.rs) · [Authenticated](verification.md#additional-read-only-checks) |
@@ -787,7 +788,7 @@ Each named operation appears once per service. Public sources disagree in places
 | wsfecred | informarCancelacionTotalFECred | Typed | XSD · HTTP · write | No | Rustdoc | [InformarCancelacionTotalFeCred](../src/services/wsfecred.rs) |
 | wsfecred | informarFacturaAgtDptoCltv | Typed | XSD · HTTP · write | No | Rustdoc | [InformarFacturaAgtDptoCltv](../src/services/wsfecred.rs) |
 | wsfecred | modificarOpcionTransferencia | Typed | XSD · HTTP · write | No | Rustdoc | [ModificarOpcionTransferencia](../src/services/wsfecred.rs) |
-| wsfecred | obtenerRemitos | Typed | XSD · HTTP · read | No | Rustdoc | [ObtenerRemitos](../src/services/wsfecred.rs) |
+| wsfecred | obtenerRemitos | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ObtenerRemitos](../src/services/wsfecred.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
 | wsfecred | rechazarFECred | Typed | XSD · HTTP · write | No | Rustdoc | [RechazarFeCred](../src/services/wsfecred.rs) |
 | wsfecred | rechazarNotaDC | Typed | XSD · HTTP · write | No | Rustdoc | [RechazarNotaDc](../src/services/wsfecred.rs) |
 | wsfecredsca | confirmarRecepcionFacturas | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarRecepcionFacturas](../src/services/wsfecredsca.rs) |
@@ -796,8 +797,8 @@ Each named operation appears once per service. Public sources disagree in places
 | wsfecredagente | altaCuentasAgente | Typed | XSD · HTTP · write | No | Rustdoc | [AltaCuentasAgente](../src/services/wsfecredagente.rs) |
 | wsfecredagente | bajaCuentasAgente | Typed | XSD · HTTP · write | No | Rustdoc | [BajaCuentasAgente](../src/services/wsfecredagente.rs) |
 | wsfecredagente | confirmarFacturasInformadas | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarFacturasInformadas](../src/services/wsfecredagente.rs) |
-| wsfecredagente | consultarCuentasAgente | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCuentasAgente](../src/services/wsfecredagente.rs) |
-| wsfecredagente | consultarFacturasInformadas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarFacturasInformadas](../src/services/wsfecredagente.rs) |
+| wsfecredagente | consultarCuentasAgente | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCuentasAgente](../src/services/wsfecredagente.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
+| wsfecredagente | consultarFacturasInformadas | Typed | XSD · HTTP · write | No | Rustdoc | [ConsultarFacturasInformadas](../src/services/wsfecredagente.rs) |
 | wsfecredagente | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsfecredagente.rs) |
 | wsfecredagente | obtenerCuitsEmisores | No | No | No | Gap | Declared by portType only. No SOAP binding. |
 | wsfecredagente | obtenerMotivosRechazo | Typed | XSD · HTTP · read | Catalog not validated | Rustdoc | [ObtenerMotivosRechazo](../src/services/wsfecredagente.rs) · [Catalog check](verification.md#additional-read-only-checks) |

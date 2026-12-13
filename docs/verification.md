@@ -4,7 +4,7 @@
 
 [Results by service](services.md) · [Operation matrix](coverage.md) · [Source register](sources.md) · [Enrollment](security.md) · [Reproduce the checks](../CONTRIBUTING.md)
 
-The SDK implements **805 of 811 named operations** discovered in public sources. **231 of 241** distinct operations with reported outcomes passed in homologación. The successful checks include **63** public reads and **168** authenticated operations across **23** service modules. The latter include WSAA login, WSFE queries and [reference catalogs](#expanded-catalog-results) for agriculture, tax and invoicing. Counting **34 private checks** separately brings the total to **275** distinct operations exercised. No live invoice submission, other fiscal write or production API was tested. Do not treat this snapshot as clearance for fiscal use.
+The SDK implements **805 of 811 named operations** discovered in public sources. **231 of 241** distinct operations with reported outcomes passed in homologación. The successful checks include **63** public reads and **168** authenticated operations across **23** service modules. The latter include WSAA login, WSFE queries and [reference catalogs](#expanded-catalog-results) for agriculture, tax and invoicing. The run also included **34 private checks** and [**96 synthetic checks**](#synthetic-lookups). This brings the total to **371** distinct operations attempted. Only the first 241 have published pass or fail results. No live invoice submission, other fiscal write or production API was tested. Do not treat this snapshot as clearance for fiscal use.
 
 ## What each count establishes
 
@@ -20,11 +20,12 @@ The SDK implements **805 of 811 named operations** discovered in public sources.
 | Initial authenticated catalogs | 20 passed of 22 attempted | All 10 agriculture and 3 tax catalogs passed. In invoicing, 7 of 9 passed. See [results and prerequisites](#additional-read-only-checks). |
 | Expanded catalogs | 136 passed of 140 new operations | [Grouped results](#expanded-catalog-results) exclude two diagnostics already counted above. |
 | Private checks | 34 additional operations | Only the scope of these [issuer checks](#issuer-configuration) is published. They are excluded from the pass and fail counts. |
+| Synthetic checks | 96 additional operations | [Fixed test inputs](#synthetic-lookups) exercised lookups and error handling. These calls contribute only to the attempted count. |
 | Production | 0 attempted | Offline checks only. Production API testing is outside this verification plan. |
 
 At least one call was attempted for each of the 65 implemented services. In 63 services at least one response passed its checks. The run included every public method in the SDK, with two attempts for WSFE status and both a status and a version query for ENYSA. Authenticated checks reached 24 modules. At least one authenticated operation passed in 23 of them. The public and authenticated counts overlap at the service level.
 
-Of the 805 implemented operations, 530 have no recorded call in homologación, including all 219 possible writes. Ten reported checks did not pass. Two public endpoints failed, two WSFE issuer checks were inconclusive and six general catalog replies did not pass validation. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
+Of the 805 implemented operations, 434 have no recorded call in homologación. They comprise 214 reads and all 220 possible writes. Ten reported checks did not pass. Two public endpoints failed, two WSFE issuer checks were inconclusive and six general catalog replies did not pass validation. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
 
 ### Six named gaps
 
@@ -42,7 +43,7 @@ The seven entries without reliable operation lists include four replaced interfa
 
 ### Transport and schema checks
 
-The [HTTP fixture](../src/client/tests.rs) redirects only test builds to a server on the loopback interface. The [contract harness](../src/contracts.rs) uses the real typed client on all 797 SOAP operations other than WSAA. Each operation receives a successful synthetic reply, an HTTP 500 SOAP fault and a response for the wrong operation. The test checks the HTTP media type, SOAP action, authentication behavior, exact request body and decoded fields. The two errors must remain identifiable on reads. After a possible write they must carry `Error::Uncertain` and the correct operation name. Separate calls are deliberate. Extra HTTP requests fail the test. The SDK's 217 SOAP writes and 2 SETI writes were exercised only locally.
+The [HTTP fixture](../src/client/tests.rs) redirects only test builds to a server on the loopback interface. The [contract harness](../src/contracts.rs) uses the real typed client on all 797 SOAP operations other than WSAA. Each operation receives a successful synthetic reply, an HTTP 500 SOAP fault and a response for the wrong operation. The test checks the HTTP media type, SOAP action, authentication behavior, exact request body and decoded fields. The two errors must remain identifiable on reads. After a possible write they must carry `Error::Uncertain` and the correct operation name. Separate calls are deliberate. Extra HTTP requests fail the test. The SDK's 218 SOAP writes and 2 SETI writes were exercised only locally.
 
 - A [pinned dispatch table](../tests/fixtures/dispatch.tsv) checks names, schema version of the SOAP envelope, authentication and write classification. A [matrix regression test](../src/contracts/inventory.rs) also reconciles the documented SOAP methods with their test cases and policies. The same test suite runs in local and hosted CI configurations. No hosted run is claimed.
 - A separate verifier followed ports, bindings, operations, messages and root names for all 794 generated methods. It found 789 SOAP 1.1 bindings and 5 SOAP 1.2 bindings. 764 actions have a URI, 25 specify an empty action and 5 omit it. The SDK uses HTTPS on two services that advertise HTTP in the WSDL. Three services omit a trailing slash from the published address. The local tests cannot confirm routing at the provider. Three methods also declare response headers outside the modeled body.
@@ -167,7 +168,17 @@ ARCA_ISSUER_GROUP=wsmtxca cargo test --frozen --no-default-features --features a
 ARCA_NUMBERS_GROUP=wsfev1 cargo test --frozen --no-default-features --features agriculture,tax,invoicing --test expanded issuer_numbers -- --ignored --exact
 ```
 
+### Synthetic lookups
+
+The read-only runner sent 96 requests with test inputs in homologación. It used fixed document numbers, bounded date ranges and deliberately invalid identifiers. It never reused data from a response in another request. The runner kept credentials outside the checkout and recorded only operation names with the label **Synthetic check**. This label covers negative tests and responses that could not be validated. A rejection can exercise error handling without demonstrating that an authorized caller can retrieve a valid record.
+
+The remaining 214 reads have different prerequisites. 193 use 31 WSAA service names and five require confirmation of the service profile. Four SETI reads use WSAUTH. Seven WSCPE queries need an isolated test context and five queries lack filters that would limit results to test records. A WSAA ticket request alone never counts as a call to a business operation.
+
+**Side effects.** The [agent manual, p. 25](https://servicioscf.afip.gob.ar/facturadecreditoelectronica/documentos/Manual_Desarrollador_WSFECREDAGENTE-1.1.0.pdf#page=25) states that `wsfecredagente::consultarFacturasInformadas` moves available invoices to pending confirmation. The SDK treats it as a write. It was tested only on loopback. Reconcile any `Error::Uncertain` before deciding whether to retry.
+
 ## Quality gates
+
+The all-feature tests, formatting and Clippy were repeated after the write classification changed. The other gates and coverage figures below refer to the preceding snapshot.
 
 Local runs used Rust 1.99.1 and 1.100.1 with the checked-in lockfile. The six principal checks and all three test configurations passed on 1.100.1. A toolchain change interrupted the initial coverage link. The rerun used 1.100.1 throughout. CI is configured for Linux. Hosted CI has not run. See [exact commands](../CONTRIBUTING.md).
 
@@ -198,7 +209,7 @@ Each row is a separate offline `cargo test --workspace --frozen --no-default-fea
 
 ### Coverage and test design
 
-The final instrumented library run passed 899 tests. LLVM reported **91.73% of lines** (5,577 of 6,080), **89.83% of regions** and **88.27% of functions**. Run `cargo llvm-cov --workspace --lib --all-features --show-missing-lines` to reproduce it. Branch counts were unavailable. The instrumented set includes the contract harness and ignored status probes. For comparison, excluding the four contract test files (`contract_cases.rs`, `contracts.rs` and both files in `contracts/`) leaves 2,476 covered lines of 2,623 in the report. The badge uses the full measured total. Most generated declarations expand through shared macros and do not appear as separate files in LLVM’s totals. The operation matrix is the better measure of contract breadth.
+The preceding instrumented library run passed 899 tests. LLVM reported **91.73% of lines** (5,577 of 6,080), **89.83% of regions** and **88.27% of functions**. Run `cargo llvm-cov --workspace --lib --all-features --show-missing-lines` to reproduce it. Branch counts were unavailable. The instrumented set includes the contract harness and ignored status probes. For comparison, excluding the four contract test files (`contract_cases.rs`, `contracts.rs` and both files in `contracts/`) leaves 2,476 covered lines of 2,623 in the report. The badge uses the full measured total. Most generated declarations expand through shared macros and do not appear as separate files in LLVM’s totals. The operation matrix is the better measure of contract breadth.
 
 The first successful measurement showed 89.79% line coverage. Inspecting uncovered code led to regression tests for a missing production endpoint, a service-specific ticket name, a SOAP 1.2 fault, XML control characters after long ASCII text and a header-only rejection without diagnostics. The final measurement still misses parts of the cryptographic and task-failure paths, some multipart and SETI error handling, and alternative wire types. The live probes were run separately without instrumentation. A separate integration regression checks that exponent digits in a zero quote cannot satisfy a positive-rate assertion.
 
