@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.90"
 description = "Typed Rust client for Argentina's ARCA web services"
+repository = "https://github.com/yhibo/arca-rs"
 publish = false
 autobenches = false
 # Keep ad hoc captures and local credential files out of source packages.

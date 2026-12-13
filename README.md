@@ -7,7 +7,8 @@
 </p>
 
 <p align="center">
-  <a href=".github/workflows/ci.yml"><img src="docs/assets/badges/ci.svg" alt="CI configured"></a>
+  <a href="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml"><img src="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml/badge.svg?branch=main" alt="Rust checks"></a>
+  <a href="https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml"><img src="https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml/badge.svg?branch=main" alt="Dependency security"></a>
   <a href="Cargo.toml"><img src="docs/assets/badges/crates.svg" alt="Unpublished on crates.io"></a>
   <a href="CONTRIBUTING.md#prepare-a-checkout"><img src="docs/assets/badges/rust.svg" alt="Rust 1.90 or newer"></a>
   <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests.svg" alt="917 local tests passed"></a>
@@ -30,6 +31,14 @@ Use Rust **1.90** or newer, a C toolchain, OpenSSL development headers and `pkg-
 
 - **macOS** · Install the Xcode command line tools, `openssl@3` and `pkg-config`.
 - **Linux** · See the [required packages for Debian and Ubuntu](CONTRIBUTING.md#prepare-a-checkout).
+
+Clone the repository and run the local tests without credentials.
+
+```sh
+git clone https://github.com/yhibo/arca-rs.git
+cd arca-rs
+cargo test --locked
+```
 
 To use the local checkout, place your application next to the arca-rs directory and add this to your `Cargo.toml`.
 

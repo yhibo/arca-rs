@@ -92,9 +92,9 @@ Keep all live checks local, read-only and restricted to homologación. Never fal
 
 ## Maintain the READMEs
 
-The [logo](docs/assets/logo.svg), [banner](docs/assets/banner.svg) and [badges](docs/assets/badges/) render offline. Keep the visible labels and alt text in both languages in sync with [Cargo.toml](Cargo.toml) and the [local verification results](docs/verification.md#quality-gates). Check the layout at phone width and on light and dark backgrounds.
+The [logo](docs/assets/logo.svg), [banner](docs/assets/banner.svg) and [local badges](docs/assets/badges/) render offline. Keep the visible labels and alt text in both languages in sync with [Cargo.toml](Cargo.toml) and the [local verification results](docs/verification.md#quality-gates). Check the layout at phone width and on light and dark backgrounds.
 
-The CI badge links to the workflow definition. Switch it to the hosted workflow badge after the first run. Link to a crates.io version only once the crate has been published.
+The two GitHub Actions badges show the status of [Rust SDK](https://github.com/yhibo/arca-rs/actions/workflows/ci.yml) and [Dependency security](https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml) on `main`. They need a network connection. Link to a crates.io version only once the crate has been published.
 
 ## Submit a change
 
