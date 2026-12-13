@@ -21,7 +21,7 @@
 
 <div align="center">
 
-[English](README.md) | Español &nbsp; · &nbsp; [Referencia de la API](https://docs.rs/arca-rs/latest/arca_rs/) · [Ejemplo](examples/status.rs) · [Operaciones](docs/coverage.md) · [Certificados](docs/security.md) · [Verificación](docs/verification.md) · [Fuentes](docs/sources.md)
+[English](README.md) | Español &nbsp; · &nbsp; <a href="https://arca.yhibo.dev/">Explorador de servicios</a> · [API](https://docs.rs/arca-rs/latest/arca_rs/) · [Operaciones](docs/coverage.md) · [Certificados](docs/security.md) · [Verificación](docs/verification.md) · [Fuentes](docs/sources.md)
 
 </div>
 
@@ -67,7 +67,7 @@ cargo test --locked
 
 ### Consultá el estado de WSFE sin credenciales
 
-Ejecutá `cargo run --example status` desde el repositorio o copiá el ejemplo en `src/main.rs` de tu aplicación y ejecutá `cargo run`. El código consulta el servicio público de homologación. Si el resultado es verdadero, los tres componentes de WSFE informaron que funcionaban correctamente en el momento de la consulta.
+Ejecutá `cargo run --example status` desde el repositorio o copiá el [ejemplo](examples/status.rs) en `src/main.rs` de tu aplicación y ejecutá `cargo run`. El código consulta el servicio público de homologación. Si el resultado es verdadero, los tres componentes de WSFE informaron que funcionaban correctamente en el momento de la consulta.
 
 ```rust
 use arca_rs::{Client, Environment, services::wsfev1::FeDummy};
