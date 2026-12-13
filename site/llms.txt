@@ -1,0 +1,28 @@
+# arca-rs
+
+> Independent async Rust SDK for Argentina's ARCA web services (formerly AFIP). The Cargo package is arca-rs and the Rust import is arca_rs.
+
+Version 0.1.0 supports Rust 1.90+ and is licensed under MIT OR Apache-2.0. Install with cargo add arca-rs. The examples use Tokio. A C toolchain, OpenSSL headers and pkg-config are required.
+
+## Guía y API
+
+- [Guía en español](__BASE_URL__/) con buscador de servicios, ejemplos de Rust y cobertura de homologación.
+- [English guide](__BASE_URL__/en/) with a searchable service index and a runnable WSFEv1 sandbox example.
+- [Package on crates.io](https://crates.io/crates/arca-rs/0.1.0)
+- [Versioned Rust API](https://docs.rs/arca-rs/0.1.0/arca_rs/)
+- [Source code and usage](https://github.com/yhibo/arca-rs/tree/v0.1.0)
+
+## Choose a service
+
+- [WSAA](https://docs.rs/arca-rs/0.1.0/arca_rs/auth/) and [WSFEv1](https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsfev1/) are always included.
+- [Factura C](https://docs.rs/arca-rs/0.1.0/arca_rs/invoice/) covers a domestic sale of goods in pesos to a final consumer. Reconcile uncertain authorizations before retrying.
+- [Service directory](https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/services.md) maps features to services. The default features are invoicing and registry. Agriculture, customs, tax and SETI are available through agriculture, customs, tax and seti.
+- [Official contract sources and service IDs](https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/sources.md)
+- [Certificates and environments](https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/security.md)
+
+## Evidence and limits
+
+The default environment is homologación. Production requires the production feature and explicit environment selection. Of 805 operations with local tests across 65 services, 233 passed checks in homologación. Status checks do not establish business authorization. All 222 potential writes were simulated locally. No production calls were tested.
+
+- [Per-operation evidence](https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/coverage.md)
+- [Test methodology and gaps](https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/verification.md)
