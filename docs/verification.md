@@ -1,6 +1,6 @@
 # Verification and release limits
 
-**2026-12-13 · pre-release 0.1.0 · macOS arm64**
+**2026-12-13 · 0.1.0 verification snapshot · macOS arm64**
 
 [Results by service](services.md) · [Operation matrix](coverage.md) · [Source register](sources.md) · [Enrollment](security.md) · [Reproduce the checks](../CONTRIBUTING.md)
 

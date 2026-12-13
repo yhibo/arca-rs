@@ -9,10 +9,14 @@
 <p align="center">
   <a href="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml"><img src="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml/badge.svg?branch=main" alt="Rust checks"></a>
   <a href="https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml"><img src="https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml/badge.svg?branch=main" alt="Dependency security"></a>
-  <a href="Cargo.toml"><img src="docs/assets/badges/crates.svg" alt="Unpublished on crates.io"></a>
   <a href="CONTRIBUTING.md#prepare-a-checkout"><img src="docs/assets/badges/rust.svg" alt="Rust 1.90 or newer"></a>
   <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests.svg" alt="917 local tests passed"></a>
   <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage.svg" alt="91.73% library line coverage"></a>
+  <br>
+  <a href="https://crates.io/crates/arca-rs"><img src="https://img.shields.io/crates/v/arca-rs?labelColor=243955&amp;color=995010" alt="Latest version on crates.io"></a>
+  <a href="https://crates.io/crates/arca-rs"><img src="https://img.shields.io/crates/d/arca-rs?label=downloads&amp;labelColor=243955&amp;color=06658a" alt="Total downloads on crates.io"></a>
+  <a href="https://docs.rs/arca-rs/"><img src="https://img.shields.io/docsrs/arca-rs?label=docs.rs&amp;labelColor=243955" alt="API documentation build on docs.rs"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fyhibo%2Farca-rs%2Fmain%2FCargo.toml&amp;query=%24.package.license&amp;label=license&amp;labelColor=243955&amp;color=06658a" alt="MIT OR Apache-2.0"></a>
 </p>
 
 <div align="center">
@@ -23,7 +27,7 @@ English | [Español](README.es.md) &nbsp; · &nbsp; [Example](examples/status.rs
 
 Access **805 typed operations across 65 services**, including taxpayer registries, agriculture, customs, taxes, payments and invoicing. [Check local tests and sandbox results by service](docs/services.md).
 
-**Pre-release 0.1.0** · Start in homologación with production access disabled by default.
+The client starts in homologación. Production access is disabled by default. See the [0.1.0 release notes](CHANGELOG.md).
 
 ## Get started
 
@@ -32,7 +36,19 @@ Use Rust **1.90** or newer, a C toolchain, OpenSSL development headers and `pkg-
 - **macOS** · Install the Xcode command line tools, `openssl@3` and `pkg-config`.
 - **Linux** · See the [required packages for Debian and Ubuntu](CONTRIBUTING.md#prepare-a-checkout).
 
-Clone the repository and run the local tests without credentials.
+### Add the SDK to your application
+
+The [crates.io package](https://crates.io/crates/arca-rs) and [API documentation](https://docs.rs/arca-rs/) become available after the first publication. For a registry install, add these dependencies to your application's `Cargo.toml`.
+
+```toml
+[dependencies]
+arca-rs = "0.1.0"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+```
+
+### Run the examples from source
+
+Clone the repository to try the SDK from source or run the bundled examples. The local tests need no credentials.
 
 ```sh
 git clone https://github.com/yhibo/arca-rs.git
@@ -40,17 +56,11 @@ cd arca-rs
 cargo test --locked
 ```
 
-To use the local checkout, place your application next to the arca-rs directory and add this to your `Cargo.toml`.
-
-```toml
-[dependencies]
-arca-rs = { path = "../arca-rs" }
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
-```
+If your application and the checkout share a parent directory, replace the `arca-rs` dependency above with `arca-rs = { path = "../arca-rs" }`.
 
 ### Check WSFE without credentials
 
-Run `cargo run --example status` from this repository or copy the example into your application. This contacts the public homologación endpoint. A true result means all three WSFE components reported OK at the time of the check.
+Run `cargo run --example status` from the repository, or copy the example into your application's `src/main.rs` and run `cargo run`. This contacts the public homologación endpoint. A true result means all three WSFE components reported OK at the time of the check.
 
 ```rust
 use arca_rs::{Client, Environment, services::wsfev1::FeDummy};
@@ -73,7 +83,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 1. In WSASS, obtain a homologación certificate and associate the represented CUIT with the `wsfe` service. Follow the [enrollment guide](docs/security.md) before making a request.
 2. Keep `cert.pem`, `key.pem` and `represented.txt` in a private directory outside the checkout. The text file holds the represented CUIT as 11 digits. For these examples the key must be unencrypted. Restrict the directory to mode 700 and each file to 600 on Unix.
-3. Set `ARCA_HOMO_DIR` to the absolute directory path. Run `cargo run --example currencies`. The [example](examples/currencies.rs) checks for WSFE errors and prints only the number of currencies.
+3. Set `ARCA_HOMO_DIR` to the absolute directory path. Run `cargo run --example currencies` from the repository. The [example](examples/currencies.rs) checks for WSFE errors and prints only the number of currencies.
 
 In an application, load the PEM buffers from your own secret store. The client validates the key pair locally and requests a ticket on the first authenticated call.
 
@@ -98,7 +108,7 @@ Share a client by cloning it within one environment, represented CUIT and identi
 
 Use [verification by service](docs/services.md) to see which operations have passed local tests and which have a recorded reply from ARCA. We attempted a call to each of the 65 implemented services in homologación. At least one reply passed its checks for 63 services. For most services we only queried status.
 
-Start with the [source register](docs/sources.md) for each service’s feature, manual, WSAA identifier and endpoint availability. Find the request type in the [operation matrix](docs/coverage.md), then pass it to `client.execute(&request).await`. SETI has its own REST client. Use `cargo doc --all-features --no-deps --open` for field definitions.
+Start with the [source register](docs/sources.md) for each service’s feature, manual, WSAA identifier and endpoint availability. Find the request type in the [operation matrix](docs/coverage.md), then pass it to `client.execute(&request).await`. SETI has its own REST client. For field definitions across all features, run `cargo doc --all-features --no-deps --open` from the repository.
 
 | Cargo feature | Included interfaces | Default |
 |---|---|---|
@@ -173,6 +183,8 @@ Validate service-specific rules, limits and eligibility separately. Outbound MTO
 
 ### Repeat the checks
 
+From the repository root, run the checks you need.
+
 ```sh
 cargo test --workspace --all-features
 cargo test --workspace --doc
@@ -180,3 +192,7 @@ cargo test --test homologation wsfe_status -- --ignored --exact
 ```
 
 The first two commands run offline tests once dependencies are available. The third contacts homologación without credentials. See [verification](docs/verification.md) for independent checks, live prerequisites and outstanding gaps. Read [Contributing](CONTRIBUTING.md) before updating a contract or reporting an issue.
+
+## License
+
+Choose either the [MIT License](LICENSE-MIT) or the [Apache License 2.0](LICENSE-APACHE) for arca-rs. See [third-party sources and notices](docs/third-party.md).

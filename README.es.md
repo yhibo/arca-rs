@@ -9,10 +9,14 @@
 <p align="center">
   <a href="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml"><img src="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml/badge.svg?branch=main" alt="Pruebas de Rust"></a>
   <a href="https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml"><img src="https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml/badge.svg?branch=main" alt="Seguridad de dependencias"></a>
-  <a href="Cargo.toml"><img src="docs/assets/badges/crates-es.svg" alt="Sin publicar en crates.io"></a>
   <a href="CONTRIBUTING.md#prepare-a-checkout"><img src="docs/assets/badges/rust.svg" alt="Rust 1.90 o posterior"></a>
   <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests-es.svg" alt="917 pruebas locales exitosas"></a>
   <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage-es.svg" alt="91,73 % de cobertura de líneas de la biblioteca"></a>
+  <br>
+  <a href="https://crates.io/crates/arca-rs"><img src="https://img.shields.io/crates/v/arca-rs?labelColor=243955&amp;color=995010" alt="Última versión en crates.io"></a>
+  <a href="https://crates.io/crates/arca-rs"><img src="https://img.shields.io/crates/d/arca-rs?label=descargas&amp;labelColor=243955&amp;color=06658a" alt="Descargas totales en crates.io"></a>
+  <a href="https://docs.rs/arca-rs/"><img src="https://img.shields.io/docsrs/arca-rs?label=docs.rs&amp;labelColor=243955" alt="Estado de la documentación de la API en docs.rs"></a>
+  <a href="Cargo.toml"><img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fyhibo%2Farca-rs%2Fmain%2FCargo.toml&amp;query=%24.package.license&amp;label=licencia&amp;labelColor=243955&amp;color=06658a" alt="MIT OR Apache-2.0"></a>
 </p>
 
 <div align="center">
@@ -23,7 +27,7 @@
 
 Accedé a **805 operaciones tipadas en 65 servicios** de padrón, agro, aduana, impuestos, pagos y facturación. [Consultá las pruebas locales y los resultados de homologación por servicio](docs/services.md).
 
-**Versión preliminar 0.1.0** · Empezás en homologación. El acceso a producción viene desactivado.
+El cliente se inicia en homologación. El acceso a producción viene desactivado. Consultá las [novedades de la versión 0.1.0](CHANGELOG.md).
 
 ## Primeros pasos
 
@@ -32,7 +36,19 @@ Necesitás Rust **1.90** o posterior, herramientas de compilación de C, las cab
 - **macOS** · Instalá las herramientas de línea de comandos de Xcode, `openssl@3` y `pkg-config`.
 - **Linux** · Consultá los [paquetes necesarios para Debian y Ubuntu](CONTRIBUTING.md#prepare-a-checkout).
 
-Cloná el repositorio y ejecutá las pruebas locales sin credenciales.
+### Agregá el SDK a tu aplicación
+
+El [paquete de crates.io](https://crates.io/crates/arca-rs) y la [documentación de la API](https://docs.rs/arca-rs/) se habilitan después de la primera publicación. Para instalar el SDK desde el registro, agregá estas dependencias al `Cargo.toml` de tu aplicación.
+
+```toml
+[dependencies]
+arca-rs = "0.1.0"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+```
+
+### Ejecutá los ejemplos desde el repositorio
+
+Cloná el repositorio para probar el SDK desde el código fuente o ejecutar los ejemplos incluidos. Las pruebas locales se ejecutan sin credenciales.
 
 ```sh
 git clone https://github.com/yhibo/arca-rs.git
@@ -40,17 +56,11 @@ cd arca-rs
 cargo test --locked
 ```
 
-Para usar la versión local, ubicá tu aplicación junto a la carpeta de arca-rs y agregá esto a tu `Cargo.toml`.
-
-```toml
-[dependencies]
-arca-rs = { path = "../arca-rs" }
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
-```
+Si las carpetas de tu aplicación y del repositorio están una al lado de la otra, reemplazá la dependencia `arca-rs` del ejemplo anterior por `arca-rs = { path = "../arca-rs" }`.
 
 ### Consultá el estado de WSFE sin credenciales
 
-Ejecutá `cargo run --example status` desde este repositorio o copiá el ejemplo en tu aplicación. El código consulta el servicio público de homologación. Si el resultado es verdadero, los tres componentes de WSFE informaron que funcionaban correctamente en el momento de la consulta.
+Ejecutá `cargo run --example status` desde el repositorio o copiá el ejemplo en `src/main.rs` de tu aplicación y ejecutá `cargo run`. El código consulta el servicio público de homologación. Si el resultado es verdadero, los tres componentes de WSFE informaron que funcionaban correctamente en el momento de la consulta.
 
 ```rust
 use arca_rs::{Client, Environment, services::wsfev1::FeDummy};
@@ -73,7 +83,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 1. En WSASS, obtené un certificado de homologación y asociá la CUIT representada al servicio `wsfe`. Antes de enviar una solicitud, seguí la [guía de alta](docs/security.md).
 2. Guardá `cert.pem`, `key.pem` y `represented.txt` en un directorio privado fuera del repositorio. El archivo de texto debe contener los 11 dígitos de la CUIT representada. Estos ejemplos requieren una clave privada sin cifrar. En Unix, asignale permisos 700 al directorio y 600 a cada archivo.
-3. Configurá `ARCA_HOMO_DIR` con la ruta absoluta del directorio. Ejecutá `cargo run --example currencies`. El [ejemplo](examples/currencies.rs) verifica si WSFE devolvió errores y muestra únicamente la cantidad de monedas.
+3. Configurá `ARCA_HOMO_DIR` con la ruta absoluta del directorio. Ejecutá `cargo run --example currencies` desde el repositorio. El [ejemplo](examples/currencies.rs) verifica si WSFE devolvió errores y muestra únicamente la cantidad de monedas.
 
 En tu aplicación, cargá los datos en formato PEM desde tu gestor de secretos. El cliente comprueba localmente que la clave privada corresponda al certificado y solicita un ticket en la primera llamada que requiere autenticación.
 
@@ -98,7 +108,7 @@ Compartí clones del cliente solo si coinciden el ambiente, la CUIT representada
 
 Consultá la [verificación por servicio](docs/services.md) para ver qué operaciones pasaron pruebas locales y cuáles tienen una respuesta registrada de ARCA. Probamos los 65 servicios implementados en homologación y obtuvimos al menos una respuesta válida de 63. En la mayoría de los servicios solo consultamos el estado.
 
-En el [registro de fuentes](docs/sources.md) podés consultar la opción de Cargo, el manual, el identificador de WSAA y los ambientes disponibles para cada servicio. Buscá el tipo de solicitud en la [matriz de operaciones](docs/coverage.md) y pasáselo a `client.execute(&request).await`. SETI tiene su propio cliente REST. Para ver la definición de los campos, ejecutá `cargo doc --all-features --no-deps --open`.
+En el [registro de fuentes](docs/sources.md) podés consultar la opción de Cargo, el manual, el identificador de WSAA y los ambientes disponibles para cada servicio. Buscá el tipo de solicitud en la [matriz de operaciones](docs/coverage.md) y pasáselo a `client.execute(&request).await`. SETI tiene su propio cliente REST. Para ver la definición de los campos de todas las opciones, ejecutá `cargo doc --all-features --no-deps --open` desde el repositorio.
 
 | Opción de Cargo | Interfaces incluidas | Activada por defecto |
 |---|---|---|
@@ -173,6 +183,8 @@ Validá por separado las reglas, los límites y los requisitos de acceso de cada
 
 ### Repetí las pruebas
 
+Desde la raíz del repositorio, ejecutá las pruebas que necesites.
+
 ```sh
 cargo test --workspace --all-features
 cargo test --workspace --doc
@@ -180,3 +192,7 @@ cargo test --test homologation wsfe_status -- --ignored --exact
 ```
 
 Una vez descargadas las dependencias, los dos primeros comandos ejecutan pruebas sin conexión. El tercero consulta homologación sin credenciales. En los [resultados de las pruebas](docs/verification.md) vas a encontrar las verificaciones independientes, los requisitos para probar contra los servicios de ARCA y los puntos pendientes. Antes de actualizar un contrato o informar un problema, leé la [guía de contribución](CONTRIBUTING.md).
+
+## Licencia
+
+Podés usar arca-rs bajo la [licencia MIT](LICENSE-MIT) o la [licencia Apache 2.0](LICENSE-APACHE), a tu elección. Consultá las [fuentes y los avisos de terceros](docs/third-party.md).
