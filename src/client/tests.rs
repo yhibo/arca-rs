@@ -28,8 +28,12 @@ enum Reply {
 }
 
 fn reply(status: u16, body: String) -> Reply {
+    xml_reply(status, body, "text/xml")
+}
+
+fn xml_reply(status: u16, body: String, media: &str) -> Reply {
     Reply::Raw(format!(
-        "HTTP/1.1 {status} Response\r\nConnection: close\r\nContent-Type: text/xml; charset=utf-8\r\nContent-Length: {}\r\n\r\n{body}",
+        "HTTP/1.1 {status} Response\r\nConnection: close\r\nContent-Type: {media}; charset=utf-8\r\nContent-Length: {}\r\n\r\n{body}",
         body.len()
     ).into_bytes())
 }
@@ -64,7 +68,8 @@ fn lookup() -> FeCompUltimoAutorizado {
 }
 
 struct Request {
-    action: String,
+    action: Option<String>,
+    media: String,
     body: String,
 }
 
@@ -75,6 +80,7 @@ async fn read_request(stream: &mut TcpStream) -> Request {
     assert!(line.starts_with("POST "));
     let mut length = None;
     let mut action = None;
+    let mut media = None;
     loop {
         line.clear();
         assert_ne!(reader.read_line(&mut line).await.unwrap(), 0);
@@ -85,20 +91,21 @@ async fn read_request(stream: &mut TcpStream) -> Request {
         match name.to_ascii_lowercase().as_str() {
             "content-length" => length = Some(value.trim().parse::<usize>().unwrap()),
             "soapaction" => action = Some(value.trim().to_owned()),
-            "content-type" => assert_eq!(value.trim(), "text/xml; charset=utf-8"),
+            "content-type" => media = Some(value.trim().to_owned()),
             _ => {}
         }
     }
     let mut bytes = vec![0; length.unwrap()];
     reader.read_exact(&mut bytes).await.unwrap();
     Request {
-        action: action.unwrap(),
+        action,
+        media: media.expect("missing Content-Type"),
         body: String::from_utf8(bytes).unwrap(),
     }
 }
 
-struct Fixture {
-    client: Client,
+pub(crate) struct Fixture {
+    pub(crate) client: Client,
     requests: mpsc::UnboundedReceiver<Request>,
     task: JoinHandle<()>,
 }
@@ -136,18 +143,63 @@ impl Fixture {
 
     // Each request enters this channel before the script can send its reply.
     fn next(&mut self, action: &str) -> String {
+        self.next_soap(Some(action))
+    }
+
+    pub(crate) fn next_soap(&mut self, action: Option<&str>) -> String {
         let request = self.requests.try_recv().expect("missing HTTP request");
-        assert_eq!(request.action, format!("\"{action}\""));
+        let media = if action.is_some() {
+            "text/xml"
+        } else {
+            "application/soap+xml"
+        };
+        assert_eq!(request.media, format!("{media}; charset=utf-8"));
+        assert_eq!(request.action, action.map(|value| format!("\"{value}\"")));
         request.body
     }
 
-    fn assert_finished(&mut self) {
+    pub(crate) fn assert_finished(&mut self) {
         assert!(matches!(
             self.requests.try_recv(),
             Err(mpsc::error::TryRecvError::Empty)
         ));
         assert!(!self.task.is_finished(), "the loopback server failed");
     }
+}
+
+// Drive the real pool against a local socket for every schema and manual
+// binding. Profile overrides below are synthetic, like the entire WSAA reply.
+pub(crate) async fn contract_server(route: super::Route, success: String) -> Fixture {
+    let mut replies = Vec::new();
+    let builder = if route.authenticated {
+        replies.push(reply(200, test_response()));
+        identity()
+            .ticket_service("wsddjj", "synthetic-profile")
+            .ticket_service("wdiautides", "synthetic-profile")
+    } else {
+        Client::builder()
+    };
+    let (media, soap, code) = if route.service.soap12 {
+        (
+            "application/soap+xml",
+            crate::http::SOAP12,
+            "<s:Code><s:Value>s:Receiver</s:Value></s:Code>",
+        )
+    } else {
+        ("text/xml", SOAP, "<faultcode>s:Receiver</faultcode>")
+    };
+    let fault = format!(
+        "<s:Envelope xmlns:s='{soap}'><s:Body><s:Fault>{code}</s:Fault></s:Body></s:Envelope>"
+    );
+    let wrong = format!(
+        "<s:Envelope xmlns:s='{soap}'><s:Body><unrelated xmlns='urn:test'/></s:Body></s:Envelope>"
+    );
+    replies.extend([
+        xml_reply(200, success, media),
+        xml_reply(500, fault, media),
+        xml_reply(200, wrong, media),
+    ]);
+    Fixture::new(builder, replies).await
 }
 
 impl Drop for Fixture {

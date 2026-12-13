@@ -308,4 +308,4 @@ pub(crate) fn encode<R: Operation>(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
