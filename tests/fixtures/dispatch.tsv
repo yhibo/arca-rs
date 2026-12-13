@@ -300,8 +300,8 @@ wscdc	ComprobantesTipoConsultar	ComprobantesTipoConsultar	1.1	wsaa	read	http://s
 wscdc	DocumentosTipoConsultar	DocumentosTipoConsultar	1.1	wsaa	read	http://servicios1.afip.gob.ar/wscdc/DocumentosTipoConsultar
 wscdc	OpcionalesTipoConsultar	OpcionalesTipoConsultar	1.1	wsaa	read	http://servicios1.afip.gob.ar/wscdc/OpcionalesTipoConsultar
 wscec	consultarComprobantesExpoCodigoConsulta	ConsultarComprobantesExpoCodigoConsulta	1.1	wsaa	read	http://ar.gov.afip.wscec/CECService/consultarComprobantesExpoCodigoConsulta
-wscec	consultarComprobantesExpoInscripcion	ConsultarComprobantesExpoInscripcion	1.1	wsaa	read	http://ar.gov.afip.wscec/CECService/consultarComprobantesExpoInscripcion
-wscec	consultarComprobantesExpoPeriodo	ConsultarComprobantesExpoPeriodo	1.1	wsaa	read	http://ar.gov.afip.wscec/CECService/consultarComprobantesExpoPeriodo
+wscec	consultarComprobantesExpoInscripcion	ConsultarComprobantesExpoInscripcion	1.1	wsaa	write	http://ar.gov.afip.wscec/CECService/consultarComprobantesExpoInscripcion
+wscec	consultarComprobantesExpoPeriodo	ConsultarComprobantesExpoPeriodo	1.1	wsaa	write	http://ar.gov.afip.wscec/CECService/consultarComprobantesExpoPeriodo
 wscec	dummy	Dummy	1.1	public	read	http://ar.gov.afip.wscec/CECService/dummy
 wscec	obtenerConsultas	ObtenerConsultas	1.1	wsaa	read	http://ar.gov.afip.wscec/CECService/obtenerConsultas
 wscpe	aceptarEmisionDG	AceptarEmisionDg	1.1	wsaa	write	https://serviciosjava.afip.gob.ar/wscpe/aceptarEmisionDG

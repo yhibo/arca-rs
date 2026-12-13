@@ -26,7 +26,7 @@ The SDK implements **805 of 811 named operations** discovered in public sources.
 
 At least one call was attempted for each of the 65 implemented services. In 63 services at least one response passed its checks. The run included every public method in the SDK, with two attempts for WSFE status and both a status and a version query for ENYSA. Authenticated checks reached 30 modules. At least one authenticated operation passed in 25 of them. The public and authenticated counts overlap at the service level.
 
-Of the 805 implemented operations, 421 have no recorded call in homologación. They comprise 201 reads and all 220 possible writes. Ten reported checks did not pass. Two public endpoints failed, two WSFE issuer checks were inconclusive and six general catalog replies did not pass validation. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
+Of the 805 implemented operations, 421 have no recorded call in homologación. They comprise 199 reads and all 222 possible writes. Ten reported checks did not pass. Two public endpoints failed, two WSFE issuer checks were inconclusive and six general catalog replies did not pass validation. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
 
 ### Six named gaps
 
@@ -44,7 +44,7 @@ The seven entries without reliable operation lists include four replaced interfa
 
 ### Transport and schema checks
 
-The [HTTP fixture](../src/client/tests.rs) redirects only test builds to a server on the loopback interface. The [contract harness](../src/contracts.rs) uses the real typed client on all 797 SOAP operations other than WSAA. Each operation receives a successful synthetic reply, an HTTP 500 SOAP fault and a response for the wrong operation. The test checks the HTTP media type, SOAP action, authentication behavior, exact request body and decoded fields. The two errors must remain identifiable on reads. After a possible write they must carry `Error::Uncertain` and the correct operation name. Separate calls are deliberate. Extra HTTP requests fail the test. The SDK's 218 SOAP writes and 2 SETI writes were exercised only locally.
+The [HTTP fixture](../src/client/tests.rs) redirects only test builds to a server on the loopback interface. The [contract harness](../src/contracts.rs) uses the real typed client on all 797 SOAP operations other than WSAA. Each operation receives a successful synthetic reply, an HTTP 500 SOAP fault and a response for the wrong operation. The test checks the HTTP media type, SOAP action, authentication behavior, exact request body and decoded fields. The two errors must remain identifiable on reads. After a possible write they must carry `Error::Uncertain` and the correct operation name. Separate calls are deliberate. Extra HTTP requests fail the test. The SDK's 220 SOAP writes and 2 SETI writes were exercised only locally.
 
 - A [pinned dispatch table](../tests/fixtures/dispatch.tsv) checks names, schema version of the SOAP envelope, authentication and write classification. A [matrix regression test](../src/contracts/inventory.rs) also reconciles the documented SOAP methods with their test cases and policies. The same test suite runs in local and hosted CI configurations. No hosted run is claimed.
 - A separate verifier followed ports, bindings, operations, messages and root names for all 794 generated methods. It found 789 SOAP 1.1 bindings and 5 SOAP 1.2 bindings. 764 actions have a URI, 25 specify an empty action and 5 omit it. The SDK uses HTTPS on two services that advertise HTTP in the WSDL. Three services omit a trailing slash from the published address. The local tests cannot confirm routing at the provider. Three methods also declare response headers outside the modeled body.
@@ -135,6 +135,10 @@ cargo test --all-features --test homologation _status -- --ignored --test-thread
 cargo test --all-features --test homologation enysa_version -- --ignored --exact
 ```
 
+### Sector status checks
+
+A repeat run of the public `dummy` operations for SIRE, JAZA, WSCEC and Trabajo F931 returned `OK` for all three components in each reply. Each method counts once in the public total. This check used no credentials and establishes no access to records. All 27 operations across the four services passed the local HTTP tests, including two WSCEC queries that may create jobs.
+
 ### Authenticated homologación
 
 The [read-only integration test](../tests/homologation.rs) ran with defaults disabled and the production feature absent. The SDK sent an attached RSA/SHA-256 CMS to WSAA and obtained a ticket accepted by WSFE. All requests shared a single client. The test never exported the ticket or logged fiscal payloads.
@@ -182,9 +186,11 @@ The remaining registry probes used an impossible identifier. They cannot confirm
 
 The read-only checks covered 107 operations with test inputs in homologación. The original 96 used fixed document numbers, bounded date ranges and deliberately invalid identifiers. Another 11 covered six Constancia operations, one A10 lookup, three A13 queries and one WSAPOC lookup. Each list request supplied a single impossible identifier. The runners kept credentials outside the checkout, discarded replies and recorded only operation names with the label **Synthetic check**. This label covers negative tests and responses that could not be validated. A rejection can exercise error handling without demonstrating that an authorized caller can retrieve a valid record.
 
-The remaining 201 reads have different prerequisites. 178 use 25 WSAA service names and five require confirmation of the service profile. Four SETI reads use WSAUTH. Seven WSCPE queries need an isolated test context and five queries lack filters that would limit results to test records. Two further WSAPOC methods retrieve lists for all cases or a range of publication dates. A WSAA ticket request alone never counts as a call to a business operation.
+The remaining 199 reads have different prerequisites. 176 use 25 WSAA service names and five require confirmation of the service profile. Four SETI reads use WSAUTH. Seven WSCPE queries need an isolated test context and five queries lack filters that would limit results to test records. Two further WSAPOC methods retrieve lists for all cases or a range of publication dates. A WSAA ticket request alone never counts as a call to a business operation.
 
 **Side effects.** The [agent manual, p. 25](https://servicioscf.afip.gob.ar/facturadecreditoelectronica/documentos/Manual_Desarrollador_WSFECREDAGENTE-1.1.0.pdf#page=25) states that `wsfecredagente::consultarFacturasInformadas` moves available invoices to pending confirmation. The SDK treats it as a write. It was tested only on loopback. Reconcile any `Error::Uncertain` before deciding whether to retry.
+
+**WSCEC recovery.** The [WSCEC manual, sections 1.4, 1.5 and 2.3](https://www.arca.gob.ar/ws/wscec/manual-wscec.pdf#page=8) describes asynchronous export queries. Both `consultarComprobantesExpoPeriodo` and `consultarComprobantesExpoInscripcion` can start a pending job. If the reply is lost the SDK returns `Error::Uncertain` for ambiguous outcomes. Before resubmitting, use `obtenerConsultas` with the intended taxpayer and both date bounds to find the job and check its state. A duplicate pending query can return error 4019. Retrieve an existing result by its query code. No authenticated WSCEC or F931 call was made with a personal account.
 
 ## Quality gates
 

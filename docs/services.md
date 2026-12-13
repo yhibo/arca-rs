@@ -91,7 +91,7 @@ The last five columns partition the implemented operations by homologación evid
 | [wsagr](../src/services/wsagr.rs) | AGR (Reproweb) | 8/8 | 0 | 22 | 1 | 2 | 1 | 4 | 0 |
 | [wsapoc](../src/services/wsapoc.rs) | Contribuyentes apócrifos | 4/4 | 0 | 11 | 1 | 0 | 0 | 1 | 2 |
 | [wsccomu](../src/services/wsccomu.rs) | Comunicaciones de ventanilla electrónica | 5/5 | 1 | 13 | 1 | 2 | 0 | 1 | 1 |
-| [wscec](../src/services/wscec.rs) | Comprobantes de economía del conocimiento | 5/5 | 0 | 13 | 1 | 0 | 0 | 0 | 4 |
+| [wscec](../src/services/wscec.rs) | Comprobantes de economía del conocimiento | 5/5 | 2 | 13 | 1 | 0 | 0 | 0 | 4 |
 | [wscta](../src/services/wscta.rs) | Certificados DNRPA | 4/4 | 2 | 7 | 0 | 0 | 1 | 0 | 3 |
 | [wsddjj](../src/services/wsddjj.rs) | Presentación de declaraciones juradas | 3/3 | 1 | 5 | 1 | 0 | 0 | 0 | 2 |
 | [wsicdb](../src/services/wsicdb.rs) | Registro de beneficios fiscales de créditos y débitos | 8/8 | 0 | 17 | 1 | 2 | 0 | 3 | 2 |

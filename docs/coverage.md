@@ -257,8 +257,8 @@ Each named operation appears once per service. Public sources disagree in places
 | ws_sr_padron_a100 | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/ws_sr_padron_a100.rs) |
 | ws_sr_padron_a100 | getParameterCollectionByName | Typed | XSD · HTTP · read | Pass | Rustdoc | [GetParameterCollectionByName](../src/services/ws_sr_padron_a100.rs) · [Authenticated](verification.md#registry-checks) |
 | wscec | consultarComprobantesExpoCodigoConsulta | Typed | XSD³ · HTTP · read | No | Rustdoc | [ConsultarComprobantesExpoCodigoConsulta](../src/services/wscec.rs) |
-| wscec | consultarComprobantesExpoInscripcion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarComprobantesExpoInscripcion](../src/services/wscec.rs) |
-| wscec | consultarComprobantesExpoPeriodo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarComprobantesExpoPeriodo](../src/services/wscec.rs) |
+| wscec | consultarComprobantesExpoInscripcion | Typed | XSD · HTTP · write | No | Rustdoc | [ConsultarComprobantesExpoInscripcion](../src/services/wscec.rs) |
+| wscec | consultarComprobantesExpoPeriodo | Typed | XSD · HTTP · write | No | Rustdoc | [ConsultarComprobantesExpoPeriodo](../src/services/wscec.rs) |
 | wscec | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wscec.rs) |
 | wscec | obtenerConsultas | Typed | XSD · HTTP · read | No | Rustdoc | [ObtenerConsultas](../src/services/wscec.rs) |
 | wsapoc | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsapoc.rs) |
