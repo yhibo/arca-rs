@@ -46,7 +46,7 @@ The seven entries without reliable operation lists include four replaced interfa
 
 The [HTTP fixture](../src/client/tests.rs) redirects only test builds to a server on the loopback interface. The [contract harness](../src/contracts.rs) uses the real typed client on all 797 SOAP operations other than WSAA. Each operation receives a successful synthetic reply, an HTTP 500 SOAP fault and a response for the wrong operation. The test checks the HTTP media type, SOAP action, authentication behavior, exact request body and decoded fields. The two errors must remain identifiable on reads. After a possible write they must carry `Error::Uncertain` and the correct operation name. Separate calls are deliberate. Extra HTTP requests fail the test. The SDK's 220 SOAP writes and 2 SETI writes were exercised only locally.
 
-- A [pinned dispatch table](../tests/fixtures/dispatch.tsv) checks names, schema version of the SOAP envelope, authentication and write classification. A [matrix regression test](../src/contracts/inventory.rs) also reconciles the documented SOAP methods with their test cases and policies. The same test suite runs in local and hosted CI configurations. No hosted run is claimed.
+- A [pinned dispatch table](../tests/fixtures/dispatch.tsv) checks names, schema version of the SOAP envelope, authentication and write classification. A [matrix regression test](../src/contracts/inventory.rs) also reconciles the documented SOAP methods with their test cases and policies. The [Rust SDK workflow](https://github.com/yhibo/arca-rs/actions/workflows/ci.yml) runs this suite on Linux for pushes and pull requests.
 - A separate verifier followed ports, bindings, operations, messages and root names for all 794 generated methods. It found 789 SOAP 1.1 bindings and 5 SOAP 1.2 bindings. 764 actions have a URI, 25 specify an empty action and 5 omit it. The SDK uses HTTPS on two services that advertise HTTP in the WSDL. Three services omit a trailing slash from the published address. The local tests cannot confirm routing at the provider. Three methods also declare response headers outside the modeled body.
 - A fresh retrieval from homologación matched 64 of 65 public definition files byte for byte. MTXCA still exposes only a fragment of its schema. Its single declared element changed, while the 27 operation bindings and messages matched. The [supplemental schema](sources.md#contract-differences) remains a source of uncertainty. This comparison includes two imports and SETI’s OpenAPI. It excludes retired WSCREATEVEP and the unavailable WSCTA and SUD WSDLs.
 - The [additional examples](../tests/fixtures/alternatives.tsv) exercise 665 request roots and 1,626 reply roots independently validated with libxml2. These include 784 three-entry lists with distinguishable values and 57 alternative choice branches. The additional cases run through the Rust codec. The primary cases exercise the full HTTP client. Not every possible combination or fiscal rule has been tested.
@@ -196,9 +196,9 @@ The remaining 199 reads have different prerequisites. 176 use 25 WSAA service na
 
 ## Quality gates
 
-The default and all-feature tests, formatting and Clippy were repeated after the write classification and diagnostic tests changed. The other gates and coverage figures below refer to the preceding snapshot.
+The table summarizes local checks on macOS. The default and all-feature suites, formatting and Clippy were rerun after the write classification and diagnostic tests changed. Coverage and isolated feature counts describe the earlier runs identified below.
 
-Local runs used Rust 1.99.1 and 1.100.1 with the checked-in lockfile. The six principal checks and all three test configurations passed on 1.100.1. A toolchain change interrupted the initial coverage link. The rerun used 1.100.1 throughout. CI is configured for Linux. Hosted CI has not run. See [exact commands](../CONTRIBUTING.md).
+For a specific commit, check [Rust SDK](https://github.com/yhibo/arca-rs/actions/workflows/ci.yml) and [Dependency security](https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml). CI uses local test servers and does not need ARCA credentials. See the [reproduction steps](../CONTRIBUTING.md).
 
 | Check | Local result |
 |---|---|
@@ -208,12 +208,12 @@ Local runs used Rust 1.99.1 and 1.100.1 with the checked-in lockfile. The six pr
 | Feature isolation | All seven features passed individual test runs with defaults disabled. An earlier run checked all 21 two-feature pairs across all targets on macOS arm64. The all-feature build passed. Intermediate groups of three to six features were not exhaustively tested. |
 | Documentation | 6 default doctests passed. Both default and all-feature rustdoc builds passed with warnings denied. The published names and response links for 797 SOAP operations, 7 SETI method anchors and the public WSAA setup and execution path were checked against the rendered HTML. Compile-only live examples were never executed as doctests. |
 | Compatibility | Rust 1.90.0 passed a locked all-feature check across all targets, including examples and tests. |
-| Dependencies | The 137 lockfile entries include 136 external packages. Locked and fresh graphs matched. cargo-audit loaded 1,641 advisories and reported no warnings. cargo-deny and cargo-machete passed. [Native verification and duplicate exception](dependencies.md). |
+| Dependencies | The lockfile contains the SDK and 135 external packages. The fresh resolution matched the lockfile. Neither graph has duplicate versions. [Dependency policy and native verification](dependencies.md). |
 | Credential example | Seven unsafe configurations rejected, covering relative paths, in-tree storage, directory permissions, file permissions, symlinks, hard links and oversized files. A file of exactly 64 KiB passed the size check. |
 
 ### Feature runs
 
-Each row records an earlier isolated run, before the three additional error-response tests. The command was `cargo test --workspace --frozen --no-default-features --features <feature>` run. The counts include shared core tests and doctests, so adding rows would double-count cases. The production feature only compiles and exercises local behavior. The live checks above are separate.
+Each row records an earlier isolated run, before the three additional error-response tests. The command was `cargo test --workspace --frozen --no-default-features --features <feature>`. The counts include shared core tests and doctests, so adding rows would double-count cases. The production feature only compiles and exercises local behavior. The live checks above are separate.
 
 | Feature | Passed | Ignored by default |
 |---|---:|---:|

@@ -7,7 +7,8 @@
 </p>
 
 <p align="center">
-  <a href=".github/workflows/ci.yml"><img src="docs/assets/badges/ci-es.svg" alt="CI configurada"></a>
+  <a href="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml"><img src="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml/badge.svg?branch=main" alt="Pruebas de Rust"></a>
+  <a href="https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml"><img src="https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml/badge.svg?branch=main" alt="Seguridad de dependencias"></a>
   <a href="Cargo.toml"><img src="docs/assets/badges/crates-es.svg" alt="Sin publicar en crates.io"></a>
   <a href="CONTRIBUTING.md#prepare-a-checkout"><img src="docs/assets/badges/rust.svg" alt="Rust 1.90 o posterior"></a>
   <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests-es.svg" alt="917 pruebas locales exitosas"></a>
@@ -30,6 +31,14 @@ Necesitás Rust **1.90** o posterior, herramientas de compilación de C, las cab
 
 - **macOS** · Instalá las herramientas de línea de comandos de Xcode, `openssl@3` y `pkg-config`.
 - **Linux** · Consultá los [paquetes necesarios para Debian y Ubuntu](CONTRIBUTING.md#prepare-a-checkout).
+
+Cloná el repositorio y ejecutá las pruebas locales sin credenciales.
+
+```sh
+git clone https://github.com/yhibo/arca-rs.git
+cd arca-rs
+cargo test --locked
+```
 
 Para usar la versión local, ubicá tu aplicación junto a la carpeta de arca-rs y agregá esto a tu `Cargo.toml`.
 

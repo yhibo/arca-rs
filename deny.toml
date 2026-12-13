@@ -26,10 +26,6 @@ wildcards = "deny"
 deny = [
     { crate = "rsa:<0.10.0", reason = "RUSTSEC-2023-0071 affects older RSA implementations, including those used indirectly by CMS." },
 ]
-# Exact duplicate exception only. This does not bypass RustSec or license checks.
-skip = [
-    { crate = "syn@2.0.119", reason = "openssl-macros 0.1.1 requires syn 2. Other derive crates require syn 3. Reassess by 2027-03-12." },
-]
 
 [sources]
 unknown-registry = "deny"
