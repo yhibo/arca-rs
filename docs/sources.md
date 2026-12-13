@@ -90,6 +90,7 @@ A single WSAA entry applies to both environments. Where they differ, **test** na
 - Mi Argentina manual 2.2 §2.5 gives an example for ObtenerResumenLiquidacion. The homologación WSDL omits it and the ASMX help page explicitly reports the method missing. WSFECRedAgente names obtenerCuitsEmisores in its port type without assigning a concrete SOAP binding. Both remain disabled until an updated contract is available.
 - The SDK uses HTTPS even where a WSDL advertises HTTP. The constancia service uses the working AFIP homologación host. No cross-environment fallback exists.
 - The [WSASS manual](https://www.arca.gob.ar/ws/WSASS/WSASS_manual.pdf) lists wsagr. The IATA ticket IDs use the spellings in their manuals. WS DDJJ requires a profile-specific service name. Its schema uses base64 and servers may require outbound MTOM, which this client does not produce.
+- The [WSTABACO manual, pp. 151–152](https://www.arca.gob.ar/ws/WSTABACO/Manual_Desarrollador_WSTABACO_v1_0.pdf#page=151) allows `consultarTiposProductoElaborado` to omit `eventos`. The WSDL marks it required. The SDK accepts an omitted field only in this response and still requires the product list. The corrected binding passed in homologación.
 - The SETI manual and OpenAPI disagree on v1 lookup selectors, response IDs and creation codes. See [SETI module notes](../src/seti.rs). SUD has inconsistent V2 response namespaces. The template is used, with disagreement documented [in the binding](../src/services/sud_restricciones.rs).
 
 ## Primary engineering guidance

@@ -10,8 +10,8 @@
   <a href=".github/workflows/ci.yml"><img src="docs/assets/badges/ci-es.svg" alt="CI configurada"></a>
   <a href="Cargo.toml"><img src="docs/assets/badges/crates-es.svg" alt="Sin publicar en crates.io"></a>
   <a href="CONTRIBUTING.md#prepare-a-checkout"><img src="docs/assets/badges/rust.svg" alt="Rust 1.90 o posterior"></a>
-  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests-es.svg" alt="913 pruebas locales exitosas"></a>
-  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage-es.svg" alt="91,72 % de cobertura de líneas de la biblioteca"></a>
+  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests-es.svg" alt="914 pruebas locales exitosas"></a>
+  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage-es.svg" alt="91,73 % de cobertura de líneas de la biblioteca"></a>
 </p>
 
 <div align="center">
@@ -151,9 +151,9 @@ El límite de un intento se aplica a cada instancia de la factura. Tu aplicació
 | Alcance | Resultado |
 |---|---|
 | Pruebas por operación | [805 de 805 operaciones implementadas](docs/services.md) tienen una prueba local exitosa. Se simularon las 219 operaciones que podrían modificar datos. |
-| Pruebas locales | 913 pruebas exitosas con todas las opciones de Cargo activadas. Cobertura de líneas de la biblioteca del 91,72 %. |
-| Homologación | **95 operaciones distintas pasaron las pruebas**. Se verificaron 63 consultas públicas, el inicio de sesión en WSAA, 11 consultas de WSFE y [20 catálogos más](docs/verification.md#additional-read-only-checks) de agro, impuestos y facturación. En [14 respuestas de estado](docs/services.md#component-reports), al menos un componente devolvió un valor distinto de OK. |
-| Pendientes | Fallaron 2 consultas públicas. No se pudieron validar 2 [listas del emisor](docs/verification.md#issuer-configuration) ni 2 catálogos adicionales. Quedan 704 operaciones implementadas sin llamadas registradas en homologación. |
+| Pruebas locales | 914 pruebas exitosas con todas las opciones de Cargo activadas. Cobertura de líneas de la biblioteca del 91,73 %. |
+| Homologación | **231 operaciones distintas pasaron las pruebas**. Se verificaron 63 consultas públicas, el inicio de sesión en WSAA, 11 consultas de WSFE y [156 catálogos más](docs/verification.md#expanded-catalog-results) de agro, impuestos y facturación. En [14 respuestas de estado](docs/services.md#component-reports), al menos un componente devolvió un valor distinto de OK. |
+| Pendientes | Fallaron 2 consultas públicas. No se pudieron validar 2 [listas del emisor](docs/verification.md#issuer-configuration) ni 6 catálogos adicionales. Se contabilizan por separado 34 pruebas privadas. Quedan 530 operaciones implementadas sin llamadas registradas en homologación. |
 | Producción | Las pruebas no emitieron facturas ni llamaron a las API de producción. |
 
 El SDK implementa 805 de las 811 operaciones del [inventario](docs/coverage.md). Faltan seis. Cuatro pertenecen a WSCREATEVEP, dado de baja, y las otras dos tienen contratos públicos incompletos. Para otros siete servicios no se pudo confirmar la lista de métodos. Los convenios privados y los permisos de cada perfil también pueden limitar el acceso.

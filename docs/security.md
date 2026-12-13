@@ -12,7 +12,7 @@ A key pair, an issued certificate, a service association and a successful busine
 | Enrollment | WSASS | Administración de Certificados Digitales |
 | Authorization | WSASS association for the service and represented CUIT | Administrador de Relaciones de Clave Fiscal |
 | SOAP selection | Default client and `Environment::Homologation` | Cargo feature `production`, builder `.production()` and matching credentials |
-| Verification here | Certificate, chain and key checked offline. WSAA login, WSFE queries and [20 other reference catalogs](verification.md#additional-read-only-checks) passed. | Offline checks only. No service changes or production calls. |
+| Verification here | Certificate, chain and key checked offline. WSAA login, WSFE queries and [156 other reference catalogs](verification.md#expanded-catalog-results) passed. | Offline checks only. No service changes or production calls. |
 
 Use [ARCA’s certificate directory](https://www.arca.gob.ar/ws/documentacion/certificados.asp) for current prerequisites, enrollment applications and separate trust chains. Sign in personally through the [official portal](https://www.arca.gob.ar/clavefiscal/). Never send your password or one-time code to an integrator.
 
@@ -49,7 +49,7 @@ cargo test --locked --no-default-features --test homologation authenticated_cata
 
 The second command performs a WSAA login and 12 read-only WSFE requests. It checks nine catalogs, the permitted batch size and two exchange-rate replies, including an expected business rejection. See the [evidence](verification.md#authenticated-homologación). It has no write path. Run it once with the correct association and a synchronized clock. Do not start multiple login processes with the same certificate and service. If a previous run obtained a ticket, wait for the applicable WSAA duplicate-ticket window before starting another process.
 
-The [additional catalog checks](verification.md#additional-read-only-checks) each require their own service association. Match the sandbox WSAA name in the [source register](sources.md) to the intended test certificate and represented identity. Both BFE versions use the same association. Grant only the services you need. The test restricts the request to a read even when the service permission also covers writes.
+The [additional catalog checks](verification.md#additional-read-only-checks) each require their own service association. Match the sandbox WSAA name in the [source register](sources.md) to the intended test certificate and represented identity. Both BFE versions use the same association. Grant only the services you need. The test restricts the request to a read even when the service permission also covers writes. The [grouped catalog checks](verification.md#expanded-catalog-results) use a separate selector from [issuer setup and numbering](verification.md#issuer-configuration). Run issuer checks only with permission to read the represented test issuer’s configuration. Keep all logs outside the checkout.
 
 ## Ticket lifecycle
 

@@ -7,10 +7,10 @@ Each named operation appears once per service. Public sources disagree in places
 - **Typed** means the request can be sent using the linked module. For SOAP the last column gives the Rust request type. For SETI it gives the client method. An empty routing entry in the source register requires explicit configuration.
 - **XSD** includes the original synthetic pair and further valid XML variants for each operation. The [transport tests](../src/contracts.rs) check real local HTTP, SOAP action, success, a fault and a reply for another operation. See the source notes for normalized and secondary schemas. These tests do not establish fiscal validity.
 - **Manual** uses SUD examples with the same HTTP tests. **CMS** covers WSAA signing, login and renewal. **HTTP** means an exchange with a local test server. **Write** signals a possible side effect. A lost reply requires reconciliation. **Read** is the SDK’s query classification. The SDK never retries either automatically.
-- **Live** records the outcome in homologación. A pass requires a successful check. An unavailable or incomplete list is inconclusive. A WSAA denial before dispatch leaves the operation marked No. The [authenticated test](../tests/homologation.rs) covers WSAA login and WSFE reference queries. It checks both a normal quote and a business error for the same operation, counted once. The [additional catalog test](../tests/reference.rs) checks authenticated reference lists with fixed queries. Other passes are public status or version checks. A response cannot establish broader permissions or downstream availability.
+- **Live** records the outcome in homologación. A pass requires a successful check. An unavailable or incomplete list is inconclusive. A WSAA denial before dispatch leaves the operation marked No. The [authenticated test](../tests/homologation.rs) covers WSAA login and WSFE reference queries. It checks both a normal quote and a business error for the same operation, counted once. The [single catalog test](../tests/reference.rs) and [grouped catalog test](../tests/expanded.rs) check authenticated reference data with fixed queries. Repeated diagnostics count once per operation. For additional issuer setup, **Private check** records only that the method was tested. No per-method outcome or issuer data is published. Other passes are public status or version checks. A response cannot establish broader permissions or downstream availability.
 - **Docs** links to Rust contract definitions or implementation notes. Account permissions and service eligibility remain external requirements.
 
-**811** named operations · **805** typed · **95** passed in homologación (63 public and 32 authenticated). ¹ MTXCA supplemental schema. ² WSCTA manual schema. ³ WSCEC name normalization.
+**811** named operations · **805** typed · **231** passed in homologación (63 public and 168 authenticated). ¹ MTXCA supplemental schema. ² WSCTA manual schema. ³ WSCEC name normalization.
 
 | Service | Operation | Implemented | Offline | Live in homologación | Docs | Evidence or blocker |
 |---|---|---|---|---|---|---|
@@ -23,7 +23,7 @@ Each named operation appears once per service. Public sources disagree in places
 | wsfev1 | FECAESolicitar | Typed | XSD · HTTP · write | No | Rustdoc | [FeCaeSolicitar](../src/services/wsfev1.rs) |
 | wsfev1 | FECompConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [FeCompConsultar](../src/services/wsfev1.rs) |
 | wsfev1 | FECompTotXRequest | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeCompTotXRequest](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
-| wsfev1 | FECompUltimoAutorizado | Typed | XSD · HTTP · read | No | Rustdoc | [FeCompUltimoAutorizado](../src/services/wsfev1.rs) |
+| wsfev1 | FECompUltimoAutorizado | Typed | XSD · HTTP · read | Private check | Rustdoc | [FeCompUltimoAutorizado](../src/services/wsfev1.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsfev1 | FEDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeDummy](../src/services/wsfev1.rs) |
 | wsfev1 | FEParamGetActividades | Typed | XSD · HTTP · read | No usable list | Rustdoc | [FeParamGetActividades](../src/services/wsfev1.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsfev1 | FEParamGetCondicionIvaReceptor | Typed | XSD · HTTP · read | Pass | Rustdoc | [FeParamGetCondicionIvaReceptor](../src/services/wsfev1.rs) · [Authenticated](verification.md#authenticated-homologación) |
@@ -40,76 +40,76 @@ Each named operation appears once per service. Public sources disagree in places
 | wsseg | SEGAuthorize | Typed | XSD · HTTP · write | No | Rustdoc | [SegAuthorize](../src/services/wsseg.rs) |
 | wsseg | SEGDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [SegDummy](../src/services/wsseg.rs) |
 | wsseg | SEGGetCMP | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetCmp](../src/services/wsseg.rs) |
-| wsseg | SEGGetCondicionIvaReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetCondicionIvaReceptor](../src/services/wsseg.rs) |
-| wsseg | SEGGetLast_CMP | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetLastCmp](../src/services/wsseg.rs) |
-| wsseg | SEGGetLast_ID | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetLastId](../src/services/wsseg.rs) |
-| wsseg | SEGGetPARAM_Ctz | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetParamCtz](../src/services/wsseg.rs) |
+| wsseg | SEGGetCondicionIvaReceptor | Typed | XSD · HTTP · read | Pass | Rustdoc | [SegGetCondicionIvaReceptor](../src/services/wsseg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsseg | SEGGetLast_CMP | Typed | XSD · HTTP · read | Private check | Rustdoc | [SegGetLastCmp](../src/services/wsseg.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsseg | SEGGetLast_ID | Typed | XSD · HTTP · read | Private check | Rustdoc | [SegGetLastId](../src/services/wsseg.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsseg | SEGGetPARAM_Ctz | Typed | XSD · HTTP · read | Pass | Rustdoc | [SegGetParamCtz](../src/services/wsseg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsseg | SEGGetPARAM_MON | Typed | XSD · HTTP · read | Pass | Rustdoc | [SegGetParamMon](../src/services/wsseg.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wsseg | SEGGetPARAM_Tipo_Cbte | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetParamTipoCbte](../src/services/wsseg.rs) |
-| wsseg | SEGGetPARAM_Tipo_IVA | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetParamTipoIva](../src/services/wsseg.rs) |
-| wsseg | SEGGetPARAM_Tipo_doc | Typed | XSD · HTTP · read | No | Rustdoc | [SegGetParamTipoDoc](../src/services/wsseg.rs) |
+| wsseg | SEGGetPARAM_Tipo_Cbte | Typed | XSD · HTTP · read | Pass | Rustdoc | [SegGetParamTipoCbte](../src/services/wsseg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsseg | SEGGetPARAM_Tipo_IVA | Typed | XSD · HTTP · read | Pass | Rustdoc | [SegGetParamTipoIva](../src/services/wsseg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsseg | SEGGetPARAM_Tipo_doc | Typed | XSD · HTTP · read | Pass | Rustdoc | [SegGetParamTipoDoc](../src/services/wsseg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsfexv1 | FEXAuthorize | Typed | XSD · HTTP · write | No | Rustdoc | [FexAuthorize](../src/services/wsfexv1.rs) |
 | wsfexv1 | FEXCheck_Permiso | Typed | XSD · HTTP · read | No | Rustdoc | [FexCheckPermiso](../src/services/wsfexv1.rs) |
 | wsfexv1 | FEXDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [FexDummy](../src/services/wsfexv1.rs) |
 | wsfexv1 | FEXGetCMP | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetCmp](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetLast_CMP | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetLastCmp](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetLast_ID | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetLastId](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_Actividades | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamActividades](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_Cbte_Tipo | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamCbteTipo](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_Ctz | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamCtz](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_DST_CUIT | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamDstCuit](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_DST_pais | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamDstPais](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_Idiomas | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamIdiomas](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_Incoterms | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamIncoterms](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetLast_CMP | Typed | XSD · HTTP · read | Private check | Rustdoc | [FexGetLastCmp](../src/services/wsfexv1.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsfexv1 | FEXGetLast_ID | Typed | XSD · HTTP · read | Private check | Rustdoc | [FexGetLastId](../src/services/wsfexv1.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsfexv1 | FEXGetPARAM_Actividades | Typed | XSD · HTTP · read | Private check | Rustdoc | [FexGetParamActividades](../src/services/wsfexv1.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsfexv1 | FEXGetPARAM_Cbte_Tipo | Typed | XSD · HTTP · read | Pass | Rustdoc | [FexGetParamCbteTipo](../src/services/wsfexv1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsfexv1 | FEXGetPARAM_Ctz | Typed | XSD · HTTP · read | Pass | Rustdoc | [FexGetParamCtz](../src/services/wsfexv1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsfexv1 | FEXGetPARAM_DST_CUIT | Typed | XSD · HTTP · read | Pass | Rustdoc | [FexGetParamDstCuit](../src/services/wsfexv1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsfexv1 | FEXGetPARAM_DST_pais | Typed | XSD · HTTP · read | Pass | Rustdoc | [FexGetParamDstPais](../src/services/wsfexv1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsfexv1 | FEXGetPARAM_Idiomas | Typed | XSD · HTTP · read | Pass | Rustdoc | [FexGetParamIdiomas](../src/services/wsfexv1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsfexv1 | FEXGetPARAM_Incoterms | Typed | XSD · HTTP · read | Pass | Rustdoc | [FexGetParamIncoterms](../src/services/wsfexv1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsfexv1 | FEXGetPARAM_MON | Typed | XSD · HTTP · read | Pass | Rustdoc | [FexGetParamMon](../src/services/wsfexv1.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wsfexv1 | FEXGetPARAM_MON_CON_COTIZACION | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamMonConCotizacion](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_Opcionales | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamOpcionales](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_PtoVenta | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamPtoVenta](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_Tipo_Expo | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamTipoExpo](../src/services/wsfexv1.rs) |
-| wsfexv1 | FEXGetPARAM_UMed | Typed | XSD · HTTP · read | No | Rustdoc | [FexGetParamUMed](../src/services/wsfexv1.rs) |
+| wsfexv1 | FEXGetPARAM_MON_CON_COTIZACION | Typed | XSD · HTTP · read | No usable data | Rustdoc | [FexGetParamMonConCotizacion](../src/services/wsfexv1.rs) · [Catalog check](verification.md#expanded-catalog-results) |
+| wsfexv1 | FEXGetPARAM_Opcionales | Typed | XSD · HTTP · read | Pass | Rustdoc | [FexGetParamOpcionales](../src/services/wsfexv1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsfexv1 | FEXGetPARAM_PtoVenta | Typed | XSD · HTTP · read | Private check | Rustdoc | [FexGetParamPtoVenta](../src/services/wsfexv1.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsfexv1 | FEXGetPARAM_Tipo_Expo | Typed | XSD · HTTP · read | Pass | Rustdoc | [FexGetParamTipoExpo](../src/services/wsfexv1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsfexv1 | FEXGetPARAM_UMed | Typed | XSD · HTTP · read | Pass | Rustdoc | [FexGetParamUMed](../src/services/wsfexv1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsct | autorizarComprobante | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarComprobante](../src/services/wsct.rs) |
-| wsct | consultarCUITsPaises | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCuiTsPaises](../src/services/wsct.rs) |
-| wsct | consultarCodigosItemTurismo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCodigosItemTurismo](../src/services/wsct.rs) |
+| wsct | consultarCUITsPaises | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCuiTsPaises](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsct | consultarCodigosItemTurismo | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCodigosItemTurismo](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsct | consultarComprobanteTipoPVentaNro | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarComprobanteTipoPVentaNro](../src/services/wsct.rs) |
-| wsct | consultarCondicionesIVA | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCondicionesIva](../src/services/wsct.rs) |
-| wsct | consultarCotizacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCotizacion](../src/services/wsct.rs) |
-| wsct | consultarFormasPago | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarFormasPago](../src/services/wsct.rs) |
+| wsct | consultarCondicionesIVA | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCondicionesIva](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsct | consultarCotizacion | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCotizacion](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsct | consultarFormasPago | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarFormasPago](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsct | consultarMonedas | Typed | XSD · HTTP · read | Catalog not validated | Rustdoc | [ConsultarMonedas](../src/services/wsct.rs) · [Catalog check](verification.md#additional-read-only-checks) |
-| wsct | consultarNovedades | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarNovedades](../src/services/wsct.rs) |
-| wsct | consultarPaises | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPaises](../src/services/wsct.rs) |
-| wsct | consultarPuntosVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosVenta](../src/services/wsct.rs) |
-| wsct | consultarRelacionEmisorReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRelacionEmisorReceptor](../src/services/wsct.rs) |
-| wsct | consultarTiposComprobantes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposComprobantes](../src/services/wsct.rs) |
-| wsct | consultarTiposCuenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposCuenta](../src/services/wsct.rs) |
-| wsct | consultarTiposDatosAdicionales | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposDatosAdicionales](../src/services/wsct.rs) |
-| wsct | consultarTiposDocumento | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposDocumento](../src/services/wsct.rs) |
-| wsct | consultarTiposIVA | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposIva](../src/services/wsct.rs) |
-| wsct | consultarTiposItem | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposItem](../src/services/wsct.rs) |
-| wsct | consultarTiposTarjeta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposTarjeta](../src/services/wsct.rs) |
-| wsct | consultarTiposTributo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposTributo](../src/services/wsct.rs) |
-| wsct | consultarUltimoComprobanteAutorizado | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoComprobanteAutorizado](../src/services/wsct.rs) |
+| wsct | consultarNovedades | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarNovedades](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsct | consultarPaises | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarPaises](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsct | consultarPuntosVenta | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarPuntosVenta](../src/services/wsct.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsct | consultarRelacionEmisorReceptor | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarRelacionEmisorReceptor](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsct | consultarTiposComprobantes | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposComprobantes](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsct | consultarTiposCuenta | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposCuenta](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsct | consultarTiposDatosAdicionales | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposDatosAdicionales](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsct | consultarTiposDocumento | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposDocumento](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsct | consultarTiposIVA | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposIva](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsct | consultarTiposItem | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposItem](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsct | consultarTiposTarjeta | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposTarjeta](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsct | consultarTiposTributo | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposTributo](../src/services/wsct.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsct | consultarUltimoComprobanteAutorizado | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarUltimoComprobanteAutorizado](../src/services/wsct.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsct | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsct.rs) |
 | wsmtxca | autorizarAjusteIVA | Typed | XSD¹ · HTTP · write | No | Rustdoc | [AutorizarAjusteIva](../src/services/wsmtxca.rs) |
 | wsmtxca | autorizarComprobante | Typed | XSD¹ · HTTP · write | No | Rustdoc | [AutorizarComprobante](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarActividadesVigentes | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarActividadesVigentes](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarAlicuotasIVA | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarAlicuotasIva](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarActividadesVigentes | Typed | XSD¹ · HTTP · read | Private check | Rustdoc | [ConsultarActividadesVigentes](../src/services/wsmtxca.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsmtxca | consultarAlicuotasIVA | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [ConsultarAlicuotasIva](../src/services/wsmtxca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsmtxca | consultarCAEA | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarCaea](../src/services/wsmtxca.rs) |
 | wsmtxca | consultarCAEAEntreFechas | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarCaeaEntreFechas](../src/services/wsmtxca.rs) |
 | wsmtxca | consultarComprobante | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarComprobante](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarCondicionesIVA | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarCondicionesIva](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarCondicionesIVAReceptor | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarCondicionesIvaReceptor](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarCotizacionMoneda | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarCotizacionMoneda](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarCondicionesIVA | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [ConsultarCondicionesIva](../src/services/wsmtxca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsmtxca | consultarCondicionesIVAReceptor | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [ConsultarCondicionesIvaReceptor](../src/services/wsmtxca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsmtxca | consultarCotizacionMoneda | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [ConsultarCotizacionMoneda](../src/services/wsmtxca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsmtxca | consultarMonedas | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [ConsultarMonedas](../src/services/wsmtxca.rs) · [Authenticated](verification.md#additional-read-only-checks) |
 | wsmtxca | consultarPtosVtaCAEANoInformados | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarPtosVtaCaeaNoInformados](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarPuntosVenta | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarPuntosVenta](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarPuntosVentaCAE | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarPuntosVentaCae](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarPuntosVentaCAEA | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarPuntosVentaCaea](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarTiposComprobante | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarTiposDatosAdicionales | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarTiposDatosAdicionales](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarTiposDocumento | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarTiposDocumento](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarTiposTributo | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarTiposTributo](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarUltimoComprobanteAutorizado | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarUltimoComprobanteAutorizado](../src/services/wsmtxca.rs) |
-| wsmtxca | consultarUnidadesMedida | Typed | XSD¹ · HTTP · read | No | Rustdoc | [ConsultarUnidadesMedida](../src/services/wsmtxca.rs) |
+| wsmtxca | consultarPuntosVenta | Typed | XSD¹ · HTTP · read | Private check | Rustdoc | [ConsultarPuntosVenta](../src/services/wsmtxca.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsmtxca | consultarPuntosVentaCAE | Typed | XSD¹ · HTTP · read | Private check | Rustdoc | [ConsultarPuntosVentaCae](../src/services/wsmtxca.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsmtxca | consultarPuntosVentaCAEA | Typed | XSD¹ · HTTP · read | Private check | Rustdoc | [ConsultarPuntosVentaCaea](../src/services/wsmtxca.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsmtxca | consultarTiposComprobante | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [ConsultarTiposComprobante](../src/services/wsmtxca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsmtxca | consultarTiposDatosAdicionales | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [ConsultarTiposDatosAdicionales](../src/services/wsmtxca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsmtxca | consultarTiposDocumento | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [ConsultarTiposDocumento](../src/services/wsmtxca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsmtxca | consultarTiposTributo | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [ConsultarTiposTributo](../src/services/wsmtxca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsmtxca | consultarUltimoComprobanteAutorizado | Typed | XSD¹ · HTTP · read | Private check | Rustdoc | [ConsultarUltimoComprobanteAutorizado](../src/services/wsmtxca.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsmtxca | consultarUnidadesMedida | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [ConsultarUnidadesMedida](../src/services/wsmtxca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsmtxca | dummy | Typed | XSD¹ · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsmtxca.rs) |
 | wsmtxca | informarAjusteIVACAEA | Typed | XSD¹ · HTTP · write | No | Rustdoc | [InformarAjusteIvacaea](../src/services/wsmtxca.rs) |
 | wsmtxca | informarCAEANoUtilizado | Typed | XSD¹ · HTTP · write | No | Rustdoc | [InformarCaeaNoUtilizado](../src/services/wsmtxca.rs) |
@@ -119,40 +119,40 @@ Each named operation appears once per service. Public sources disagree in places
 | wsbfev1 | BFEAuthorize | Typed | XSD · HTTP · write | No | Rustdoc | [BfeAuthorize](../src/services/wsbfev1.rs) |
 | wsbfev1 | BFEDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeDummy](../src/services/wsbfev1.rs) |
 | wsbfev1 | BFEGetCMP | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetCmp](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetCotizacion | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetCotizacion](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetLast_CMP | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetLastCmp](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetLast_ID | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetLastId](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_CondicionIvaReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamCondicionIvaReceptor](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetCotizacion | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetCotizacion](../src/services/wsbfev1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsbfev1 | BFEGetLast_CMP | Typed | XSD · HTTP · read | Private check | Rustdoc | [BfeGetLastCmp](../src/services/wsbfev1.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsbfev1 | BFEGetLast_ID | Typed | XSD · HTTP · read | Private check | Rustdoc | [BfeGetLastId](../src/services/wsbfev1.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsbfev1 | BFEGetPARAM_CondicionIvaReceptor | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamCondicionIvaReceptor](../src/services/wsbfev1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsbfev1 | BFEGetPARAM_MON | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamMon](../src/services/wsbfev1.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wsbfev1 | BFEGetPARAM_NCM | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamNcm](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_Tipo_Cbte | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamTipoCbte](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_Tipo_IVA | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamTipoIva](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_Tipo_Opc | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamTipoOpc](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_Tipo_doc | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamTipoDoc](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_UMed | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamUMed](../src/services/wsbfev1.rs) |
-| wsbfev1 | BFEGetPARAM_Zonas | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamZonas](../src/services/wsbfev1.rs) |
+| wsbfev1 | BFEGetPARAM_NCM | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamNcm](../src/services/wsbfev1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsbfev1 | BFEGetPARAM_Tipo_Cbte | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamTipoCbte](../src/services/wsbfev1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsbfev1 | BFEGetPARAM_Tipo_IVA | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamTipoIva](../src/services/wsbfev1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsbfev1 | BFEGetPARAM_Tipo_Opc | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamTipoOpc](../src/services/wsbfev1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsbfev1 | BFEGetPARAM_Tipo_doc | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamTipoDoc](../src/services/wsbfev1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsbfev1 | BFEGetPARAM_UMed | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamUMed](../src/services/wsbfev1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsbfev1 | BFEGetPARAM_Zonas | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamZonas](../src/services/wsbfev1.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsagr | Consulta | Typed | XSD · HTTP · read | No | Rustdoc | [Consulta](../src/services/wsagr.rs) |
-| wsagr | ConsultaCantCuit | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaCantCuit](../src/services/wsagr.rs) |
+| wsagr | ConsultaCantCuit | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultaCantCuit](../src/services/wsagr.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsagr | ConsultaCodResp | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultaCodResp](../src/services/wsagr.rs) · [Authenticated](verification.md#additional-read-only-checks) |
 | wsagr | ConsultaCondRet | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaCondRet](../src/services/wsagr.rs) |
 | wsagr | ConsultaHistorica | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaHistorica](../src/services/wsagr.rs) |
-| wsagr | ConsultaObs | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaObs](../src/services/wsagr.rs) |
+| wsagr | ConsultaObs | Typed | XSD · HTTP · read | Service errors | Rustdoc | [ConsultaObs](../src/services/wsagr.rs) · [Catalog check](verification.md#expanded-catalog-results) |
 | wsagr | ConsultaRectificada | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaRectificada](../src/services/wsagr.rs) |
 | wsagr | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsagr.rs) |
 | wsbfe | BFEAuthorize | Typed | XSD · HTTP · write | No | Rustdoc | [BfeAuthorize](../src/services/wsbfe.rs) |
 | wsbfe | BFEDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeDummy](../src/services/wsbfe.rs) |
 | wsbfe | BFEGetCMP | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetCmp](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetCotizacion | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetCotizacion](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetLast_CMP | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetLastCmp](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetLast_ID | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetLastId](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetPARAM_CondicionIvaReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamCondicionIvaReceptor](../src/services/wsbfe.rs) |
+| wsbfe | BFEGetCotizacion | Typed | XSD · HTTP · read | Service errors | Rustdoc | [BfeGetCotizacion](../src/services/wsbfe.rs) · [Catalog check](verification.md#expanded-catalog-results) |
+| wsbfe | BFEGetLast_CMP | Typed | XSD · HTTP · read | Private check | Rustdoc | [BfeGetLastCmp](../src/services/wsbfe.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsbfe | BFEGetLast_ID | Typed | XSD · HTTP · read | Private check | Rustdoc | [BfeGetLastId](../src/services/wsbfe.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsbfe | BFEGetPARAM_CondicionIvaReceptor | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamCondicionIvaReceptor](../src/services/wsbfe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsbfe | BFEGetPARAM_MON | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamMon](../src/services/wsbfe.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wsbfe | BFEGetPARAM_NCM | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamNcm](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetPARAM_Tipo_Cbte | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamTipoCbte](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetPARAM_Tipo_IVA | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamTipoIva](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetPARAM_Tipo_doc | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamTipoDoc](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetPARAM_UMed | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamUMed](../src/services/wsbfe.rs) |
-| wsbfe | BFEGetPARAM_Zonas | Typed | XSD · HTTP · read | No | Rustdoc | [BfeGetParamZonas](../src/services/wsbfe.rs) |
+| wsbfe | BFEGetPARAM_NCM | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamNcm](../src/services/wsbfe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsbfe | BFEGetPARAM_Tipo_Cbte | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamTipoCbte](../src/services/wsbfe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsbfe | BFEGetPARAM_Tipo_IVA | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamTipoIva](../src/services/wsbfe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsbfe | BFEGetPARAM_Tipo_doc | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamTipoDoc](../src/services/wsbfe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsbfe | BFEGetPARAM_UMed | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamUMed](../src/services/wsbfe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsbfe | BFEGetPARAM_Zonas | Typed | XSD · HTTP · read | Pass | Rustdoc | [BfeGetParamZonas](../src/services/wsbfe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wscpe | aceptarEmisionDG | Typed | XSD · HTTP · write | No | Rustdoc | [AceptarEmisionDg](../src/services/wscpe.rs) |
 | wscpe | aceptarEmisionDestinoDG | Typed | XSD · HTTP · write | No | Rustdoc | [AceptarEmisionDestinoDg](../src/services/wscpe.rs) |
 | wscpe | anularCPE | Typed | XSD · HTTP · write | No | Rustdoc | [AnularCpe](../src/services/wscpe.rs) |
@@ -182,20 +182,20 @@ Each named operation appears once per service. Public sources disagree in places
 | wscpe | consultarCPEFerroviariaDG | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpeFerroviariaDg](../src/services/wscpe.rs) |
 | wscpe | consultarCPEPPendientesDeResolucion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpepPendientesDeResolucion](../src/services/wscpe.rs) |
 | wscpe | consultarCPEPorDestino | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCpePorDestino](../src/services/wscpe.rs) |
-| wscpe | consultarCategoriasSemillas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCategoriasSemillas](../src/services/wscpe.rs) |
-| wscpe | consultarDerivadosGranarios | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDerivadosGranarios](../src/services/wscpe.rs) |
+| wscpe | consultarCategoriasSemillas | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCategoriasSemillas](../src/services/wscpe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wscpe | consultarDerivadosGranarios | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarDerivadosGranarios](../src/services/wscpe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wscpe | consultarDomiciliosPorCUIT | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDomiciliosPorCuit](../src/services/wscpe.rs) |
-| wscpe | consultarLocalidadesPorProvincia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wscpe.rs) |
+| wscpe | consultarLocalidadesPorProvincia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wscpe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wscpe | consultarLocalidadesProductor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLocalidadesProductor](../src/services/wscpe.rs) |
 | wscpe | consultarPlantas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPlantas](../src/services/wscpe.rs) |
 | wscpe | consultarPlantasDG | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPlantasDg](../src/services/wscpe.rs) |
 | wscpe | consultarProvincias | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarProvincias](../src/services/wscpe.rs) · [Authenticated](verification.md#additional-read-only-checks) |
 | wscpe | consultarRenspa | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRenspa](../src/services/wscpe.rs) |
-| wscpe | consultarTiposEmbalaje | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposEmbalaje](../src/services/wscpe.rs) |
-| wscpe | consultarTiposGrano | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposGrano](../src/services/wscpe.rs) |
-| wscpe | consultarUltNroOrden | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltNroOrden](../src/services/wscpe.rs) |
-| wscpe | consultarUnidadesMedida | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUnidadesMedida](../src/services/wscpe.rs) |
-| wscpe | consultarVariedadesSemillas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarVariedadesSemillas](../src/services/wscpe.rs) |
+| wscpe | consultarTiposEmbalaje | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposEmbalaje](../src/services/wscpe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wscpe | consultarTiposGrano | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposGrano](../src/services/wscpe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wscpe | consultarUltNroOrden | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarUltNroOrden](../src/services/wscpe.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wscpe | consultarUnidadesMedida | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarUnidadesMedida](../src/services/wscpe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wscpe | consultarVariedadesSemillas | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarVariedadesSemillas](../src/services/wscpe.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wscpe | descargadoDestinoCPE | Typed | XSD · HTTP · write | No | Rustdoc | [DescargadoDestinoCpe](../src/services/wscpe.rs) |
 | wscpe | descargadoDestinoCPEEmisionDestinoDG | Typed | XSD · HTTP · write | No | Rustdoc | [DescargadoDestinoCpeEmisionDestinoDg](../src/services/wscpe.rs) |
 | wscpe | desvioCPEAutomotor | Typed | XSD · HTTP · write | No | Rustdoc | [DesvioCpeAutomotor](../src/services/wscpe.rs) |
@@ -234,10 +234,10 @@ Each named operation appears once per service. Public sources disagree in places
 | wscta | aprobarCertificado | Typed | XSD² · HTTP · write | No | Rustdoc | [AprobarCertificado](../src/services/wscta.rs) |
 | wscdc | ComprobanteConstatar | Typed | XSD · HTTP · read | No | Rustdoc | [ComprobanteConstatar](../src/services/wscdc.rs) |
 | wscdc | ComprobanteDummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [ComprobanteDummy](../src/services/wscdc.rs) |
-| wscdc | ComprobantesModalidadConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [ComprobantesModalidadConsultar](../src/services/wscdc.rs) |
-| wscdc | ComprobantesTipoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [ComprobantesTipoConsultar](../src/services/wscdc.rs) |
+| wscdc | ComprobantesModalidadConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [ComprobantesModalidadConsultar](../src/services/wscdc.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wscdc | ComprobantesTipoConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [ComprobantesTipoConsultar](../src/services/wscdc.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wscdc | DocumentosTipoConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [DocumentosTipoConsultar](../src/services/wscdc.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wscdc | OpcionalesTipoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [OpcionalesTipoConsultar](../src/services/wscdc.rs) |
+| wscdc | OpcionalesTipoConsultar | Typed | XSD · HTTP · read | Service errors | Rustdoc | [OpcionalesTipoConsultar](../src/services/wscdc.rs) · [Catalog check](verification.md#expanded-catalog-results) |
 | ws_sr_constancia_inscripcion | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/ws_sr_constancia_inscripcion.rs) |
 | ws_sr_constancia_inscripcion | getPersona | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersona](../src/services/ws_sr_constancia_inscripcion.rs) |
 | ws_sr_constancia_inscripcion | getPersonaList | Typed | XSD · HTTP · read | No | Rustdoc | [GetPersonaList](../src/services/ws_sr_constancia_inscripcion.rs) |
@@ -269,7 +269,7 @@ Each named operation appears once per service. Public sources disagree in places
 | sud_restricciones | tieneDeudaV2 | Typed | Manual · HTTP · read | No | Rustdoc | [TieneDeudaV2](../src/services/sud_restricciones.rs) |
 | wsccomu | consultarComunicaciones | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarComunicaciones](../src/services/wsccomu.rs) |
 | wsccomu | consultarEstados | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarEstados](../src/services/wsccomu.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wsccomu | consultarSistemasPublicadores | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSistemasPublicadores](../src/services/wsccomu.rs) |
+| wsccomu | consultarSistemasPublicadores | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarSistemasPublicadores](../src/services/wsccomu.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsccomu | consumirComunicacion | Typed | XSD · HTTP · write | No | Rustdoc | [ConsumirComunicacion](../src/services/wsccomu.rs) |
 | wsccomu | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsccomu.rs) |
 | wscreatevep | createVEP | No | No | No | Gap | Retired by ARCA. See SETI. |
@@ -294,42 +294,42 @@ Each named operation appears once per service. Public sources disagree in places
 | jaza | informarResumenDiaOtros | Typed | XSD · HTTP · write | No | Rustdoc | [InformarResumenDiaOtros](../src/services/jaza.rs) |
 | jaza | removerResumenDiaME | Typed | XSD · HTTP · write | No | Rustdoc | [RemoverResumenDiaMe](../src/services/jaza.rs) |
 | jaza | responderSolicitudME | Typed | XSD · HTTP · write | No | Rustdoc | [ResponderSolicitudMe](../src/services/jaza.rs) |
-| wslum | consultarBonificacionesPenalizaciones | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarBonificacionesPenalizaciones](../src/services/wslum.rs) |
+| wslum | consultarBonificacionesPenalizaciones | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarBonificacionesPenalizaciones](../src/services/wslum.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslum | consultarLiquidacionPorCae | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionPorCae](../src/services/wslum.rs) |
 | wslum | consultarLiquidacionPorNroComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionPorNroComprobante](../src/services/wslum.rs) |
-| wslum | consultarLocalidadesPorProvincia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wslum.rs) |
-| wslum | consultarOtrosImpuestos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarOtrosImpuestos](../src/services/wslum.rs) |
+| wslum | consultarLocalidadesPorProvincia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wslum.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslum | consultarOtrosImpuestos | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarOtrosImpuestos](../src/services/wslum.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslum | consultarProvincias | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarProvincias](../src/services/wslum.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wslum | consultarPuntosVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosVenta](../src/services/wslum.rs) |
-| wslum | consultarUltimoNroComprobantePorPtoVta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoNroComprobantePorPtoVta](../src/services/wslum.rs) |
+| wslum | consultarPuntosVenta | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarPuntosVenta](../src/services/wslum.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wslum | consultarUltimoNroComprobantePorPtoVta | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarUltimoNroComprobantePorPtoVta](../src/services/wslum.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wslum | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wslum.rs) |
 | wslum | generarLiquidacion | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarLiquidacion](../src/services/wslum.rs) |
-| wslca | consultarCondicionesVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCondicionesVenta](../src/services/wslca.rs) |
+| wslca | consultarCondicionesVenta | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCondicionesVenta](../src/services/wslca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslca | consultarLiquidacionPorNroComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionPorNroComprobante](../src/services/wslca.rs) |
-| wslca | consultarLocalidadesPorProvincia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wslca.rs) |
-| wslca | consultarMediosPago | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarMediosPago](../src/services/wslca.rs) |
-| wslca | consultarOtrosConceptos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarOtrosConceptos](../src/services/wslca.rs) |
+| wslca | consultarLocalidadesPorProvincia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wslca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslca | consultarMediosPago | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarMediosPago](../src/services/wslca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslca | consultarOtrosConceptos | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarOtrosConceptos](../src/services/wslca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslca | consultarProvincias | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarProvincias](../src/services/wslca.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wslca | consultarPuntosVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosVenta](../src/services/wslca.rs) |
-| wslca | consultarTiposComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wslca.rs) |
-| wslca | consultarTributos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTributos](../src/services/wslca.rs) |
-| wslca | consultarUltimoNroComprobantePorPtoVta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoNroComprobantePorPtoVta](../src/services/wslca.rs) |
+| wslca | consultarPuntosVenta | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarPuntosVenta](../src/services/wslca.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wslca | consultarTiposComprobante | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposComprobante](../src/services/wslca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslca | consultarTributos | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTributos](../src/services/wslca.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslca | consultarUltimoNroComprobantePorPtoVta | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarUltimoNroComprobantePorPtoVta](../src/services/wslca.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wslca | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wslca.rs) |
 | wslca | generarAjusteFisico | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarAjusteFisico](../src/services/wslca.rs) |
 | wslca | generarAjustePrecio | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarAjustePrecio](../src/services/wslca.rs) |
 | wslca | generarLiquidacion | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarLiquidacion](../src/services/wslca.rs) |
 | wsltv | ajustarLiquidacion | Typed | XSD · HTTP · write | No | Rustdoc | [AjustarLiquidacion](../src/services/wsltv.rs) |
-| wsltv | consultarCondicionesVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCondicionesVenta](../src/services/wsltv.rs) |
+| wsltv | consultarCondicionesVenta | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCondicionesVenta](../src/services/wsltv.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsltv | consultarDepositosAcopio | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarDepositosAcopio](../src/services/wsltv.rs) |
 | wsltv | consultarLiquidacionXCAE | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionXcae](../src/services/wsltv.rs) |
 | wsltv | consultarLiquidacionXNroComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionXNroComprobante](../src/services/wsltv.rs) |
 | wsltv | consultarProvincias | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarProvincias](../src/services/wsltv.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wsltv | consultarPuntosVentas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosVentas](../src/services/wsltv.rs) |
-| wsltv | consultarRetencionesTabacaleras | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRetencionesTabacaleras](../src/services/wsltv.rs) |
+| wsltv | consultarPuntosVentas | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarPuntosVentas](../src/services/wsltv.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsltv | consultarRetencionesTabacaleras | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarRetencionesTabacaleras](../src/services/wsltv.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsltv | consultarTotalesDeClasesPorComprobantesParaAjustar | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTotalesDeClasesPorComprobantesParaAjustar](../src/services/wsltv.rs) |
-| wsltv | consultarTributos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTributos](../src/services/wsltv.rs) |
-| wsltv | consultarUltimoComprobanteXPuntoVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoComprobanteXPuntoVenta](../src/services/wsltv.rs) |
-| wsltv | consultarVariedadesClasesTabaco | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarVariedadesClasesTabaco](../src/services/wsltv.rs) |
+| wsltv | consultarTributos | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTributos](../src/services/wsltv.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsltv | consultarUltimoComprobanteXPuntoVenta | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarUltimoComprobanteXPuntoVenta](../src/services/wsltv.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsltv | consultarVariedadesClasesTabaco | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarVariedadesClasesTabaco](../src/services/wsltv.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsltv | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsltv.rs) |
 | wsltv | generarAjusteFisico | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarAjusteFisico](../src/services/wsltv.rs) |
 | wsltv | generarLiquidacion | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarLiquidacion](../src/services/wsltv.rs) |
@@ -337,28 +337,28 @@ Each named operation appears once per service. Public sources disagree in places
 | wslpg | ajusteXCoeConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [AjusteXCoeConsultar](../src/services/wslpg.rs) |
 | wslpg | ajusteXNroOrdenConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [AjusteXNroOrdenConsultar](../src/services/wslpg.rs) |
 | wslpg | asociarLiquidacionAContrato | Typed | XSD · HTTP · write | No | Rustdoc | [AsociarLiquidacionAContrato](../src/services/wslpg.rs) |
-| wslpg | campaniasConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [CampaniasConsultar](../src/services/wslpg.rs) |
+| wslpg | campaniasConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [CampaniasConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslpg | cgAutorizar | Typed | XSD · HTTP · write | No | Rustdoc | [CgAutorizar](../src/services/wslpg.rs) |
 | wslpg | cgBuscarCertConSaldoDisponible | Typed | XSD · HTTP · read | No | Rustdoc | [CgBuscarCertConSaldoDisponible](../src/services/wslpg.rs) |
 | wslpg | cgBuscarCtg | Typed | XSD · HTTP · read | No | Rustdoc | [CgBuscarCtg](../src/services/wslpg.rs) |
 | wslpg | cgConfirmarAnulacion | Typed | XSD · HTTP · write | No | Rustdoc | [CgConfirmarAnulacion](../src/services/wslpg.rs) |
-| wslpg | cgConsultarUltimoNroOrden | Typed | XSD · HTTP · read | No | Rustdoc | [CgConsultarUltimoNroOrden](../src/services/wslpg.rs) |
+| wslpg | cgConsultarUltimoNroOrden | Typed | XSD · HTTP · read | Private check | Rustdoc | [CgConsultarUltimoNroOrden](../src/services/wslpg.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wslpg | cgConsultarXCoe | Typed | XSD · HTTP · read | No | Rustdoc | [CgConsultarXCoe](../src/services/wslpg.rs) |
 | wslpg | cgConsultarXNroOrden | Typed | XSD · HTTP · read | No | Rustdoc | [CgConsultarXNroOrden](../src/services/wslpg.rs) |
 | wslpg | cgInformarCalidad | Typed | XSD · HTTP · write | No | Rustdoc | [CgInformarCalidad](../src/services/wslpg.rs) |
 | wslpg | cgSolicitarAnulacion | Typed | XSD · HTTP · write | No | Rustdoc | [CgSolicitarAnulacion](../src/services/wslpg.rs) |
-| wslpg | codigoGradoEntregadoXTipoGranoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [CodigoGradoEntregadoXTipoGranoConsultar](../src/services/wslpg.rs) |
-| wslpg | codigoGradoReferenciaConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [CodigoGradoReferenciaConsultar](../src/services/wslpg.rs) |
+| wslpg | codigoGradoEntregadoXTipoGranoConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [CodigoGradoEntregadoXTipoGranoConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslpg | codigoGradoReferenciaConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [CodigoGradoReferenciaConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslpg | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wslpg.rs) |
 | wslpg | liquidacionAjustarContrato | Typed | XSD · HTTP · write | No | Rustdoc | [LiquidacionAjustarContrato](../src/services/wslpg.rs) |
 | wslpg | liquidacionAjustarUnificado | Typed | XSD · HTTP · write | No | Rustdoc | [LiquidacionAjustarUnificado](../src/services/wslpg.rs) |
 | wslpg | liquidacionAnular | Typed | XSD · HTTP · write | No | Rustdoc | [LiquidacionAnular](../src/services/wslpg.rs) |
 | wslpg | liquidacionAutorizar | Typed | XSD · HTTP · write | No | Rustdoc | [LiquidacionAutorizar](../src/services/wslpg.rs) |
 | wslpg | liquidacionPorContratoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [LiquidacionPorContratoConsultar](../src/services/wslpg.rs) |
-| wslpg | liquidacionUltimoNroOrdenConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [LiquidacionUltimoNroOrdenConsultar](../src/services/wslpg.rs) |
+| wslpg | liquidacionUltimoNroOrdenConsultar | Typed | XSD · HTTP · read | Private check | Rustdoc | [LiquidacionUltimoNroOrdenConsultar](../src/services/wslpg.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wslpg | liquidacionXCoeConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [LiquidacionXCoeConsultar](../src/services/wslpg.rs) |
 | wslpg | liquidacionXNroOrdenConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [LiquidacionXNroOrdenConsultar](../src/services/wslpg.rs) |
-| wslpg | localidadXProvinciaConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [LocalidadXProvinciaConsultar](../src/services/wslpg.rs) |
+| wslpg | localidadXProvinciaConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [LocalidadXProvinciaConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslpg | lpgAnularContraDocumento | Typed | XSD · HTTP · write | No | Rustdoc | [LpgAnularContraDocumento](../src/services/wslpg.rs) |
 | wslpg | lpgAutorizarAnticipo | Typed | XSD · HTTP · write | No | Rustdoc | [LpgAutorizarAnticipo](../src/services/wslpg.rs) |
 | wslpg | lpgCancelarAnticipo | Typed | XSD · HTTP · write | No | Rustdoc | [LpgCancelarAnticipo](../src/services/wslpg.rs) |
@@ -368,37 +368,37 @@ Each named operation appears once per service. Public sources disagree in places
 | wslpg | lsgAnularContraDocumento | Typed | XSD · HTTP · write | No | Rustdoc | [LsgAnularContraDocumento](../src/services/wslpg.rs) |
 | wslpg | lsgAsociarAContrato | Typed | XSD · HTTP · write | No | Rustdoc | [LsgAsociarAContrato](../src/services/wslpg.rs) |
 | wslpg | lsgAutorizar | Typed | XSD · HTTP · write | No | Rustdoc | [LsgAutorizar](../src/services/wslpg.rs) |
-| wslpg | lsgConsultarUltimoNroOrden | Typed | XSD · HTTP · read | No | Rustdoc | [LsgConsultarUltimoNroOrden](../src/services/wslpg.rs) |
+| wslpg | lsgConsultarUltimoNroOrden | Typed | XSD · HTTP · read | Private check | Rustdoc | [LsgConsultarUltimoNroOrden](../src/services/wslpg.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wslpg | lsgConsultarXCoe | Typed | XSD · HTTP · read | No | Rustdoc | [LsgConsultarXCoe](../src/services/wslpg.rs) |
 | wslpg | lsgConsultarXContrato | Typed | XSD · HTTP · read | No | Rustdoc | [LsgConsultarXContrato](../src/services/wslpg.rs) |
 | wslpg | lsgConsultarXNroOrden | Typed | XSD · HTTP · read | No | Rustdoc | [LsgConsultarXNroOrden](../src/services/wslpg.rs) |
 | wslpg | provinciasConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [ProvinciasConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wslpg | puertoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [PuertoConsultar](../src/services/wslpg.rs) |
-| wslpg | tipoActividadConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [TipoActividadConsultar](../src/services/wslpg.rs) |
-| wslpg | tipoActividadRepresentadoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [TipoActividadRepresentadoConsultar](../src/services/wslpg.rs) |
-| wslpg | tipoCertificadoDepositoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [TipoCertificadoDepositoConsultar](../src/services/wslpg.rs) |
-| wslpg | tipoDeduccionConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [TipoDeduccionConsultar](../src/services/wslpg.rs) |
-| wslpg | tipoGranoConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [TipoGranoConsultar](../src/services/wslpg.rs) |
-| wslpg | tipoOperacionXActividadConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [TipoOperacionXActividadConsultar](../src/services/wslpg.rs) |
-| wslpg | tipoRetencionConsultar | Typed | XSD · HTTP · read | No | Rustdoc | [TipoRetencionConsultar](../src/services/wslpg.rs) |
-| wslsp | consultarCaracteresParticipante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCaracteresParticipante](../src/services/wslsp.rs) |
-| wslsp | consultarCategorias | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCategorias](../src/services/wslsp.rs) |
-| wslsp | consultarCategoriasPorMotivo | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCategoriasPorMotivo](../src/services/wslsp.rs) |
-| wslsp | consultarConceptosAvicola | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarConceptosAvicola](../src/services/wslsp.rs) |
-| wslsp | consultarCortes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCortes](../src/services/wslsp.rs) |
-| wslsp | consultarGastos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarGastos](../src/services/wslsp.rs) |
+| wslpg | puertoConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [PuertoConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslpg | tipoActividadConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [TipoActividadConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslpg | tipoActividadRepresentadoConsultar | Typed | XSD · HTTP · read | Private check | Rustdoc | [TipoActividadRepresentadoConsultar](../src/services/wslpg.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wslpg | tipoCertificadoDepositoConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [TipoCertificadoDepositoConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslpg | tipoDeduccionConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [TipoDeduccionConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslpg | tipoGranoConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [TipoGranoConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslpg | tipoOperacionXActividadConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [TipoOperacionXActividadConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslpg | tipoRetencionConsultar | Typed | XSD · HTTP · read | Pass | Rustdoc | [TipoRetencionConsultar](../src/services/wslpg.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslsp | consultarCaracteresParticipante | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCaracteresParticipante](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslsp | consultarCategorias | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCategorias](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslsp | consultarCategoriasPorMotivo | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCategoriasPorMotivo](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslsp | consultarConceptosAvicola | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarConceptosAvicola](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslsp | consultarCortes | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarCortes](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslsp | consultarGastos | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarGastos](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslsp | consultarLiquidacionAvicolaPorNroComp | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionAvicolaPorNroComp](../src/services/wslsp.rs) |
 | wslsp | consultarLiquidacionPorNroComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLiquidacionPorNroComprobante](../src/services/wslsp.rs) |
-| wslsp | consultarLocalidadesPorProvincia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wslsp.rs) |
-| wslsp | consultarMotivos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarMotivos](../src/services/wslsp.rs) |
-| wslsp | consultarOperaciones | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarOperaciones](../src/services/wslsp.rs) |
+| wslsp | consultarLocalidadesPorProvincia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarLocalidadesPorProvincia](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslsp | consultarMotivos | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarMotivos](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslsp | consultarOperaciones | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarOperaciones](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wslsp | consultarProvincias | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarProvincias](../src/services/wslsp.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wslsp | consultarPuntosVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosVenta](../src/services/wslsp.rs) |
-| wslsp | consultarRazas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRazas](../src/services/wslsp.rs) |
-| wslsp | consultarTiposComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wslsp.rs) |
-| wslsp | consultarTiposLiquidacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposLiquidacion](../src/services/wslsp.rs) |
-| wslsp | consultarTributos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTributos](../src/services/wslsp.rs) |
-| wslsp | consultarUltimoNroComprobantePorPtoVta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoNroComprobantePorPtoVta](../src/services/wslsp.rs) |
+| wslsp | consultarPuntosVenta | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarPuntosVenta](../src/services/wslsp.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wslsp | consultarRazas | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarRazas](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslsp | consultarTiposComprobante | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposComprobante](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslsp | consultarTiposLiquidacion | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposLiquidacion](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslsp | consultarTributos | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTributos](../src/services/wslsp.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wslsp | consultarUltimoNroComprobantePorPtoVta | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarUltimoNroComprobantePorPtoVta](../src/services/wslsp.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wslsp | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wslsp.rs) |
 | wslsp | generarAjuste | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarAjuste](../src/services/wslsp.rs) |
 | wslsp | generarAjusteAvicola | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarAjusteAvicola](../src/services/wslsp.rs) |
@@ -425,12 +425,12 @@ Each named operation appears once per service. Public sources disagree in places
 | wstabaco | consultarSolicDesnatProcesadas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicDesnatProcesadas](../src/services/wstabaco.rs) |
 | wstabaco | consultarSolicitudCambioTitular | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicitudCambioTitular](../src/services/wstabaco.rs) |
 | wstabaco | consultarSolicitudDesnaturalizacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarSolicitudDesnaturalizacion](../src/services/wstabaco.rs) |
-| wstabaco | consultarTiposComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wstabaco.rs) |
-| wstabaco | consultarTiposEstadoCathe | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposEstadoCathe](../src/services/wstabaco.rs) |
-| wstabaco | consultarTiposEstadoSolicitudCambioTitular | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposEstadoSolicitudCambioTitular](../src/services/wstabaco.rs) |
+| wstabaco | consultarTiposComprobante | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposComprobante](../src/services/wstabaco.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wstabaco | consultarTiposEstadoCathe | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposEstadoCathe](../src/services/wstabaco.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wstabaco | consultarTiposEstadoSolicitudCambioTitular | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposEstadoSolicitudCambioTitular](../src/services/wstabaco.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wstabaco | consultarTiposMercaderia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposMercaderia](../src/services/wstabaco.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wstabaco | consultarTiposProductoElaborado | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposProductoElaborado](../src/services/wstabaco.rs) |
-| wstabaco | consultarTiposResultadoDesnaturalizacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposResultadoDesnaturalizacion](../src/services/wstabaco.rs) |
+| wstabaco | consultarTiposProductoElaborado | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposProductoElaborado](../src/services/wstabaco.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wstabaco | consultarTiposResultadoDesnaturalizacion | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposResultadoDesnaturalizacion](../src/services/wstabaco.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wstabaco | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wstabaco.rs) |
 | wstabaco | informarElaboracionProductos | Typed | XSD · HTTP · write | No | Rustdoc | [InformarElaboracionProductos](../src/services/wstabaco.rs) |
 | wstabaco | informarExistenciaInicialCata | Typed | XSD · HTTP · write | No | Rustdoc | [InformarExistenciaInicialCata](../src/services/wstabaco.rs) |
@@ -441,7 +441,7 @@ Each named operation appears once per service. Public sources disagree in places
 | wstabaco | solicitarDesnaturalizacion | Typed | XSD · HTTP · write | No | Rustdoc | [SolicitarDesnaturalizacion](../src/services/wstabaco.rs) |
 | wstabaco | vincularCathesTabacoElaborado | Typed | XSD · HTTP · write | No | Rustdoc | [VincularCathesTabacoElaborado](../src/services/wstabaco.rs) |
 | wstabaco | vincularCathesTabacoImportado | Typed | XSD · HTTP · write | No | Rustdoc | [VincularCathesTabacoImportado](../src/services/wstabaco.rs) |
-| wsicdb | consultarBeneficios | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarBeneficios](../src/services/wsicdb.rs) |
+| wsicdb | consultarBeneficios | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarBeneficios](../src/services/wsicdb.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsicdb | consultarEnteExentoLey25413 | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEnteExentoLey25413](../src/services/wsicdb.rs) |
 | wsicdb | consultarEntesExentosLey25413 | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEntesExentosLey25413](../src/services/wsicdb.rs) |
 | wsicdb | consultarEstadoCuentaPorFecha | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEstadoCuentaPorFecha](../src/services/wsicdb.rs) |
@@ -451,24 +451,24 @@ Each named operation appears once per service. Public sources disagree in places
 | wsicdb | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsicdb.rs) |
 | wsremharina | anularRemito | Typed | XSD · HTTP · write | No | Rustdoc | [AnularRemito](../src/services/wsremharina.rs) |
 | wsremharina | autorizarRemito | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarRemito](../src/services/wsremharina.rs) |
-| wsremharina | consultarAduanas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarAduanas](../src/services/wsremharina.rs) |
+| wsremharina | consultarAduanas | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarAduanas](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremharina | consultarCodigosDomicilio | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCodigosDomicilio](../src/services/wsremharina.rs) |
 | wsremharina | consultarEstadosRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEstadosRemito](../src/services/wsremharina.rs) |
-| wsremharina | consultarPaises | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPaises](../src/services/wsremharina.rs) |
+| wsremharina | consultarPaises | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarPaises](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremharina | consultarProvincias | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarProvincias](../src/services/wsremharina.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wsremharina | consultarPuntosEmision | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosEmision](../src/services/wsremharina.rs) |
+| wsremharina | consultarPuntosEmision | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarPuntosEmision](../src/services/wsremharina.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsremharina | consultarReceptoresValidos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarReceptoresValidos](../src/services/wsremharina.rs) |
 | wsremharina | consultarRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemito](../src/services/wsremharina.rs) |
 | wsremharina | consultarRemitosAutorizador | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosAutorizador](../src/services/wsremharina.rs) |
 | wsremharina | consultarRemitosEmisor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosEmisor](../src/services/wsremharina.rs) |
 | wsremharina | consultarRemitosReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosReceptor](../src/services/wsremharina.rs) |
-| wsremharina | consultarTiposComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wsremharina.rs) |
-| wsremharina | consultarTiposContingencia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposContingencia](../src/services/wsremharina.rs) |
-| wsremharina | consultarTiposEmbalaje | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposEmbalaje](../src/services/wsremharina.rs) |
-| wsremharina | consultarTiposEstado | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposEstado](../src/services/wsremharina.rs) |
-| wsremharina | consultarTiposMercaderia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposMercaderia](../src/services/wsremharina.rs) |
+| wsremharina | consultarTiposComprobante | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposComprobante](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsremharina | consultarTiposContingencia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposContingencia](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsremharina | consultarTiposEmbalaje | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposEmbalaje](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsremharina | consultarTiposEstado | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposEstado](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsremharina | consultarTiposMercaderia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposMercaderia](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremharina | consultarUltimoRemitoEmitido | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoRemitoEmitido](../src/services/wsremharina.rs) |
-| wsremharina | consultarUnidadesVenta | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUnidadesVenta](../src/services/wsremharina.rs) |
+| wsremharina | consultarUnidadesVenta | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarUnidadesVenta](../src/services/wsremharina.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremharina | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsremharina.rs) |
 | wsremharina | emitirRemito | Typed | XSD · HTTP · write | No | Rustdoc | [EmitirRemito](../src/services/wsremharina.rs) |
 | wsremharina | generarRemito | Typed | XSD · HTTP · write | No | Rustdoc | [GenerarRemito](../src/services/wsremharina.rs) |
@@ -481,23 +481,23 @@ Each named operation appears once per service. Public sources disagree in places
 | wsremazucar | autorizarRemitoTitular | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarRemitoTitular](../src/services/wsremazucar.rs) |
 | wsremazucar | confirmarExportacionMercaderia | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarExportacionMercaderia](../src/services/wsremazucar.rs) |
 | wsremazucar | confirmarRecepcionMercaderia | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarRecepcionMercaderia](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarAduanas | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarAduanas](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarAduanas | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarAduanas](../src/services/wsremazucar.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremazucar | consultarCodigosDomicilio | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCodigosDomicilio](../src/services/wsremazucar.rs) |
 | wsremazucar | consultarEstadosRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEstadosRemito](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarPaises | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPaises](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarPuntosEmision | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosEmision](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarRedesOperativasTrenes | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRedesOperativasTrenes](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarPaises | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarPaises](../src/services/wsremazucar.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsremazucar | consultarPuntosEmision | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarPuntosEmision](../src/services/wsremazucar.rs) · [Issuer setup](verification.md#issuer-configuration) |
+| wsremazucar | consultarRedesOperativasTrenes | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarRedesOperativasTrenes](../src/services/wsremazucar.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremazucar | consultarRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemito](../src/services/wsremazucar.rs) |
 | wsremazucar | consultarRemitosEmisor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosEmisor](../src/services/wsremazucar.rs) |
 | wsremazucar | consultarRemitosReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosReceptor](../src/services/wsremazucar.rs) |
 | wsremazucar | consultarRemitosTitular | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosTitular](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarTiposComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarTiposContingencia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposContingencia](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarTiposComprobante | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposComprobante](../src/services/wsremazucar.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsremazucar | consultarTiposContingencia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposContingencia](../src/services/wsremazucar.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremazucar | consultarTiposEmbalaje | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposEmbalaje](../src/services/wsremazucar.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wsremazucar | consultarTiposEstado | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposEstado](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarTiposMercaderia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposMercaderia](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarTiposTitular | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposTitular](../src/services/wsremazucar.rs) |
-| wsremazucar | consultarUnidadesMedida | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUnidadesMedida](../src/services/wsremazucar.rs) |
+| wsremazucar | consultarTiposEstado | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposEstado](../src/services/wsremazucar.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsremazucar | consultarTiposMercaderia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposMercaderia](../src/services/wsremazucar.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsremazucar | consultarTiposTitular | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposTitular](../src/services/wsremazucar.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsremazucar | consultarUnidadesMedida | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarUnidadesMedida](../src/services/wsremazucar.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremazucar | convalidarEmisor | Typed | XSD · HTTP · write | No | Rustdoc | [ConvalidarEmisor](../src/services/wsremazucar.rs) |
 | wsremazucar | corregirConvalidacionEmisor | Typed | XSD · HTTP · write | No | Rustdoc | [CorregirConvalidacionEmisor](../src/services/wsremazucar.rs) |
 | wsremazucar | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsremazucar.rs) |
@@ -509,21 +509,21 @@ Each named operation appears once per service. Public sources disagree in places
 | wsremcarne | autorizarRemito | Typed | XSD · HTTP · write | No | Rustdoc | [AutorizarRemito](../src/services/wsremcarne.rs) |
 | wsremcarne | consultarCodigosDomicilio | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarCodigosDomicilio](../src/services/wsremcarne.rs) |
 | wsremcarne | consultarEstadosRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarEstadosRemito](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarGruposCarne | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarGruposCarne](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarGruposCarne | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarGruposCarne](../src/services/wsremcarne.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremcarne | consultarProvincias | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarProvincias](../src/services/wsremcarne.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wsremcarne | consultarPuntosEmision | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarPuntosEmision](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarPuntosEmision | Typed | XSD · HTTP · read | Private check | Rustdoc | [ConsultarPuntosEmision](../src/services/wsremcarne.rs) · [Issuer setup](verification.md#issuer-configuration) |
 | wsremcarne | consultarReceptoresValidos | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarReceptoresValidos](../src/services/wsremcarne.rs) |
 | wsremcarne | consultarRemito | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemito](../src/services/wsremcarne.rs) |
 | wsremcarne | consultarRemitoImporte | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitoImporte](../src/services/wsremcarne.rs) |
 | wsremcarne | consultarRemitosAutorizador | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosAutorizador](../src/services/wsremcarne.rs) |
 | wsremcarne | consultarRemitosEmisor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosEmisor](../src/services/wsremcarne.rs) |
 | wsremcarne | consultarRemitosReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarRemitosReceptor](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarTiposCarne | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposCarne](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarTiposCategoriaEmisor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposCategoriaEmisor](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarTiposCategoriaReceptor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposCategoriaReceptor](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarTiposComprobante | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposComprobante](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarTiposContingencia | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposContingencia](../src/services/wsremcarne.rs) |
-| wsremcarne | consultarTiposEstado | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposEstado](../src/services/wsremcarne.rs) |
+| wsremcarne | consultarTiposCarne | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposCarne](../src/services/wsremcarne.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsremcarne | consultarTiposCategoriaEmisor | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposCategoriaEmisor](../src/services/wsremcarne.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsremcarne | consultarTiposCategoriaReceptor | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposCategoriaReceptor](../src/services/wsremcarne.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsremcarne | consultarTiposComprobante | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposComprobante](../src/services/wsremcarne.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsremcarne | consultarTiposContingencia | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposContingencia](../src/services/wsremcarne.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsremcarne | consultarTiposEstado | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposEstado](../src/services/wsremcarne.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsremcarne | consultarUltimoRemitoEmitido | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarUltimoRemitoEmitido](../src/services/wsremcarne.rs) |
 | wsremcarne | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsremcarne.rs) |
 | wsremcarne | emitirRemito | Typed | XSD · HTTP · write | No | Rustdoc | [EmitirRemito](../src/services/wsremcarne.rs) |
@@ -779,10 +779,10 @@ Each named operation appears once per service. Public sources disagree in places
 | wsfecred | consultarHistorialEstadosCtaCte | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarHistorialEstadosCtaCte](../src/services/wsfecred.rs) |
 | wsfecred | consultarMontoObligadoRecepcion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarMontoObligadoRecepcion](../src/services/wsfecred.rs) |
 | wsfecred | consultarObligadoRecepcion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarObligadoRecepcion](../src/services/wsfecred.rs) |
-| wsfecred | consultarTiposAjustesOperacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposAjustesOperacion](../src/services/wsfecred.rs) |
-| wsfecred | consultarTiposFormasCancelacion | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposFormasCancelacion](../src/services/wsfecred.rs) |
+| wsfecred | consultarTiposAjustesOperacion | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposAjustesOperacion](../src/services/wsfecred.rs) · [Authenticated](verification.md#expanded-catalog-results) |
+| wsfecred | consultarTiposFormasCancelacion | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposFormasCancelacion](../src/services/wsfecred.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsfecred | consultarTiposMotivosRechazo | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposMotivosRechazo](../src/services/wsfecred.rs) · [Authenticated](verification.md#additional-read-only-checks) |
-| wsfecred | consultarTiposRetenciones | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarTiposRetenciones](../src/services/wsfecred.rs) |
+| wsfecred | consultarTiposRetenciones | Typed | XSD · HTTP · read | Pass | Rustdoc | [ConsultarTiposRetenciones](../src/services/wsfecred.rs) · [Authenticated](verification.md#expanded-catalog-results) |
 | wsfecred | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsfecred.rs) |
 | wsfecred | informarCancelacionTotalFECred | Typed | XSD · HTTP · write | No | Rustdoc | [InformarCancelacionTotalFeCred](../src/services/wsfecred.rs) |
 | wsfecred | informarFacturaAgtDptoCltv | Typed | XSD · HTTP · write | No | Rustdoc | [InformarFacturaAgtDptoCltv](../src/services/wsfecred.rs) |

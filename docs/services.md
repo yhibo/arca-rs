@@ -6,121 +6,121 @@ Find the service and Cargo feature first. Then check the exact operation in the 
 
 **Local** counts distinct implemented operations with a passing Rust test. The denominator is the number of named operations in the inventory. **Writes** flags methods where a lost reply can leave the outcome unknown. **Extra XML** counts additional request or response roots checked against pinned schemas, beyond the primary pair. WSAA, SUD and SETI have separate tests.
 
-The last four columns partition the implemented operations by homologación evidence. **Public** means a status or version check. **Authorized** covers WSAA and authenticated read-only catalogs. **Failed** includes unavailable endpoints, invalid responses and lists that failed validation. A login denial before the method was sent leaves that method untested. **Untested** means no recorded call. All business writes were simulated locally. No production API was tested.
+The last five columns partition the implemented operations by homologación evidence. **Public** means a status or version check. **Authorized** counts successful WSAA login, WSFE reads and [single](verification.md#additional-read-only-checks) or [grouped](verification.md#expanded-catalog-results) catalog checks. Each operation counts once, including repeated diagnostics. **Failed** includes unavailable endpoints, invalid responses and lists that failed validation. A login denial before the method was sent leaves that method untested. **Private** records [issuer checks](verification.md#issuer-configuration) without disclosing their outcomes. **Untested** means no recorded call. All business writes were simulated locally. No production API was tested.
 
 ## core
 
 23 local operations across 2 services.
 
-| Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Untested |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| [wsaa](../src/auth.rs) | Autenticación y Autorización | 1/1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| [wsfev1](../src/services/wsfev1.rs) | Factura electrónica sin detalle | 22/22 | 4 | 55 | 1 | 11 | 2 | 8 |
+| Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Private | Untested |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [wsaa](../src/auth.rs) | Autenticación y Autorización | 1/1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
+| [wsfev1](../src/services/wsfev1.rs) | Factura electrónica sin detalle | 22/22 | 4 | 55 | 1 | 11 | 2 | 1 | 7 |
 
 ## registry
 
 17 local operations across 5 services.
 
-| Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Untested |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| [ws_sr_constancia_inscripcion](../src/services/ws_sr_constancia_inscripcion.rs) | Constancia de inscripción | 7/7 | 0 | 19 | 1 | 0 | 0 | 6 |
-| [ws_sr_padron_a10](../src/services/ws_sr_padron_a10.rs) | Padrón A10 | 2/2 | 0 | 4 | 1 | 0 | 0 | 1 |
-| [ws_sr_padron_a100](../src/services/ws_sr_padron_a100.rs) | Padrón A100 | 2/2 | 0 | 4 | 1 | 0 | 0 | 1 |
-| [ws_sr_padron_a13](../src/services/ws_sr_padron_a13.rs) | Padrón A13 | 4/4 | 0 | 10 | 1 | 0 | 0 | 3 |
-| [ws_sr_padron_a4](../src/services/ws_sr_padron_a4.rs) | Padrón A4 | 2/2 | 0 | 4 | 1 | 0 | 0 | 1 |
+| Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Private | Untested |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [ws_sr_constancia_inscripcion](../src/services/ws_sr_constancia_inscripcion.rs) | Constancia de inscripción | 7/7 | 0 | 19 | 1 | 0 | 0 | 0 | 6 |
+| [ws_sr_padron_a10](../src/services/ws_sr_padron_a10.rs) | Padrón A10 | 2/2 | 0 | 4 | 1 | 0 | 0 | 0 | 1 |
+| [ws_sr_padron_a100](../src/services/ws_sr_padron_a100.rs) | Padrón A100 | 2/2 | 0 | 4 | 1 | 0 | 0 | 0 | 1 |
+| [ws_sr_padron_a13](../src/services/ws_sr_padron_a13.rs) | Padrón A13 | 4/4 | 0 | 10 | 1 | 0 | 0 | 0 | 3 |
+| [ws_sr_padron_a4](../src/services/ws_sr_padron_a4.rs) | Padrón A4 | 2/2 | 0 | 4 | 1 | 0 | 0 | 0 | 1 |
 
 ## agriculture
 
 299 local operations across 10 services.
 
-| Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Untested |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| [wscpe](../src/services/wscpe.rs) | Carta de porte electrónica | 75/75 | 49 | 213 | 1 | 1 | 0 | 73 |
-| [wslca](../src/services/wslca.rs) | Liquidación de caña de azúcar | 14/14 | 3 | 35 | 1 | 1 | 0 | 12 |
-| [wslpg](../src/services/wslpg.rs) | Liquidación primaria de granos | 48/48 | 18 | 136 | 1 | 1 | 0 | 46 |
-| [wslsp](../src/services/wslsp.rs) | Liquidación del sector pecuario | 23/23 | 4 | 55 | 1 | 1 | 0 | 21 |
-| [wsltv](../src/services/wsltv.rs) | Liquidación de tabaco verde | 15/15 | 3 | 37 | 1 | 1 | 0 | 13 |
-| [wslum](../src/services/wslum.rs) | Liquidación mensual de lechería | 10/10 | 1 | 24 | 1 | 1 | 0 | 8 |
-| [wsremazucar](../src/services/wsremazucar.rs) | Remito de azúcar y alcohol | 27/27 | 9 | 81 | 1 | 1 | 0 | 25 |
-| [wsremcarne](../src/services/wsremcarne.rs) | Remito cárnico | 29/29 | 10 | 80 | 1 | 1 | 0 | 27 |
-| [wsremharina](../src/services/wsremharina.rs) | Remito de harinas de trigo | 29/29 | 10 | 107 | 1 | 1 | 0 | 27 |
-| [wstabaco](../src/services/wstabaco.rs) | Régimen tabacalero | 29/29 | 10 | 80 | 1 | 1 | 0 | 27 |
+| Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Private | Untested |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [wscpe](../src/services/wscpe.rs) | Carta de porte electrónica | 75/75 | 49 | 213 | 1 | 8 | 0 | 1 | 65 |
+| [wslca](../src/services/wslca.rs) | Liquidación de caña de azúcar | 14/14 | 3 | 35 | 1 | 7 | 0 | 2 | 4 |
+| [wslpg](../src/services/wslpg.rs) | Liquidación primaria de granos | 48/48 | 18 | 136 | 1 | 12 | 0 | 4 | 31 |
+| [wslsp](../src/services/wslsp.rs) | Liquidación del sector pecuario | 23/23 | 4 | 55 | 1 | 14 | 0 | 2 | 6 |
+| [wsltv](../src/services/wsltv.rs) | Liquidación de tabaco verde | 15/15 | 3 | 37 | 1 | 5 | 0 | 2 | 7 |
+| [wslum](../src/services/wslum.rs) | Liquidación mensual de lechería | 10/10 | 1 | 24 | 1 | 4 | 0 | 2 | 3 |
+| [wsremazucar](../src/services/wsremazucar.rs) | Remito de azúcar y alcohol | 27/27 | 9 | 81 | 1 | 10 | 0 | 1 | 15 |
+| [wsremcarne](../src/services/wsremcarne.rs) | Remito cárnico | 29/29 | 10 | 80 | 1 | 8 | 0 | 1 | 19 |
+| [wsremharina](../src/services/wsremharina.rs) | Remito de harinas de trigo | 29/29 | 10 | 107 | 1 | 9 | 0 | 1 | 18 |
+| [wstabaco](../src/services/wstabaco.rs) | Régimen tabacalero | 29/29 | 10 | 80 | 1 | 6 | 0 | 0 | 22 |
 
 ## customs
 
 248 local operations across 24 services.
 
-| Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Untested |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| [wconscomunicacionembarque](../src/services/wconscomunicacionembarque.rs) | Consultas de comunicación de embarque | 6/6 | 0 | 20 | 1 | 0 | 0 | 5 |
-| [wconscuit](../src/services/wconscuit.rs) | MOA · Consultas de CUIT | 13/13 | 0 | 47 | 1 | 0 | 0 | 12 |
-| [wconsdeclaracion](../src/services/wconsdeclaracion.rs) | MOA · Declaraciones | 41/41 | 0 | 166 | 1 | 0 | 0 | 40 |
-| [wconsdepfiel](../src/services/wconsdepfiel.rs) | Consultas de depositario fiel | 3/3 | 0 | 6 | 1 | 0 | 0 | 2 |
-| [wconsdepositariofiel](../src/services/wconsdepositariofiel.rs) | MOA · Depositario fiel | 9/9 | 0 | 30 | 1 | 0 | 0 | 8 |
-| [wconsrecaudacion](../src/services/wconsrecaudacion.rs) | MOA · Recaudación | 24/24 | 0 | 101 | 1 | 0 | 0 | 23 |
-| [wdepmovimientos](../src/services/wdepmovimientos.rs) | Movimientos de terminales y depósitos | 6/6 | 3 | 16 | 1 | 0 | 0 | 5 |
-| [wdiautides](../src/services/wdiautides.rs) | Actualización y consulta PEMA | 8/8 | 3 | 18 | 1 | 0 | 0 | 7 |
-| [wdigdepfiel](../src/services/wdigdepfiel.rs) | Digitalización de depositario fiel | 3/3 | 2 | 6 | 1 | 0 | 0 | 2 |
-| [wenysa](../src/services/wenysa.rs) | Eventos de entrada y salida de vehículos | 6/6 | 3 | 12 | 2 | 0 | 0 | 4 |
-| [wgescomunicacionembarque](../src/services/wgescomunicacionembarque.rs) | Comunicación de embarque | 16/16 | 15 | 68 | 1 | 0 | 0 | 15 |
-| [wgescouparticulares](../src/services/wgescouparticulares.rs) | AIDA · courier | 4/4 | 1 | 13 | 1 | 0 | 0 | 3 |
-| [wgesinfantiataxffm](../src/services/wgesinfantiataxffm.rs) | Información anticipada aérea · IATA XFFM | 2/2 | 1 | 4 | 1 | 0 | 0 | 1 |
-| [wgesinfantiataxfhl](../src/services/wgesinfantiataxfhl.rs) | Información anticipada aérea · IATA XFHL | 2/2 | 1 | 4 | 1 | 0 | 0 | 1 |
-| [wgesinfantiataxfwb](../src/services/wgesinfantiataxfwb.rs) | Información anticipada aérea · IATA XFWB | 2/2 | 1 | 4 | 1 | 0 | 0 | 1 |
-| [wgesinfantiataxfzb](../src/services/wgesinfantiataxfzb.rs) | Información anticipada aérea · IATA XFZB | 2/2 | 1 | 4 | 1 | 0 | 0 | 1 |
-| [wgesinformacionanticipada](../src/services/wgesinformacionanticipada.rs) | Información anticipada marítima | 12/12 | 11 | 55 | 1 | 0 | 0 | 11 |
-| [wgesinv](../src/services/wgesinv.rs) | Despachos INV | 7/7 | 3 | 16 | 1 | 0 | 0 | 6 |
-| [wgesprecintosdepfis](../src/services/wgesprecintosdepfis.rs) | Coraza electrónica de seguridad (WSCES) | 8/8 | 4 | 21 | 1 | 0 | 0 | 7 |
-| [wgestabref](../src/services/wgestabref.rs) | Tablas de referencia MARIA | 13/13 | 0 | 36 | 1 | 0 | 0 | 12 |
-| [wgestiendaslibres](../src/services/wgestiendaslibres.rs) | Stock en tiendas libres | 17/17 | 11 | 73 | 1 | 0 | 0 | 16 |
-| [wssv](../src/services/wssv.rs) | Seguimiento vehicular | 7/7 | 3 | 15 | 1 | 0 | 0 | 6 |
-| [wutidestinaciones](../src/services/wutidestinaciones.rs) | Destinaciones aduaneras | 27/27 | 0 | 78 | 1 | 0 | 0 | 26 |
-| [wutigopdeclaraciones](../src/services/wutigopdeclaraciones.rs) | Grandes operadores | 10/10 | 0 | 27 | 1 | 0 | 0 | 9 |
+| Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Private | Untested |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [wconscomunicacionembarque](../src/services/wconscomunicacionembarque.rs) | Consultas de comunicación de embarque | 6/6 | 0 | 20 | 1 | 0 | 0 | 0 | 5 |
+| [wconscuit](../src/services/wconscuit.rs) | MOA · Consultas de CUIT | 13/13 | 0 | 47 | 1 | 0 | 0 | 0 | 12 |
+| [wconsdeclaracion](../src/services/wconsdeclaracion.rs) | MOA · Declaraciones | 41/41 | 0 | 166 | 1 | 0 | 0 | 0 | 40 |
+| [wconsdepfiel](../src/services/wconsdepfiel.rs) | Consultas de depositario fiel | 3/3 | 0 | 6 | 1 | 0 | 0 | 0 | 2 |
+| [wconsdepositariofiel](../src/services/wconsdepositariofiel.rs) | MOA · Depositario fiel | 9/9 | 0 | 30 | 1 | 0 | 0 | 0 | 8 |
+| [wconsrecaudacion](../src/services/wconsrecaudacion.rs) | MOA · Recaudación | 24/24 | 0 | 101 | 1 | 0 | 0 | 0 | 23 |
+| [wdepmovimientos](../src/services/wdepmovimientos.rs) | Movimientos de terminales y depósitos | 6/6 | 3 | 16 | 1 | 0 | 0 | 0 | 5 |
+| [wdiautides](../src/services/wdiautides.rs) | Actualización y consulta PEMA | 8/8 | 3 | 18 | 1 | 0 | 0 | 0 | 7 |
+| [wdigdepfiel](../src/services/wdigdepfiel.rs) | Digitalización de depositario fiel | 3/3 | 2 | 6 | 1 | 0 | 0 | 0 | 2 |
+| [wenysa](../src/services/wenysa.rs) | Eventos de entrada y salida de vehículos | 6/6 | 3 | 12 | 2 | 0 | 0 | 0 | 4 |
+| [wgescomunicacionembarque](../src/services/wgescomunicacionembarque.rs) | Comunicación de embarque | 16/16 | 15 | 68 | 1 | 0 | 0 | 0 | 15 |
+| [wgescouparticulares](../src/services/wgescouparticulares.rs) | AIDA · courier | 4/4 | 1 | 13 | 1 | 0 | 0 | 0 | 3 |
+| [wgesinfantiataxffm](../src/services/wgesinfantiataxffm.rs) | Información anticipada aérea · IATA XFFM | 2/2 | 1 | 4 | 1 | 0 | 0 | 0 | 1 |
+| [wgesinfantiataxfhl](../src/services/wgesinfantiataxfhl.rs) | Información anticipada aérea · IATA XFHL | 2/2 | 1 | 4 | 1 | 0 | 0 | 0 | 1 |
+| [wgesinfantiataxfwb](../src/services/wgesinfantiataxfwb.rs) | Información anticipada aérea · IATA XFWB | 2/2 | 1 | 4 | 1 | 0 | 0 | 0 | 1 |
+| [wgesinfantiataxfzb](../src/services/wgesinfantiataxfzb.rs) | Información anticipada aérea · IATA XFZB | 2/2 | 1 | 4 | 1 | 0 | 0 | 0 | 1 |
+| [wgesinformacionanticipada](../src/services/wgesinformacionanticipada.rs) | Información anticipada marítima | 12/12 | 11 | 55 | 1 | 0 | 0 | 0 | 11 |
+| [wgesinv](../src/services/wgesinv.rs) | Despachos INV | 7/7 | 3 | 16 | 1 | 0 | 0 | 0 | 6 |
+| [wgesprecintosdepfis](../src/services/wgesprecintosdepfis.rs) | Coraza electrónica de seguridad (WSCES) | 8/8 | 4 | 21 | 1 | 0 | 0 | 0 | 7 |
+| [wgestabref](../src/services/wgestabref.rs) | Tablas de referencia MARIA | 13/13 | 0 | 36 | 1 | 0 | 0 | 0 | 12 |
+| [wgestiendaslibres](../src/services/wgestiendaslibres.rs) | Stock en tiendas libres | 17/17 | 11 | 73 | 1 | 0 | 0 | 0 | 16 |
+| [wssv](../src/services/wssv.rs) | Seguimiento vehicular | 7/7 | 3 | 15 | 1 | 0 | 0 | 0 | 6 |
+| [wutidestinaciones](../src/services/wutidestinaciones.rs) | Destinaciones aduaneras | 27/27 | 0 | 78 | 1 | 0 | 0 | 0 | 26 |
+| [wutigopdeclaraciones](../src/services/wutigopdeclaraciones.rs) | Grandes operadores | 10/10 | 0 | 27 | 1 | 0 | 0 | 0 | 9 |
 
 ## tax
 
 66 local operations across 13 services.
 
-| Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Untested |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| [jaza](../src/services/jaza.rs) | Juegos de azar | 11/11 | 5 | 33 | 1 | 0 | 0 | 10 |
-| [miargentina](../src/services/miargentina.rs) | Mi Argentina | 2/3 | 0 | 4 | 1 | 0 | 0 | 1 |
-| [sire](../src/services/sire.rs) | Sistema Integral de Retenciones Electrónicas | 5/5 | 2 | 10 | 1 | 0 | 0 | 4 |
-| [sud_restricciones](../src/services/sud_restricciones.rs) | Consulta de deuda | 3/3 | 0 | 0 | 0 | 0 | 1 | 2 |
-| [trabajo_f931](../src/services/trabajo_f931.rs) | Declaraciones juradas F931 | 6/6 | 0 | 13 | 1 | 0 | 0 | 5 |
-| [wsagr](../src/services/wsagr.rs) | AGR (Reproweb) | 8/8 | 0 | 22 | 1 | 1 | 0 | 6 |
-| [wsapoc](../src/services/wsapoc.rs) | Contribuyentes apócrifos | 4/4 | 0 | 11 | 1 | 0 | 0 | 3 |
-| [wsccomu](../src/services/wsccomu.rs) | Comunicaciones de ventanilla electrónica | 5/5 | 1 | 13 | 1 | 1 | 0 | 3 |
-| [wscec](../src/services/wscec.rs) | Comprobantes de economía del conocimiento | 5/5 | 0 | 13 | 1 | 0 | 0 | 4 |
-| [wscta](../src/services/wscta.rs) | Certificados DNRPA | 4/4 | 2 | 7 | 0 | 0 | 1 | 3 |
-| [wsddjj](../src/services/wsddjj.rs) | Presentación de declaraciones juradas | 3/3 | 1 | 5 | 1 | 0 | 0 | 2 |
-| [wsicdb](../src/services/wsicdb.rs) | Registro de beneficios fiscales de créditos y débitos | 8/8 | 0 | 17 | 1 | 1 | 0 | 6 |
-| [wsrgiva](../src/services/wsrgiva.rs) | Régimen de percepción de IVA | 2/2 | 0 | 4 | 1 | 0 | 0 | 1 |
+| Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Private | Untested |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [jaza](../src/services/jaza.rs) | Juegos de azar | 11/11 | 5 | 33 | 1 | 0 | 0 | 0 | 10 |
+| [miargentina](../src/services/miargentina.rs) | Mi Argentina | 2/3 | 0 | 4 | 1 | 0 | 0 | 0 | 1 |
+| [sire](../src/services/sire.rs) | Sistema Integral de Retenciones Electrónicas | 5/5 | 2 | 10 | 1 | 0 | 0 | 0 | 4 |
+| [sud_restricciones](../src/services/sud_restricciones.rs) | Consulta de deuda | 3/3 | 0 | 0 | 0 | 0 | 1 | 0 | 2 |
+| [trabajo_f931](../src/services/trabajo_f931.rs) | Declaraciones juradas F931 | 6/6 | 0 | 13 | 1 | 0 | 0 | 0 | 5 |
+| [wsagr](../src/services/wsagr.rs) | AGR (Reproweb) | 8/8 | 0 | 22 | 1 | 2 | 1 | 0 | 4 |
+| [wsapoc](../src/services/wsapoc.rs) | Contribuyentes apócrifos | 4/4 | 0 | 11 | 1 | 0 | 0 | 0 | 3 |
+| [wsccomu](../src/services/wsccomu.rs) | Comunicaciones de ventanilla electrónica | 5/5 | 1 | 13 | 1 | 2 | 0 | 0 | 2 |
+| [wscec](../src/services/wscec.rs) | Comprobantes de economía del conocimiento | 5/5 | 0 | 13 | 1 | 0 | 0 | 0 | 4 |
+| [wscta](../src/services/wscta.rs) | Certificados DNRPA | 4/4 | 2 | 7 | 0 | 0 | 1 | 0 | 3 |
+| [wsddjj](../src/services/wsddjj.rs) | Presentación de declaraciones juradas | 3/3 | 1 | 5 | 1 | 0 | 0 | 0 | 2 |
+| [wsicdb](../src/services/wsicdb.rs) | Registro de beneficios fiscales de créditos y débitos | 8/8 | 0 | 17 | 1 | 2 | 0 | 0 | 5 |
+| [wsrgiva](../src/services/wsrgiva.rs) | Régimen de percepción de IVA | 2/2 | 0 | 4 | 1 | 0 | 0 | 0 | 1 |
 
 ## invoicing
 
 145 local operations across 10 services.
 
-| Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Untested |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| [wsbfe](../src/services/wsbfe.rs) | Bonos fiscales electrónicos | 14/14 | 1 | 29 | 1 | 1 | 0 | 12 |
-| [wsbfev1](../src/services/wsbfev1.rs) | Bonos fiscales electrónicos V1 | 15/15 | 1 | 31 | 1 | 1 | 0 | 13 |
-| [wscdc](../src/services/wscdc.rs) | Constatación de comprobantes | 6/6 | 0 | 13 | 1 | 1 | 0 | 4 |
-| [wsct](../src/services/wsct.rs) | Comprobantes T de turismo | 22/22 | 1 | 49 | 1 | 0 | 1 | 20 |
-| [wsfecred](../src/services/wsfecred.rs) | Registro de facturas de crédito electrónicas MiPyME | 21/21 | 6 | 69 | 1 | 1 | 0 | 19 |
-| [wsfecredagente](../src/services/wsfecredagente.rs) | Facturas de crédito · depósito colectivo | 7/8 | 3 | 24 | 1 | 0 | 1 | 5 |
-| [wsfecredsca](../src/services/wsfecredsca.rs) | Facturas de crédito · circulación abierta | 3/3 | 1 | 7 | 1 | 0 | 0 | 2 |
-| [wsfexv1](../src/services/wsfexv1.rs) | Factura electrónica de exportación | 19/19 | 1 | 39 | 1 | 1 | 0 | 17 |
-| [wsmtxca](../src/services/wsmtxca.rs) | Factura electrónica con detalle | 27/27 | 7 | 71 | 1 | 1 | 0 | 25 |
-| [wsseg](../src/services/wsseg.rs) | Seguros de caución | 11/11 | 1 | 23 | 1 | 1 | 0 | 9 |
+| Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Private | Untested |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [wsbfe](../src/services/wsbfe.rs) | Bonos fiscales electrónicos | 14/14 | 1 | 29 | 1 | 8 | 1 | 2 | 2 |
+| [wsbfev1](../src/services/wsbfev1.rs) | Bonos fiscales electrónicos V1 | 15/15 | 1 | 31 | 1 | 10 | 0 | 2 | 2 |
+| [wscdc](../src/services/wscdc.rs) | Constatación de comprobantes | 6/6 | 0 | 13 | 1 | 3 | 1 | 0 | 1 |
+| [wsct](../src/services/wsct.rs) | Comprobantes T de turismo | 22/22 | 1 | 49 | 1 | 16 | 1 | 2 | 2 |
+| [wsfecred](../src/services/wsfecred.rs) | Registro de facturas de crédito electrónicas MiPyME | 21/21 | 6 | 69 | 1 | 4 | 0 | 0 | 16 |
+| [wsfecredagente](../src/services/wsfecredagente.rs) | Facturas de crédito · depósito colectivo | 7/8 | 3 | 24 | 1 | 0 | 1 | 0 | 5 |
+| [wsfecredsca](../src/services/wsfecredsca.rs) | Facturas de crédito · circulación abierta | 3/3 | 1 | 7 | 1 | 0 | 0 | 0 | 2 |
+| [wsfexv1](../src/services/wsfexv1.rs) | Factura electrónica de exportación | 19/19 | 1 | 39 | 1 | 10 | 1 | 4 | 3 |
+| [wsmtxca](../src/services/wsmtxca.rs) | Factura electrónica con detalle | 27/27 | 7 | 71 | 1 | 10 | 0 | 5 | 11 |
+| [wsseg](../src/services/wsseg.rs) | Seguros de caución | 11/11 | 1 | 23 | 1 | 6 | 0 | 2 | 2 |
 
 ## seti
 
 7 local operations across 1 services.
 
-| Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Untested |
-|---|---|---:|---:|---:|---:|---:|---:|---:|
-| [setiws-pago-api](../src/seti.rs) | Pagos y creación de VEP | 7/7 | 2 | 0 | 1 | 0 | 0 | 6 |
+| Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Private | Untested |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [setiws-pago-api](../src/seti.rs) | Pagos y creación de VEP | 7/7 | 2 | 0 | 1 | 0 | 0 | 0 | 6 |
 
 ## Component reports
 

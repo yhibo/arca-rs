@@ -4,7 +4,7 @@
 
 [Results by service](services.md) · [Operation matrix](coverage.md) · [Source register](sources.md) · [Enrollment](security.md) · [Reproduce the checks](../CONTRIBUTING.md)
 
-The SDK implements **805 of 811 named operations** discovered in public sources. **95 of 101** distinct operations checked in homologación passed. These include **63** public reads and **32** authenticated operations across **22** service modules. The latter include WSAA login, WSFE queries and [reference catalogs](#additional-read-only-checks) for agriculture, tax and invoicing. No live invoice submission, other fiscal write or production API was tested. Do not treat this snapshot as clearance for fiscal use.
+The SDK implements **805 of 811 named operations** discovered in public sources. **231 of 241** distinct operations with reported outcomes passed in homologación. The successful checks include **63** public reads and **168** authenticated operations across **23** service modules. The latter include WSAA login, WSFE queries and [reference catalogs](#expanded-catalog-results) for agriculture, tax and invoicing. Counting **34 private checks** separately brings the total to **275** distinct operations exercised. No live invoice submission, other fiscal write or production API was tested. Do not treat this snapshot as clearance for fiscal use.
 
 ## What each count establishes
 
@@ -17,12 +17,14 @@ The SDK implements **805 of 811 named operations** discovered in public sources.
 | SETI | 7 routes | HTTP exchanges with loopback servers. Includes raw JSON documents for pre-VEP and key-set reads. A separately issued token is required. |
 | Public homologación | 63 passed of 65 attempted | 61 generated SOAP health checks, SETI status and ENYSA version. Two failed endpoints are listed below. |
 | WSAA and WSFE | 12 passed of 14 distinct operations | WSAA login, nine WSFE reference catalogs, batch limit and exchange rate. The rate test also checked a business rejection. Two [issuer checks](#issuer-configuration) were inconclusive. |
-| Additional authenticated catalogs | 20 passed of 22 attempted | All 10 agriculture and 3 tax catalogs passed. In invoicing, 7 of 9 passed. See [results and prerequisites](#additional-read-only-checks). |
+| Initial authenticated catalogs | 20 passed of 22 attempted | All 10 agriculture and 3 tax catalogs passed. In invoicing, 7 of 9 passed. See [results and prerequisites](#additional-read-only-checks). |
+| Expanded catalogs | 136 passed of 140 new operations | [Grouped results](#expanded-catalog-results) exclude two diagnostics already counted above. |
+| Private checks | 34 additional operations | Only the scope of these [issuer checks](#issuer-configuration) is published. They are excluded from the pass and fail counts. |
 | Production | 0 attempted | Offline checks only. Production API testing is outside this verification plan. |
 
-At least one call was attempted for each of the 65 implemented services. In 63 services at least one response passed its checks. The run included every public method in the SDK, with two attempts for WSFE status and both a status and a version query for ENYSA. Authenticated checks reached 24 modules. At least one authenticated operation passed in 22 of them. The public and authenticated counts overlap at the service level.
+At least one call was attempted for each of the 65 implemented services. In 63 services at least one response passed its checks. The run included every public method in the SDK, with two attempts for WSFE status and both a status and a version query for ENYSA. Authenticated checks reached 24 modules. At least one authenticated operation passed in 23 of them. The public and authenticated counts overlap at the service level.
 
-Of the 805 implemented operations, 704 have no recorded call in homologación. Six more did not pass their checks. Two public endpoints failed, two issuer checks were inconclusive and two additional replies did not provide a validated catalog. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
+Of the 805 implemented operations, 530 have no recorded call in homologación, including all 219 possible writes. Ten reported checks did not pass. Two public endpoints failed, two WSFE issuer checks were inconclusive and six general catalog replies did not pass validation. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
 
 ### Six named gaps
 
@@ -59,7 +61,25 @@ On 2026-12-13 the [catalog probe](../tests/reference.rs) checked 22 distinct ope
 | Tax | 3 of 3 | Response codes and states, including the electronic mailbox service |
 | Invoicing | 7 of 9 | Currencies for exports, insurance, both BFE versions and MTXCA, document types and credit invoice rejection reasons |
 
-The SDK decoded the replies to `wsct::consultarMonedas` and `wsfecredagente::obtenerMotivosRechazo`. Neither met the requirement for usable codes and descriptions without errors. A second check after the WSAA login interval identified service errors in both replies. The test distinguishes these from format errors and missing lists. It does not record the error text or determine the cause. Both operations remain **Catalog not validated** in the matrix.
+The SDK decoded service errors in both `wsct::consultarMonedas` and `wsfecredagente::obtenerMotivosRechazo`. Repeated diagnostics confirmed these results. The operation matrix retains **Catalog not validated** for both.
+
+### Expanded catalog results
+
+On 2026-12-13 the [grouped test](../tests/expanded.rs) exercised 142 methods across the same 22 modules. Two requests repeated the failures above. Of the **140 new operations**, 134 passed on the first run and two more passed on follow-up. Together the two suites validated **156 of 162 distinct catalogs**. A successful check requires usable typed data, such as a populated code and description or a positive exchange rate for the requested date. A ticket, a successful HTTP status or a decoded error alone cannot pass.
+
+| Service | Evidence and limit |
+|---|---|
+| WSCT | 16 of 17 general reads passed. The currency list returned code 5000, a general application error in the [manual, p. 14](https://www.arca.gob.ar/ws/documentacion/manuales/Manual_Desarrollador_WSCT_v1.6.4.pdf#page=14). Other methods accepted the same ticket. The payment list and card types passed together using the credit-card selection after the debit example returned validation 1200. See [p. 115](https://www.arca.gob.ar/ws/documentacion/manuales/Manual_Desarrollador_WSCT_v1.6.4.pdf#page=115). |
+| WSFECREDAGENTE | The rejection-reasons catalog requires an eligible agent in addition to WSAA access. Check the [common eligibility rules, pp. 18–19](https://servicioscf.afip.gob.ar/facturadecreditoelectronica/documentos/Manual_Desarrollador_WSFECREDAGENTE-1.1.0.pdf#page=18) before repeating this test. |
+| WSTABACO | The product list passed after the SDK accepted an omitted `eventos` field as documented in the [manual, pp. 151–152](https://www.arca.gob.ar/ws/WSTABACO/Manual_Desarrollador_WSTABACO_v1_0.pdf#page=151). A [regression test](../src/contracts/business.rs) still rejects missing or empty products and malformed events. |
+| WSAGR, WSBFE and WSCDC | `ConsultaObs`, legacy `BFEGetCotizacion` and `OpcionalesTipoConsultar` returned service errors. A later WSCDC attempt timed out. The separate WSBFEv1 rate query passed. |
+| WSFEXv1 | `FEXGetPARAM_MON_CON_COTIZACION` did not produce a usable row for either requested day. On repeat, the currency and positive rate checks succeeded but the returned date did not match the request. The single currency rate method passed. |
+
+Configure the [private sandbox directory](security.md#run-the-read-only-checks). Choose a module from the table below, using `wsbfe-pair` for both BFE bindings. For a focused recheck set `ARCA_CATALOG_RECHECK=1` in the same invocation for one of the services in the results table. The optional `ARCA_SHOW_CATALOG_CODES=1` diagnostic adds only recognized error codes and quote validation flags. Keep output private. Allow the WSAA login interval between runs for the same service.
+
+```sh
+ARCA_CATALOG_GROUP=wsct cargo test --frozen --no-default-features --features agriculture,tax,invoicing --test expanded expanded_catalogs -- --ignored --exact
+```
 
 ### Repeat a catalog check
 
@@ -136,6 +156,17 @@ To repeat this check, first follow the [private directory setup](security.md#run
 cargo +stable test --workspace --frozen --no-default-features --test homologation issuer_configuration -- --ignored --exact
 ```
 
+#### Additional private checks
+
+The [separate, opt-in tests](../tests/expanded.rs) use the same sandbox safeguards. `issuer_setup` covers 19 reads for sales or dispatch points, activities and last request identifiers. `issuer_numbers` covers 15 sequence queries at a fixed example point or branch. This example is synthetic and may be unassigned. The checks require a usable response, with a positive previous number for the numbering test. An empty or uninitialized series can therefore be inconclusive. Neither test uses a returned number to retrieve or create a document.
+
+Only run these checks with explicit authorization for your own test issuer. Select a group in the relevant source file, respect the WSAA login interval, and keep logs private. The catalog selector cannot start an issuer check. The matrix records **Private check** only for methods exercised. It discloses neither returned data nor per-operation outcomes.
+
+```sh
+ARCA_ISSUER_GROUP=wsmtxca cargo test --frozen --no-default-features --features agriculture,tax,invoicing --test expanded issuer_setup -- --ignored --exact
+ARCA_NUMBERS_GROUP=wsfev1 cargo test --frozen --no-default-features --features agriculture,tax,invoicing --test expanded issuer_numbers -- --ignored --exact
+```
+
 ## Quality gates
 
 Local runs used Rust 1.99.1 and 1.100.1 with the checked-in lockfile. The six principal checks and all three test configurations passed on 1.100.1. A toolchain change interrupted the initial coverage link. The rerun used 1.100.1 throughout. CI is configured for Linux. Hosted CI has not run. See [exact commands](../CONTRIBUTING.md).
@@ -143,7 +174,7 @@ Local runs used Rust 1.99.1 and 1.100.1 with the checked-in lockfile. The six pr
 | Check | Local result |
 |---|---|
 | Formatting, all-target all-feature Clippy with warnings denied, default all-target check | Passed |
-| All features | 898 library tests, 5 integration tests and 10 doctests passed. 70 cases ignored by default, covering live probes and a microbenchmark. |
+| All features | 899 library tests, 5 integration tests and 10 doctests passed. 73 cases ignored by default, covering live probes and a microbenchmark. |
 | Default and minimal feature sets | 252 and 86 tests passed respectively, including doctests. |
 | Feature isolation | All seven features passed individual test runs with defaults disabled. An earlier run checked all 21 two-feature pairs across all targets on macOS arm64. The all-feature build passed. Intermediate groups of three to six features were not exhaustively tested. |
 | Documentation | 6 default doctests passed. Both default and all-feature rustdoc builds passed with warnings denied. The published names and response links for 797 SOAP operations, 7 SETI method anchors and the public WSAA setup and execution path were checked against the rendered HTML. Compile-only live examples were never executed as doctests. |
@@ -157,7 +188,7 @@ Each row is a separate offline `cargo test --workspace --frozen --no-default-fea
 
 | Feature | Passed | Ignored by default |
 |---|---:|---:|
-| `agriculture` | 390 | 16 |
+| `agriculture` | 391 | 16 |
 | `customs` | 339 | 30 |
 | `invoicing` | 233 | 16 |
 | `production` | 87 | 5 |
@@ -167,7 +198,7 @@ Each row is a separate offline `cargo test --workspace --frozen --no-default-fea
 
 ### Coverage and test design
 
-The final instrumented library run passed 898 tests. LLVM reported **91.72% of lines** (5,551 of 6,052), **89.81% of regions** and **88.26% of functions**. Run `cargo llvm-cov --workspace --lib --all-features --show-missing-lines` to reproduce it. Branch counts were unavailable. The instrumented set includes the contract harness and ignored status probes. For comparison, excluding the four contract test files (`contract_cases.rs`, `contracts.rs` and both files in `contracts/`) leaves 2,478 covered lines of 2,623 in the report. The badge uses the full measured total. Most generated declarations expand through shared macros and do not appear as separate files in LLVM’s totals. The operation matrix is the better measure of contract breadth.
+The final instrumented library run passed 899 tests. LLVM reported **91.73% of lines** (5,577 of 6,080), **89.83% of regions** and **88.27% of functions**. Run `cargo llvm-cov --workspace --lib --all-features --show-missing-lines` to reproduce it. Branch counts were unavailable. The instrumented set includes the contract harness and ignored status probes. For comparison, excluding the four contract test files (`contract_cases.rs`, `contracts.rs` and both files in `contracts/`) leaves 2,476 covered lines of 2,623 in the report. The badge uses the full measured total. Most generated declarations expand through shared macros and do not appear as separate files in LLVM’s totals. The operation matrix is the better measure of contract breadth.
 
 The first successful measurement showed 89.79% line coverage. Inspecting uncovered code led to regression tests for a missing production endpoint, a service-specific ticket name, a SOAP 1.2 fault, XML control characters after long ASCII text and a header-only rejection without diagnostics. The final measurement still misses parts of the cryptographic and task-failure paths, some multipart and SETI error handling, and alternative wire types. The live probes were run separately without instrumentation. A separate integration regression checks that exponent digits in a zero quote cannot satisfy a positive-rate assertion.
 
