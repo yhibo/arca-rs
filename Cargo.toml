@@ -9,7 +9,7 @@ autobenches = false
 # Keep ad hoc captures and local credential files out of source packages.
 include = [
     "/src/**/*.rs", "/examples/**/*.rs", "/benches/*.rs",
-    "/tests/*.rs", "/tests/fixtures/*.tsv",
+    "/tests/**/*.rs", "/tests/fixtures/*.tsv",
     "/README*.md", "/CONTRIBUTING.md", "/docs/*.md", "/docs/assets/**/*.svg",
     "/deny.toml", "/.github/workflows/*.yml", "/.github/actions/*/action.yml",
     "/.github/dependabot.yml", "/.gitignore",

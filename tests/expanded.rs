@@ -1,7 +1,9 @@
-//! Additional general catalogs. No endpoint, service ID or business inputs
+//! Separate checks for general catalogs and issuer configuration. No endpoint, service ID or business inputs
 //! come from the environment. See docs/verification.md for the exact command.
 #![cfg(all(feature = "agriculture", feature = "tax", feature = "invoicing"))]
 
+#[path = "issuer/agro.rs"]
+mod agro;
 mod catalog;
 #[path = "expanded/dispatch.rs"]
 mod dispatch;
@@ -9,6 +11,8 @@ mod dispatch;
 mod grain;
 #[path = "expanded/invoicing.rs"]
 mod invoicing;
+#[path = "issuer/sales.rs"]
+mod sales;
 #[path = "expanded/tourism.rs"]
 mod tourism;
 
@@ -62,6 +66,7 @@ fn follow_up(service: &str, operation: &str) -> bool {
 
 struct Probe {
     recheck: bool,
+    label: &'static str,
     sandbox: Sandbox,
     service: String,
     passed: usize,
@@ -93,7 +98,7 @@ impl Probe {
         };
         self.attempted += 1;
         self.passed += usize::from(result == Outcome::Pass);
-        eprintln!("catalog {id}::{} {result:?}", R::NAME);
+        eprintln!("{} {id}::{} {result:?}", self.label, R::NAME);
         Ok(())
     }
 }
@@ -107,6 +112,7 @@ async fn expanded_catalogs() -> Result<()> {
     let selection =
         std::env::var("ARCA_CATALOG_GROUP").map_err(|_| "select an authorized catalog group")?;
     let mut probe = Probe {
+        label: "catalog",
         recheck: std::env::var("ARCA_CATALOG_RECHECK").as_deref() == Ok("1"),
         sandbox: Sandbox::default(),
         service: selection.clone(),
@@ -133,6 +139,41 @@ async fn expanded_catalogs() -> Result<()> {
     }
     if probe.attempted == 0 || probe.passed != probe.attempted {
         return Err("not all catalog checks passed".into());
+    }
+    Ok(())
+}
+
+// The catalog selector must never opt a user into issuer-specific operations.
+#[tokio::test]
+#[ignore = "requires explicit permission for the test issuer's own configuration"]
+async fn issuer_setup() -> Result<()> {
+    if cfg!(feature = "production") {
+        return Err("build without the production feature".into());
+    }
+    let selection =
+        std::env::var("ARCA_ISSUER_GROUP").map_err(|_| "select an authorized issuer group")?;
+    let mut probe = Probe {
+        label: "issuer",
+        recheck: false,
+        sandbox: Sandbox::default(),
+        service: selection.clone(),
+        passed: 0,
+        attempted: 0,
+    };
+    match selection.as_str() {
+        "wslca" | "wslpg" | "wslsp" | "wsltv" | "wslum" | "wsremcarne" | "wsremharina"
+        | "wsremazucar" => agro::run(&mut probe, &selection).await?,
+        "wsct" | "wsfexv1" | "wsmtxca" | "wsseg" => sales::run(&mut probe, &selection).await?,
+        "wsbfe-pair" => {
+            for service in ["wsbfev1", "wsbfe"] {
+                probe.service = service.into();
+                sales::run(&mut probe, service).await?;
+            }
+        }
+        _ => return Err("unsupported issuer group".into()),
+    }
+    if probe.attempted == 0 || probe.passed != probe.attempted {
+        return Err("not all issuer checks passed".into());
     }
     Ok(())
 }
