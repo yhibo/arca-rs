@@ -10,8 +10,8 @@
   <a href=".github/workflows/ci.yml"><img src="docs/assets/badges/ci-es.svg" alt="CI configurada"></a>
   <a href="Cargo.toml"><img src="docs/assets/badges/crates-es.svg" alt="Sin publicar en crates.io"></a>
   <a href="CONTRIBUTING.md#prepare-a-checkout"><img src="docs/assets/badges/rust.svg" alt="Rust 1.90 o posterior"></a>
-  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests-es.svg" alt="871 pruebas locales exitosas"></a>
-  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage-es.svg" alt="90,26 % de cobertura de líneas de la biblioteca"></a>
+  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests-es.svg" alt="885 pruebas locales exitosas"></a>
+  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage-es.svg" alt="90,38 % de cobertura de líneas de la biblioteca"></a>
 </p>
 
 <div align="center">
@@ -133,7 +133,7 @@ El límite de un intento se aplica a cada instancia de la factura. Tu aplicació
 
 | Alcance | Resultado |
 |---|---|
-| Pruebas locales | 871 pruebas exitosas con todas las opciones de Cargo activadas. Cobertura de líneas de la biblioteca del 90,26 %. |
+| Pruebas locales | 885 pruebas exitosas con todas las opciones de Cargo activadas. Cobertura de líneas de la biblioteca del 90,38 %. |
 | Homologación | **75 operaciones pasaron las pruebas**. Se verificaron 63 consultas públicas, el inicio de sesión en WSAA y 11 consultas distintas de WSFE. |
 | Pendientes | Fallaron 2 consultas públicas y quedaron 728 operaciones implementadas sin probar en homologación. |
 | Producción | Las pruebas no emitieron facturas ni llamaron a las API de producción. |
