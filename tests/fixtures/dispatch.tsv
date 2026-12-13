@@ -433,7 +433,7 @@ wsfecredagente	altaCuentasAgente	AltaCuentasAgente	1.1	wsaa	write	http://ar.gob.
 wsfecredagente	bajaCuentasAgente	BajaCuentasAgente	1.1	wsaa	write	http://ar.gob.afip.wsfecredagente/FECredAgenteService/bajaCuentasAgente
 wsfecredagente	confirmarFacturasInformadas	ConfirmarFacturasInformadas	1.1	wsaa	write	http://ar.gob.afip.wsfecredagente/FECredAgenteService/confirmarFacturasInformadas
 wsfecredagente	consultarCuentasAgente	ConsultarCuentasAgente	1.1	wsaa	read	http://ar.gob.afip.wsfecredagente/FECredAgenteService/consultarCuentasAgente
-wsfecredagente	consultarFacturasInformadas	ConsultarFacturasInformadas	1.1	wsaa	read	http://ar.gob.afip.wsfecredagente/FECredAgenteService/consultarFacturasInformadas
+wsfecredagente	consultarFacturasInformadas	ConsultarFacturasInformadas	1.1	wsaa	write	http://ar.gob.afip.wsfecredagente/FECredAgenteService/consultarFacturasInformadas
 wsfecredagente	dummy	Dummy	1.1	public	read	http://ar.gob.afip.wsfecredagente/FECredAgenteService/dummy
 wsfecredagente	obtenerMotivosRechazo	ObtenerMotivosRechazo	1.1	wsaa	read	http://ar.gob.afip.wsfecredagente/FECredAgenteService/obtenerMotivosRechazo
 wsfecredsca	confirmarRecepcionFacturas	ConfirmarRecepcionFacturas	1.1	wsaa	write	http://ar.gob.afip.wsfecredsca/FECredSCAService/confirmarRecepcionFacturas

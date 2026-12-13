@@ -256,7 +256,7 @@ record!(ArrayCodigosStringType "ArrayCodigosStringType" [] {
 });
 
 operation!(Dummy => DummyResponse, "dummy", "", "dummyResponse", "http://ar.gob.afip.wsfecredagente/FECredAgenteService/dummy", false, false);
-operation!(ConsultarFacturasInformadas => ConsultarFacturasInformadasResponse, "consultarFacturasInformadas", "m:consultarFacturasInformadasRequest", "consultarFacturasInformadasResponse", "http://ar.gob.afip.wsfecredagente/FECredAgenteService/consultarFacturasInformadas", true, false);
+operation!(ConsultarFacturasInformadas => ConsultarFacturasInformadasResponse, "consultarFacturasInformadas", "m:consultarFacturasInformadasRequest", "consultarFacturasInformadasResponse", "http://ar.gob.afip.wsfecredagente/FECredAgenteService/consultarFacturasInformadas", true, true);
 operation!(ConfirmarFacturasInformadas => ConfirmarFacturasInformadasResponse, "confirmarFacturasInformadas", "m:confirmarFacturasInformadasRequest", "confirmarFacturasInformadasResponse", "http://ar.gob.afip.wsfecredagente/FECredAgenteService/confirmarFacturasInformadas", true, true);
 operation!(ConsultarCuentasAgente => ConsultarCuentasAgenteResponse, "consultarCuentasAgente", "m:consultarCuentasAgenteRequest", "consultarCuentasAgenteResponse", "http://ar.gob.afip.wsfecredagente/FECredAgenteService/consultarCuentasAgente", true, false);
 operation!(AltaCuentasAgente => AltaCuentasAgenteResponse, "altaCuentasAgente", "m:altaCuentasAgenteRequest", "altaCuentasAgenteResponse", "http://ar.gob.afip.wsfecredagente/FECredAgenteService/altaCuentasAgente", true, true);
