@@ -1,4 +1,4 @@
-//! WSAA signing, validation and in-memory ticket reuse.
+//! WSAA signing, validation and ticket reuse across clones or cooperating processes.
 use std::{
     collections::HashMap,
     fmt,
@@ -23,9 +23,16 @@ use zeroize::Zeroizing;
 use crate::{Environment, Error, Http};
 
 mod response;
+mod shared;
+pub(crate) use shared::Shared;
+pub use shared::{
+    MAX_RECORD_BYTES, StoreError, StoreFuture, TICKET_KEY_BYTES, TicketScope, TicketStore,
+};
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+pub(crate) use shared::TestStore;
 #[cfg(test)]
 pub(crate) use tests::{test_credentials, test_response};
 
@@ -81,9 +88,13 @@ pub enum AuthError {
         /// Remaining minimum wait before asking WSAA again.
         retry_after: Duration,
     },
-    /// A previous non-transient fault requires configuration repair.
-    #[error("correct the previous WSAA fault and rebuild the client")]
+    /// A previous non-transient fault requires configuration repair. With a
+    /// shared store, review the durable block before resetting the row.
+    #[error("correct the previous WSAA fault and reset the affected ticket state")]
     Blocked,
+    /// An opt-in shared store rejected the operation or could not complete it.
+    #[error(transparent)]
+    Store(#[from] StoreError),
     /// The runtime interrupted an authentication task.
     #[error("authentication task interrupted")]
     Interrupted,
@@ -320,6 +331,7 @@ enum State {
 // catalog, so callers cannot fill the map with unbounded keys.
 pub(crate) struct Auth {
     credentials: Arc<Credentials>,
+    binding: Option<shared::Binding>,
     slots: Mutex<HashMap<&'static str, Arc<Mutex<State>>>>,
 }
 
@@ -327,8 +339,22 @@ impl Auth {
     pub(crate) fn new(credentials: Credentials) -> Self {
         Self {
             credentials: Arc::new(credentials),
+            binding: None,
             slots: Mutex::default(),
         }
+    }
+
+    pub(crate) fn with_shared(
+        mut self,
+        shared: Shared,
+        represented: &crate::Cuit,
+    ) -> Result<Self, Error> {
+        self.binding = Some(shared::Binding::new(
+            shared,
+            represented,
+            &self.credentials,
+        )?);
+        Ok(self)
     }
 
     pub(crate) async fn ticket(
@@ -367,6 +393,11 @@ impl Auth {
         let slot = self.slots.lock().await.entry(service).or_default().clone();
         let mut state = slot.lock_owned().await;
         self.credentials.validate_time(SystemTime::now())?;
+        let environment = self.credentials.environment;
+        let shared = match &self.binding {
+            Some(binding) => Some(binding.authorized(environment, service).await?),
+            None => None,
+        };
         match &*state {
             State::Ready(ticket) if ticket.valid() => return Ok(Arc::clone(ticket)),
             State::CoolingDown(until) if Instant::now() < *until => {
@@ -382,9 +413,25 @@ impl Auth {
         // Losing the first caller must not abandon an issued ticket or race
         // another login. Only this service's lock moves into the bounded task.
         let pending = login();
-        let environment = self.credentials.environment;
+        let credentials = shared.as_ref().map(|_| Arc::clone(&self.credentials));
         tokio::spawn(async move {
-            let result = pending.await.map(Arc::new);
+            let result = match shared {
+                None => pending.await,
+                Some((store, scope)) => {
+                    // Database contention or login can outlive the original grant.
+                    // A successful login remains durable even if access was revoked.
+                    let ticket = store.resolve(&scope, pending).await?;
+                    store.authorize(&scope).await?;
+                    if !ticket.valid() {
+                        return Err(AuthError::InvalidTicketTime.into());
+                    }
+                    Ok(ticket)
+                }
+            }
+            .map(Arc::new);
+            if let Some(credentials) = credentials {
+                credentials.validate_time(SystemTime::now())?;
+            }
             *state = match &result {
                 Ok(ticket) => State::Ready(Arc::clone(ticket)),
                 Err(error) => after_error(error, environment),
@@ -397,17 +444,23 @@ impl Auth {
 }
 
 fn after_error(error: &Error, environment: Environment) -> State {
+    match failure_delay(error, environment) {
+        Some(delay) => State::CoolingDown(Instant::now() + delay),
+        None => State::Blocked,
+    }
+}
+
+fn failure_delay(error: &Error, environment: Environment) -> Option<Duration> {
     // WSAA 1.2.2 p. 8 and developer manual §10.6. There is no automatic replay.
-    let delay = match error {
+    Some(match error {
         Error::SoapFault(fault) => match fault.code() {
             "coe.alreadyAuthenticated" => match environment {
                 Environment::Homologation => SANDBOX_DUPLICATE_COOLDOWN,
                 Environment::Production => PRODUCTION_DUPLICATE_COOLDOWN,
             },
             code if code.starts_with("wsaa.") || code == "wsn.unavailable" => TRANSIENT_COOLDOWN,
-            _ => return State::Blocked,
+            _ => return None,
         },
         _ => TRANSIENT_COOLDOWN,
-    };
-    State::CoolingDown(Instant::now() + delay)
+    })
 }

@@ -4,7 +4,7 @@ use std::{collections::BTreeMap, fmt, sync::Arc, time::Duration};
 
 use crate::{
     Credentials, Cuit, Environment, Error, Http,
-    auth::Auth,
+    auth::{Auth, Shared, TICKET_KEY_BYTES, TicketStore},
     http::{DEFAULT_CONNECT_TIMEOUT, DEFAULT_EXCHANGE_TIMEOUT, DEFAULT_RESPONSE_LIMIT_BYTES, SOAP},
     wire::{self, Session, Wire, Writer, XSI},
 };
@@ -49,6 +49,7 @@ pub trait Operation: Sealed + Wire + Send + Sync {
 /// Client configuration. Building a client performs no network I/O.
 pub struct ClientBuilder {
     identity: Option<(Cuit, Credentials)>,
+    shared: Option<Shared>,
     environment: Environment,
     connect: Duration,
     timeout: Duration,
@@ -61,6 +62,31 @@ impl ClientBuilder {
     #[must_use]
     pub fn identity(mut self, cuit: Cuit, credentials: Credentials) -> Self {
         self.identity = Some((cuit, credentials));
+        self
+    }
+
+    /// Coordinate WSAA logins and reuse encrypted tickets across replicas.
+    ///
+    /// Requires [`Self::identity`]. Provide a dedicated random 32-byte key from
+    /// a secret manager, common to this signer's replicas. Clear your own copy.
+    /// [`TicketStore::authorize`] is mandatory, including for in-memory hits.
+    /// The default client uses memory only. Store errors never trigger a fallback.
+    ///
+    /// ```no_run
+    /// use arca_rs::{Client, Credentials, Cuit, Error, auth::{TicketStore, TICKET_KEY_BYTES}};
+    /// use std::sync::Arc;
+    /// fn replica(cuit: Cuit, credentials: Credentials, store: Arc<dyn TicketStore>,
+    ///            key: &[u8; TICKET_KEY_BYTES]) -> Result<Client, Error> {
+    ///     Client::builder().identity(cuit, credentials).shared_tickets(store, key).build()
+    /// }
+    /// ```
+    #[must_use]
+    pub fn shared_tickets(
+        mut self,
+        store: Arc<dyn TicketStore>,
+        key: &[u8; TICKET_KEY_BYTES],
+    ) -> Self {
+        self.shared = Some(Shared::new(store, key));
         self
     }
 
@@ -111,11 +137,26 @@ impl ClientBuilder {
         {
             return Err(Error::Configuration("credential environment mismatch"));
         }
+        let identity = match (self.identity, self.shared) {
+            (Some((id, credentials)), shared) => {
+                let mut auth = Auth::new(credentials);
+                if let Some(store) = shared {
+                    auth = auth.with_shared(store, &id)?;
+                }
+                Some((id, auth))
+            }
+            (None, Some(_)) => {
+                return Err(Error::Configuration(
+                    "shared WSAA tickets require a client identity",
+                ));
+            }
+            (None, None) => None,
+        };
         let http = Http::new(self.connect, self.timeout, self.limit)?;
         Ok(Client(Arc::new(Inner {
             http,
             environment: self.environment,
-            identity: self.identity.map(|(id, c)| (id, Auth::new(c))),
+            identity,
             tickets: self.tickets,
         })))
     }
@@ -154,6 +195,7 @@ impl Client {
     pub fn builder() -> ClientBuilder {
         ClientBuilder {
             identity: None,
+            shared: None,
             environment: Environment::Homologation,
             connect: DEFAULT_CONNECT_TIMEOUT,
             timeout: DEFAULT_EXCHANGE_TIMEOUT,

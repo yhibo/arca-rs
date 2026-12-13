@@ -83,7 +83,7 @@ fn sandbox(
 
 Use `Credentials::from_encrypted_pem` for a passphrase-protected key. Keep keys, raw replies, CAEs and tickets out of logs.
 
-Share a client by cloning it within one environment, represented CUIT and identity. Clones reuse connections and coordinate ticket renewal per service. Independent processes need their own coordination.
+Share a client by cloning it within one environment, represented CUIT and identity. Clones reuse connections and coordinate ticket renewal per service. For multiple processes, use `ClientBuilder::shared_tickets` with a `TicketStore` and a dedicated encryption key. See [shared tickets and recovery](docs/replicas.md).
 
 ## Choose a service
 

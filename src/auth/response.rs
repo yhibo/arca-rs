@@ -8,7 +8,7 @@ use super::{AuthError, CLOCK_SKEW, NS, Ticket};
 use crate::{Error, http};
 
 const MAX_TICKET_NODES: u32 = 128;
-const MAX_TICKET_LIFETIME: time::Duration = time::Duration::hours(24);
+pub(super) const MAX_TICKET_LIFETIME: time::Duration = time::Duration::hours(24);
 
 pub(super) fn parse(xml: &str, now: OffsetDateTime) -> Result<Ticket, Error> {
     let outer = http::document(xml)?;

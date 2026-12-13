@@ -83,7 +83,7 @@ fn sandbox(
 
 Si la clave está protegida con una contraseña, usá `Credentials::from_encrypted_pem`. No guardes claves, respuestas completas, códigos de autorización electrónica (CAE) ni tickets en los registros de la aplicación.
 
-Compartí clones del cliente solo si coinciden el ambiente, la CUIT representada y la identidad firmante. Los clones reutilizan las conexiones y coordinan la renovación de tickets por servicio. Si usás procesos independientes, coordiná la renovación entre ellos.
+Compartí clones del cliente solo si coinciden el ambiente, la CUIT representada y la identidad firmante. Los clones reutilizan las conexiones y coordinan la renovación de tickets por servicio. Si usás varios procesos, configurá `ClientBuilder::shared_tickets` con un `TicketStore` y una clave de cifrado exclusiva. Consultá la [guía de tickets compartidos y recuperación](docs/replicas.md).
 
 ## Elegí un servicio
 

@@ -526,3 +526,40 @@ async fn absent_production_route_never_falls_back_to_sandbox() {
     ));
     server.assert_finished();
 }
+
+#[tokio::test]
+async fn shared_tickets_restore_wsaa_without_replaying_login_after_restart() {
+    use crate::auth::{StoreError, TICKET_KEY_BYTES, TestStore};
+    let store = Arc::new(TestStore::default());
+    let key = [1; TICKET_KEY_BYTES];
+    let builder = Client::builder().shared_tickets(store.clone(), &key);
+    assert!(matches!(builder.build(), Err(Error::Configuration(_))));
+    let action = "http://ar.gov.afip.dif.FEV1/FECompUltimoAutorizado";
+    let mut first = Fixture::new(
+        identity().shared_tickets(store.clone(), &key),
+        vec![reply(200, test_response()), last_number()],
+    )
+    .await;
+    first.client.execute(&lookup()).await.unwrap();
+    first.next("");
+    first.next(action);
+    first.assert_finished();
+    drop(first);
+
+    let mut next = Fixture::new(
+        identity().shared_tickets(store.clone(), &key),
+        vec![last_number()],
+    )
+    .await;
+    next.client.execute(&lookup()).await.unwrap();
+    let body = next.next(action);
+    assert!(body.contains("sample-token") && body.contains("sample-sign") && body.contains(CUIT));
+    store
+        .denied
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    assert!(matches!(
+        next.client.execute(&lookup()).await,
+        Err(Error::Auth(AuthError::Store(StoreError::Denied)))
+    ));
+    next.assert_finished();
+}
