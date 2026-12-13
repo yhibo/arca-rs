@@ -10,8 +10,8 @@
   <a href=".github/workflows/ci.yml"><img src="docs/assets/badges/ci.svg" alt="CI configured"></a>
   <a href="Cargo.toml"><img src="docs/assets/badges/crates.svg" alt="Unpublished on crates.io"></a>
   <a href="CONTRIBUTING.md#prepare-a-checkout"><img src="docs/assets/badges/rust.svg" alt="Rust 1.90 or newer"></a>
-  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests.svg" alt="885 local tests passed"></a>
-  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage.svg" alt="90.38% library line coverage"></a>
+  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests.svg" alt="908 local tests passed"></a>
+  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage.svg" alt="91.62% library line coverage"></a>
 </p>
 
 <div align="center">
@@ -20,7 +20,7 @@ English | [Español](README.es.md) &nbsp; · &nbsp; [Example](examples/status.rs
 
 </div>
 
-Access **805 typed operations across 65 services**. The client reuses WSAA tickets and lets you check whether ARCA authorized an invoice if the connection drops.
+Access **805 typed operations across 65 services**, including taxpayer registries, agriculture, customs, taxes, payments and invoicing. [Check local tests and sandbox results by service](docs/services.md).
 
 **Pre-release 0.1.0** · Start in homologación with production access disabled by default.
 
@@ -87,6 +87,8 @@ Share a client by cloning it within one environment, represented CUIT and identi
 
 ## Choose a service
 
+Use [verification by service](docs/services.md) to see which operations have passed local tests and which have a recorded reply from ARCA. We attempted a call to each of the 65 implemented services in homologación. At least one reply passed its checks for 63 services. For most services we only queried status.
+
 Start with the [source register](docs/sources.md) for each service’s feature, manual, WSAA identifier and endpoint availability. Find the request type in the [operation matrix](docs/coverage.md), then pass it to `client.execute(&request).await`. SETI has its own REST client. Use `cargo doc --all-features --no-deps --open` for field definitions.
 
 | Cargo feature | Included interfaces | Default |
@@ -109,6 +111,21 @@ Set `default-features = false` for WSAA and WSFEv1 alone. Add individual feature
 **Authentication** · For bindings with no confirmed WSAA name, set `ticket_service` before authentication. This applies to 2 bindings in homologación and 19 in production. Disabled endpoints remain unavailable. See [dependency and provider choices](docs/dependencies.md).
 
 **Production** · Enable the `production` feature and call `Client::builder().production()`. Use a separate certificate tagged `Environment::Production`. With SETI, select that environment explicitly and supply its own JWT. There is no fallback between environments.
+
+## Check a service before integration
+
+Each of the **805 implemented operations** has local test evidence. For the 797 SOAP business and status methods, the SDK sends a typed request through a local HTTP server and processes a success, a SOAP fault and an unrelated reply. The 7 SETI routes have JSON tests. WSAA has dedicated signing, login and renewal tests. These exchanges use synthetic data.
+
+| What you need | Example of a case covered locally |
+|---|---|
+| Registry | A batch with a successful record, an explicit null and an individual rejection |
+| Agriculture | 40 grain settlements retain their order. A cancellation reply can return fields out of order |
+| Customs | Export refund amounts keep their decimal precision. Missing and null dates remain distinct |
+| Tax | A withholding certificate keeps leading zeroes. An incomplete debt reply fails validation |
+| SETI | `Order::matches_obligations` checks exact totals and `Batch::references` helps reconcile partial results |
+| Invoicing | After a lost response, query the exact document and check its buyer before accepting a match |
+
+SETI models cover selected fields. For example, the paying bank and posting date are only in the original JSON available via `response.document.as_json()`. Validate any additional fields you use. Never log the document.
 
 ## Handle an invoice safely
 
@@ -133,8 +150,9 @@ The single-attempt guard belongs to the invoice instance. Coordinate across work
 
 | Scope | Result |
 |---|---|
-| Local tests | 885 tests passed with all features enabled. Library line coverage reached 90.38%. |
-| Homologación | **75 operations passed**, including 63 public reads, WSAA login and 11 distinct WSFE queries. |
+| Operation tests | [805 of 805 implemented operations](docs/services.md) have a passing local test. All 219 potential writes were simulated. |
+| Local tests | 908 tests passed with all features enabled. Library line coverage reached 91.62%. |
+| Homologación | **75 distinct operations returned usable responses**. These cover 63 public probes, WSAA login and 11 WSFE queries. In [14 status replies](docs/services.md#component-reports), at least one component returned a value other than OK. |
 | Outstanding | 2 public checks failed and 728 implemented operations remain untested in homologación. |
 | Production | No live test submitted an invoice or called a production API. |
 

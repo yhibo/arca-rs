@@ -10,8 +10,8 @@
   <a href=".github/workflows/ci.yml"><img src="docs/assets/badges/ci-es.svg" alt="CI configurada"></a>
   <a href="Cargo.toml"><img src="docs/assets/badges/crates-es.svg" alt="Sin publicar en crates.io"></a>
   <a href="CONTRIBUTING.md#prepare-a-checkout"><img src="docs/assets/badges/rust.svg" alt="Rust 1.90 o posterior"></a>
-  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests-es.svg" alt="885 pruebas locales exitosas"></a>
-  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage-es.svg" alt="90,38 % de cobertura de líneas de la biblioteca"></a>
+  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests-es.svg" alt="908 pruebas locales exitosas"></a>
+  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage-es.svg" alt="91,62 % de cobertura de líneas de la biblioteca"></a>
 </p>
 
 <div align="center">
@@ -20,7 +20,7 @@
 
 </div>
 
-Accedé a **805 operaciones tipadas en 65 servicios**. El cliente reutiliza los tickets de WSAA y te permite verificar si ARCA autorizó una factura cuando se corta la conexión.
+Accedé a **805 operaciones tipadas en 65 servicios** de padrón, agro, aduana, impuestos, pagos y facturación. [Consultá las pruebas locales y los resultados de homologación por servicio](docs/services.md).
 
 **Versión preliminar 0.1.0** · Empezás en homologación. El acceso a producción viene desactivado.
 
@@ -87,6 +87,8 @@ Compartí clones del cliente solo si coinciden el ambiente, la CUIT representada
 
 ## Elegí un servicio
 
+Consultá la [verificación por servicio](docs/services.md) para ver qué operaciones pasaron pruebas locales y cuáles tienen una respuesta registrada de ARCA. Probamos los 65 servicios implementados en homologación y obtuvimos al menos una respuesta válida de 63. En la mayoría de los servicios solo consultamos el estado.
+
 En el [registro de fuentes](docs/sources.md) podés consultar la opción de Cargo, el manual, el identificador de WSAA y los ambientes disponibles para cada servicio. Buscá el tipo de solicitud en la [matriz de operaciones](docs/coverage.md) y pasáselo a `client.execute(&request).await`. SETI tiene su propio cliente REST. Para ver la definición de los campos, ejecutá `cargo doc --all-features --no-deps --open`.
 
 | Opción de Cargo | Interfaces incluidas | Activada por defecto |
@@ -109,6 +111,21 @@ Para usar solo WSAA y WSFEv1, configurá `default-features = false`. Activá las
 **Autenticación** · Si falta confirmar el identificador de WSAA, configurá la asociación con `ticket_service` antes de autenticarte. Esto se aplica a 2 servicios en homologación y a 19 en producción. Los destinos deshabilitados siguen sin estar disponibles. Consultá los [criterios de selección de dependencias y proveedores](docs/dependencies.md).
 
 **Producción** · Activá la opción `production` y seleccioná `Client::builder().production()`. Usá un certificado aparte y cargalo con `Environment::Production`. En SETI, elegí explícitamente ese ambiente y proporcioná el JWT correspondiente. El cliente nunca cambia de ambiente en forma automática.
+
+## Cómo evaluar un servicio antes de integrarlo
+
+Las **805 operaciones implementadas** tienen pruebas locales. Para los 797 métodos SOAP de negocio y estado, el SDK envía una solicitud tipada a un servidor HTTP local y procesa un éxito, un fallo SOAP y una respuesta de otra operación. Las 7 rutas de SETI tienen pruebas JSON. WSAA tiene pruebas específicas de firma, inicio de sesión y renovación. Todos estos intercambios usan datos sintéticos.
+
+| Qué necesitás | Ejemplo de lo que se prueba localmente |
+|---|---|
+| Padrón | Un lote con un registro válido, un nulo explícito y un rechazo individual |
+| Agro | 40 liquidaciones de granos conservan su orden. Una anulación admite campos en distinto orden |
+| Aduana | Los reintegros de exportación mantienen la precisión decimal. Se distingue una fecha ausente de una nula |
+| Impuestos | Un certificado de retención conserva los ceros iniciales. Una respuesta incompleta sobre deuda falla la validación |
+| SETI | `Order::matches_obligations` comprueba importes exactos y `Batch::references` ayuda a conciliar resultados parciales |
+| Facturación | Ante una respuesta perdida, se consulta el comprobante exacto y se coteja el receptor antes de confirmarlo |
+
+Los modelos de SETI cubren una selección de campos. Por ejemplo, el banco pagador y la fecha de registración solo están en el JSON original, disponible en `response.document.as_json()`. Validá los campos adicionales que uses y nunca guardes ese documento en los registros de la aplicación.
 
 ## Emití una factura de forma segura
 
@@ -133,8 +150,9 @@ El límite de un intento se aplica a cada instancia de la factura. Tu aplicació
 
 | Alcance | Resultado |
 |---|---|
-| Pruebas locales | 885 pruebas exitosas con todas las opciones de Cargo activadas. Cobertura de líneas de la biblioteca del 90,38 %. |
-| Homologación | **75 operaciones pasaron las pruebas**. Se verificaron 63 consultas públicas, el inicio de sesión en WSAA y 11 consultas distintas de WSFE. |
+| Pruebas por operación | [805 de 805 operaciones implementadas](docs/services.md) tienen una prueba local exitosa. Se simularon las 219 operaciones que podrían modificar datos. |
+| Pruebas locales | 908 pruebas exitosas con todas las opciones de Cargo activadas. Cobertura de líneas de la biblioteca del 91,62 %. |
+| Homologación | **75 operaciones distintas tuvieron respuestas válidas**. Se verificaron 63 consultas públicas, el inicio de sesión en WSAA y 11 consultas de WSFE. En [14 respuestas de estado](docs/services.md#component-reports), al menos un componente devolvió un valor distinto de OK. |
 | Pendientes | Fallaron 2 consultas públicas y quedaron 728 operaciones implementadas sin probar en homologación. |
 | Producción | Las pruebas no emitieron facturas ni llamaron a las API de producción. |
 

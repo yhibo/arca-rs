@@ -2,7 +2,7 @@
 
 **2026-12-12 · pre-release 0.1.0 · macOS arm64**
 
-[Operation matrix](coverage.md) · [Source register](sources.md) · [Enrollment](security.md) · [Reproduce the checks](../CONTRIBUTING.md)
+[Results by service](services.md) · [Operation matrix](coverage.md) · [Source register](sources.md) · [Enrollment](security.md) · [Reproduce the checks](../CONTRIBUTING.md)
 
 The SDK implements **805 of 811 named operations** discovered in public sources. **75** distinct operations passed in homologación, including **63** public reads and **12** authenticated operations. The authenticated run covered WSAA and read-only WSFE requests. No live invoice submission, other fiscal write or production API was tested. Do not treat this snapshot as clearance for fiscal use.
 
@@ -11,13 +11,15 @@ The SDK implements **805 of 811 named operations** discovered in public sources.
 | Layer | Result | Evidence and limits |
 |---|---:|---|
 | Service inventory | 73 entries | Includes restricted and retired services. 65 have at least one typed operation. Seven have no reliable public operation list. |
-| Schema-based SOAP | 794 operations in 62 services | Each has an independent pair of XML vectors, typed request encoding, response decoding and element-by-element comparisons. |
+| Schema-based SOAP | 794 operations in 62 services | Each has a local HTTP exchange, two failure paths, a primary XML pair and at least one schema-valid alternative response. |
 | WSAA | 1 operation | TRA and attached CMS, simulated ticket responses, renewal, cancellation, error handling and independent signature checks. |
 | SUD restrictions | 3 operations | Handwritten models tested against manual examples. The published WSDL could not be retrieved. |
 | SETI | 7 routes | HTTP exchanges with loopback servers. Includes raw JSON documents for pre-VEP and key-set reads. A separately issued token is required. |
 | Public homologación | 63 passed of 65 attempted | 61 generated SOAP health checks, SETI status and ENYSA version. Two failed endpoints are listed below. |
 | Authenticated homologación | 12 passed of 12 distinct operations | WSAA login, nine WSFE reference catalogs, batch limit and exchange rate. Also checked a business rejection for the same rate operation. |
 | Production | 0 attempted | Offline checks only. Production API testing is outside this verification plan. |
+
+At least one call was attempted for each of the 65 implemented services. In 63 services at least one response passed its checks. The run included every public method in the SDK, with two attempts for WSFE status and both a status and a version query for ENYSA. Only WSAA and WSFE had authenticated evidence.
 
 The 730 implemented operations without a successful live result include two failed public probes and 728 unattempted operations. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
 
@@ -29,15 +31,48 @@ The 730 implemented operations without a successful live result include two fail
 
 The seven entries without reliable operation lists include four replaced interfaces, APE, SUD contrataciones and WSAUTH. ARCA’s linked SUD contrataciones PDF describes a different service. The public SETI materials require WSAUTH without specifying a usable issuance contract. See [service-by-service notes](sources.md) for versions and sources.
 
+## How to assess an operation
+
+1. Find your module in the [service results](services.md). Check its Cargo feature, restrictions and delivery environment in the [source register](sources.md).
+2. Find the exact method in the [matrix](coverage.md). A public status reply says nothing about the ability to look up a person, submit a declaration or settle an order. The distinction between **read** and **write** reflects the SDK’s handling of uncertain outcomes. A WSDL alone does not establish side effects.
+3. Run the relevant local cases, then verify the specific operation under your own association in homologación. Check business errors, returned identifiers, amounts and individual outcomes. For a write, test reconciliation after a lost reply before deploying. No production readiness is inferred from these results.
+
+### Transport and schema checks
+
+The [HTTP fixture](../src/client/tests.rs) redirects only test builds to a server on the loopback interface. The [contract harness](../src/contracts.rs) uses the real typed client on all 797 SOAP operations other than WSAA. Each operation receives a successful synthetic reply, an HTTP 500 SOAP fault and a response for the wrong operation. The test checks the HTTP media type, SOAP action, authentication behavior, exact request body and decoded fields. The two errors must remain identifiable on reads. After a possible write they must carry `Error::Uncertain` and the correct operation name. Separate calls are deliberate. Extra HTTP requests fail the test. The SDK's 217 SOAP writes and 2 SETI writes were exercised only locally.
+
+- A [pinned dispatch table](../tests/fixtures/dispatch.tsv) checks names, schema version of the SOAP envelope, authentication and write classification. A [matrix regression test](../src/contracts/inventory.rs) also reconciles the documented SOAP methods with their test cases and policies. The same test suite runs in local and hosted CI configurations. No hosted run is claimed.
+- A separate verifier followed ports, bindings, operations, messages and root names for all 794 generated methods. It found 789 SOAP 1.1 bindings and 5 SOAP 1.2 bindings. 764 actions have a URI, 25 specify an empty action and 5 omit it. The SDK uses HTTPS on two services that advertise HTTP in the WSDL. Three services omit a trailing slash from the published address. The local tests cannot confirm routing at the provider. Three methods also declare response headers outside the modeled body.
+- A fresh retrieval from homologación matched 64 of 65 public definition files byte for byte. MTXCA still exposes only a fragment of its schema. Its single declared element changed, while the 27 operation bindings and messages matched. The [supplemental schema](sources.md#contract-differences) remains a source of uncertainty. This comparison includes two imports and SETI’s OpenAPI. It excludes retired WSCREATEVEP and the unavailable WSCTA and SUD WSDLs.
+- The [additional examples](../tests/fixtures/alternatives.tsv) exercise 665 request roots and 1,626 reply roots independently validated with libxml2. These include 784 three-entry lists with distinguishable values and 57 alternative choice branches. The additional cases run through the Rust codec. The primary cases exercise the full HTTP client. Not every possible combination or fiscal rule has been tested.
+- [Business cases](../src/contracts/business.rs) cover mixed taxpayer batches, missing debt responses, partial errors in grain orders, cargo validation, refund precision, certificate numbers and electronic inbox paging. The [WSLPG regressions](../src/wire/wslpg_tests.rs) reproduce a list order defect in five methods and reject misplaced fields without imposing the cancellation group’s size limit on ordered lists.
+- SETI tests use a separate JSON server. The SDK checks record identity, bounded identifiers and valid tax codes. Use `Order::matches_obligations` to check the sum of the returned line items, then compare the amounts and identifiers with your original order. Use `Batch::references` to distinguish known orders from unmatched receipts. A missing reference in a partial response is insufficient evidence to close a payment.
+
+## Additional read-only checks
+
+The [catalog probe](../tests/reference.rs) is opt-in. With an authorized homologación identity, [configure the private directory](security.md#run-the-read-only-checks) and choose one service. The fixed allowlist accepts no business parameters. The test checks for usable reference data, without printing identifiers or payloads. It does not request permissions.
+
+```sh
+ARCA_REFERENCE_SERVICE=wscpe cargo test --frozen --no-default-features --features agriculture --test reference reference_catalog -- --ignored --exact
+```
+
+| Cargo feature | Select one module | Reference data |
+|---|---|---|
+| `agriculture` | `wscpe`, `wslca`, `wslsp`, `wsltv`, `wslum`, `wsremcarne`, `wsremharina`, `wslpg` | Provinces |
+| `agriculture` | `wsremazucar`, `wstabaco` | Packaging or goods types |
+| `tax` | `wsagr`, `wsccomu`, `wsicdb` | Response codes or states |
+
+An available test is separate from a recorded success. Consult the operation matrix for observed calls.
+
 ## Credential checks
 
 Offline verification covered key pairing, signed requests, environment-specific certificate chains and validity windows. Account-specific readiness records remain private. No revocation status check or production service authorization was performed. A valid certificate alone cannot establish WSAA access. Keep expiry dates, local paths and all identifying values in restricted operational records.
 
 ## Live evidence
 
-These historical observations predate the privacy changes to buffer handling, credential files and diagnostics. The subsequent audit ran offline and did not repeat requests to ARCA.
+The latest run repeated the public and authenticated checks after the transport, credential handling and privacy changes. All public probes assert homologación before sending. Each generated status probe also checks the selected host against the test-host list and requires one nonempty value for each of the application, database and authentication components.
 
-Rerunning the public probes after the transport and dependency changes reproduced the same 63 successful operations, HTTP 404 and connection failure. The probes assert homologación before sending. Each generated status probe also checks the selected host against the test-host list. Success means the operation decoded. Some services can report a degraded component in a valid response. The dedicated WSFE and SETI tests additionally check the returned health values.
+Of 65 distinct public probes, 48 reported OK for all checked components, [14 returned other values](services.md#component-reports), one reported a version and two failed. A decoded status is evidence of a usable exchange. It cannot determine the cause of a non-OK indicator or confirm downstream availability. WSFE was checked twice and counted once. SETI checks application and database only. The table also preserves earlier findings from troubleshooting.
 
 | Observation | Outcome |
 |---|---|
@@ -51,7 +86,7 @@ Rerunning the public probes after the transport and dependency changes reproduce
 Repeat public probes explicitly. These commands contact ARCA and include the two endpoints that failed. They never select production.
 
 ```sh
-cargo test --lib --all-features live_status -- --ignored --test-threads=1
+cargo test --lib --all-features live_status -- --ignored --test-threads=2 --nocapture
 cargo test --all-features --test homologation _status -- --ignored --test-threads=1
 cargo test --all-features --test homologation enysa_version -- --ignored --exact
 ```
@@ -67,7 +102,7 @@ The [read-only integration test](../tests/homologation.rs) ran with defaults dis
 | `FECompTotXRequest` | Positive record limit with no business errors. |
 | `FEParamGetCotizacion` | A DOL query returned the expected currency and a positive quote. A deliberately unknown code returned a nonzero business error and no quote. The test does not rely on the wording or assign a specific error cause. |
 
-Each run covered 11 distinct WSFE operations in 12 exchanges. Adding login gives 12 authenticated operations. A second run after the [WSAA duplicate-login window](https://www.arca.gob.ar/ws/WSAA/WSAAmanualDev.pdf) passed with the stricter rate assertion that checks only the significand. Repeated calls do not increase the count of distinct operations. The [sandbox guide](security.md#run-the-read-only-checks) describes prerequisites, the exact test filter and duplicate-login limits. Additional services require their own associations, some with separate agreements. An invoice end-to-end trial needs an eligible synthetic issuer, point of sale and permitted test data. No automated live test creates an invoice, payment or filing.
+Each run covered 11 distinct WSFE operations in 12 exchanges. Adding login gives 12 authenticated operations. A second run after the [WSAA duplicate-login window](https://www.arca.gob.ar/ws/WSAA/WSAAmanualDev.pdf) passed with the stricter rate assertion that checks only the significand. A third run with the current credential loader and redacted diagnostics reproduced all 12 checks. Repeated calls do not increase the count of distinct operations. The [sandbox guide](security.md#run-the-read-only-checks) describes prerequisites, the exact test filter and duplicate-login limits. Additional services require their own associations, some with separate agreements. An invoice end-to-end trial needs an eligible synthetic issuer, point of sale and permitted test data. No automated live test creates an invoice, payment or filing.
 
 ## Quality gates
 
@@ -76,28 +111,42 @@ Local runs used Rust 1.99.1 and 1.100.1 with the checked-in lockfile. The six pr
 | Check | Local result |
 |---|---|
 | Formatting, all-target all-feature Clippy with warnings denied, default all-target check | Passed |
-| All features | 870 library tests, 5 integration tests and 10 doctests passed. 68 cases ignored by default, covering live probes and a microbenchmark. |
-| Default and minimal feature sets | 248 and 84 tests passed respectively, including doctests. |
-| Feature isolation | Before the shared ticket and buyer changes, all seven features passed individual test runs with defaults disabled. That earlier run also checked all 21 two-feature pairs across all targets on macOS arm64. The all-feature build passed. Intermediate groups of three to six features were not exhaustively tested. |
-| Documentation | Six default doctests passed. Both default and all-feature rustdoc builds passed with warnings denied. Compile-only live examples were never executed as doctests. |
+| All features | 893 library tests, 5 integration tests and 10 doctests passed. 69 cases ignored by default, covering live probes and a microbenchmark. |
+| Default and minimal feature sets | 252 and 86 tests passed respectively, including doctests. |
+| Feature isolation | All seven features passed individual test runs with defaults disabled. An earlier run checked all 21 two-feature pairs across all targets on macOS arm64. The all-feature build passed. Intermediate groups of three to six features were not exhaustively tested. |
+| Documentation | 6 default doctests passed. Both default and all-feature rustdoc builds passed with warnings denied. The published names and response links for 797 SOAP operations, 7 SETI method anchors and the public WSAA setup and execution path were checked against the rendered HTML. Compile-only live examples were never executed as doctests. |
 | Compatibility | Rust 1.90.0 passed a locked all-feature check across all targets, including examples and tests. |
 | Dependencies | The 137 lockfile entries include 136 external packages. Locked and fresh graphs matched. cargo-audit loaded 1,641 advisories and reported no warnings. cargo-deny and cargo-machete passed. [Native verification and duplicate exception](dependencies.md). |
 | Credential example | Seven unsafe configurations rejected, covering relative paths, in-tree storage, directory permissions, file permissions, symlinks, hard links and oversized files. A file of exactly 64 KiB passed the size check. |
 
+### Feature runs
+
+Each row is a separate offline `cargo test --workspace --frozen --no-default-features --features <feature>` run. The counts include shared core tests and doctests, so adding rows would double-count cases. The production feature only compiles and exercises local behavior. The live checks above are separate.
+
+| Feature | Passed | Ignored by default |
+|---|---:|---:|
+| `agriculture` | 390 | 15 |
+| `customs` | 339 | 29 |
+| `invoicing` | 233 | 14 |
+| `production` | 87 | 4 |
+| `registry` | 105 | 9 |
+| `seti` | 108 | 5 |
+| `tax` | 161 | 18 |
+
 ### Coverage and test design
 
-The final instrumented library run passed 870 tests. LLVM reported **90.38% of lines** (5,029 of 5,564), **88.36% of regions** and **86.80% of functions**. Run `cargo llvm-cov --workspace --lib --all-features --show-missing-lines` to reproduce it. Branch counts were unavailable. The instrumented set includes the contract harness and ignored status probes. Most generated declarations expand through shared macros and do not appear as separate files in LLVM’s totals. The operation matrix is the better measure of contract breadth.
+The final instrumented library run passed 893 tests. LLVM reported **91.62% of lines** (5,507 of 6,011), **89.70% of regions** and **88.00% of functions**. Run `cargo llvm-cov --workspace --lib --all-features --show-missing-lines` to reproduce it. Branch counts were unavailable. The instrumented set includes the contract harness and ignored status probes. For comparison, excluding the four contract test files (`contract_cases.rs`, `contracts.rs` and both files in `contracts/`) leaves 2,434 covered lines of 2,582 in the report. The badge uses the full measured total. Most generated declarations expand through shared macros and do not appear as separate files in LLVM’s totals. The operation matrix is the better measure of contract breadth.
 
 The first successful measurement showed 89.79% line coverage. Inspecting uncovered code led to regression tests for a missing production endpoint, a service-specific ticket name, a SOAP 1.2 fault, XML control characters after long ASCII text and a header-only rejection without diagnostics. The final measurement still misses parts of the cryptographic and task-failure paths, some multipart and SETI error handling, and alternative wire types. The live probes were run separately without instrumentation. A separate integration regression checks that exponent digits in a zero quote cannot satisfy a positive-rate assertion.
 
-- The [SOAP contract harness](../src/contracts.rs) checks request elements, namespace qualification, values, order, attributes, credential injection and response round trips. The external generator independently produced 794 pairs. libxml2 validated 1,568 message roots. Twenty requests have no body element. These examples generally exercise one occurrence and a single choice. Dedicated tests cover selected alternate choices, cardinality boundaries and absent, empty and nil values.
+- The [SOAP contract harness](../src/contracts.rs) checks request elements, namespace qualification, values, order, attributes, credential injection and response round trips. The external generator independently produced 794 pairs. libxml2 validated 1,568 message roots. Twenty requests have no body element. The primary examples generally exercise one occurrence and a single choice. The extra vectors and handwritten tests cover further choices, cardinality boundaries and absent, empty and nil values.
 - The [WSAA tests](../src/auth/tests.rs) generate ephemeral keys and certificates, exercise mismatched or expired credentials and verify attached CMS. Tests cover overlapping logins, initiating caller cancellation, isolation, duplicate-ticket cooldowns and permanent failures.
 - [Shared ticket tests](../src/auth/shared/tests.rs) exercise restart, expiration, key mismatch, scope separation, grant revocation, a failed commit, a lost response and duplicate-login cooldown. Two [independent Unix processes](../src/auth/shared/process_tests.rs) compete for an empty record and complete a single simulated login. The example SQL passed 13 checks with [PGlite](https://pglite.dev/docs/) in an isolated in-memory database. This does not establish concurrent behavior or permissions for an application’s PostgreSQL deployment.
 - [Invoice tests](../src/invoice/tests.rs) cover DNI, CUIT, CUIL, CDI and unidentified consumers in requests, approvals and reconciliation. The guided workflow blocks 99/0 outside homologación. No live acceptance is claimed. See the [WSFEv1 manual](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf) and check the applicable identification rules independently.
 - [Transport tests](../src/client/tests.rs) simulate dropped replies, malformed XML, SOAP faults, redirects and size limits. A synthetic invoice submission loses its response, then a read confirms the same invoice without a second authorization request. [Invoice tests](../src/invoice/tests.rs) cover contradictory replies, rejections, mismatched identities, amount and issue-window limits.
 - [Property tests](../src/wire.rs) include 1,024 XML injection cases and 1,024 mutations of invoice responses per run. Additional properties exercise CUIT changes, exact amounts and decimal scale. These are bounded randomized tests.
 - An external mutation run applied 32,768 deterministic byte edits to a synthetic WSAA response and another 32,768 to a synthetic MTOM message. No panic, empty accepted ticket credential, oversized decoded attachment result or tested error-marker disclosure occurred. Some edits preserve valid structure. This run checks specific properties and cannot establish that every accepted message is valid. Long-running coverage-guided fuzzing remains future work.
-- [SETI tests](../src/seti/tests.rs) exercise owner and transaction matching, cancelled payments, query escaping, duplicated or missing sub-order identifiers and uncertain writes. Raw JSON for two routes needs application-level schema validation.
+- [SETI tests](../src/seti/tests.rs) exercise owner and transaction matching, cancelled payments, query escaping, duplicated or missing sub-order identifiers and uncertain writes. The [OpenAPI comparison](https://seti-setipago-api-qaext.arca.gob.ar/v3/api-docs) matched the seven route names and verbs, including the distinct transaction spellings. The request and response models together expose 56 of 83 distinct schema properties by name and JSON kind across twelve schemas. That count combines directions. Even required receipt properties such as the paying bank and posting date lack typed fields. The original JSON remains available in successful VEP responses. The pre-VEP and key-set routes return documents without a typed payload. Validate any additional fields needed for your workflow. The v1 selector conflict with the manual remains open.
 
 ### Independent evidence
 
