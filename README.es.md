@@ -152,8 +152,8 @@ El límite de un intento se aplica a cada instancia de la factura. Tu aplicació
 |---|---|
 | Pruebas por operación | [805 de 805 operaciones implementadas](docs/services.md) tienen una prueba local exitosa. Se simularon las 219 operaciones que podrían modificar datos. |
 | Pruebas locales | 913 pruebas exitosas con todas las opciones de Cargo activadas. Cobertura de líneas de la biblioteca del 91,72 %. |
-| Homologación | **75 operaciones distintas tuvieron respuestas válidas**. Se verificaron 63 consultas públicas, el inicio de sesión en WSAA y 11 consultas de WSFE. En [14 respuestas de estado](docs/services.md#component-reports), al menos un componente devolvió un valor distinto de OK. |
-| Pendientes | Fallaron 2 consultas públicas, hubo 2 [consultas del emisor](docs/verification.md#issuer-configuration) sin resultado concluyente y quedaron 726 operaciones implementadas sin llamadas registradas en homologación. |
+| Homologación | **95 operaciones distintas pasaron las pruebas**. Se verificaron 63 consultas públicas, el inicio de sesión en WSAA, 11 consultas de WSFE y [20 catálogos más](docs/verification.md#additional-read-only-checks) de agro, impuestos y facturación. En [14 respuestas de estado](docs/services.md#component-reports), al menos un componente devolvió un valor distinto de OK. |
+| Pendientes | Fallaron 2 consultas públicas. No se pudieron validar 2 [listas del emisor](docs/verification.md#issuer-configuration) ni 2 catálogos adicionales. Quedan 704 operaciones implementadas sin llamadas registradas en homologación. |
 | Producción | Las pruebas no emitieron facturas ni llamaron a las API de producción. |
 
 El SDK implementa 805 de las 811 operaciones del [inventario](docs/coverage.md). Faltan seis. Cuatro pertenecen a WSCREATEVEP, dado de baja, y las otras dos tienen contratos públicos incompletos. Para otros siete servicios no se pudo confirmar la lista de métodos. Los convenios privados y los permisos de cada perfil también pueden limitar el acceso.

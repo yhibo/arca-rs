@@ -6,7 +6,7 @@ Find the service and Cargo feature first. Then check the exact operation in the 
 
 **Local** counts distinct implemented operations with a passing Rust test. The denominator is the number of named operations in the inventory. **Writes** flags methods where a lost reply can leave the outcome unknown. **Extra XML** counts additional request or response roots checked against pinned schemas, beyond the primary pair. WSAA, SUD and SETI have separate tests.
 
-The last four columns partition the implemented operations by homologación evidence. **Public** means a status or version check. **Authorized** covers WSAA and authenticated read-only catalogs. **Failed** includes an unavailable endpoint or a decoded reply that failed the test. A login denial before the method was sent leaves that method untested. **Untested** means no recorded call. All business writes were simulated locally. No production API was tested.
+The last four columns partition the implemented operations by homologación evidence. **Public** means a status or version check. **Authorized** covers WSAA and authenticated read-only catalogs. **Failed** includes unavailable endpoints, invalid responses and lists that failed validation. A login denial before the method was sent leaves that method untested. **Untested** means no recorded call. All business writes were simulated locally. No production API was tested.
 
 ## core
 
@@ -35,16 +35,16 @@ The last four columns partition the implemented operations by homologación evid
 
 | Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Untested |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| [wscpe](../src/services/wscpe.rs) | Carta de porte electrónica | 75/75 | 49 | 213 | 1 | 0 | 0 | 74 |
-| [wslca](../src/services/wslca.rs) | Liquidación de caña de azúcar | 14/14 | 3 | 35 | 1 | 0 | 0 | 13 |
-| [wslpg](../src/services/wslpg.rs) | Liquidación primaria de granos | 48/48 | 18 | 136 | 1 | 0 | 0 | 47 |
-| [wslsp](../src/services/wslsp.rs) | Liquidación del sector pecuario | 23/23 | 4 | 55 | 1 | 0 | 0 | 22 |
-| [wsltv](../src/services/wsltv.rs) | Liquidación de tabaco verde | 15/15 | 3 | 37 | 1 | 0 | 0 | 14 |
-| [wslum](../src/services/wslum.rs) | Liquidación mensual de lechería | 10/10 | 1 | 24 | 1 | 0 | 0 | 9 |
-| [wsremazucar](../src/services/wsremazucar.rs) | Remito de azúcar y alcohol | 27/27 | 9 | 81 | 1 | 0 | 0 | 26 |
-| [wsremcarne](../src/services/wsremcarne.rs) | Remito cárnico | 29/29 | 10 | 80 | 1 | 0 | 0 | 28 |
-| [wsremharina](../src/services/wsremharina.rs) | Remito de harinas de trigo | 29/29 | 10 | 107 | 1 | 0 | 0 | 28 |
-| [wstabaco](../src/services/wstabaco.rs) | Régimen tabacalero | 29/29 | 10 | 80 | 1 | 0 | 0 | 28 |
+| [wscpe](../src/services/wscpe.rs) | Carta de porte electrónica | 75/75 | 49 | 213 | 1 | 1 | 0 | 73 |
+| [wslca](../src/services/wslca.rs) | Liquidación de caña de azúcar | 14/14 | 3 | 35 | 1 | 1 | 0 | 12 |
+| [wslpg](../src/services/wslpg.rs) | Liquidación primaria de granos | 48/48 | 18 | 136 | 1 | 1 | 0 | 46 |
+| [wslsp](../src/services/wslsp.rs) | Liquidación del sector pecuario | 23/23 | 4 | 55 | 1 | 1 | 0 | 21 |
+| [wsltv](../src/services/wsltv.rs) | Liquidación de tabaco verde | 15/15 | 3 | 37 | 1 | 1 | 0 | 13 |
+| [wslum](../src/services/wslum.rs) | Liquidación mensual de lechería | 10/10 | 1 | 24 | 1 | 1 | 0 | 8 |
+| [wsremazucar](../src/services/wsremazucar.rs) | Remito de azúcar y alcohol | 27/27 | 9 | 81 | 1 | 1 | 0 | 25 |
+| [wsremcarne](../src/services/wsremcarne.rs) | Remito cárnico | 29/29 | 10 | 80 | 1 | 1 | 0 | 27 |
+| [wsremharina](../src/services/wsremharina.rs) | Remito de harinas de trigo | 29/29 | 10 | 107 | 1 | 1 | 0 | 27 |
+| [wstabaco](../src/services/wstabaco.rs) | Régimen tabacalero | 29/29 | 10 | 80 | 1 | 1 | 0 | 27 |
 
 ## customs
 
@@ -88,13 +88,13 @@ The last four columns partition the implemented operations by homologación evid
 | [sire](../src/services/sire.rs) | Sistema Integral de Retenciones Electrónicas | 5/5 | 2 | 10 | 1 | 0 | 0 | 4 |
 | [sud_restricciones](../src/services/sud_restricciones.rs) | Consulta de deuda | 3/3 | 0 | 0 | 0 | 0 | 1 | 2 |
 | [trabajo_f931](../src/services/trabajo_f931.rs) | Declaraciones juradas F931 | 6/6 | 0 | 13 | 1 | 0 | 0 | 5 |
-| [wsagr](../src/services/wsagr.rs) | AGR (Reproweb) | 8/8 | 0 | 22 | 1 | 0 | 0 | 7 |
+| [wsagr](../src/services/wsagr.rs) | AGR (Reproweb) | 8/8 | 0 | 22 | 1 | 1 | 0 | 6 |
 | [wsapoc](../src/services/wsapoc.rs) | Contribuyentes apócrifos | 4/4 | 0 | 11 | 1 | 0 | 0 | 3 |
-| [wsccomu](../src/services/wsccomu.rs) | Comunicaciones de ventanilla electrónica | 5/5 | 1 | 13 | 1 | 0 | 0 | 4 |
+| [wsccomu](../src/services/wsccomu.rs) | Comunicaciones de ventanilla electrónica | 5/5 | 1 | 13 | 1 | 1 | 0 | 3 |
 | [wscec](../src/services/wscec.rs) | Comprobantes de economía del conocimiento | 5/5 | 0 | 13 | 1 | 0 | 0 | 4 |
 | [wscta](../src/services/wscta.rs) | Certificados DNRPA | 4/4 | 2 | 7 | 0 | 0 | 1 | 3 |
 | [wsddjj](../src/services/wsddjj.rs) | Presentación de declaraciones juradas | 3/3 | 1 | 5 | 1 | 0 | 0 | 2 |
-| [wsicdb](../src/services/wsicdb.rs) | Registro de beneficios fiscales de créditos y débitos | 8/8 | 0 | 17 | 1 | 0 | 0 | 7 |
+| [wsicdb](../src/services/wsicdb.rs) | Registro de beneficios fiscales de créditos y débitos | 8/8 | 0 | 17 | 1 | 1 | 0 | 6 |
 | [wsrgiva](../src/services/wsrgiva.rs) | Régimen de percepción de IVA | 2/2 | 0 | 4 | 1 | 0 | 0 | 1 |
 
 ## invoicing
@@ -103,16 +103,16 @@ The last four columns partition the implemented operations by homologación evid
 
 | Service | Purpose | Local | Writes | Extra XML | Public | Authorized | Failed | Untested |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| [wsbfe](../src/services/wsbfe.rs) | Bonos fiscales electrónicos | 14/14 | 1 | 29 | 1 | 0 | 0 | 13 |
-| [wsbfev1](../src/services/wsbfev1.rs) | Bonos fiscales electrónicos V1 | 15/15 | 1 | 31 | 1 | 0 | 0 | 14 |
-| [wscdc](../src/services/wscdc.rs) | Constatación de comprobantes | 6/6 | 0 | 13 | 1 | 0 | 0 | 5 |
-| [wsct](../src/services/wsct.rs) | Comprobantes T de turismo | 22/22 | 1 | 49 | 1 | 0 | 0 | 21 |
-| [wsfecred](../src/services/wsfecred.rs) | Registro de facturas de crédito electrónicas MiPyME | 21/21 | 6 | 69 | 1 | 0 | 0 | 20 |
-| [wsfecredagente](../src/services/wsfecredagente.rs) | Facturas de crédito · depósito colectivo | 7/8 | 3 | 24 | 1 | 0 | 0 | 6 |
+| [wsbfe](../src/services/wsbfe.rs) | Bonos fiscales electrónicos | 14/14 | 1 | 29 | 1 | 1 | 0 | 12 |
+| [wsbfev1](../src/services/wsbfev1.rs) | Bonos fiscales electrónicos V1 | 15/15 | 1 | 31 | 1 | 1 | 0 | 13 |
+| [wscdc](../src/services/wscdc.rs) | Constatación de comprobantes | 6/6 | 0 | 13 | 1 | 1 | 0 | 4 |
+| [wsct](../src/services/wsct.rs) | Comprobantes T de turismo | 22/22 | 1 | 49 | 1 | 0 | 1 | 20 |
+| [wsfecred](../src/services/wsfecred.rs) | Registro de facturas de crédito electrónicas MiPyME | 21/21 | 6 | 69 | 1 | 1 | 0 | 19 |
+| [wsfecredagente](../src/services/wsfecredagente.rs) | Facturas de crédito · depósito colectivo | 7/8 | 3 | 24 | 1 | 0 | 1 | 5 |
 | [wsfecredsca](../src/services/wsfecredsca.rs) | Facturas de crédito · circulación abierta | 3/3 | 1 | 7 | 1 | 0 | 0 | 2 |
-| [wsfexv1](../src/services/wsfexv1.rs) | Factura electrónica de exportación | 19/19 | 1 | 39 | 1 | 0 | 0 | 18 |
-| [wsmtxca](../src/services/wsmtxca.rs) | Factura electrónica con detalle | 27/27 | 7 | 71 | 1 | 0 | 0 | 26 |
-| [wsseg](../src/services/wsseg.rs) | Seguros de caución | 11/11 | 1 | 23 | 1 | 0 | 0 | 10 |
+| [wsfexv1](../src/services/wsfexv1.rs) | Factura electrónica de exportación | 19/19 | 1 | 39 | 1 | 1 | 0 | 17 |
+| [wsmtxca](../src/services/wsmtxca.rs) | Factura electrónica con detalle | 27/27 | 7 | 71 | 1 | 1 | 0 | 25 |
+| [wsseg](../src/services/wsseg.rs) | Seguros de caución | 11/11 | 1 | 23 | 1 | 1 | 0 | 9 |
 
 ## seti
 

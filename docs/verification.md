@@ -1,10 +1,10 @@
 # Verification and release limits
 
-**2026-12-12 · pre-release 0.1.0 · macOS arm64**
+**2026-12-13 · pre-release 0.1.0 · macOS arm64**
 
 [Results by service](services.md) · [Operation matrix](coverage.md) · [Source register](sources.md) · [Enrollment](security.md) · [Reproduce the checks](../CONTRIBUTING.md)
 
-The SDK implements **805 of 811 named operations** discovered in public sources. **75** distinct operations passed in homologación, including **63** public reads and **12** authenticated operations. The authenticated run covered WSAA and read-only WSFE requests. No live invoice submission, other fiscal write or production API was tested. Do not treat this snapshot as clearance for fiscal use.
+The SDK implements **805 of 811 named operations** discovered in public sources. **95 of 101** distinct operations checked in homologación passed. These include **63** public reads and **32** authenticated operations across **22** service modules. The latter include WSAA login, WSFE queries and [reference catalogs](#additional-read-only-checks) for agriculture, tax and invoicing. No live invoice submission, other fiscal write or production API was tested. Do not treat this snapshot as clearance for fiscal use.
 
 ## What each count establishes
 
@@ -16,12 +16,13 @@ The SDK implements **805 of 811 named operations** discovered in public sources.
 | SUD restrictions | 3 operations | Handwritten models tested against manual examples. The published WSDL could not be retrieved. |
 | SETI | 7 routes | HTTP exchanges with loopback servers. Includes raw JSON documents for pre-VEP and key-set reads. A separately issued token is required. |
 | Public homologación | 63 passed of 65 attempted | 61 generated SOAP health checks, SETI status and ENYSA version. Two failed endpoints are listed below. |
-| Authenticated homologación | 12 passed of 14 distinct operations | WSAA login, nine WSFE reference catalogs, batch limit and exchange rate. The rate test also checked a business rejection. Two [issuer checks](#issuer-configuration) were inconclusive. |
+| WSAA and WSFE | 12 passed of 14 distinct operations | WSAA login, nine WSFE reference catalogs, batch limit and exchange rate. The rate test also checked a business rejection. Two [issuer checks](#issuer-configuration) were inconclusive. |
+| Additional authenticated catalogs | 20 passed of 22 attempted | All 10 agriculture and 3 tax catalogs passed. In invoicing, 7 of 9 passed. See [results and prerequisites](#additional-read-only-checks). |
 | Production | 0 attempted | Offline checks only. Production API testing is outside this verification plan. |
 
-At least one call was attempted for each of the 65 implemented services. In 63 services at least one response passed its checks. The run included every public method in the SDK, with two attempts for WSFE status and both a status and a version query for ENYSA. Only WSAA and WSFE had authenticated evidence.
+At least one call was attempted for each of the 65 implemented services. In 63 services at least one response passed its checks. The run included every public method in the SDK, with two attempts for WSFE status and both a status and a version query for ENYSA. Authenticated checks reached 24 modules. At least one authenticated operation passed in 22 of them. The public and authenticated counts overlap at the service level.
 
-The 730 implemented operations without a successful live result include two failed public probes, two inconclusive issuer checks and 726 operations without a recorded call. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
+Of the 805 implemented operations, 704 have no recorded call in homologación. Six more did not pass their checks. Two public endpoints failed, two issuer checks were inconclusive and two additional replies did not provide a validated catalog. Private or newly introduced services may be absent from the inventory. Public availability and an account’s permission to call a service are separate questions.
 
 ### Six named gaps
 
@@ -50,7 +51,19 @@ The [HTTP fixture](../src/client/tests.rs) redirects only test builds to a serve
 
 ## Additional read-only checks
 
-The [catalog probe](../tests/reference.rs) is opt-in. With an authorized homologación identity, [configure the private directory](security.md#run-the-read-only-checks) and choose one service. The fixed allowlist accepts no business parameters. The test checks for usable reference data, without printing identifiers or payloads. It does not request permissions.
+On 2026-12-13 the [catalog probe](../tests/reference.rs) checked 22 distinct operations in homologación. Each query used the typed client and a WSAA ticket for its service in homologación. No query took a taxpayer, transaction or document as a search parameter. The counts below cover reference data only. They do not establish the right to retrieve records or submit transactions.
+
+| Area | Passed | What the successful checks returned |
+|---|---:|---|
+| Agriculture | 10 of 10 | Province lists, packaging and goods types |
+| Tax | 3 of 3 | Response codes and states, including the electronic mailbox service |
+| Invoicing | 7 of 9 | Currencies for exports, insurance, both BFE versions and MTXCA, document types and credit invoice rejection reasons |
+
+The SDK decoded the replies to `wsct::consultarMonedas` and `wsfecredagente::obtenerMotivosRechazo`. Neither met the requirement for usable codes and descriptions without errors. A second check after the WSAA login interval identified service errors in both replies. The test distinguishes these from format errors and missing lists. It does not record the error text or determine the cause. Both operations remain **Catalog not validated** in the matrix.
+
+### Repeat a catalog check
+
+The probe is opt-in. With an authorized homologación identity, [configure the private directory](security.md#run-the-read-only-checks) and choose one service. The fixed allowlist accepts no business parameters. The test checks for usable reference data, without printing identifiers or payloads. It does not request permissions.
 
 ```sh
 ARCA_REFERENCE_SERVICE=wscpe cargo test --frozen --no-default-features --features agriculture --test reference reference_catalog -- --ignored --exact
@@ -65,9 +78,13 @@ ARCA_REFERENCE_SERVICE=wscpe cargo test --frozen --no-default-features --feature
 | `invoicing` | `wscdc` | Document types |
 | `invoicing` | `wsfecred`, `wsfecredagente` | Rejection reasons |
 
-These 22 modules use 21 WSAA service identifiers. Both versions of BFE share `wsbfe`. Check the [sandbox mapping](sources.md) before requesting access. Run one selector per invocation with defaults disabled and omit the production feature. Observe the [WSAA login interval](https://www.arca.gob.ar/ws/WSAA/WSAAmanualDev.pdf) even when switching BFE versions.
+These 22 modules use 21 WSAA service identifiers. Check the [sandbox mapping](sources.md) before requesting access. Run one selector per invocation with defaults disabled and omit the production feature. Both BFE versions share `wsbfe`. To check both, use the paired selector below. It passed both queries with one client and a shared ticket. Separate invocations must respect the [WSAA login interval](https://www.arca.gob.ar/ws/WSAA/WSAAmanualDev.pdf).
 
-In the first authorization check, WSAA denied access for four service identifiers before any catalog call. These checks do not count as catalog attempts. Verify the association in [WSASS](https://www.arca.gob.ar/ws/WSASS/WSASS_manual.pdf) before retrying. See the [operation matrix](coverage.md) for calls that actually reached the service.
+```sh
+ARCA_REFERENCE_SERVICE=wsbfe-pair cargo test --frozen --no-default-features --features invoicing --test reference reference_catalog -- --ignored --exact
+```
+
+In the first authorization check, WSAA denied access for four service identifiers before any catalog call. Those checks do not count as catalog attempts. After the necessary test associations were confirmed, all four returned usable catalogs. Verify the association in [WSASS](https://www.arca.gob.ar/ws/WSASS/WSASS_manual.pdf) before retrying. See the [operation matrix](coverage.md) for calls that actually reached the service.
 
 ## Credential checks
 
@@ -107,7 +124,7 @@ The [read-only integration test](../tests/homologation.rs) ran with defaults dis
 | `FECompTotXRequest` | Positive record limit with no business errors. |
 | `FEParamGetCotizacion` | A DOL query returned the expected currency and a positive quote. A deliberately unknown code returned a nonzero business error and no quote. The test does not rely on the wording or assign a specific error cause. |
 
-Each WSFE catalog run covered 11 distinct WSFE operations in 12 exchanges. Adding login gives 12 authenticated operations. A second run after the [WSAA duplicate-login window](https://www.arca.gob.ar/ws/WSAA/WSAAmanualDev.pdf) passed with the stricter rate assertion that checks only the significand. A third run with the current credential loader and redacted diagnostics reproduced all 12 checks. Repeated calls do not increase the count of distinct operations. The [sandbox guide](security.md#run-the-read-only-checks) describes prerequisites, the exact test filter and duplicate-login limits. Additional services require their own associations, some with separate agreements. An invoice end-to-end trial needs an eligible synthetic issuer, point of sale and permitted test data. No automated live test creates an invoice, payment or filing.
+Each WSFE catalog run covered 11 distinct WSFE operations in 12 exchanges. Adding login gives 12 authenticated operations for this test. A second run after the [WSAA duplicate-login window](https://www.arca.gob.ar/ws/WSAA/WSAAmanualDev.pdf) passed with the stricter rate assertion that checks only the significand. A third run with the current credential loader and redacted diagnostics reproduced all 12 checks. Repeated calls do not increase the count of distinct operations. The [sandbox guide](security.md#run-the-read-only-checks) describes prerequisites, the exact test filter and duplicate-login limits. Additional services require their own associations, some with separate agreements. An invoice end-to-end trial needs an eligible synthetic issuer, point of sale and permitted test data. No automated live test creates an invoice, payment or filing.
 
 ### Issuer configuration
 
