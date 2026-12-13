@@ -1,0 +1,40 @@
+# Releasing arca-rs
+
+The [publication workflow](../.github/workflows/publish.yml) runs only when a stable GitHub Release is published. Pushing a tag, editing a draft and publishing a prerelease do not upload a crate. The workflow excludes `v0.1.0`, which must be uploaded manually to create the crate.
+
+## Prepare a version
+
+1. Set the version in [Cargo.toml](../Cargo.toml), refresh the root entry in [Cargo.lock](../Cargo.lock) and update both READMEs and the [changelog](../CHANGELOG.md). Keep the release notes clear about the scope of live verification.
+2. Follow the [contributor checks](../CONTRIBUTING.md). Check [third-party notices](third-party.md) and the distribution file list. Never put local ARCA records, credentials or raw responses in a package.
+3. Push signed commits to `main`. Wait for **Rust SDK** and **Dependency security** on that exact commit. From a clean checkout, run the following checks.
+
+```sh
+cargo package --locked --list
+cargo publish --locked --dry-run --registry crates-io
+```
+
+4. Create an annotated, signed tag named `v` followed by the exact version. Verify it with the maintainer’s trusted signing key. Push just that tag and check its Actions runs. Prepare a GitHub Release draft against the existing tag. Do not move a published tag.
+
+## First upload only
+
+The crate owner needs a [crates.io account with a verified email address](https://doc.rust-lang.org/cargo/reference/publishing.html). Use a short-lived token authorized to publish a new crate. Use the interactive Cargo prompt or an approved credential provider. Keep the token out of shell arguments, logs and version control.
+
+Verify that the clean checkout is the signed `v0.1.0` commit, then do a final dry run. Only after approving the actual upload, run `cargo publish --locked --registry crates-io`. Confirm that the registry checksum matches the SHA-256 of the uploaded archive. Revoke the temporary token and remove any temporary local login. Publish the prepared GitHub Release after confirming the registry entry.
+
+## Subsequent uploads
+
+After the first upload, add a [Trusted Publisher](https://crates.io/docs/trusted-publishing) in the crate’s settings. Match these values exactly.
+
+| Field | Value |
+| --- | --- |
+| Provider | GitHub Actions |
+| Repository owner | `yhibo` |
+| Repository | `arca-rs` |
+| Workflow filename | `publish.yml` |
+| GitHub environment | `crates-io` |
+
+Restrict the GitHub environment to release tags and review its protection rules. No long-lived crates.io secret is needed. Publishing a stable GitHub Release requests an upload. The verification job checks the version, the signed annotated tag and signed commit, membership in the history of `main`, successful push workflows for that commit on `main`, and a fresh dry run. Only the upload job can request an OpenID Connect token. Both jobs check out the same commit.
+
+## After publication
+
+Check the version and downloads on [crates.io](https://crates.io/crates/arca-rs), the [docs.rs build](https://docs.rs/crate/arca-rs/latest/builds) and installation in a fresh project. A version cannot be overwritten. If a workflow fails after upload, check the registry before retrying. Correct a released package in a new patch version. Consider [yanking](https://doc.rust-lang.org/cargo/commands/cargo-yank.html) an affected version if new users should avoid it.

@@ -62,7 +62,7 @@ Use a disposable checkout for the next step. Run `cargo +stable generate-lockfil
 
 - [RustSec](https://rustsec.org/advisories/) and the [project policy](deny.toml) govern advisory checks. Review vulnerabilities, unsoundness reports, unmaintained crates, notices and yanks separately. Keep failures visible. Use `cargo tree --locked --all-features --target all -e features -i NAME@VERSION` to trace the responsible features and paths. Upgrade, replace or remove the dependency and rerun the checks and affected tests. Record the advisory identifier, applicability, mitigation, deadline and remediation plan for unresolved findings. Do not release with an applicable vulnerability.
 - Only crates.io is allowed for third-party packages. Review maintainers, provenance, release history, unsafe code, build scripts, native links, minimum Rust version and transitive cost. Prefer the smallest feature set consistent with safe, correct behavior. Review the impact on binary size and build time for changes to the HTTP, TLS or signing stack.
-- The license check accepts dependency expressions satisfiable with MIT, Apache-2.0 and Unicode-3.0, including development packages. The unpublished root is excluded pending a distribution license. CI verifies that every dependency has a crates.io source. Review notices and native-library terms separately before distribution.
+- The license check covers the SDK and all dependencies, including development packages. It accepts expressions satisfiable with MIT, Apache-2.0 and Unicode-3.0. CI verifies that every dependency has a crates.io source. Review the [third-party notices and native-library terms](docs/third-party.md) separately before distribution.
 - CI rejects duplicate versions across all targets and features, including development dependencies. Keep this check enabled when updating the lockfile. Verify reports from cargo-machete against generated bindings and feature-gated uses before removing a dependency.
 - Check the actual linked OpenSSL version, distribution patch level and [upstream advisories](https://openssl-library.org/news/vulnerabilities/) independently of Cargo. CI refreshes Ubuntu packages before compilation and records installed versions. Runtime deployments need their own patch verification, including the platform certificate store.
 
@@ -94,7 +94,11 @@ Keep all live checks local, read-only and restricted to homologación. Never fal
 
 The [logo](docs/assets/logo.svg), [banner](docs/assets/banner.svg) and [local badges](docs/assets/badges/) render offline. Keep the visible labels and alt text in both languages in sync with [Cargo.toml](Cargo.toml) and the [local verification results](docs/verification.md#quality-gates). Check the layout at phone width and on light and dark backgrounds.
 
-The two GitHub Actions badges show the status of [Rust SDK](https://github.com/yhibo/arca-rs/actions/workflows/ci.yml) and [Dependency security](https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml) on `main`. They need a network connection. Link to a crates.io version only once the crate has been published.
+The two GitHub Actions badges show the status of [Rust SDK](https://github.com/yhibo/arca-rs/actions/workflows/ci.yml) and [Dependency security](https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml) on `main`. The registry, download and documentation badges reflect the public services once a version is available. Check both translations and the [release checklist](docs/releasing.md) before tagging.
+
+## Licensing
+
+The SDK is available under either the [MIT License](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE), at the user’s option. Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in this project, as defined in the Apache License, Version 2.0, will be dual licensed under those terms without additional conditions.
 
 ## Submit a change
 
