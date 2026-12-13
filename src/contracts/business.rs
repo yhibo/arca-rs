@@ -1,6 +1,7 @@
 //! Handwritten business cases complement the generated one-vector-per-operation tests.
 //! All identifiers, dates, amounts, alerts and attachments are synthetic.
 #![cfg(any(
+    feature = "invoicing",
     feature = "agriculture",
     feature = "customs",
     feature = "registry",
@@ -384,4 +385,118 @@ fn electronic_inbox_requires_a_typed_items_container_even_on_an_empty_page() {
             Err(Error::Malformed(_))
         ));
     }
+}
+
+// These fragments model error-only and incomplete results. The same error
+// collection is valid for a neighboring operation in each service.
+#[cfg(any(feature = "invoicing", feature = "agriculture"))]
+const ARRAY_ERRORS: &str = "<arrayErrores><codigoDescripcion><codigo>1</codigo>\
+    <descripcion>TEST</descripcion></codigoDescripcion></arrayErrores>";
+
+#[cfg(any(feature = "invoicing", feature = "agriculture"))]
+fn diagnostic_response<R: Operation>(
+    result: &str,
+    fields: &str,
+    errors: &str,
+) -> Result<R::Response, Error> {
+    let root = R::ROUTE.output;
+    let ns = R::ROUTE.service.namespace;
+    decode::<R>(&format!(
+        "<m:{root} xmlns:m='{ns}'><{result}>{fields}{errors}</{result}></m:{root}>"
+    ))
+}
+
+#[cfg(feature = "invoicing")]
+#[test]
+fn credit_errors_cannot_replace_a_required_history() {
+    use crate::services::wsfecred::{
+        ConsultarHistorialEstadosComprobante, ConsultarHistorialEstadosCtaCte, ObtenerRemitos,
+    };
+    // All-zero selectors are intentionally invalid. The identifier is present,
+    // but the required history is absent.
+    let account = "<idCtaCte><codCtaCte>0</codCtaCte></idCtaCte>";
+    let invoice = "<idComprobante><CUITEmisor>0</CUITEmisor><codTipoCmp>0</codTipoCmp>\
+                   <ptoVta>0</ptoVta><nroCmp>0</nroCmp></idComprobante>";
+    assert!(matches!(
+        diagnostic_response::<ConsultarHistorialEstadosCtaCte>(
+            "consultarHistorialEstadosCtaCteReturn",
+            account,
+            ARRAY_ERRORS
+        ),
+        Err(Error::Malformed("arrayHistorialEstados"))
+    ));
+    assert!(matches!(
+        diagnostic_response::<ConsultarHistorialEstadosComprobante>(
+            "consultarHistorialEstadosComprobanteReturn",
+            invoice,
+            ARRAY_ERRORS
+        ),
+        Err(Error::Malformed("arrayHistorialEstados"))
+    ));
+    let control = diagnostic_response::<ObtenerRemitos>("obtenerRemitosReturn", "", ARRAY_ERRORS)
+        .unwrap()
+        .obtener_remitos_return;
+    assert!(control.array_ids_remitos.is_none());
+    assert_eq!(
+        control.array_errores.unwrap().codigo_descripcion[0].descripcion,
+        "TEST"
+    );
+}
+
+#[cfg(feature = "agriculture")]
+#[test]
+fn grain_errors_cannot_replace_a_certificate_or_a_nonempty_list() {
+    use crate::services::wslpg::{
+        CgBuscarCertConSaldoDisponible, CgBuscarCtg, CgConsultarXCoe, CgConsultarXNroOrden,
+        LiquidacionXCoeConsultar,
+    };
+    let errors =
+        "<errores><error><codigo>1</codigo><descripcion>TEST</descripcion></error></errores>";
+    assert!(matches!(
+        diagnostic_response::<CgConsultarXCoe>("oReturn", "", errors),
+        Err(Error::Malformed("autorizacion"))
+    ));
+    assert!(matches!(
+        diagnostic_response::<CgConsultarXNroOrden>("oReturn", "", errors),
+        Err(Error::Malformed("autorizacion"))
+    ));
+    assert!(matches!(
+        diagnostic_response::<CgBuscarCtg>("oReturn", "", errors),
+        Err(Error::Malformed(reason)) if reason.starts_with("CgBuscarCtgReturnType.ctg length")
+    ));
+    assert!(matches!(
+        diagnostic_response::<CgBuscarCertConSaldoDisponible>("oReturn", "", errors),
+        Err(Error::Malformed(reason)) if reason.starts_with("CgBuscarCertConSaldoDisponibleReturnType.certificado length")
+    ));
+    let control = diagnostic_response::<LiquidacionXCoeConsultar>("liqConsReturn", "", errors)
+        .unwrap()
+        .liq_cons_return;
+    assert!(control.liquidacion.is_none());
+    assert_eq!(control.errores.unwrap().error[0].descripcion, "TEST");
+}
+
+#[cfg(feature = "agriculture")]
+#[test]
+fn sugar_errors_cannot_replace_a_required_dispatch_history() {
+    use crate::services::wsremazucar::{ConsultarCodigosDomicilio, ConsultarEstadosRemito};
+    assert!(matches!(
+        diagnostic_response::<ConsultarEstadosRemito>(
+            "consultarEstadosRemitoReturn",
+            "",
+            ARRAY_ERRORS
+        ),
+        Err(Error::Malformed("arrayEstadosRemito"))
+    ));
+    let control = diagnostic_response::<ConsultarCodigosDomicilio>(
+        "consultarCodigosDomicilioReturn",
+        "",
+        ARRAY_ERRORS,
+    )
+    .unwrap()
+    .consultar_codigos_domicilio_return;
+    assert!(control.array_domicilios.is_none());
+    assert_eq!(
+        control.array_errores.unwrap().codigo_descripcion[0].descripcion,
+        "TEST"
+    );
 }

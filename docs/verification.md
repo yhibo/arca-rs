@@ -186,6 +186,8 @@ The remaining registry probes used an impossible identifier. They cannot confirm
 
 The read-only checks covered 107 operations with test inputs in homologación. The original 96 used fixed document numbers, bounded date ranges and deliberately invalid identifiers. Another 11 covered six Constancia operations, one A10 lookup, three A13 queries and one WSAPOC lookup. Each list request supplied a single impossible identifier. The runners kept credentials outside the checkout, discarded replies and recorded only operation names with the label **Synthetic check**. This label covers negative tests and responses that could not be validated. A rejection can exercise error handling without demonstrating that an authorized caller can retrieve a valid record.
 
+**Incomplete error responses.** [Regression tests](../src/contracts/business.rs) cover seven reads on WSFECRED, WSLPG and WSREMAZUCAR. When a required history or certificate field cannot be read, or a required list is empty, the SDK returns `Error::Malformed`. Three controls show that a response containing only errors is accepted where the operation makes its result fields optional. Inspect the error collection before using the result. These fixtures are synthetic and the operation counts above exclude repeat attempts.
+
 The remaining 199 reads have different prerequisites. 176 use 25 WSAA service names and five require confirmation of the service profile. Four SETI reads use WSAUTH. Seven WSCPE queries need an isolated test context and five queries lack filters that would limit results to test records. Two further WSAPOC methods retrieve lists for all cases or a range of publication dates. A WSAA ticket request alone never counts as a call to a business operation.
 
 **Side effects.** The [agent manual, p. 25](https://servicioscf.afip.gob.ar/facturadecreditoelectronica/documentos/Manual_Desarrollador_WSFECREDAGENTE-1.1.0.pdf#page=25) states that `wsfecredagente::consultarFacturasInformadas` moves available invoices to pending confirmation. The SDK treats it as a write. It was tested only on loopback. Reconcile any `Error::Uncertain` before deciding whether to retry.
@@ -194,15 +196,15 @@ The remaining 199 reads have different prerequisites. 176 use 25 WSAA service na
 
 ## Quality gates
 
-The all-feature tests, formatting and Clippy were repeated after the write classification changed. The other gates and coverage figures below refer to the preceding snapshot.
+The default and all-feature tests, formatting and Clippy were repeated after the write classification and diagnostic tests changed. The other gates and coverage figures below refer to the preceding snapshot.
 
 Local runs used Rust 1.99.1 and 1.100.1 with the checked-in lockfile. The six principal checks and all three test configurations passed on 1.100.1. A toolchain change interrupted the initial coverage link. The rerun used 1.100.1 throughout. CI is configured for Linux. Hosted CI has not run. See [exact commands](../CONTRIBUTING.md).
 
 | Check | Local result |
 |---|---|
 | Formatting, all-target all-feature Clippy with warnings denied, default all-target check | Passed |
-| All features | 899 library tests, 5 integration tests and 10 doctests passed. 73 cases ignored by default, covering live probes and a microbenchmark. |
-| Default and minimal feature sets | 252 and 86 tests passed respectively, including doctests. |
+| All features | 902 library tests, 5 integration tests and 10 doctests passed. 73 cases ignored by default, covering live probes and a microbenchmark. |
+| Default and minimal feature sets | 253 and 86 tests passed respectively, including doctests. |
 | Feature isolation | All seven features passed individual test runs with defaults disabled. An earlier run checked all 21 two-feature pairs across all targets on macOS arm64. The all-feature build passed. Intermediate groups of three to six features were not exhaustively tested. |
 | Documentation | 6 default doctests passed. Both default and all-feature rustdoc builds passed with warnings denied. The published names and response links for 797 SOAP operations, 7 SETI method anchors and the public WSAA setup and execution path were checked against the rendered HTML. Compile-only live examples were never executed as doctests. |
 | Compatibility | Rust 1.90.0 passed a locked all-feature check across all targets, including examples and tests. |
@@ -211,7 +213,7 @@ Local runs used Rust 1.99.1 and 1.100.1 with the checked-in lockfile. The six pr
 
 ### Feature runs
 
-Each row is a separate offline `cargo test --workspace --frozen --no-default-features --features <feature>` run. The counts include shared core tests and doctests, so adding rows would double-count cases. The production feature only compiles and exercises local behavior. The live checks above are separate.
+Each row records an earlier isolated run, before the three additional error-response tests. The command was `cargo test --workspace --frozen --no-default-features --features <feature>` run. The counts include shared core tests and doctests, so adding rows would double-count cases. The production feature only compiles and exercises local behavior. The live checks above are separate.
 
 | Feature | Passed | Ignored by default |
 |---|---:|---:|
