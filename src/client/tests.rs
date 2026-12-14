@@ -209,6 +209,24 @@ impl Drop for Fixture {
 }
 
 #[tokio::test]
+async fn explicit_login_warms_wsaa_without_a_business_request() {
+    let mut server = Fixture::new(identity(), vec![reply(200, test_response())]).await;
+    assert!(matches!(
+        server.client.authenticate::<FeDummy>().await,
+        Err(Error::Configuration(_))
+    ));
+    for _ in 0..2 {
+        server
+            .client
+            .authenticate::<FeCompUltimoAutorizado>()
+            .await
+            .unwrap();
+    }
+    assert!(server.next("").contains("loginCms"));
+    server.assert_finished();
+}
+
+#[tokio::test]
 async fn authenticated_lookup_uses_one_ticket_across_clones_and_preserves_warnings() {
     let mut server = Fixture::new(
         identity().ticket_service("wsfev1", "unwanted-override"),
@@ -305,6 +323,10 @@ async fn dummy_needs_no_identity_and_never_sends_one() {
 #[tokio::test]
 async fn configuration_failures_are_local() {
     let mut server = Fixture::new(Client::builder(), vec![]).await;
+    assert!(matches!(
+        server.client.authenticate::<FeCompUltimoAutorizado>().await,
+        Err(Error::Configuration(_))
+    ));
     assert!(matches!(
         server.client.execute(&lookup()).await,
         Err(Error::Configuration(_))

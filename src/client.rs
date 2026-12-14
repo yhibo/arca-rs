@@ -213,6 +213,38 @@ impl Client {
         self.0.identity.as_ref().map(|(id, _)| id)
     }
 
+    /// Acquire or reuse a WSAA ticket for an authenticated operation.
+    ///
+    /// This checks WSAA access without sending a business request. The ticket
+    /// stays inside the client and the configured ticket store. A successful
+    /// login does not establish the represented party's business permissions.
+    ///
+    /// # Errors
+    /// Returns a configuration error for public operations, missing credentials
+    /// or unavailable routes. Propagates WSAA and ticket-store errors.
+    pub async fn authenticate<R: Operation>(&self) -> Result<(), Error> {
+        let route = R::ROUTE;
+        let service = route.service;
+        let endpoint = match self.0.environment {
+            Environment::Homologation => service.sandbox,
+            Environment::Production => service.production,
+        };
+        if !route.authenticated || endpoint.is_empty() {
+            return Err(Error::Configuration(
+                "expected an authenticated route in this environment",
+            ));
+        }
+        let (_, auth) = self
+            .0
+            .identity
+            .as_ref()
+            .ok_or(Error::Configuration("set a client identity"))?;
+        let audience =
+            service.audience(self.0.environment, self.0.tickets.get(service.id).copied())?;
+        auth.ticket(audience, &self.0.http).await?;
+        Ok(())
+    }
+
     /// Execute a typed request exactly once using the current Tokio runtime.
     ///
     /// An HTTP success may still contain business errors, warnings or partial
