@@ -1,6 +1,6 @@
 use arca_rs_documents::Authorization;
 
-use crate::{Copies, Error, Paper, Print};
+use crate::{Copies, Error, Form, Paper, Print};
 
 const MM: f32 = 72.0 / 25.4;
 const MAX_LINES: usize = 4_096;
@@ -19,14 +19,19 @@ pub(crate) struct Layout {
 }
 
 impl Layout {
-    pub fn for_paper(paper: Paper) -> Self {
+    pub fn for_paper(paper: Paper, custom_margin: Option<u8>) -> Result<Self, Error> {
         // Courier and Courier-Bold use a fixed advance of 600 units per em.
-        let (width, margin, size, qr, capacity) = match paper {
-            Paper::A4 => (210., 16., 11., 42., 32),
-            Paper::Roll58 => (58., 5., 8., 42., 48),
-            Paper::Roll80 => (80., 4., 9., 46., 48),
+        let (width, default, margins, size, qr, capacity) = match paper {
+            Paper::A4 => (210., 16, 12..=20, 11., 42., 32),
+            Paper::Roll58 => (58., 5, 5..=8, 8., 42., 48),
+            Paper::Roll80 => (80., 4, 4..=14, 9., 46., 48),
         };
-        Self {
+        let selected = custom_margin.unwrap_or(default);
+        if !margins.contains(&selected) {
+            return Err(Error::Margin);
+        }
+        let margin = f32::from(selected);
+        Ok(Self {
             width: width * MM,
             margin: margin * MM,
             size,
@@ -34,7 +39,7 @@ impl Layout {
             leading: size * 1.45,
             capacity,
             cols: (((width - 2. * margin) * MM) / (size * 0.6)).floor() as usize,
-        }
+        })
     }
 
     pub fn height(&self, paper: Paper, rows: usize, logo: bool, qr: bool) -> f32 {
@@ -51,6 +56,7 @@ impl Layout {
 pub(crate) struct Row {
     pub bytes: Vec<u8>,
     pub bold: bool,
+    pub keep_next: bool,
 }
 
 struct Rows {
@@ -91,6 +97,7 @@ impl Rows {
             self.rows.push(Row {
                 bytes: rest[..end].to_vec(),
                 bold,
+                keep_next: false,
             });
             rest = &rest[end..];
             if rest.first() == Some(&b' ') {
@@ -113,7 +120,8 @@ impl Print<'_> {
         }
     }
 
-    pub(crate) fn rows(&self, cols: usize) -> Result<Vec<Row>, Error> {
+    pub(crate) fn rows(&self, style: &Layout) -> Result<Vec<Row>, Error> {
+        let cols = style.cols;
         if let Some(logo) = self.logo
             && (!(1..=MAX_LOGO).contains(&logo.width)
                 || !(1..=MAX_LOGO).contains(&logo.height)
@@ -132,6 +140,11 @@ impl Print<'_> {
         if self.issuer.trim().is_empty() {
             return Err(Error::Text);
         }
+        if let Some(details) = self.details {
+            let doc = self.document.ok_or(Error::Field("approval"))?;
+            let title = details.title(doc, self.items)?;
+            out.push(title, true)?;
+        }
         out.push(self.issuer, true)?;
         if let Some(doc) = self.document {
             let d = doc.data();
@@ -144,6 +157,9 @@ impl Print<'_> {
                 true,
             )?;
             out.push(&format!("Fecha {}", d.issue_date), false)?;
+            if let Some(details) = self.details {
+                details.disclosures(|text| out.push(text, false))?;
+            }
             if let Some(r) = d.recipient {
                 out.push(
                     &format!("Receptor {} / {}", r.document_type, r.document_number),
@@ -155,11 +171,15 @@ impl Print<'_> {
             out.push(line, false)?;
         }
         let mut sum = 0_i128;
-        for item in self.items {
+        for (index, item) in self.items.iter().enumerate() {
             if item.description.trim().is_empty() {
                 return Err(Error::Text);
             }
             sum += i128::from(item.hundredths);
+            if matches!(self.details.map(|d| d.form), Some(Form::Tourism { refund_index, .. }) if refund_index == index)
+            {
+                out.push("REINTEGRO IVA", true)?;
+            }
             out.push(item.description, false)?;
             let n = item.hundredths.unsigned_abs();
             let sign = if item.hundredths < 0 { "-" } else { "" };
@@ -171,6 +191,9 @@ impl Print<'_> {
                 row.bytes.resize(cols - price.len(), b' ');
                 row.bytes.extend_from_slice(price.as_bytes());
             } else {
+                if let Some(row) = out.rows.last_mut() {
+                    row.keep_next = true;
+                }
                 out.push(&format!("{price:>cols$}"), false)?;
             }
         }
@@ -180,6 +203,7 @@ impl Print<'_> {
             {
                 return Err(Error::Total);
             }
+            let total = out.rows.len();
             out.push(&format!("TOTAL {} {}", d.currency, d.amount), true)?;
             out.push(&format!("Cotización {}", d.exchange_rate), false)?;
             let auth = match d.authorization {
@@ -187,8 +211,21 @@ impl Print<'_> {
                 Authorization::Caea(code) => format!("CAEA {code}"),
             };
             out.push(&auth, true)?;
-        }
-        if !self.footer.is_empty() {
+            // Keep a short footer with the authorization and the final QR.
+            // Longer disclosures can still paginate independently.
+            let last_auth = out.rows.len() - 1;
+            if !self.footer.is_empty() {
+                out.push(self.footer, false)?;
+            }
+            let through = if out.rows.len() - total <= style.capacity {
+                out.rows.len() - 1
+            } else {
+                last_auth
+            };
+            for row in &mut out.rows[total..through] {
+                row.keep_next = true;
+            }
+        } else if !self.footer.is_empty() {
             out.push(self.footer, false)?;
         }
         Ok(out.rows)

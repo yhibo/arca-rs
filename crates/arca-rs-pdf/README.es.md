@@ -34,4 +34,49 @@ La aplicación aporta el detalle, las leyendas y los datos obligatorios de su r�
 - Se admiten hasta 4096 líneas después del ajuste y 128 KiB de entrada, incluidos los campos generados. Se pagina el resultado. `write_to` valida y arma el PDF completo en memoria antes de escribir. Protegé el archivo y descartá las salidas parciales si falla la escritura.
 - Imprimí en tamaño real. Comprobá ancho, papel, controlador y legibilidad del QR en tu impresora. Las pruebas digitales no verifican la impresión en papel.
 
+## Elegir un modelo
+
+Usá `Print::from_approval` con un `Document` confirmado y los datos originales de la venta. Con la aprobación de una factura C, los nombres y la lista de importes, podés generar un triplicado.
+
+```rust
+use arca_rs_pdf::{Copies, Details, Form, Paper, Print};
+
+let pdf = Print::from_approval(receipt.document()?, Details {
+    issuer,
+    customer,
+    expires: receipt.expires_on(),
+    items,
+    form: Form::Domestic,
+})
+.copies(Copies::Triplicate)
+.margin_mm(16)
+.render(Paper::A4)?;
+```
+
+Se validan los nombres, el detalle no vacío, el total exacto y que la autorización venza el día de emisión o después. Las fechas admiten `YYYY-MM-DD` o `YYYYMMDD`. El nombre del cliente y cada texto específico del modelo admiten hasta 4096 bytes. Tu aplicación confirma la autorización, elige el modelo, completa las leyendas con `lines` y verifica la [ubicación obligatoria de los datos](https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-1415-2003-81316/actualizacion).
+
+| Modelo | Códigos | Controles específicos |
+|---|---|---|
+| `Domestic` | 1, 6, 11 | A común, B, C |
+| `DeclaredAccount`, `Withholding` | 1, 51 | [Leyendas de A](https://github.com/yhibo/arca-rs/blob/main/docs/regimes.es.md) desde el 01/12/2025. El código 1 por sí solo no permite elegir la leyenda. |
+| `Export` | 19 | Destino e identificador del cliente |
+| `Tourism` | 195 | Residencia, documento de viaje e índice de un ítem negativo de reintegro de IVA |
+| `CreditInvoice` | 201, 206, 211 | Receptor tipo 80, lugar, vencimiento, importe en letras y una CBU de 22 dígitos distinta de cero o alias. Verificá aparte la titularidad, los dígitos de control y el [texto legal](https://biblioteca.arca.gob.ar/dcp/LEY_C_027440_2018_05_09). |
+| `Note` | 2–3, 7–8, 12–13, 20–21, 202–203, 207–208, 212–213 | Una factura original con clase, emisor, datos de receptor y moneda coincidentes y fecha anterior o igual a la nota |
+
+Para [exportación](https://www.arca.gob.ar/ws/documentacion/manuales/WSFEX-Manualparaeldesarrollador_V3.1.1_ARCA.pdf) y [turismo](https://www.arca.gob.ar/ws/documentacion/manuales/Manual_Desarrollador_WSCT_v1.6.4.pdf), cotejá la respuesta con la solicitud guardada antes de armar el `Document`. Copiá el CAE y su vencimiento de la respuesta confirmada. Conservá la moneda, la cotización, los importes y el cliente originales de la operación. Tu aplicación debe trasladar esos campos de forma explícita. Frená ante datos faltantes o inconsistentes.
+
+## Reimprimir y verificar
+
+Autorizá el acceso y verificá la integridad del archivo, el ambiente y su asociación con el comprobante. `ArchivedPdf::from_trusted(&saved, &bytes)?` solo revisa el inicio y fin del PDF. `archive.reprint_to(&expected, writer)?` compara el documento guardado con el esperado y copia los bytes originales sin cambios. Usá esta vía para las M electrónicas históricas. Separá el proceso de impresión del de emisión.
+
+Configurá `margin_mm` entre 12 y 20 en A4, 5 y 8 en 58 mm o 4 y 14 en 80 mm. El PDF referencia dos fuentes estándar sin incluir sus archivos. Para verificar límites de página, copias, descuentos, fuentes y contenido del QR a 203 y 300 dpi, usá Python con PyMuPDF, Pillow y zxing-cpp desde la raíz del workspace. La prueba opcional procesa seis PDF de ejemplo en memoria, uno por vez.
+
+```sh
+cargo test --frozen -p arca-rs-pdf --all-features
+python -B crates/arca-rs-pdf/tests/verify_layout.py target/debug/examples/receipt
+```
+
+Usá el modo `long` del ejemplo para probar en papel los triplicados de varias páginas, el contraste y el corte. Para medir solo el generador en macOS, ejecutá `/usr/bin/time -l target/debug/examples/receipt 58 long >/dev/null` y repetí con `80` y `a4`. En una prueba local sin optimizaciones en Apple silicon los tres comprobantes largos ocuparon 43.169, 39.650 y 28.024 bytes respectivamente, con un pico de memoria residente de hasta 2.228.224 bytes. Los valores dependen de la compilación, la plataforma y el documento.
+
 Licencia MIT OR Apache-2.0.

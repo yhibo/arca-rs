@@ -21,6 +21,8 @@ use arca_rs_documents::Document;
 
 mod layout;
 mod render;
+mod template;
+pub use template::{Account, ArchivedPdf, Details, Form};
 
 /// Physical media. Thermal media reserve space for the printer's margins.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -79,12 +81,14 @@ pub struct Logo<'a> {
 #[must_use]
 pub struct Print<'a> {
     document: Option<&'a Document>,
+    details: Option<Details<'a>>,
     issuer: &'a str,
     lines: &'a [&'a str],
     items: &'a [Item<'a>],
     footer: &'a str,
     copies: Copies,
     logo: Option<Logo<'a>>,
+    margin_mm: Option<u8>,
 }
 
 impl fmt::Debug for Print<'_> {
@@ -99,12 +103,14 @@ impl<'a> Print<'a> {
     pub fn draft(issuer: &'a str) -> Self {
         Self {
             document: None,
+            details: None,
             issuer,
             lines: &[],
             items: &[],
             footer: "",
             copies: Copies::Original,
             logo: None,
+            margin_mm: None,
         }
     }
 
@@ -114,6 +120,25 @@ impl<'a> Print<'a> {
             document: Some(document),
             ..Self::draft(issuer)
         }
+    }
+
+    /// Bind commercial details to an already approved or reconciled document.
+    /// This requires signed item totals, named parties and a compatible form.
+    /// Validation runs on the final job, before writing any bytes.
+    pub fn from_approval(document: &'a Document, details: Details<'a>) -> Self {
+        Self {
+            details: Some(details),
+            items: details.items,
+            ..Self::new(document, details.issuer)
+        }
+    }
+
+    /// Set a symmetric print margin in whole millimeters. Safe ranges are
+    /// 12–20 on A4, 5–8 on 58 mm and 4–14 on 80 mm rolls. The renderer
+    /// checks the range against the selected paper and reflows the text.
+    pub fn margin_mm(mut self, millimeters: u8) -> Self {
+        self.margin_mm = Some(millimeters);
+        self
     }
 
     /// Set additional disclosures, address, receiver and tax information.
@@ -185,6 +210,15 @@ pub enum Error {
     /// Priced items do not add up to the authorized amount.
     #[error("item sum differs from document total")]
     Total,
+    /// The selected margin is outside the supported printable area.
+    #[error("unsupported margin for this paper")]
+    Margin,
+    /// The document and the supplied commercial details cannot be reconciled.
+    #[error("missing or incompatible print field: {0}")]
+    Field(&'static str),
+    /// The archive is incomplete or belongs to a different document.
+    #[error("unmatched archived document")]
+    Archive,
     /// Unable to produce a QR code for the given input.
     #[error("cannot encode the document QR")]
     Qr,

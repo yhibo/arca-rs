@@ -34,4 +34,49 @@ The application supplies the required tax, item and commercial disclosures for i
 - Up to 4096 wrapped lines with a 128 KiB layout input budget including generated fields. Jobs are paginated. `write_to` validates and buffers the completed PDF before writing. Protect the output and dispose of partial files on I/O failure.
 - Print at actual size. Check the printable width, paper, driver and QR readability on the target hardware. Automated raster tests do not replace a physical test.
 
+## Select a form
+
+Use `Print::from_approval` for a confirmed `Document` and the original commercial details. For example, given an approved Factura C, the names and a slice of priced items, the following produces a triplicate.
+
+```rust
+use arca_rs_pdf::{Copies, Details, Form, Paper, Print};
+
+let pdf = Print::from_approval(receipt.document()?, Details {
+    issuer,
+    customer,
+    expires: receipt.expires_on(),
+    items,
+    form: Form::Domestic,
+})
+.copies(Copies::Triplicate)
+.margin_mm(16)
+.render(Paper::A4)?;
+```
+
+The renderer checks names, a nonempty item list, the exact total and an authorization expiry on or after issue. Dates accept `YYYY-MM-DD` or `YYYYMMDD`. Customer and profile text fields have a 4096-byte limit each. The host confirms the approval, chooses the form, supplies missing disclosures via `lines` and checks the [required placement](https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-1415-2003-81316/actualizacion) before use.
+
+| Form | Codes | Profile checks |
+|---|---|---|
+| `Domestic` | 1, 6, 11 | Ordinary A, B, C |
+| `DeclaredAccount`, `Withholding` | 1, 51 | [Class A headings](https://github.com/yhibo/arca-rs/blob/main/docs/regimes.md) from 2025-12-01. Code 1 alone cannot determine the heading. |
+| `Export` | 19 | Destination and customer ID |
+| `Tourism` | 195 | Residence, travel document and index of a negative VAT refund item |
+| `CreditInvoice` | 201, 206, 211 | Recipient type 80, place, due date, amount in words and a nonzero 22-digit CBU or alias. Verify account ownership, checksum and [legal wording](https://biblioteca.arca.gob.ar/dcp/LEY_C_027440_2018_05_09) separately. |
+| `Note` | 2–3, 7–8, 12–13, 20–21, 202–203, 207–208, 212–213 | One original invoice with the matching class, issuer, recipient data, currency and an issue date no later than the note |
+
+For [exports](https://www.arca.gob.ar/ws/documentacion/manuales/WSFEX-Manualparaeldesarrollador_V3.1.1_ARCA.pdf) and [tourism](https://www.arca.gob.ar/ws/documentacion/manuales/Manual_Desarrollador_WSCT_v1.6.4.pdf), correlate the response with the saved request before constructing a `Document`. Copy the confirmed CAE and its expiry from the matched reply. Keep the original currency, rate, amounts and customer from that transaction. The application maps these values explicitly. Stop on missing or inconsistent evidence.
+
+## Reprint and verify
+
+Authenticate the reader and verify the archive's integrity, environment and document binding first. `ArchivedPdf::from_trusted(&saved, &bytes)?` checks PDF framing only. Call `archive.reprint_to(&expected, writer)?` to compare the saved document with the expected one and copy the original bytes unchanged. Use this path for historical electronic M invoices. Keep the print worker separate from issuance.
+
+Set `margin_mm` within 12–20 on A4, 5–8 on 58 mm or 4–14 on 80 mm. Both standard PDF fonts are referenced without embedding font files. To check page boundaries, copy labels, discounts, fonts and QR payloads at 203 and 300 dpi, use Python with PyMuPDF, Pillow and zxing-cpp from the workspace root. This optional test processes six example PDFs in memory, one job at a time.
+
+```sh
+cargo test --frozen -p arca-rs-pdf --all-features
+python -B crates/arca-rs-pdf/tests/verify_layout.py target/debug/examples/receipt
+```
+
+Use the `long` example mode for physical tests of multi-page triplicates, contrast and paper cutting. To measure the renderer alone on macOS, run `/usr/bin/time -l target/debug/examples/receipt 58 long >/dev/null` and repeat with `80` and `a4`. In one local debug build on Apple silicon the three long jobs produced 43,169, 39,650 and 28,024 bytes respectively, with peak resident memory up to 2,228,224 bytes. These figures depend on the build, platform and document.
+
 Licensed under MIT OR Apache-2.0.

@@ -12,7 +12,7 @@ keywords = ["arca", "afip", "argentina", "pdf", "qr"]
 categories = ["finance", "rendering"]
 publish = ["crates-io"]
 include = [
-    "/src/**/*.rs", "/examples/**/*.rs", "/tests/**/*.rs", "/README*.md",
+    "/src/**/*.rs", "/examples/**/*.rs", "/tests/**/*.rs", "/tests/verify_layout.py", "/README*.md",
     "/LICENSE-MIT", "/LICENSE-APACHE",
 ]
 

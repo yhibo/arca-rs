@@ -159,8 +159,8 @@ impl Page<'_> {
 }
 
 pub(crate) fn render(job: &Print<'_>, paper: Paper) -> Result<Vec<u8>, Error> {
-    let style = Layout::for_paper(paper);
-    let rows = job.rows(style.cols)?;
+    let style = Layout::for_paper(paper, job.margin_mm)?;
+    let rows = job.rows(&style)?;
     let mut pdf = Pdf::new();
     pdf.catalog(CATALOG).pages(PAGES);
     for (id, font) in [(REGULAR, Name(b"Courier")), (BOLD, Name(b"Courier-Bold"))] {
@@ -179,11 +179,25 @@ pub(crate) fn render(job: &Print<'_>, paper: Paper) -> Result<Vec<u8>, Error> {
             .bits_per_component(8);
         image.color_space().device_gray();
     }
-    let count = rows.len().div_ceil(style.capacity);
+    let mut pages = Vec::with_capacity(rows.len().div_ceil(style.capacity));
+    let mut remaining = rows.as_slice();
+    while !remaining.is_empty() {
+        let mut end = remaining.len().min(style.capacity);
+        while end > 0 && remaining[end - 1].keep_next {
+            end -= 1;
+        }
+        if end == 0 {
+            return Err(Error::Limit);
+        }
+        let (page, rest) = remaining.split_at(end);
+        pages.push(page);
+        remaining = rest;
+    }
+    let count = pages.len();
     let mut ids = Vec::with_capacity(count * job.labels().len());
     let mut next = FIRST_PAGE;
     for label in job.labels() {
-        for (index, chunk) in rows.chunks(style.capacity).enumerate() {
+        for (index, chunk) in pages.iter().enumerate() {
             let id = next.bump();
             ids.push(id);
             Page {
