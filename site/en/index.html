@@ -264,18 +264,52 @@ tokio = { version = <span class="str">"1"</span>, features = [
     <h2 id="packages-title">Workspace tools</h2>
     <p>Available in the development source. The 0.1.0 release on crates.io retains its original API.</p>
     <dl>
-      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.md"><code>arca-rs-invoicing</code></a></dt><dd>Validate A, B and C invoices, notes and batches. Use <code>specialized</code> to prepare MTXCA, export, tourism and MiPyME credit operations.</dd></div>
+      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.md"><code>arca-rs-invoicing</code></a></dt><dd>Check A, B and C vouchers, notes and batches. Reconcile each number separately. Enable <code>specialized</code> for MTXCA, export, tourism and MiPyME credit.</dd></div>
       <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.md"><code>arca-rs-documents</code></a></dt><dd>Build and check ARCA QR data from a confirmed authorization, offline and without certificates.</dd></div>
       <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/README.md"><code>arca-rs-pdf</code></a></dt><dd>Render A4 PDFs and 58 or 80 mm receipts. Drafts are visibly marked and omit the QR.</dd></div>
       <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.md"><code>arca-rs-postgres</code></a></dt><dd>Share encrypted WSAA tickets across replicas with representation checks and concurrency control.</dd></div>
       <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-sqlx/README.md"><code>arca-rs-sqlx</code></a></dt><dd>Reuse a SQLx <code>PgPool</code> and the same PostgreSQL migration. Requires Rust 1.94 or newer.</dd></div>
-      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-workflows/README.md"><code>arca-rs-workflows</code></a></dt><dd>Prepare CTG, order or COE queries. Validate SIRE withholdings and compare bond or surety vouchers.</dd></div>
+      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-workflows/README.md"><code>arca-rs-workflows</code></a></dt><dd>Review waybills and grain settlements. Match filings, withholdings, bonds and surety vouchers against the original request.</dd></div>
       <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-registry/README.md"><code>arca-rs-registry</code></a></dt><dd>Search by document or CUIT. Handle multiple matches and review the evidence behind a VAT classification.</dd></div>
-      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.md"><code>arca-rs-checks</code></a></dt><dd>Compare CAE, CAEA and CAI in pesos. An opt-in foreign currency path for CAE and CAEA has local tests only.</dd></div>
+      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.md"><code>arca-rs-checks</code></a></dt><dd>Prepare a CAE, CAEA or CAI lookup. Validate each QR in a batch using <code>qr wscdc</code> with the <code>checks</code> CLI feature.</dd></div>
     </dl>
     <p class="terminal">Use <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md"><code>arca-rs-cli</code></a> to inspect the recorded evidence without connecting to ARCA. <a href="https://github.com/yhibo/arca-rs/blob/main/docs/workspace.md">Workspace guide ↗</a></p>
-    <p>Lost a response? Review the lookups in <code>recovery</code> and compare the results with your original request before deciding how to proceed.</p>
-    <code class="sample-call">cargo run --locked -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar</code>
+    <div class="lab">
+      <h3>Try it locally</h3>
+      <p>Run these examples from the workspace root. No certificate required.</p>
+      <div id="lab-options" role="group" aria-label="Local example" hidden>
+        <button type="button" aria-controls="demo-loss" aria-pressed="true">Lost response</button>
+        <button type="button" aria-controls="demo-registry" aria-pressed="false">Registry</button>
+        <button type="button" aria-controls="demo-pdf" aria-pressed="false">80 mm receipt</button>
+        <button type="button" aria-controls="demo-checks" aria-pressed="false">WSCDC</button>
+        <button type="button" aria-controls="demo-sqlx" aria-pressed="false">SQLx</button>
+      </div>
+      <div class="exercise" id="demo-loss">
+        <h4>Lost response</h4>
+        <div class="shell"><code>cargo run --locked -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar</code><button type="button" hidden>Copy</button></div>
+        <p>Look for <code>FECompConsultar</code> under <code>recovery</code>. Keep the request and verify each number before deciding how to proceed.</p>
+      </div>
+      <div class="exercise" id="demo-registry">
+        <h4>Registry</h4>
+        <div class="shell"><code>cargo run --locked -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13</code><button type="button" hidden>Copy</button></div>
+        <p>Get the dependency for WSFEv1 and the A13 registry. Only <code>registry</code> needs enabling.</p>
+      </div>
+      <div class="exercise" id="demo-pdf">
+        <h4>80 mm receipt</h4>
+        <div class="shell"><code>cargo run --quiet --locked -p arca-rs-pdf --example receipt -- 80 &gt; sample.pdf</code><button type="button" hidden>Copy</button></div>
+        <p>Generate <code>sample.pdf</code> using ARCA’s public example. Choose an unused filename to avoid overwriting a file.</p>
+      </div>
+      <div class="exercise" id="demo-checks">
+        <h4>WSCDC</h4>
+        <div class="shell"><code>cargo test --locked -p arca-rs-cli --features checks --test commands voucher_preflight</code><button type="button" hidden>Copy</button></div>
+        <p>Test a peso and an original-currency request using sample QR data. The batch stays local.</p>
+      </div>
+      <div class="exercise" id="demo-sqlx">
+        <h4>SQLx</h4>
+        <div class="shell"><code>cargo test --locked -p arca-rs-sqlx --lib</code><button type="button" hidden>Copy</button></div>
+        <p>Run local checks on Rust 1.94 or later. PostgreSQL integration tests require a separate test environment.</p>
+      </div>
+    </div>
     <div class="sectors"><strong>Practical guides</strong><a href="https://github.com/yhibo/arca-rs/blob/main/docs/enrollment.md">Setup and permissions ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/agriculture.md">Agriculture ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/customs.md">Customs ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/tax.md">Tax and SETI ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/regimes.md">Special regimes ↗</a></div>
   </section>
   <section id="guide" aria-labelledby="guide-title">

@@ -128,6 +128,23 @@ compose();
 byId("setup").hidden = false;
 document.querySelector(".waypoints").hidden = false;
 
+// Keep all examples available in the source when scripting is disabled.
+const exercises = [...byId("lab-options").querySelectorAll("button")];
+function selectExercise(selected) {
+  for (const button of exercises) {
+    button.setAttribute("aria-pressed", button === selected);
+    byId(button.getAttribute("aria-controls")).hidden = button !== selected;
+  }
+}
+for (const button of exercises) {
+  const demo = byId(button.getAttribute("aria-controls"));
+  demo.querySelector("h4").className = "sr";
+  button.addEventListener("click", () => selectExercise(button));
+  enableCopy(demo.querySelector("button"), () => demo.querySelector("code"), true);
+}
+selectExercise(exercises[0]);
+byId("lab-options").hidden = false;
+
 // The index is generated at deployment from the checked, public coverage table.
 // If the index is unavailable, the static matrix and library links still work.
 const indexUrl = new URL("operations.json", document.currentScript.src);

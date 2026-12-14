@@ -53,6 +53,14 @@ frame.onload = async () => {
       check(snippet.includes("default-features = false"), "default features");
       check(find("#recipe-count").textContent.match(/[0-9]+/g).join() === [rows.length,total].join(), "counts");
     }
+    const buttons = doc.querySelectorAll("#lab-options button");
+    check(buttons.length === 5, "examples");
+    for (const button of buttons) {
+      button.click();
+      const demos = doc.querySelectorAll(".exercise:not([hidden])");
+      check(demos.length === 1 && demos[0].id === button.getAttribute("aria-controls"), "example panel");
+      check(demos[0].querySelector("code").textContent.includes("--locked"), "command");
+    }
     await doc.fonts.ready;
     for (const width of [320,390,768,960,1280]) {
       frame.width = width;

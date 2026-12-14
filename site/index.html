@@ -264,18 +264,52 @@ tokio = { version = <span class="str">"1"</span>, features = [
     <h2 id="packages-title">Herramientas del workspace</h2>
     <p>En desarrollo en el código fuente. La versión 0.1.0 publicada en crates.io mantiene su API original.</p>
     <dl>
-      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.es.md"><code>arca-rs-invoicing</code></a></dt><dd>Validá facturas A, B y C, notas y lotes. Con <code>specialized</code> podés preparar operaciones de MTXCA, exportación, turismo y crédito MiPyME.</dd></div>
+      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.es.md"><code>arca-rs-invoicing</code></a></dt><dd>Validá A, B y C, notas y lotes. Conciliá cada número por separado. Con <code>specialized</code> prepará MTXCA, exportación, turismo y crédito MiPyME.</dd></div>
       <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.es.md"><code>arca-rs-documents</code></a></dt><dd>Construí y validá el contenido de un QR de ARCA a partir de una autorización confirmada. Funciona sin red ni certificados.</dd></div>
       <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/README.es.md"><code>arca-rs-pdf</code></a></dt><dd>Generá PDF A4 y tickets de 58 u 80 mm. Los borradores llevan una identificación visible y omiten el QR.</dd></div>
       <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.es.md"><code>arca-rs-postgres</code></a></dt><dd>Compartí tickets cifrados de WSAA entre réplicas con permisos por representado y control de concurrencia.</dd></div>
       <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-sqlx/README.es.md"><code>arca-rs-sqlx</code></a></dt><dd>Reutilizá un <code>PgPool</code> de SQLx y la misma migración de PostgreSQL. Requiere Rust 1.94 o superior.</dd></div>
-      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-workflows/README.es.md"><code>arca-rs-workflows</code></a></dt><dd>Consultá por CTG, orden o COE. Validá retenciones de SIRE y contrastá comprobantes de bonos y caución.</dd></div>
+      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-workflows/README.es.md"><code>arca-rs-workflows</code></a></dt><dd>Revisá cartas de porte y liquidaciones de granos. Contrastá presentaciones, retenciones, bonos y caución con la solicitud original.</dd></div>
       <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-registry/README.es.md"><code>arca-rs-registry</code></a></dt><dd>Buscá por documento o CUIT. Detectá coincidencias múltiples y revisá la evidencia de la condición de IVA.</dd></div>
-      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.es.md"><code>arca-rs-checks</code></a></dt><dd>Contrastá CAE, CAEA y CAI en pesos. Probá localmente la opción de importe original en divisas para CAE y CAEA.</dd></div>
+      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.es.md"><code>arca-rs-checks</code></a></dt><dd>Prepará una consulta de CAE, CAEA o CAI. Validá cada QR del lote con <code>qr wscdc</code> y la opción <code>checks</code> de la CLI.</dd></div>
     </dl>
     <p class="terminal">Con <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md"><code>arca-rs-cli</code></a> podés consultar la evidencia guardada sin conectarte a ARCA. <a href="https://github.com/yhibo/arca-rs/blob/main/docs/workspace.es.md">Guía del workspace ↗</a></p>
-    <p>¿Se cortó la conexión? Revisá las consultas sugeridas en <code>recovery</code> y cotejá los datos del envío original antes de decidir cómo seguir.</p>
-    <code class="sample-call">cargo run --locked -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar</code>
+    <div class="lab">
+      <h3>Probalo en tu equipo</h3>
+      <p>Ejecutá los ejemplos desde la raíz del workspace. No necesitás un certificado.</p>
+      <div id="lab-options" role="group" aria-label="Ejercicio local" hidden>
+        <button type="button" aria-controls="demo-loss" aria-pressed="true">Respuesta perdida</button>
+        <button type="button" aria-controls="demo-registry" aria-pressed="false">Padrón</button>
+        <button type="button" aria-controls="demo-pdf" aria-pressed="false">Ticket de 80 mm</button>
+        <button type="button" aria-controls="demo-checks" aria-pressed="false">WSCDC</button>
+        <button type="button" aria-controls="demo-sqlx" aria-pressed="false">SQLx</button>
+      </div>
+      <div class="exercise" id="demo-loss">
+        <h4>Respuesta perdida</h4>
+        <div class="shell"><code>cargo run --locked -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar</code><button type="button" hidden>Copiar</button></div>
+        <p>Buscá <code>FECompConsultar</code> en <code>recovery</code>. Conservá la solicitud y cotejá cada número antes de decidir cómo seguir.</p>
+      </div>
+      <div class="exercise" id="demo-registry">
+        <h4>Padrón</h4>
+        <div class="shell"><code>cargo run --locked -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13</code><button type="button" hidden>Copiar</button></div>
+        <p>Obtené la dependencia para WSFEv1 y padrón A13. La salida activa solo <code>registry</code>.</p>
+      </div>
+      <div class="exercise" id="demo-pdf">
+        <h4>Ticket de 80 mm</h4>
+        <div class="shell"><code>cargo run --quiet --locked -p arca-rs-pdf --example receipt -- 80 &gt; sample.pdf</code><button type="button" hidden>Copiar</button></div>
+        <p>Creá <code>sample.pdf</code> con el ejemplo público de ARCA. Elegí un nombre libre para evitar sobrescribir otro archivo.</p>
+      </div>
+      <div class="exercise" id="demo-checks">
+        <h4>WSCDC</h4>
+        <div class="shell"><code>cargo test --locked -p arca-rs-cli --features checks --test commands voucher_preflight</code><button type="button" hidden>Copiar</button></div>
+        <p>Validá el armado de una consulta en pesos y en moneda original con datos ficticios. No se envía el lote a ARCA.</p>
+      </div>
+      <div class="exercise" id="demo-sqlx">
+        <h4>SQLx</h4>
+        <div class="shell"><code>cargo test --locked -p arca-rs-sqlx --lib</code><button type="button" hidden>Copiar</button></div>
+        <p>Ejecutá los controles locales con Rust 1.94 o superior. La suite de integración con PostgreSQL requiere un entorno de prueba aparte.</p>
+      </div>
+    </div>
     <div class="sectors"><strong>Guías prácticas</strong><a href="https://github.com/yhibo/arca-rs/blob/main/docs/enrollment.es.md">Alta y permisos ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/agriculture.es.md">Agro ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/customs.es.md">Aduana ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/tax.es.md">Impuestos y SETI ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/regimes.es.md">Regímenes especiales ↗</a></div>
   </section>
   <section id="guide" aria-labelledby="guide-title">

@@ -288,7 +288,6 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 
 .ecosystem .terminal { margin-top: 2rem }
 .ecosystem a { color: var(--lake); text-underline-offset: .22em }
-.ecosystem .sample-call { display: block; width: fit-content; padding: .9rem 1rem; color: #e7f8ff; background: var(--deep); overflow-wrap: anywhere; border-radius: 7px; user-select: all; line-height: 1.6 }
 
 .ecosystem .sectors { display: flex; flex-wrap: wrap; gap: .8rem 1.4rem; margin-top: 2rem; align-items: baseline }
 .ecosystem .sectors a { line-height: 1.65 }
@@ -355,4 +354,21 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 }
 @media (max-width: 920px) {
   header { row-gap: .25rem; padding-block: .65rem }
+}
+
+.lab { background: #f1f6fb; margin-top: 1.6rem; padding: clamp(1rem,3vw,2.25rem); border-radius: 12px }
+.lab h3 { font-size: clamp(1.45rem,2.3vw,2rem); letter-spacing: -.04em; margin: 0 0 .25rem }
+#lab-options { display: flex; flex-wrap: wrap; gap: .4rem 1.45rem; margin: 1rem 0 .9rem; border-bottom: 1px solid #bccfe0 }
+#lab-options button { font-weight: 600; border-bottom: 3px solid transparent; min-height: 46px }
+#lab-options button:hover, #lab-options button[aria-pressed=true] { color: var(--lake); border-color: currentColor }
+.shell { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--deep); padding: .6rem 1rem; color: #e7f8ff; border-radius: 7px }
+.shell code { overflow-wrap: anywhere; user-select: all }
+.shell button { min-height: 44px; font-size: .91rem; font-weight: 600; color: var(--sky) }
+.shell button:hover { color: var(--sun) }
+.shell button:focus-visible { outline-color: var(--sun) }
+.exercise p { margin-top: .85rem; max-width: 86ch; font-size: .95rem }
+@media (max-width: 660px) {
+  .shell { flex-direction: column; align-items: flex-start; gap: .2rem; padding: .95rem .9rem .25rem }
+  .shell button { align-self: flex-end }
+  #lab-options { gap: 0 1rem; font-size: .91rem }
 }
