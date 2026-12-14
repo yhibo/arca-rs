@@ -98,6 +98,9 @@ pub(super) fn plan(env: &str, service: &str, op: &str) -> Result<serde_json::Val
         "current_service_status":"unchecked","grant":"unchecked","business_status":"unchecked",
         "submitted":false
     });
+    if routing == "unimplemented" {
+        result["gap"] = gap(service, op)?;
+    }
     if effect == "write" {
         let routes =
             serde_json::from_str::<serde_json::Value>(RECOVERY).map_err(|_| Failure::Input)?;
@@ -109,6 +112,37 @@ pub(super) fn plan(env: &str, service: &str, op: &str) -> Result<serde_json::Val
         });
     }
     Ok(result)
+}
+
+// SETI requires a separate client and, except for its status endpoint,
+// a separate agreement. Never transform or replay a SOAP submission here.
+fn gap(service: &str, op: &str) -> Result<serde_json::Value> {
+    use serde_json::json;
+    let (method, keys): (_, &[&str]) = match (service, op) {
+        ("wscreatevep", "dummy") => ("GET /dummy", &[]),
+        ("wscreatevep", "createVEP") => ("POST /api/v1/veps", &[]),
+        ("wscreatevep", "findMyVEPByNroVEP") => ("GET /api/v1/veps", &["owner-cuit", "nro-vep"]),
+        ("wscreatevep", "findMyVEPByTransactionId") => {
+            ("GET /api/v1/veps", &["owner-cuit", "owner-transaction-id"])
+        }
+        ("miargentina", "ObtenerResumenLiquidacion") => {
+            return Ok(json!({"reason": "absent_from_wsdl"}));
+        }
+        ("wsfecredagente", "obtenerCuitsEmisores") => {
+            return Ok(json!({"reason": "missing_soap_binding"}));
+        }
+        _ => return Err(Failure::Input),
+    };
+    Ok(json!({
+        "reason": "retired",
+        "review": {
+            "service": "setiws-pago-api",
+            "operation": method,
+            "lookup_keys": keys,
+            "authentication": if method == "GET /dummy" { "public" } else { "wsauth" },
+            "automatic_redirect": false
+        }
+    }))
 }
 
 #[cfg(test)]
@@ -147,6 +181,48 @@ mod tests {
             }
         }
         assert_eq!(counts, (168, 66));
+    }
+
+    #[test]
+    fn retired_soap_names_never_dispatch_to_seti() {
+        for (legacy, effect, key) in [
+            ("dummy", "read", None),
+            ("createVEP", "write", None),
+            ("findMyVEPByNroVEP", "read", Some("nro-vep")),
+            (
+                "findMyVEPByTransactionId",
+                "read",
+                Some("owner-transaction-id"),
+            ),
+        ] {
+            let original = plan("production", "wscreatevep", legacy).unwrap();
+            assert_eq!(original["routing"], "unimplemented");
+            assert_eq!(original["submitted"], false);
+            let review = &original["gap"]["review"];
+            assert_eq!(review["automatic_redirect"], false);
+            let target = plan(
+                "production",
+                review["service"].as_str().unwrap(),
+                review["operation"].as_str().unwrap(),
+            )
+            .unwrap();
+            assert_eq!(target["authentication"], review["authentication"]);
+            assert_eq!(target["effect"], effect);
+            if let Some(key) = key {
+                assert_eq!(
+                    review["lookup_keys"],
+                    serde_json::json!(["owner-cuit", key])
+                );
+            }
+        }
+        for (service, operation) in [
+            ("miargentina", "ObtenerResumenLiquidacion"),
+            ("wsfecredagente", "obtenerCuitsEmisores"),
+        ] {
+            let data = plan("homologation", service, operation).unwrap();
+            assert!(data["gap"].get("review").is_none());
+        }
+        assert_eq!(gap("wscreatevep", "unknown"), Err(Failure::Input));
     }
 
     #[test]

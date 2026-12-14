@@ -60,3 +60,7 @@ Durante el solapamiento, exigí el mismo titular en el campo serialNumber con fo
 Ejecutá `arca preflight homologation wsfev1 FECAESolicitar` sin datos fiscales. En las 234 operaciones que podrían cambiar datos, el JSON incluye `recovery`. Para este ejemplo devuelve `compare_original` y sugiere `FECompConsultar` en `read_candidates`. Conservá la solicitud y cotejá emisor, ambiente, punto, tipo, número, importes y resultado de cada comprobante. Una coincidencia parcial o una lista vacía deja el caso pendiente.
 
 En 168 casos hay una o más consultas del mismo servicio para evaluar con los permisos correspondientes. Elegí la que corresponda al documento original. Para los otros 66, `manual_review` indica que hay que consultar al responsable con la referencia original. `automatic_retry` siempre es `false`. La herramienta se limita a leer el catálogo local y no determina la aceptación de una operación.
+
+## Migrar un nombre retirado
+
+`arca preflight homologation wscreatevep findMyVEPByTransactionId` devuelve `routing = unimplemented`. Dentro de `gap.review` indica qué contrato de SETI revisar y qué parámetros identifican la transacción. El acceso autenticado necesita un convenio y WSAUTH. No hay redirección automática. Para los dos nombres sin contrato invocable, `gap.reason` explica el impedimento. Consultá [la guía de SETI](../../docs/tax.es.md).

@@ -60,3 +60,7 @@ During overlap, require the same holder in the serialNumber field with the `CUIT
 Run `arca preflight homologation wsfev1 FECAESolicitar` without any tax data. The JSON includes `recovery` for all 234 operations with possible side effects. This example returns `compare_original` and lists `FECompConsultar` in `read_candidates`. Keep the original request and match the issuer, environment, outlet, type, number, amounts and outcome for each voucher. Partial matches and empty results leave the case unresolved.
 
 For 168 operations, review one or more same-service lookups using the appropriate permissions. Choose the one that matches the original document. For the remaining 66, `manual_review` means the responsible operator needs to check the original reference. `automatic_retry` is always `false`. The command reads only the local catalog and cannot establish acceptance.
+
+## Migrate a retired method
+
+`arca preflight homologation wscreatevep findMyVEPByTransactionId` returns `routing = unimplemented`. Its `gap.review` identifies the SETI contract to review and the lookup keys for this transaction. Authenticated access requires an agreement and WSAUTH. No automatic redirection occurs. For the two names without a callable contract, `gap.reason` describes the blocker. See [the SETI guide](../../docs/tax.md).
