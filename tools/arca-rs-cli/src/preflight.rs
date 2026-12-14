@@ -5,9 +5,9 @@ use super::{Failure, Result};
 // Reviewed alternatives, never dispatch instructions. An empty list explicitly
 // calls for manual reconciliation. A missing entry is a catalog error.
 const RECOVERY: &str = include_str!("../recovery.json");
-const MATRIX: &str = include_str!("../../../docs/coverage.md");
-const SOURCES: &str = include_str!("../../../docs/sources.md");
-const DISPATCH: &str = include_str!("../../../tests/fixtures/dispatch.tsv");
+const MATRIX: &str = include_str!("../catalog/coverage.txt");
+const SOURCES: &str = include_str!("../catalog/sources.txt");
+const DISPATCH: &str = include_str!("../catalog/dispatch.tsv");
 
 fn source_row(service: &str) -> Option<Vec<&'static str>> {
     SOURCES

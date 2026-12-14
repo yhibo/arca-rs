@@ -60,7 +60,7 @@ fn exercise(service: &str, operation: &str) {
 #[test]
 fn every_documented_possible_write_preserves_uncertainty_and_scope() {
     let mut exercises = BTreeSet::new();
-    for row in include_str!("../../../docs/coverage.md").lines() {
+    for row in include_str!("../catalog/coverage.txt").lines() {
         let fields: Vec<_> = row.split('|').map(str::trim).collect();
         if fields.len() == 9 && fields[3] == "Typed" && fields[4].ends_with("write") {
             assert!(exercises.insert((fields[1], fields[2])));

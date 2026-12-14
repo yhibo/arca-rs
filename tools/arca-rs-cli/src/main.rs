@@ -87,7 +87,7 @@ fn write(mut out: impl Write, data: impl AsRef<[u8]>) -> Result<()> {
 fn manifest(names: &[&str]) -> Result<String> {
     let mut feature = "";
     let mut services = BTreeMap::new();
-    for line in include_str!("../../../docs/services.md").lines() {
+    for line in include_str!("../catalog/services.txt").lines() {
         if let Some(group) = line.strip_prefix("## ") {
             feature = group;
         }
@@ -122,7 +122,7 @@ fn manifest(names: &[&str]) -> Result<String> {
 }
 
 fn status(service: &str, operation: &str) -> Result<String> {
-    for line in include_str!("../../../docs/coverage.md")
+    for line in include_str!("../catalog/coverage.txt")
         .lines()
         .filter(|row| row.starts_with("| ") && !row.starts_with("| Service |"))
     {
