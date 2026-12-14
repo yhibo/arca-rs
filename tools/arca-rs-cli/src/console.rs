@@ -1,0 +1,633 @@
+//! Interactive local workspace. All application actions go through one in-process
+//! controller. No shell commands, secrets, fiscal requests or file access here.
+mod billing;
+mod form;
+mod terminal;
+#[cfg(test)]
+mod tests;
+mod view;
+
+use crossterm::event::KeyCode as Code;
+use form::{Form, Goal};
+use serde_json::Value;
+
+type Response = Result<Value, String>;
+type Dispatch<'a> = dyn FnMut(&[String]) -> Response + 'a;
+
+pub(crate) fn run(mut dispatch: impl FnMut(&[String]) -> Response) -> Result<(), String> {
+    terminal::run(&mut dispatch)
+}
+
+fn printable(ch: char) -> bool {
+    !ch.is_control()
+        && !matches!(ch,'\u{061c}'|'\u{200b}'..='\u{200f}'|'\u{2028}'..='\u{202e}'|'\u{2060}'..='\u{206f}'|'\u{feff}')
+}
+
+fn read(data: &Value, key: &str) -> String {
+    match &data[key] {
+        Value::String(v) => v.clone(),
+        Value::Number(v) => v.to_string(),
+        Value::Bool(true) => "Sí".into(),
+        Value::Bool(false) => "No".into(),
+        _ => String::new(),
+    }
+}
+
+fn args(values: &[&str]) -> Vec<String> {
+    values.iter().map(|v| (*v).to_owned()).collect()
+}
+
+fn rows(data: &Value) -> &[Value] {
+    data["rows"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Profiles,
+    Contacts,
+    Templates,
+    Invoices,
+    Events,
+    Services,
+    PickContact,
+    PickTemplate,
+    Items,
+}
+
+impl Kind {
+    fn title(self) -> &'static str {
+        match self {
+            Self::Profiles => "Perfiles",
+            Self::Contacts => "Agenda",
+            Self::Templates => "Plantillas",
+            Self::Invoices => "Comprobantes",
+            Self::Events => "Actividad",
+            Self::Services => "Servicios",
+            Self::PickContact => "Elegí un receptor",
+            Self::PickTemplate => "Elegí una plantilla",
+            Self::Items => "Comprobante  /  Conceptos",
+        }
+    }
+}
+
+struct Table {
+    kind: Kind,
+    data: Value,
+    selected: usize,
+    visible: Vec<usize>,
+    query: String,
+    searching: bool,
+}
+
+impl Table {
+    fn new(kind: Kind, data: Value) -> Self {
+        let visible = (0..rows(&data).len()).collect();
+        Self {
+            kind,
+            data,
+            visible,
+            selected: 0,
+            query: String::new(),
+            searching: false,
+        }
+    }
+    fn row(&self) -> Option<&Value> {
+        rows(&self.data).get(*self.visible.get(self.selected)?)
+    }
+    fn filter(&mut self) {
+        let q = self.query.to_lowercase();
+        self.visible = rows(&self.data)
+            .iter()
+            .enumerate()
+            .filter_map(|(i, row)| {
+                (q.is_empty()
+                    || view::columns(self.kind, row)
+                        .iter()
+                        .any(|(key, _)| read(row, key).to_lowercase().contains(&q)))
+                .then_some(i)
+            })
+            .collect();
+        self.selected = 0;
+    }
+}
+
+enum Intent {
+    Help,
+    Detail,
+    Saved,
+    Invoice,
+    Confirm(Vec<String>),
+}
+
+struct Page {
+    title: String,
+    lines: Vec<String>,
+    offset: usize,
+    intent: Intent,
+    source: Value,
+}
+
+enum Screen {
+    Home(usize),
+    Table(Table),
+    Form(Form),
+    Page(Page),
+}
+
+struct App<'a> {
+    dispatch: &'a mut Dispatch<'a>,
+    summary: Value,
+    stack: Vec<Screen>,
+    notice: String,
+    draft: Value,
+    items: Vec<Value>,
+    viewport: (usize, usize),
+}
+
+#[derive(Clone, Copy)]
+struct Menu {
+    key: char,
+    title: &'static str,
+    hint: &'static str,
+}
+
+const START: &[Menu] = &[
+    Menu {
+        key: 'd',
+        title: "Probar con un ejemplo",
+        hint: "Crear un perfil de práctica",
+    },
+    Menu {
+        key: 'n',
+        title: "Configurar un perfil",
+        hint: "Emisor y punto de venta",
+    },
+    Menu {
+        key: 's',
+        title: "Explorar servicios",
+        hint: "Buscar en el catálogo local",
+    },
+    Menu {
+        key: '?',
+        title: "Guía rápida",
+        hint: "Teclado y homologación",
+    },
+];
+
+const MENU: &[Menu] = &[
+    Menu {
+        key: 'f',
+        title: "Facturar",
+        hint: "Nueva factura o recibo",
+    },
+    Menu {
+        key: 'c',
+        title: "Comprobantes",
+        hint: "Consultar, repetir o hacer notas",
+    },
+    Menu {
+        key: 'a',
+        title: "Agenda",
+        hint: "Clientes y condición de IVA",
+    },
+    Menu {
+        key: 'p',
+        title: "Plantillas",
+        hint: "Conceptos y precios",
+    },
+    Menu {
+        key: 'e',
+        title: "Exportar",
+        hint: "Archivos CSV y JSON",
+    },
+    Menu {
+        key: 'v',
+        title: "Actividad",
+        hint: "Historial de acciones",
+    },
+    Menu {
+        key: 's',
+        title: "Servicios",
+        hint: "Catálogo del SDK",
+    },
+    Menu {
+        key: 'g',
+        title: "Configuración",
+        hint: "Crear o cambiar de perfil",
+    },
+    Menu {
+        key: '?',
+        title: "Guía rápida",
+        hint: "Teclado y homologación",
+    },
+];
+
+fn navigate(key: Code, pos: &mut usize, length: usize, page: usize) -> bool {
+    let last = length.saturating_sub(1);
+    *pos = match key {
+        Code::Up | Code::BackTab => pos.saturating_sub(1),
+        Code::Down | Code::Tab => pos.saturating_add(1).min(last),
+        Code::PageUp => pos.saturating_sub(page),
+        Code::PageDown => pos.saturating_add(page).min(last),
+        Code::Home => 0,
+        Code::End => last,
+        _ => return false,
+    };
+    true
+}
+
+impl<'a> App<'a> {
+    fn start(dispatch: &'a mut Dispatch<'a>) -> Result<Self, String> {
+        let summary = dispatch(&args(&["summary"]))?;
+        Ok(Self {
+            dispatch,
+            summary,
+            stack: vec![Screen::Home(0)],
+            notice: String::new(),
+            draft: Value::Null,
+            items: vec![],
+            viewport: (80, 24),
+        })
+    }
+
+    fn current(&self) -> &Screen {
+        self.stack.last().expect("home stays on stack")
+    }
+
+    fn menu(&self) -> &'static [Menu] {
+        if read(&self.summary, "profile").is_empty() {
+            START
+        } else {
+            MENU
+        }
+    }
+
+    fn form(&mut self, goal: Goal) {
+        let form = Form::new(goal, &read(&self.summary, "class"));
+        self.stack.push(Screen::Form(form));
+    }
+
+    fn page(&mut self, title: &str, lines: Vec<String>, intent: Intent, source: Value) {
+        self.stack.push(Screen::Page(Page {
+            title: title.into(),
+            lines,
+            offset: 0,
+            intent,
+            source,
+        }));
+    }
+
+    fn review(&mut self, title: &str, lines: Vec<String>, action: Vec<String>) {
+        self.page(title, lines, Intent::Confirm(action), Value::Null);
+    }
+
+    fn list(&mut self, kind: Kind) -> Result<(), String> {
+        let command = match kind {
+            Kind::Profiles => &["profiles", "list"][..],
+            Kind::Contacts | Kind::PickContact => &["contacts", "list"],
+            Kind::Templates | Kind::PickTemplate => &["templates", "list"],
+            Kind::Invoices => &["invoice", "list"],
+            Kind::Events => &["events"],
+            Kind::Services | Kind::Items => return Err("Seleccioná primero un origen.".into()),
+        };
+        let data = (self.dispatch)(&args(command))?;
+        self.stack.push(Screen::Table(Table::new(kind, data)));
+        Ok(())
+    }
+
+    fn home(&mut self) {
+        self.stack.truncate(1);
+        self.items.clear();
+        self.draft = Value::Null;
+        if let Some(Screen::Home(pos)) = self.stack.first_mut() {
+            *pos = 0;
+        }
+    }
+
+    fn help(&mut self) {
+        self.page(
+            "Guía rápida",
+            view::GUIDE.iter().map(|s| (*s).into()).collect(),
+            Intent::Help,
+            Value::Null,
+        );
+    }
+
+    fn open(&mut self, key: char) -> Result<(), String> {
+        match key {
+            'd' => self.review(
+                "Empezar con datos ficticios",
+                args(&[
+                    "Se creará un perfil de práctica en este equipo.",
+                    "Podés cambiar de perfil desde Configuración.",
+                    "Los comprobantes de prueba no tienen validez fiscal.",
+                ]),
+                args(&["init", "--demo"]),
+            ),
+            'n' => self.form(Goal::Setup),
+            'f' => self.begin(None, None, None)?,
+            'c' => self.list(Kind::Invoices)?,
+            'a' => self.list(Kind::Contacts)?,
+            'p' => self.list(Kind::Templates)?,
+            'e' => self.form(Goal::Export),
+            'v' => self.list(Kind::Events)?,
+            'g' => self.list(Kind::Profiles)?,
+            's' => self.form(Goal::Services),
+            '?' => self.help(),
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn back(&mut self) {
+        if self.stack.len() > 1 {
+            self.stack.pop();
+        }
+        if matches!(self.current(),Screen::Table(t) if t.kind==Kind::Items) {
+            self.refresh_items();
+        }
+        if matches!(self.current(), Screen::Home(_)) {
+            self.items.clear();
+            self.draft = Value::Null;
+        }
+    }
+
+    fn save(&mut self, action: &[String]) -> Result<(), String> {
+        let latest = (self.dispatch)(&args(&["summary"]))?;
+        let fields = [
+            "profile",
+            "environment",
+            "issuer",
+            "point_of_sale",
+            "class",
+            "next_numbers",
+            "next_number",
+        ];
+        if fields.iter().any(|k| latest[*k] != self.summary[*k]) {
+            self.summary = latest;
+            self.home();
+            return Err(
+                "Cambió el perfil o la numeración. Revisá el estado antes de continuar.".into(),
+            );
+        }
+        if action.first().is_some_and(|k| k == "invoice")
+            && action.get(1).is_some_and(|k| k == "create-json")
+        {
+            self.sandbox()?;
+        }
+        let saved = (self.dispatch)(action)?;
+        self.home();
+        let refreshed = (self.dispatch)(&args(&["summary"]));
+        let mut lines = view::details(&saved);
+        match refreshed {
+            Ok(latest) => self.summary = latest,
+            Err(_) => lines
+                .push("El cambio se guardó. Volvé a abrir la consola antes de continuar.".into()),
+        }
+        let title = read(&saved, "title");
+        self.page(
+            if title.is_empty() { "Listo" } else { &title },
+            lines,
+            Intent::Saved,
+            saved,
+        );
+        Ok(())
+    }
+
+    fn choose(&mut self, kind: Kind, row: Value) -> Result<(), String> {
+        match kind {
+            Kind::Profiles => {
+                let alias = read(&row, "alias");
+                self.review(
+                    "Cambiar de perfil",
+                    view::details(&row),
+                    args(&["profiles", "use", &alias]),
+                );
+            }
+            Kind::Invoices => {
+                let mut detail = (self.dispatch)(&args(&["invoice", "get", &read(&row, "id")]))?;
+                if detail.get("id").is_none() {
+                    detail["id"] = row["id"].clone();
+                }
+                self.page(
+                    "Detalle del comprobante",
+                    view::details(&detail),
+                    Intent::Invoice,
+                    detail,
+                );
+            }
+            Kind::PickContact | Kind::PickTemplate => {
+                self.back();
+                if let Some(Screen::Form(form)) = self.stack.last_mut() {
+                    if kind == Kind::PickContact {
+                        billing::contact(form, &row)?;
+                    } else {
+                        billing::template(form, &row);
+                    }
+                }
+            }
+            _ => self.page(kind.title(), view::details(&row), Intent::Detail, row),
+        }
+        Ok(())
+    }
+
+    fn submit(
+        &mut self,
+        goal: Goal,
+        values: Value,
+        source: String,
+        index: Option<usize>,
+        lines: Vec<String>,
+    ) -> Result<(), String> {
+        let v = |key| read(&values, key);
+        let command = match goal {
+            Goal::Setup => args(&["init", &v("alias"), &v("issuer"), &v("point"), &v("class")]),
+            Goal::Contact => args(&[
+                "contacts",
+                "add",
+                &v("alias"),
+                &v("document_number"),
+                &v("vat_status"),
+            ]),
+            Goal::Template => args(&[
+                "templates",
+                "add",
+                &v("alias"),
+                &v("description"),
+                &v("unit_price"),
+            ]),
+            Goal::Pdf => args(&["invoice", "pdf", &source, "--output", &v("path")]),
+            Goal::Export => args(&["export", &v("format"), &v("path")]),
+            Goal::Services => {
+                let result = (self.dispatch)(&args(&["services", &v("query")]))?;
+                self.stack
+                    .push(Screen::Table(Table::new(Kind::Services, result)));
+                return Ok(());
+            }
+            Goal::Customer | Goal::Dates | Goal::Item => {
+                return self.submit_invoice(goal, values, index);
+            }
+        };
+        self.review("Revisá antes de guardar", lines, command);
+        Ok(())
+    }
+
+    fn paste(&mut self, paste: &str) -> Result<(), String> {
+        match self.stack.last_mut() {
+            Some(Screen::Form(f)) => f.fields[f.focus].insert(paste),
+            Some(Screen::Table(t))
+                if t.searching
+                    && paste.len() + t.query.len() <= 128
+                    && paste.chars().all(printable) =>
+            {
+                t.query.push_str(paste);
+                t.filter();
+                Ok(())
+            }
+            _ => Err("Pegá texto en un campo editable.".into()),
+        }
+    }
+
+    fn key(&mut self, key: Code, page: usize) -> Result<(), String> {
+        self.notice.clear();
+        if key == Code::F(1) {
+            if matches!(
+                self.current(),
+                Screen::Page(Page {
+                    intent: Intent::Help,
+                    ..
+                })
+            ) {
+                self.back();
+            } else {
+                self.help();
+            }
+            return Ok(());
+        }
+        if let Some(Screen::Table(t)) = self.stack.last_mut()
+            && t.searching
+        {
+            match key {
+                Code::Esc => {
+                    t.searching = false;
+                    t.query.clear();
+                    t.filter();
+                }
+                Code::Enter => t.searching = false,
+                Code::Backspace => {
+                    t.query.pop();
+                    t.filter();
+                }
+                Code::Char(c) if printable(c) && t.query.len() + c.len_utf8() <= 128 => {
+                    t.query.push(c);
+                    t.filter();
+                }
+                _ => {}
+            }
+            return Ok(());
+        }
+        if key == Code::Esc {
+            self.back();
+            return Ok(());
+        }
+        let menu = self.menu();
+        let shortcut = match key {
+            Code::Char(c) => c.to_ascii_lowercase(),
+            _ => '\0',
+        };
+        match self.stack.last_mut().expect("home stays on stack") {
+            Screen::Home(index) => {
+                if navigate(key, index, menu.len(), page) {
+                    return Ok(());
+                }
+                let target = if key == Code::Enter {
+                    menu[*index].key
+                } else {
+                    shortcut
+                };
+                if menu.iter().any(|m| m.key == target) {
+                    self.open(target)?;
+                }
+            }
+            Screen::Form(form) => {
+                let goal = form.goal;
+                match key {
+                    Code::F(2) if goal == Goal::Customer && form.source.is_empty() => {
+                        self.list(Kind::PickContact)?
+                    }
+                    Code::F(3) if goal == Goal::Item => self.list(Kind::PickTemplate)?,
+                    Code::Up | Code::BackTab => form.focus = form.focus.saturating_sub(1),
+                    Code::Enter | Code::Tab | Code::Down if form.focus + 1 < form.fields.len() => {
+                        form.fields[form.focus].validate()?;
+                        form.focus += 1;
+                    }
+                    Code::Enter | Code::F(5) => {
+                        let values = form.values()?;
+                        let details = form
+                            .fields
+                            .iter()
+                            .map(|f| format!("{}  ·  {}", f.label, f.display()))
+                            .collect();
+                        let source = form.source.clone();
+                        let index = form.item;
+                        self.submit(goal, values, source, index, details)?;
+                    }
+                    _ => form.fields[form.focus].edit(key)?,
+                }
+            }
+            Screen::Table(t) => {
+                if navigate(key, &mut t.selected, t.visible.len(), page) {
+                    return Ok(());
+                }
+                let kind = t.kind;
+                let index = t.selected;
+                let row = t.row().cloned();
+                if shortcut == '/' && kind != Kind::Items {
+                    t.searching = true;
+                    return Ok(());
+                }
+                if kind == Kind::Items {
+                    return self.basket_key(key, index);
+                }
+                match (kind, shortcut) {
+                    (Kind::Profiles, 'n') => self.form(Goal::Setup),
+                    (Kind::Contacts, 'n') => self.form(Goal::Contact),
+                    (Kind::Templates, 'n') => self.form(Goal::Template),
+                    (Kind::Contacts, 'f') => self.begin(row.as_ref(), None, None)?,
+                    (Kind::Templates, 'f') => self.begin(None, row.as_ref(), None)?,
+                    (Kind::Invoices, 'f') => self.begin(None, None, None)?,
+                    _ if key == Code::Enter => {
+                        self.choose(kind, row.ok_or("No hay filas para abrir.")?)?;
+                    }
+                    _ => {}
+                }
+            }
+            Screen::Page(p) => {
+                let limit = view::max_scroll(p, self.viewport);
+                p.offset = p.offset.min(limit);
+                if navigate(key, &mut p.offset, limit + 1, page) {
+                    return Ok(());
+                }
+                match &p.intent {
+                    Intent::Confirm(action) if shortcut == 's' => {
+                        let command = action.clone();
+                        self.save(&command)?;
+                    }
+                    Intent::Invoice if matches!(shortcut, 'r' | 'n' | 'd' | 'p') => {
+                        let data = p.source.clone();
+                        self.invoice_action(shortcut, &data)?;
+                    }
+                    Intent::Saved if key == Code::Enter => self.home(),
+                    Intent::Help | Intent::Detail | Intent::Invoice if key == Code::Enter => {
+                        self.back()
+                    }
+                    _ => {}
+                }
+            }
+        }
+        Ok(())
+    }
+}
