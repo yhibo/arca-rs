@@ -113,7 +113,7 @@ Share a client by cloning it within one environment, represented CUIT and identi
 
 | Package | Use |
 |---|---|
-| [`arca-rs-invoicing`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.md) | A/B/C drafts and notes, VAT by rate, batches, CAEA and exact arithmetic. Optional MTXCA, E and T preparation via `specialized`. |
+| [`arca-rs-invoicing`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.md) | A/B/C drafts and notes, VAT by rate, batches, CAEA and exact arithmetic. Optional MTXCA, E, T and MiPyME credit preparation via `specialized`. |
 | [`arca-rs-registry`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-registry/README.md) | Document and registry lookup, partial responses and evidence-based VAT inference. |
 | [`arca-rs-checks`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.md) | CAE, CAEA and CAI checks in pesos with WSCDC response matching. |
 | [`arca-rs-documents`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.md) | Offline authorization data and ARCA QR v1 encoding and decoding. |

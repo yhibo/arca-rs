@@ -1,5 +1,5 @@
 //! Validate one ordinary A, B or C invoice or linked note before WSFEv1.
-//! Enable `specialized` for selected MTXCA, export E and tourism T requests
+//! Enable `specialized` for selected MTXCA, export E, tourism T and MiPyME requests
 //! and for offline correlation of approval and lookup responses.
 //!
 //! [`Draft::validate`] works without a client, credentials or an assigned number.
@@ -68,7 +68,7 @@ pub struct Error {
 }
 
 impl Error {
-    fn new(field: &'static str, rule: &'static str) -> Self {
+    const fn new(field: &'static str, rule: &'static str) -> Self {
         Self { field, rule }
     }
 }

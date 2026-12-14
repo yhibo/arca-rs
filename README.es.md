@@ -109,11 +109,11 @@ Compartí clones del cliente solo si coinciden el ambiente, la CUIT representada
 
 ## Paquetes del workspace
 
-**En desarrollo.** Los siguientes paquetes y las features `documents` y `resilience` están en el código fuente. El comando `cargo add arca-rs` instala la versión publicada y no incluye estos cambios. Consultá la [guía de integración local](docs/workspace.es.md).
+**En desarrollo.** Los siguientes paquetes y las features `documents` y `resilience` están en el código fuente. El comando `cargo add arca-rs` instala la versión 0.1.0 publicada, anterior a estos cambios. Consultá la [guía de integración local](docs/workspace.es.md).
 
 | Paquete | Uso |
 |---|---|
-| [`arca-rs-invoicing`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.es.md) | Borradores A/B/C y notas, IVA por alícuota, lotes, CAEA y cálculos exactos. Preparación opcional de MTXCA, E y T con `specialized`. |
+| [`arca-rs-invoicing`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.es.md) | Borradores A/B/C y notas, IVA por alícuota, lotes, CAEA y cálculos exactos. Preparación opcional de MTXCA, E, T y crédito MiPyME con `specialized`. |
 | [`arca-rs-registry`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-registry/README.es.md) | Búsqueda por documento y padrón, respuestas parciales e inferencia de IVA con evidencia. |
 | [`arca-rs-checks`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.es.md) | Constatación en pesos de CAE, CAEA y CAI con validación de la respuesta WSCDC. |
 | [`arca-rs-documents`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.es.md) | Datos de autorización y QR v1 de ARCA, codificación y lectura sin conexión. |

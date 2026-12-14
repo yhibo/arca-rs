@@ -12,6 +12,7 @@ use time::{Date, macros::format_description};
 
 use crate::{Amount, Error, amounts::decimal_parts, catalog::Scope, validation};
 
+pub mod credit;
 pub mod export;
 pub mod mtxca;
 pub mod tourism;
