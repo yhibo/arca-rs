@@ -152,7 +152,7 @@ En el [registro de fuentes](docs/sources.md) podés consultar la opción de Carg
 | `customs` | [Declaraciones aduaneras (MOA)](https://docs.rs/arca-rs/latest/arca_rs/services/wconsdeclaracion/index.html), comunicaciones de embarque y manifiestos | No |
 | `tax` | [Certificados de retención (SIRE)](https://docs.rs/arca-rs/latest/arca_rs/services/sire/index.html), comunicaciones, seguridad social y servicios para organismos | No |
 | `seti` | [Generación y consulta de VEP](https://docs.rs/arca-rs/latest/arca_rs/seti/struct.Client.html) con un JWT externo de WSAUTH, y consulta pública de estado sin credenciales | No |
-| `resilience` | Presupuesto de tiempo y reintentos optativos solo para consultas SOAP, con eventos por intento | No |
+| `resilience` | Límites de tiempo y eventos en consultas SOAP. Solo las lecturas revisadas de WSFEv1 admiten reintentos automáticos | No |
 | `documents` | Datos QR de la factura C aprobada o conciliada, desde el workspace | No |
 | `production` | Permite seleccionar explícitamente el ambiente de producción | No |
 
@@ -218,7 +218,7 @@ Validá por separado las reglas, los límites y los requisitos de acceso de cada
 
 ### Repetí las pruebas
 
-Desde la raíz del repositorio, ejecutá las pruebas que necesites.
+Ejecutá los comandos desde la raíz del repositorio. El workspace completo requiere Rust 1.94 por SQLx. Si usás Rust 1.90 a 1.93, agregá `--exclude arca-rs-sqlx` a los dos comandos con `--workspace`.
 
 ```sh
 cargo test --workspace --all-features

@@ -7,7 +7,7 @@ Build from the checkout with `cargo build --locked -p arca-rs-cli`. Run `target/
 | Command | Input and output |
 |---|---|
 | `arca manifest wsaa wsfev1 wscpe` | Print a dependency on the published SDK with the minimum Cargo features. Never enables production. |
-| `arca service ws_sr_padron_a5` | Inspect all 73 catalog names, including five retired services. Suggest a replacement for review without redirecting. A `null` in `named_operations` means the inventory is unknown. |
+| `arca service ws_sr_padron_a5` | Look up one of 73 catalog entries, including five retired services. Suggest a replacement for review without redirecting. A `null` in `named_operations` means the inventory is unknown. |
 | `arca preflight homologation wsfev1 FEParamGetPtosVenta` | Show protocol, authentication, WSAA audience and possible side effects. With `production`, identify disabled routes or those needing review. No live service or grant checks. |
 | `arca relationship delegate accepted wsfev1 FEParamGetTiposMonedas` | Show the next manual step for a production designation. See [stages and roles](../../docs/enrollment.md). |
 | `arca status wsfev1 FECAESolicitar` | Read the development checkout's recorded evidence for the exact operation as JSON, including known gaps. No live probe. |

@@ -152,7 +152,7 @@ Start with the [source register](docs/sources.md) for each service’s feature, 
 | `customs` | [Customs declarations (MOA)](https://docs.rs/arca-rs/latest/arca_rs/services/wconsdeclaracion/index.html), shipment notices and manifests | No |
 | `tax` | [Withholding certificates (SIRE)](https://docs.rs/arca-rs/latest/arca_rs/services/sire/index.html), communications, social security and agency services | No |
 | `seti` | [VEP creation and queries](https://docs.rs/arca-rs/latest/arca_rs/seti/struct.Client.html) with an external WSAUTH JWT, public status without credentials | No |
-| `resilience` | Optional deadlines, read-only SOAP retries and per-attempt events | No |
+| `resilience` | Deadlines and events for SOAP reads. Only reviewed WSFEv1 reads allow automatic retries | No |
 | `documents` | QR data for an approved or reconciled Factura C, from the workspace | No |
 | `production` | Allows explicit production selection | No |
 
@@ -218,7 +218,7 @@ Validate service-specific rules, limits and eligibility separately. Outbound MTO
 
 ### Repeat the checks
 
-From the repository root, run the checks you need.
+Run these commands from the repository root. The full workspace requires Rust 1.94 for SQLx. On Rust 1.90 through 1.93, add `--exclude arca-rs-sqlx` to both `--workspace` commands.
 
 ```sh
 cargo test --workspace --all-features
