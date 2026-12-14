@@ -1,0 +1,37 @@
+[package]
+name = "arca-rs-postgres"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+description = "PostgreSQL storage for encrypted ARCA WSAA tickets shared across Rust services"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/yhibo/arca-rs"
+homepage = "https://arca.yhibo.dev/"
+keywords = ["arca", "afip", "wsaa", "postgresql", "argentina"]
+categories = ["api-bindings", "database"]
+publish = ["crates-io"]
+include = ["/src/**/*.rs", "/migrations/*.sql", "/README*.md", "/LICENSE-*"]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[dependencies]
+arca-rs = { version = "0.1.0", path = "../..", default-features = false }
+bytes = { version = "1.12.2", default-features = false }
+deadpool-postgres = { version = "0.15", default-features = false }
+tokio = { version = "1.54.2", features = ["time"] }
+tokio-postgres = { version = "0.7.19", features = ["with-uuid-1"] }
+uuid = { version = "1", default-features = false }
+
+[dev-dependencies]
+tokio = { version = "1.54.2", features = ["macros", "rt"] }
+
+[target.'cfg(unix)'.dev-dependencies]
+tempfile = "3.27"

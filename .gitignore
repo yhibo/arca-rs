@@ -24,3 +24,6 @@
 credentials/
 secrets/
 tickets/
+
+# The reviewed PostgreSQL schema is distributed with its adapter.
+!/crates/arca-rs-postgres/migrations/0001_wsaa.sql

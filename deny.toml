@@ -19,6 +19,11 @@ confidence-threshold = 0.95
 multiple-versions-include-dev = true
 multiple-versions = "deny"
 wildcards = "deny"
+# Only the cross-target graph contains both incompatible WASI generations.
+# mio uses Preview 1, whoami -> wasite uses Preview 2. Recheck on updates.
+skip = [
+    { crate = "wasi:=0.14.7", reason = "WASI Preview 2 bindings for wasite, absent on native targets" },
+]
 deny = [
     { crate = "rsa:<0.10.0", reason = "RUSTSEC-2023-0071 affects older RSA implementations, including those used indirectly by CMS." },
 ]
