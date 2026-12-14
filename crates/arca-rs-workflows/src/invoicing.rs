@@ -7,6 +7,9 @@ use arca_rs::{
 };
 use std::fmt;
 
+mod evidence;
+pub use evidence::{Decision, Submission};
+
 /// Original issuer, number, currency and exact decimal representation.
 /// Scope this reference to the same environment and contract as the submission.
 #[derive(Clone)]

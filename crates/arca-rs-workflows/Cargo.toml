@@ -25,7 +25,7 @@ unimplemented = "deny"
 [features]
 default = []
 agriculture = ["dep:arca-rs", "arca-rs/agriculture"]
-invoicing = ["dep:arca-rs", "arca-rs/invoicing"]
+invoicing = ["dep:arca-rs", "arca-rs/invoicing", "dep:time"]
 tax = ["dep:arca-rs", "arca-rs/tax", "dep:time"]
 
 [dependencies]

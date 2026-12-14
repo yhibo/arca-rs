@@ -9,6 +9,43 @@ use arca_rs_workflows::{
 const DATE: &str = "2026-03-31T23:45:00.000-03:00";
 const NUMBER: &str = "0000000000000000000000001";
 
+#[test]
+fn bind_the_lookup_to_the_issue_ack_and_keep_the_cancelling_number_separate() {
+    use arca_rs::services::sire::{
+        AnularResponse, ConsultarCertificadoPorNumeroResponse, EmitirResponse,
+    };
+    use arca_rs_workflows::sire::{cancellation_lookup, issue_lookup};
+    let saved = Withholding::new(draft(), rule(1)).unwrap();
+    let mut ack = EmitirResponse {
+        certificado_nro: NUMBER.into(),
+        codigo_seguridad: "fixture".into(),
+    };
+    let query = issue_lookup(&ack).unwrap();
+    let mut reply = ConsultarCertificadoPorNumeroResponse {
+        certificados: vec![draft()],
+    };
+    assert_eq!(
+        saved.reconcile_issue(&ack, &query, &reply),
+        Ok(Comparison::Exact)
+    );
+    reply.certificados.push(draft());
+    assert_eq!(
+        saved.reconcile_issue(&ack, &query, &reply),
+        Ok(Comparison::Ambiguous)
+    );
+    let mut cancellation = AnularResponse {
+        certificado_nro: "0000000000000000000000002".into(),
+        codigo_seguridad: "fixture".into(),
+    };
+    let second = cancellation_lookup(&cancellation).unwrap();
+    assert_ne!(second.numero_certificado, query.numero_certificado);
+    assert!(saved.reconcile_issue(&ack, &second, &reply).is_err());
+    cancellation.codigo_seguridad.clear();
+    assert!(cancellation_lookup(&cancellation).is_err());
+    ack.codigo_seguridad.clear();
+    assert!(issue_lookup(&ack).is_err());
+}
+
 fn rule(kind: i32) -> Rule<'static> {
     Rule {
         regime: 1,

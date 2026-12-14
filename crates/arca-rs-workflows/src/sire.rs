@@ -246,12 +246,57 @@ impl Withholding {
         compare_unique(&self.certificate, candidates)
     }
 
+    /// Check the issue receipt against the actual by-number query and its
+    /// complete result. The response rows themselves do not echo that number.
+    ///
+    /// # Errors
+    /// Rejects malformed or mismatched receipts and missing security codes.
+    pub fn reconcile_issue(
+        &self,
+        receipt: &sire::EmitirResponse,
+        query: &sire::ConsultarCertificadoPorNumero,
+        response: &sire::ConsultarCertificadoPorNumeroResponse,
+    ) -> Result<Comparison, Error> {
+        if issue_lookup(receipt)?.numero_certificado != query.numero_certificado {
+            return Err(Error::Invalid("numeroCertificado"));
+        }
+        Ok(self.compare(&response.certificados))
+    }
+
     /// Consume the reviewed data to prepare the typed request without I/O.
     pub fn into_request(self) -> sire::Emitir {
         sire::Emitir {
             certificado: self.certificate,
         }
     }
+}
+
+/// Prepare the follow-up read for an issue receipt. Keep the security code private.
+///
+/// # Errors
+/// Rejects incomplete acknowledgements or invalid certificate identifiers.
+pub fn issue_lookup(
+    receipt: &sire::EmitirResponse,
+) -> Result<sire::ConsultarCertificadoPorNumero, Error> {
+    if receipt.codigo_seguridad.trim().is_empty() {
+        return Err(Error::Invalid("codigoSeguridad"));
+    }
+    by_certificate(&receipt.certificado_nro)
+}
+
+/// Prepare a read of the *cancelling* certificate (SIRE §3, p. 13).
+/// Its number must come from the cancellation receipt. Verify the original
+/// and the relationship independently before closing the operation.
+///
+/// # Errors
+/// Rejects incomplete acknowledgements or invalid certificate identifiers.
+pub fn cancellation_lookup(
+    receipt: &sire::AnularResponse,
+) -> Result<sire::ConsultarCertificadoPorNumero, Error> {
+    if receipt.codigo_seguridad.trim().is_empty() {
+        return Err(Error::Invalid("codigoSeguridad"));
+    }
+    by_certificate(&receipt.certificado_nro)
 }
 
 /// Prepare a read by the issued certificate number, retaining leading zeros.

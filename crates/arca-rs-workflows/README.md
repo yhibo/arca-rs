@@ -6,6 +6,7 @@ Prepare recovery queries from the original application record. This local crate 
 
 ```toml
 [dependencies]
+arca-rs = { path = "../arca-rs", default-features = false }
 arca-rs-workflows = { path = "../arca-rs/crates/arca-rs-workflows", features = ["agriculture", "tax", "invoicing"] }
 ```
 
@@ -26,6 +27,60 @@ arca-rs-workflows = { path = "../arca-rs/crates/arca-rs-workflows", features = [
 For [SIRE IVA](https://www.arca.gob.ar/ws/sistemaIntegralRetenElect/SOAP-SIRE-IVA-Manualparaeldesarrollador_V1_0_0.pdf) use version 100, tax 216 and timestamps with milliseconds and an explicit offset. Voucher queries use the local withholding month. Verify the period and the regime-specific number format before sending. Supply the current catalogs and verify the original certificate. Uncorroborated external references remain pending. Write constructors only prepare data.
 
 The number check follows table 5.3. Types 1–4 and 17–20 use `00001-00000001`, type 6 accepts up to 12 ASCII alphanumeric characters, and types 5, 9 and 11 accept up to 16. The withholding period must fit the lookup contract through December 2099.
+
+## Interpreting evidence
+
+These examples take decoded responses. Your application verifies and renews permissions, stores the original request and checks that the environment and issuer stay the same. Keep taxpayer identifiers, vouchers, security codes, files and SOAP envelopes out of logs.
+
+```rust
+use arca_rs::services::{wscpe, wsbfev1};
+use arca_rs_workflows::{
+    Error,
+    agriculture::{Waybill, waybill::{Detail, Parties, Snapshot}},
+    invoicing::{Decision, Submission},
+};
+
+fn road_record(
+    key: &Waybill,
+    parties: &Parties<'_>,
+    reply: &wscpe::ConsultarCpeAutomotorResponse,
+) -> Result<Snapshot, Error> {
+    key.correlate(parties, Detail::Road(&reply.respuesta))
+}
+
+fn recover_bond(
+    saved: &Submission<'_, wsbfev1::ClsBfeRequest>,
+    lookup: &wsbfev1::BfeGetCmpResponse,
+) -> Decision {
+    saved.recover(lookup)
+}
+```
+
+### Bonds and surety insurance
+
+For [BFE V1](https://arca.gob.ar/fe/ayuda/documentos/WSBFEV1-Manual-Para-El-Desarrollador.pdf), [legacy BFE](https://www.arca.gob.ar/ws/WSBFE/WSBFE%20-%20Manual%20para%20el%20desarrollador_V1_1.pdf) and [SEG](https://www.arca.gob.ar/ws/documentacion/manuales/WSSEG-ManualParaElDesarrollador_ARCA.pdf), use `Reference::bind_bond`, `bind_legacy_bond` or `bind_surety` respectively. Supply the issuer, the saved request with an explicit date and the voucher type catalog response. This profile requires a single applicable type, items and an exchange rate. Use `review` for the direct acknowledgement or `recover` for the voucher lookup.
+
+- `Approved` and `ApprovedWithObservations` require A, a 14-digit CAE and a consistent expiry. The direct reply echoes limited fields. The lookup also compares the recipient, currency, exchange rate, amounts and items with their original decimal spelling. BFE omits the zone in the lookup.
+- `Rejected` requires R with a reason and no CAE or expiry. Keep the request open for reconciliation on service errors, incomplete data or discrepancies. Your application must prevent automatic closure on `Pending` and `Conflict`. See [tests for all three contracts](tests/sector_invoices.rs).
+
+### Agriculture
+
+- [WSCPE 2.2.2, §§2.6–2.9 and 4.2–4.4](https://www.arca.gob.ar/ws/documentos/manual-wscpe.pdf). `Waybill::correlate` checks the type, order or CTG, destination and consignee across six modes. The saved key supplies the applicant. Error 550 alone flags a PDF failure. For the next change, `Snapshot::check` compares the saved and current grants, including the exact request. For example, the destination reports arrival from AC to CF and the applicant reports a contingency from AC to CO. Edits, extensions and diversions also require comparing the changed details. The method table lists pipeline rejection while the state diagram omits it. The [local profile](tests/waybill.rs) leaves that case, dedicated destination-issue methods and other unsupported variants for review.
+- [WSLPG 1.25, §§2.4.6, 2.4.30–31 and 2.4.40–41](https://www.afip.gob.ar/ws/WSLiquiGranos/manual-wslpg.pdf). `GrainOrder` checks statuses against the order and COE. `advance` recovers an advance COE. `grains::contract_codes` retains distinct references and `adjustment_status` checks the original link. Review split secondary adjustments separately. A primary cancellation acknowledgement A may correspond to PA, which the local acknowledgement type omits. Look for AN on an independent read. For certificates, the depositary requests cancellation from AC and the depositor confirms if the next read reports PA. [Test cases](tests/grains.rs).
+- [Flour](https://www.arca.gob.ar/ws/remitoHTSDMT/Manual_Desarrollador_WSREMHARINA_v2.9.pdf), [sugar](https://www.arca.gob.ar/ws/remitoElecAzucar/Manual-DesarrolladorWSREMAZUCAR%20v2_0_9.pdf) and [meat](https://www.arca.gob.ar/ws/remitoElecCarnico/Manual_Desarrollador_WSREMCARNE_v3_6.pdf). `DeliveryNote` checks issuer cancellation in PEM, issuer correction in NCO and approval or denial by the owner or depositary according to the catalog, respectively. Retain the meat issuer separately because the reply omits it. For [CATHE](https://www.arca.gob.ar/ws/WSTABACO/Manual_Desarrollador_WSTABACO_v1_0.pdf), `distribution::ownership_decision` matches the request and requires the seller in PV or buyer in PC. Another party may still have to approve. [Test cases](tests/distribution.rs).
+- [Settlements](tests/settlements.rs). The `*_candidate` methods on `Settlement` and `settlements::tobacco_candidate` return a positive CAE with a reported expiry. They check [dairy](https://www.arca.gob.ar/ws/wslum/manual_wslum1.4.pdf) buyer, farmer and adjustment, [cane](https://www.arca.gob.ar/ws/WSLCA/manual_wslca.pdf) price adjustment lines, [tobacco](https://www.arca.gob.ar/ws/tabaco/manual-wsltv-1.4.pdf) adjusted CAEs and [livestock or poultry](https://www.arca.gob.ar/ws/WSLSP/manual_wslsp_2.0.6.pdf) adjusted voucher or recipient document respectively. Review physical cane corrections and the original poultry voucher separately. The poultry lookup omits the adjustment link.
+
+### Tax and permissions
+
+For [SIRE](tests/sire.rs), `issue_lookup` uses the issue receipt number and `Withholding::reconcile_issue` compares it against the query and returned rows. `cancellation_lookup` uses the cancelling certificate number. Verify its relationship to the original separately.
+
+For [DDJJ](https://www.arca.gob.ar/ws/wsddjj/WSPresentaciondeDDJJManualparaelDesarrollador.pdf), [WSRGIVA](https://www.arca.gob.ar/ws/documentacion/manuales/manualdesarrolladorWSRGIVA.pdf) and [WSCEC](https://www.arca.gob.ar/ws/wscec/manual-wscec.pdf), save a `Grant<tax::Profile>` with the contract and reviewed schema version or fingerprint. Increment the revision on schema or permission changes. Your application must resolve schema differences and revalidate access.
+
+- [`tax::filing`](tests/tax.rs) checks the four identifying fields and the transaction when available. MD5 is a protocol field. Protect the original file separately.
+- [`tax::perceptions`](tests/tax.rs) preserves input order for one to 100 subjects and goods type 1. It distinguishes missing rows, validity, per-subject errors 4001–4003 and cases requiring review. The call can notify subjects. Never retry automatically or derive a rate from a code.
+- [`tax::ExportSearch`](tests/export_search.rs) continues an existing query. Use `request` and `accept` with fresh permissions. PE is pending, TE can require more pages and CA requires error evidence. A duplicate across pages prevents advancement. The cursor stores one key per voucher in memory.
+
+Sources consulted on 14 December 2026. Checks cover the listed keys and relationships. Verify amounts, dates, remaining items, catalogs and sector permissions before relying on a result. Tests use synthetic data without submission or ARCA certification.
 
 ## Local checks
 

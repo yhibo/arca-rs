@@ -16,6 +16,8 @@ pub mod agriculture;
 pub mod invoicing;
 #[cfg(feature = "tax")]
 pub mod sire;
+#[cfg(feature = "tax")]
+pub mod tax;
 pub mod transition;
 /// Local field validation failed. Values are intentionally omitted.
 #[derive(Clone, Copy, Debug, thiserror::Error, Eq, PartialEq)]
@@ -32,7 +34,7 @@ pub enum Error {
     Transition,
 }
 
-#[cfg(any(feature = "agriculture", feature = "invoicing"))]
+#[cfg(any(feature = "agriculture", feature = "invoicing", feature = "tax"))]
 fn numeric_cuit(cuit: &arca_rs::Cuit) -> Result<i64, Error> {
     let digits = cuit.as_str();
     if digits.starts_with('0') {

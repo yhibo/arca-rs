@@ -6,6 +6,7 @@ Validá referencias y prepará consultas de recuperación desde el registro de t
 
 ```toml
 [dependencies]
+arca-rs = { path = "../arca-rs", default-features = false }
 arca-rs-workflows = { path = "../arca-rs/crates/arca-rs-workflows", features = ["agriculture", "tax", "invoicing"] }
 ```
 
@@ -26,6 +27,60 @@ arca-rs-workflows = { path = "../arca-rs/crates/arca-rs-workflows", features = [
 Para [SIRE IVA](https://www.arca.gob.ar/ws/sistemaIntegralRetenElect/SOAP-SIRE-IVA-Manualparaeldesarrollador_V1_0_0.pdf) se usa versión 100, impuesto 216 y fecha con milisegundos y huso explícito. El período de búsqueda se toma del mes local de retención. Corroborá el período y el formato particular del número con el régimen antes de enviar. La aplicación debe proveer las tablas vigentes y validar el certificado original. Una referencia externa sin corroborar sigue pendiente. Los constructores de escritura solo preparan datos.
 
 Se controla el número según la tabla 5.3. Los tipos 1 a 4 y 17 a 20 usan `00001-00000001`, el tipo 6 admite hasta 12 caracteres alfanuméricos ASCII y los tipos 5, 9 y 11 hasta 16. El período de retención debe caber en el contrato de consulta hasta diciembre de 2099.
+
+## Cómo interpretar la evidencia
+
+Los siguientes ejemplos reciben respuestas ya decodificadas. Tu aplicación obtiene y renueva los permisos, conserva el pedido y comprueba que todo provenga del mismo ambiente y emisor. Nunca registres CUIT, comprobantes, códigos de seguridad, archivos ni cuerpos SOAP en logs.
+
+```rust
+use arca_rs::services::{wscpe, wsbfev1};
+use arca_rs_workflows::{
+    Error,
+    agriculture::{Waybill, waybill::{Detail, Parties, Snapshot}},
+    invoicing::{Decision, Submission},
+};
+
+fn road_record(
+    key: &Waybill,
+    parties: &Parties<'_>,
+    reply: &wscpe::ConsultarCpeAutomotorResponse,
+) -> Result<Snapshot, Error> {
+    key.correlate(parties, Detail::Road(&reply.respuesta))
+}
+
+fn recover_bond(
+    saved: &Submission<'_, wsbfev1::ClsBfeRequest>,
+    lookup: &wsbfev1::BfeGetCmpResponse,
+) -> Decision {
+    saved.recover(lookup)
+}
+```
+
+### Bonos y caución
+
+En [BFE V1](https://arca.gob.ar/fe/ayuda/documentos/WSBFEV1-Manual-Para-El-Desarrollador.pdf), [BFE anterior](https://www.arca.gob.ar/ws/WSBFE/WSBFE%20-%20Manual%20para%20el%20desarrollador_V1_1.pdf) y [SEG](https://www.arca.gob.ar/ws/documentacion/manuales/WSSEG-ManualParaElDesarrollador_ARCA.pdf), usá respectivamente `Reference::bind_bond`, `bind_legacy_bond` o `bind_surety`. Pasá el emisor, el pedido guardado con fecha explícita y la respuesta de tipos de comprobante. El perfil exige una única entrada vigente, ítems y cotización. Aplicá `review` al acuse directo o `recover` a la consulta por comprobante.
+
+- Para `Approved` y `ApprovedWithObservations` se exige A, CAE de 14 dígitos y vencimiento compatible. El acuse directo solo devuelve algunos campos. La consulta coteja también receptor, moneda, cotización, importes e ítems con sus decimales textuales. BFE omite la zona en la consulta.
+- `Rejected` requiere R con motivo y sin CAE ni vencimiento. Ante errores del servicio, datos parciales o diferencias, conservá el pedido para conciliación. `Pending` y `Conflict` bloquean el cierre automático por parte de la aplicación. Revisá [las pruebas de los tres contratos](tests/sector_invoices.rs).
+
+### Agro
+
+- [WSCPE 2.2.2, §§2.6–2.9 y 4.2–4.4](https://www.arca.gob.ar/ws/documentos/manual-wscpe.pdf). `Waybill::correlate` coteja tipo, orden o CTG, destino y destinatario en seis modalidades. El solicitante sale de la clave guardada. El error 550 aislado señala un problema del PDF. Para el próximo cambio, `Snapshot::check` compara el permiso guardado con el vigente, incluida la solicitud exacta. Por ejemplo, el destino informa el arribo de AC a CF y el solicitante informa una contingencia de AC a CO. Una edición, prórroga o desvío requiere cotejar también el detalle nuevo. La tabla de métodos incluye rechazo en ductos y el diagrama de estados no lo muestra. El [perfil local](tests/waybill.rs) deja ese caso, los métodos especiales de emisión en destino y las demás variantes sin modelar para revisión.
+- [WSLPG 1.25, §§2.4.6, 2.4.30–31 y 2.4.40–41](https://www.afip.gob.ar/ws/WSLiquiGranos/manual-wslpg.pdf). `GrainOrder` verifica los estados por orden y COE. `advance` recupera el COE del anticipo. `grains::contract_codes` conserva referencias distintas y `adjustment_status` contrasta el original. Revisá por separado los ajustes secundarios divididos. El acuse A de anulación primaria puede corresponder a PA y el contrato local omite ese estado del acuse. Buscá AN en la consulta. En certificados, el depositario solicita desde AC y el depositante confirma si la lectura posterior da PA. [Casos de prueba](tests/grains.rs).
+- [Harina](https://www.arca.gob.ar/ws/remitoHTSDMT/Manual_Desarrollador_WSREMHARINA_v2.9.pdf), [azúcar](https://www.arca.gob.ar/ws/remitoElecAzucar/Manual-DesarrolladorWSREMAZUCAR%20v2_0_9.pdf) y [carne](https://www.arca.gob.ar/ws/remitoElecCarnico/Manual_Desarrollador_WSREMCARNE_v3_6.pdf). `DeliveryNote` permite verificar anulación por el emisor en PEM, corrección del emisor en NCO y aprobación o denegación del titular o depositario según el catálogo, respectivamente. En carne conservá el emisor porque la respuesta lo omite. Para [CATHE](https://www.arca.gob.ar/ws/WSTABACO/Manual_Desarrollador_WSTABACO_v1_0.pdf), `distribution::ownership_decision` coteja el pedido y exige vendedor en PV o comprador en PC. Una aprobación puede requerir otra parte. [Casos de prueba](tests/distribution.rs).
+- [Liquidaciones](tests/settlements.rs). Los métodos `*_candidate` de `Settlement` y `settlements::tobacco_candidate` devuelven un CAE positivo con vencimiento informado. En [leche](https://www.arca.gob.ar/ws/wslum/manual_wslum1.4.pdf) cotejan comprador, tambero y ajuste, en [caña](https://www.arca.gob.ar/ws/WSLCA/manual_wslca.pdf) los ítems del ajuste de precio, en [tabaco](https://www.arca.gob.ar/ws/tabaco/manual-wsltv-1.4.pdf) la lista de CAE ajustados y en [pecuaria y avícola](https://www.arca.gob.ar/ws/WSLSP/manual_wslsp_2.0.6.pdf) el comprobante ajustado o documento del receptor, respectivamente. Quedan aparte el ajuste físico de caña y el original avícola que la consulta no identifica.
+
+### Impuestos y permisos
+
+En [SIRE](tests/sire.rs), `issue_lookup` usa el número del acuse de alta y `Withholding::reconcile_issue` lo contrasta con la consulta y sus filas. `cancellation_lookup` usa el número del certificado anulador. Confirmá por separado la relación con el original.
+
+Para [DDJJ](https://www.arca.gob.ar/ws/wsddjj/WSPresentaciondeDDJJManualparaelDesarrollador.pdf), [WSRGIVA](https://www.arca.gob.ar/ws/documentacion/manuales/manualdesarrolladorWSRGIVA.pdf) y [WSCEC](https://www.arca.gob.ar/ws/wscec/manual-wscec.pdf), guardá `Grant<tax::Profile>` con el contrato y la versión o huella revisada. Ante una rotación de esquema o permiso, incrementá la revisión. La aplicación debe resolver las diferencias de esquema y volver a validar el acceso.
+
+- [`tax::filing`](tests/tax.rs) compara los cuatro campos de identificación y la transacción cuando existe. MD5 es un campo de protocolo. Protegé el archivo por separado.
+- [`tax::perceptions`](tests/tax.rs) conserva el orden de uno a cien sujetos, tipo de bien 1. Distingue datos faltantes, vigencia, errores 4001–4003 por sujeto y casos para revisión. La consulta puede notificar a los sujetos. No la repitas automáticamente ni deduzcas una alícuota del código.
+- [`tax::ExportSearch`](tests/export_search.rs) continúa una consulta ya iniciada. Usá `request` y `accept` con permisos actualizados. PE sigue pendiente, TE puede requerir más páginas y CA exige evidencia de error. Un duplicado entre páginas impide avanzar. El cursor conserva una clave por comprobante en memoria.
+
+Fuentes consultadas el 14 de diciembre de 2026. Las comprobaciones cubren las claves y relaciones indicadas. Verificá importes, fechas, ítems restantes, catálogos y atribuciones sectoriales antes de usar un resultado. Las pruebas emplean datos ficticios, sin envíos ni certificación de ARCA.
 
 ## Pruebas locales
 

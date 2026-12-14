@@ -9,6 +9,11 @@ use arca_rs::{
 };
 use std::fmt;
 
+pub mod distribution;
+pub mod grains;
+pub mod settlements;
+pub mod waybill;
+
 fn positive(number: i64, field: &'static str) -> Result<i64, Error> {
     if number > 0 {
         Ok(number)
