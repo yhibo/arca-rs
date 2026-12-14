@@ -42,3 +42,4 @@ The default environment is homologación. Production requires the production fea
 - [Aduana](https://github.com/yhibo/arca-rs/blob/main/docs/customs.es.md) and [customs](https://github.com/yhibo/arca-rs/blob/main/docs/customs.md)
 - [Impuestos y SETI](https://github.com/yhibo/arca-rs/blob/main/docs/tax.es.md) and [tax and SETI](https://github.com/yhibo/arca-rs/blob/main/docs/tax.md)
 - [Guía de integración](https://github.com/yhibo/arca-rs/blob/main/docs/workspace.es.md) and [integration guide](https://github.com/yhibo/arca-rs/blob/main/docs/workspace.md). The new workspace packages and opt-in read policy require a source checkout.
+- [SQLx for PostgreSQL](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-sqlx/README.md) is a source-only adapter for encrypted WSAA tickets on Rust 1.94+. It uses the same migration as arca-rs-postgres.

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Keep the root package and existing default features. Add optional `documents` conversion from both approval and recovery of a Factura C.
+- Add a separate SQLx PostgreSQL adapter with verified network transport, the shared WSAA migration and a dedicated Rust 1.94 compatibility check.
 - Add separate workspace packages for QR payloads, print layouts, WSFE drafts and batches, optional MTXCA, export, tourism and MiPyME credit workflows, registry lookups, WSCDC checks and PostgreSQL ticket sharing. See [the workspace guide](docs/workspace.md).
 - Add an offline CLI for service selection, QR batches from JSON, URLs or a bounded local CSV profile, and certificate preflight. The bilingual site can search the operation matrix by method, effect and evidence.
 - Add opt-in `resilience` for time-bounded SOAP reads, restricted backoff and per-attempt metadata. Writes are rejected before WSAA.

@@ -59,6 +59,10 @@ One cross-target duplication is intentional. On WASI, `mio` requires Preview 1 b
 
 The [workflow](../.github/workflows/dependencies.yml) audits locked and fresh resolutions. Matching graphs share results. It checks vulnerability, maintenance, unsoundness, yank, license, source and duplicate findings and rejects unused direct dependencies. The [contributor guide](../CONTRIBUTING.md) describes reproduction and remediation. A successful run only covers known issues and the checked resolution.
 
+### SQLx integration
+
+The optional `arca-rs-sqlx` package uses [SQLx 0.9.1](https://docs.rs/sqlx/0.9.1/sqlx/) on Rust 1.94+. Disabling SQLx defaults avoids macros and unrelated drivers. Applications select their TLS provider. The shared migration and identity mapping come from `arca-rs-postgres` without its default `deadpool` feature. CI checks each adapter separately, including its resolved normal dependencies. The Zlib license exception is limited to foldhash 0.2.0 via hashlink. The two narrowly pinned duplicate-version exceptions for base64 and hashbrown should be removed when the SQLx dependency graph converges.
+
 ### Additional tools evaluated
 
 - Cargo-vet could add independent source audits. Introduce it with reviewed trust roots and a plan to audit missing coverage. No blanket exemptions or audit attestations are included.

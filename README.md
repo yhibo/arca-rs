@@ -119,6 +119,7 @@ Share a client by cloning it within one environment, represented CUIT and identi
 | [`arca-rs-documents`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.md) | Offline authorization data and ARCA QR v1 encoding and decoding. |
 | [`arca-rs-pdf`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/README.md) | A4 PDFs and 58 or 80 mm receipts with labelled copies and total checks. |
 | [`arca-rs-postgres`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.md) | Encrypted WSAA tickets shared across replicas with grants and conditional writes. |
+| [`arca-rs-sqlx`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-sqlx/README.md) | Share WSAA tickets using a SQLx `PgPool`. Requires Rust 1.94 or later. |
 | [`arca-rs-cli`](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md) | Feature selection, evidence by operation and certificate preflight. |
 
 ```sh

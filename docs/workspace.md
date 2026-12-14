@@ -2,7 +2,7 @@
 
 [Español](workspace.es.md) · [Services](services.md) · [Operation evidence](coverage.md) · [Build requirements](../CONTRIBUTING.md#prepare-a-checkout)
 
-The published **0.1.0** release keeps its original API. The following packages require a source checkout and Rust 1.90 or newer. For the published version, follow the [quick start](../README.md#get-started). The local walkthrough needs no credentials.
+The published **0.1.0** release keeps its original API. The following packages require a source checkout and Rust 1.90 or newer. The [SQLx adapter](../crates/arca-rs-sqlx/README.md) and full workspace builds require Rust 1.94. Both PostgreSQL adapters share the same migration and can be built independently. For the published version, follow the [quick start](../README.md#get-started). The local walkthrough needs no credentials.
 
 [Setup and permissions](enrollment.md) · [Special regimes](regimes.md) · [Agriculture](agriculture.md) · [Customs](customs.md) · [Tax and SETI](tax.md)
 

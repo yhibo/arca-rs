@@ -2,7 +2,7 @@
 
 [English](workspace.md) · [Servicios](services.md) · [Evidencia por operación](coverage.md) · [Preparación del entorno](../CONTRIBUTING.md#prepare-a-checkout)
 
-La versión publicada **0.1.0** conserva su API. Para probar los paquetes de esta guía necesitás una copia del repositorio y Rust 1.90 o superior. Si solo querés usar la versión publicada, seguí el [inicio rápido](../README.es.md). Las pruebas de este recorrido funcionan sin credenciales.
+La versión publicada **0.1.0** conserva su API. Para probar los paquetes de esta guía necesitás una copia del repositorio y Rust 1.90 o superior. El [adaptador SQLx](../crates/arca-rs-sqlx/README.es.md) y la compilación completa del workspace requieren Rust 1.94. Ambos adaptadores de PostgreSQL comparten la migración y se pueden usar por separado. Si solo querés usar la versión publicada, seguí el [inicio rápido](../README.es.md). Las pruebas de este recorrido funcionan sin credenciales.
 
 [Alta y permisos](enrollment.es.md) · [Regímenes especiales](regimes.es.md) · [Agro](agriculture.es.md) · [Aduana](customs.es.md) · [Impuestos y SETI](tax.es.md)
 

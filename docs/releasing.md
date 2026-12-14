@@ -6,7 +6,7 @@ The [publication workflow](../.github/workflows/publish.yml) runs only when a st
 
 Use one signed tag and one release per package. The SDK uses `vX.Y.Z`. Siblings use their full crate name followed by `-vX.Y.Z`, for example `arca-rs-pdf-v0.1.1`. The CLI is local only. Review the allowlist in the workflow and the environment's permitted tag patterns before releasing a new member.
 
-Start with `arca-rs-documents`, then publish any needed SDK update and the PDF renderer. Publish adapters against compatible registry versions of their dependencies. A successful workspace package build can use the local registry created by Cargo. Repeat the individual dry run against crates.io after upstream versions are available. A new SDK version is required for changes to the published root.
+Start with `arca-rs-documents`, then publish any needed SDK update and the PDF renderer. Publish adapters against compatible registry versions of their dependencies. Release `arca-rs-postgres` before `arca-rs-sqlx` so SQLx can reuse its migration without enabling the default driver. A successful workspace package build can use the local registry created by Cargo. Repeat the individual dry run against crates.io after upstream versions are available. A new SDK version is required for changes to the published root.
 
 
 ## Prepare a version

@@ -4,11 +4,11 @@ The default test suite needs **no ARCA account, certificates, or network access 
 
 ## Prepare a checkout
 
-Use stable Rust for development. The minimum supported Rust version is 1.90.0. Install a C toolchain, OpenSSL development headers and pkg-config. On Debian or Ubuntu, the packages are `build-essential`, `libssl-dev` and `pkg-config`.
+Use stable Rust for development. The SDK requires Rust 1.90.0. The optional SQLx package and full workspace builds require 1.94.0. Install a C toolchain, OpenSSL development headers and pkg-config. On Debian or Ubuntu, the packages are `build-essential`, `libssl-dev` and `pkg-config`.
 
 ```sh
 rustup toolchain install stable --profile minimal --component rustfmt,clippy
-rustup toolchain install 1.90.0 --profile minimal
+rustup toolchain install 1.90.0 1.94.0 --profile minimal
 cargo +stable fetch --locked
 ```
 
@@ -24,7 +24,8 @@ cargo +stable test --frozen --workspace --all-features
 cargo +stable test --frozen --workspace --doc
 RUSTDOCFLAGS="-D warnings" cargo +stable doc --frozen --workspace --no-deps
 RUSTDOCFLAGS="-D warnings" cargo +stable doc --frozen --workspace --all-features --no-deps
-cargo +1.90.0 check --frozen --workspace --all-targets --all-features
+cargo +1.90.0 check --frozen --workspace --exclude arca-rs-sqlx --all-targets --all-features
+cargo +1.94.0 check --frozen -p arca-rs-sqlx --all-targets
 ```
 
 [CI](.github/workflows/ci.yml) also tests each feature in isolation. To reproduce one of these builds, substitute the feature you changed for `seti`.
