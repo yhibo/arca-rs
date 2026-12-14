@@ -1,0 +1,323 @@
+//! Exercise the installed interface in throwaway directories with synthetic profiles.
+use serde_json::{Value, json};
+use std::{
+    fs,
+    io::{BufRead, BufReader, Read, Write},
+    net::TcpStream,
+    process::{Child, Command, Stdio},
+    time::Duration,
+};
+use tempfile::{TempDir, tempdir};
+
+const ID: &str = "0001-00000001";
+struct Workspace(TempDir);
+
+impl Workspace {
+    fn new() -> Self {
+        Self(tempdir().unwrap())
+    }
+    fn cmd(&self, args: &[&str]) -> Command {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_arca"));
+        c.current_dir(self.0.path())
+            .env("ARCA_HOME", self.0.path().join("data"))
+            .env("ARCA_KEY_HOME", self.0.path().join("keys"))
+            .stdin(Stdio::null())
+            .arg("--json")
+            .args(args);
+        c
+    }
+    fn read(&self, args: &[&str]) -> Value {
+        let r = self.cmd(args).output().unwrap();
+        assert!(r.status.success(), "{args:?} {r:?}");
+        serde_json::from_slice(&r.stdout).unwrap()
+    }
+    fn fail(&self, args: &[&str]) -> Value {
+        let r = self.cmd(args).output().unwrap();
+        assert!(!r.status.success(), "{args:?} {r:?}");
+        assert!(r.stdout.is_empty(), "{r:?}");
+        let e: Value = serde_json::from_slice(&r.stderr).unwrap();
+        assert!(e["error"]["message"].is_string());
+        e
+    }
+    fn file(&self, name: &str, v: &Value) {
+        fs::write(self.0.path().join(name), v.to_string()).unwrap()
+    }
+    fn demo(&self) -> Value {
+        assert_eq!(self.read(&["init", "--demo"])["environment"], "sandbox");
+        self.read(&["invoice", "example", "C"])
+    }
+}
+
+#[test]
+fn draft_confirm_replay_render_and_redact() {
+    let w = Workspace::new();
+    let mut req = w.demo();
+    w.file("one.json", &req);
+    let draft = w.read(&["invoice", "create", "one.json"]);
+    assert_eq!(draft["state"], "draft");
+    assert_eq!(draft["total"], "100.00");
+    assert_eq!(draft["submitted"], false);
+    assert_eq!(w.read(&["invoice", "list"])["rows"], json!([]));
+    let confirm = ["invoice", "create", "one.json", "--confirm"];
+    let saved = w.read(&confirm);
+    assert_eq!(saved["state"], "simulated");
+    assert_eq!(saved["id"], ID);
+    assert_eq!(w.read(&confirm)["reused"], true);
+    req["lines"][0]["unit_price"] = "90.00".into();
+    w.file("one.json", &req);
+    w.fail(&confirm);
+    assert_eq!(w.read(&["invoice", "last", "11"])["next"], 2);
+    assert_eq!(w.read(&["invoice", "get", ID])["total"], "100.00");
+    for size in ["a4", "58", "80"] {
+        let out = format!("receipt-{size}.pdf");
+        let args = ["invoice", "pdf", ID, "--output", &out, "--paper", size];
+        w.read(&args);
+        let data = fs::read(w.0.path().join(&out)).unwrap();
+        assert!(data.starts_with(b"%PDF-") && data.len() > 500);
+        w.fail(&args);
+    }
+    let events = String::from_utf8(w.cmd(&["logs"]).output().unwrap().stdout).unwrap();
+    for field in [
+        "Cliente de prueba",
+        "12345678",
+        "100.00",
+        "Taller Demo",
+        "Muestra",
+    ] {
+        assert!(!events.contains(field));
+    }
+    assert!(events.contains("invoice.create"));
+    for line in events.lines() {
+        let row: Value = serde_json::from_str(line).unwrap();
+        assert!(row["seq"].is_u64() && row["action"].is_string());
+    }
+}
+
+#[test]
+fn batch_is_atomic_and_backups_restore_to_an_empty_directory() {
+    let w = Workspace::new();
+    w.fail(&["backup", "empty.json"]);
+    let req = w.demo();
+    let mut second = req.clone();
+    second["number"] = 3.into();
+    let cmd = ["invoice", "batch", "batch.json", "--confirm"];
+    w.file("batch.json", &json!([req, second]));
+    w.fail(&cmd);
+    assert_eq!(w.read(&["invoice", "last"])["next"], 1);
+    second["number"] = 2.into();
+    w.file("batch.json", &json!([req, second]));
+    assert_eq!(w.read(&cmd)["saved"], true);
+    w.fail(&cmd);
+    w.read(&["backup", "archive.json"]);
+    w.fail(&["backup", "archive.json"]);
+    w.fail(&["restore", "archive.json"]);
+    let fresh = Workspace::new();
+    fresh.read(&["restore", w.0.path().join("archive.json").to_str().unwrap()]);
+    assert_eq!(fresh.read(&["invoice", "last", "11"])["next"], 3);
+    for format in ["json", "csv"] {
+        let out = format!("invoices.{format}");
+        let cmd = ["export", format, &out];
+        fresh.read(&cmd);
+        assert!(
+            fs::read_to_string(fresh.0.path().join(&out))
+                .unwrap()
+                .contains(ID)
+        );
+        fresh.fail(&cmd);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        for name in [
+            "data",
+            "data/workspace.json",
+            "data/backups",
+            "archive.json",
+        ] {
+            assert_eq!(
+                fs::metadata(w.0.path().join(name))
+                    .unwrap()
+                    .permissions()
+                    .mode()
+                    & 0o077,
+                0
+            );
+        }
+    }
+}
+
+#[test]
+fn contacts_and_templates_are_scoped_and_production_is_not_an_option() {
+    let w = Workspace::new();
+    w.demo();
+    w.read(&["contacts", "add", "Mostrador", "0", "5"]);
+    w.read(&["templates", "add", "Caja", "Caja de muestra", "125.50"]);
+    let cmd = [
+        "invoice",
+        "new",
+        "--template",
+        "Caja",
+        "--customer",
+        "Mostrador",
+    ];
+    assert_eq!(w.read(&cmd)["total"], "125.50");
+    w.fail(&["contacts", "remove", "Mostrador"]);
+    fs::write(w.0.path().join("id.txt"), "30000000007\n").unwrap();
+    let mut args = [
+        "init",
+        "--profile",
+        "Segundo",
+        "--point",
+        "2",
+        "--issuer-file",
+        "id.txt",
+        "--env",
+        "production",
+    ];
+    w.fail(&args);
+    args[8] = "homologation";
+    w.read(&args);
+    w.fail(&cmd);
+    w.fail(&["taxpayer", "lookup", "self"]);
+    w.fail(&[
+        "invoice",
+        "new",
+        "--description",
+        "Muestra",
+        "--amount",
+        "10",
+        "--confirm",
+    ]);
+    w.read(&["profiles", "use", "Taller Demo"]);
+    w.read(&["contacts", "remove", "Mostrador", "--confirm"]);
+    w.fail(&cmd);
+    w.fail(&["login"]);
+    w.fail(&["invoice", "last", "999"]);
+}
+
+#[test]
+fn discoverable_commands_and_provider() {
+    let w = Workspace::new();
+    let version = w.read(&["--version"]);
+    assert_eq!(version["production"], false);
+    assert_eq!(version["crypto_backend"], arca_rs::crypto_backend());
+    assert_eq!(w.read(&["services"])["count"], 73);
+    assert_eq!(w.read(&["operations"])["count"], 811);
+    assert_eq!(w.read(&["operations", "FECAESolicitar"])["count"], 1);
+    let typo = w.fail(&["invoic"]);
+    assert!(
+        typo["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("invoice")
+    );
+    for shell in ["bash", "fish", "zsh"] {
+        let data = w.cmd(&["completions", shell]).output().unwrap();
+        assert!(
+            data.status.success() && String::from_utf8(data.stdout).unwrap().contains("invoice")
+        );
+    }
+    assert!(!w.0.path().join("data").exists());
+}
+
+#[test]
+fn mcp_validates_locally_without_exposing_accounts() {
+    let w = Workspace::new();
+    let req = w.read(&["invoice", "example", "C"]);
+    let mut child = w
+        .cmd(&["mcp", "serve"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut input = child.stdin.take().unwrap();
+    for (i,(method,params)) in [
+        ("tools/list",json!({})),
+        ("initialize",json!({"protocolVersion":"2025-06-18","clientInfo":{"name":"test","version":"1"},"capabilities":{}})),
+        ("tools/list",json!({})),
+        ("tools/call",json!({"name":"validate_invoice","arguments":{"invoice":req}})),
+        ("tools/call",json!({"name":"login","arguments":{}})),
+        ("no_such_method",json!({}))
+    ].into_iter().enumerate(){
+        writeln!(input,"{}",json!({"jsonrpc":"2.0","id":i,"method":method,"params":params})).unwrap();
+        if method=="initialize" {
+            writeln!(input,"{}",json!({"jsonrpc":"2.0","method":"notifications/initialized"})).unwrap();
+        }
+    }
+    drop(input);
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success());
+    let rows = String::from_utf8(out.stdout)
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str::<Value>(l).unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(rows.len(), 6);
+    assert!(rows[0]["error"].is_object());
+    assert_eq!(rows[1]["result"]["protocolVersion"], "2025-06-18");
+    let tools = rows[2]["result"]["tools"].as_array().unwrap();
+    assert!(
+        tools.len() >= 3
+            && tools
+                .iter()
+                .all(|t| t["annotations"]["readOnlyHint"] == true)
+    );
+    let response: Value =
+        serde_json::from_str(rows[3]["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(response["submitted"], false);
+    assert_eq!(response["total"], "100.00");
+    assert_eq!(rows[4]["result"]["isError"], true);
+    assert_eq!(rows[5]["error"]["code"], -32601);
+    assert!(!w.0.path().join("data").exists());
+}
+
+struct Server(Child);
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+#[test]
+fn ephemeral_loopback_server_is_idempotent_and_separate_from_local_history() {
+    let w = Workspace::new();
+    let mut req = w.read(&["invoice", "example", "C"]);
+    let mut server = Server(
+        w.cmd(&["sandbox", "start", "--port", "0"])
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap(),
+    );
+    let mut line = String::new();
+    BufReader::new(server.0.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    let info: Value = serde_json::from_str(&line).unwrap();
+    let addr = info["url"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("http://")
+        .unwrap();
+    assert!(addr.starts_with("127.0.0.1:"));
+    let request = |path: &str, body: &str, code: u16| {
+        let mut stream = TcpStream::connect(addr).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(10)))
+            .unwrap();
+        write!(stream,"{path} HTTP/1.1\r\nHost: {addr}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
+        let mut reply = String::new();
+        stream.read_to_string(&mut reply).unwrap();
+        assert!(reply.starts_with(&format!("HTTP/1.1 {code} ")), "{reply}");
+        serde_json::from_str::<Value>(reply.split_once("\r\n\r\n").unwrap().1).unwrap()
+    };
+    assert_eq!(request("GET /health", "", 200)["submitted"], false);
+    let route = "POST /v1/invoices";
+    let created = request(route, &req.to_string(), 201);
+    assert_eq!(created["id"], ID);
+    assert_eq!(request(route, &req.to_string(), 200), created);
+    req["lines"][0]["unit_price"] = "95.00".into();
+    request(route, &req.to_string(), 409);
+    assert_eq!(request(&format!("GET /v1/invoices/{ID}"), "", 200), created);
+    assert!(!w.0.path().join("data").exists());
+}

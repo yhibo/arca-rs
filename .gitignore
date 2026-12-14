@@ -24,6 +24,14 @@
 credentials/
 secrets/
 tickets/
+# Never version a CLI workspace, credential store or generated shortcut.
+.arca/
+.arca-session-keys/
+workspace.lock
+workspace.json
+Arca.command
+arca.desktop
+Arca.cmd
 
 # The reviewed PostgreSQL schema is distributed with its adapter.
 !/crates/arca-rs-postgres/migrations/0001_wsaa.sql

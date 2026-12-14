@@ -3,11 +3,11 @@
 import subprocess
 
 
-def graph(*packages):
+def graph(*packages, edges="normal"):
     args = [arg for name in packages for arg in ("-p", name)]
     return subprocess.check_output(
         [
-            "cargo", "tree", "--frozen", "--edges", "normal", "--prefix", "none",
+            "cargo", "tree", "--frozen", "--edges", edges, "--prefix", "none",
             "--format", "{p} |{f}", *args,
         ],
         text=True,
@@ -22,9 +22,16 @@ def sdk_features(*packages):
     return rows.pop()
 
 
-for name in ["arca-rs-postgres", "arca-rs-sqlx", "arca-rs-invoicing", "arca-rs-cli"]:
+for name in ["arca-rs-postgres", "arca-rs-sqlx", "arca-rs-invoicing"]:
     if sdk_features(name):
         raise SystemExit(f"{name} activated extra SDK features")
+if sdk_features("arca-rs-cli") != "invoicing,registry":
+    raise SystemExit("CLI should only request invoice and registry services")
+for package in ("arca-rs", "arca-rs-cli"):
+    names = {row.split()[0] for row in graph(package, edges="normal,build")}
+    native = {"cc", "cmake", "openssl", "openssl-sys", "native-tls", "aws-lc-rs", "aws-lc-sys", "ring"}
+    if banned := names.intersection(native):
+        raise SystemExit(f"Native dependency in {package} defaults: {banned}")
 if sdk_features("arca-rs-checks") != "invoicing":
     raise SystemExit("Voucher checks should enable only invoicing")
 if sdk_features("arca-rs-postgres", "arca-rs-registry") != "registry":

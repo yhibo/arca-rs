@@ -5,25 +5,28 @@ use std::{
 };
 
 use arca_rs::{Credentials, Cuit, Environment};
-use openssl::{
-    hash::MessageDigest,
-    nid::Nid,
-    pkcs12::Pkcs12,
-    pkey::{Id, PKey},
-    x509::{X509Name, X509Req},
-};
-use serde::Deserialize;
+#[cfg(feature = "openssl")]
+use openssl::{nid::Nid, pkcs12::Pkcs12, pkey::Id};
 use zeroize::Zeroizing;
 
+mod keys;
+#[cfg(feature = "openssl")]
 mod trust;
 use super::{Failure, Result, bounded, file};
+pub(super) use keys::{csr, generate_key};
+#[cfg(feature = "openssl")]
 pub(super) use trust::rotation;
+
+#[cfg(not(feature = "openssl"))]
+pub(super) fn rotation(_: &str, _: &str, _: &str, _: &str) -> Result<String> {
+    Err(Failure::RequiresOpenSsl)
+}
 
 const DAY_SECONDS: u64 = 24 * 60 * 60;
 const RENEWAL_DAYS: u64 = 30;
 const MIN_RSA_BITS: u32 = 2048;
 
-fn secret() -> Result<Zeroizing<Vec<u8>>> {
+pub(crate) fn secret() -> Result<Zeroizing<Vec<u8>>> {
     if io::stdin().is_terminal() {
         return Err(Failure::Secret);
     }
@@ -41,17 +44,28 @@ fn secret() -> Result<Zeroizing<Vec<u8>>> {
 }
 
 pub(super) fn doctor(args: &[&str]) -> Result<String> {
+    #[cfg(not(feature = "openssl"))]
+    if matches!(args, ["--trust", ..] | ["pfx", _]) {
+        return Err(Failure::RequiresOpenSsl);
+    }
+    #[cfg(feature = "openssl")]
     let (trust, args) = match args {
         ["--trust", env, roots, rest @ ..] => (Some(trust::Authority::new(env, roots)?), rest),
         _ => (None, args),
     };
     // Without a trust bundle the environment is only an inert label.
-    let env = trust
+    #[cfg(feature = "openssl")]
+    let (env, label) = trust
         .as_ref()
-        .map_or(Environment::Homologation, |t| t.environment);
+        .map_or((Environment::Homologation, None), |t| {
+            (t.environment, Some(t.label))
+        });
+    #[cfg(not(feature = "openssl"))]
+    let (env, label) = (Environment::Homologation, None::<&str>);
     let creds = match args {
         [mode @ ("pem" | "encrypted"), cert, key] => {
             let pem = file(cert)?;
+            #[cfg(feature = "openssl")]
             if let Some(authority) = &trust {
                 authority.verify_pem(&pem)?;
             }
@@ -61,6 +75,7 @@ pub(super) fn doctor(args: &[&str]) -> Result<String> {
                 Credentials::from_encrypted_pem(env, &pem, &file(key)?, &secret()?)
             }
         }
+        #[cfg(feature = "openssl")]
         ["pfx", path] => {
             let pass = secret()?;
             let pass = std::str::from_utf8(&pass).map_err(|_| Failure::Secret)?;
@@ -94,63 +109,6 @@ pub(super) fn doctor(args: &[&str]) -> Result<String> {
     let days = remaining.as_secs() / DAY_SECONDS;
     let result = serde_json::json!({"pair_valid":true,"whole_days_left":days,
         "within_30_days":remaining.as_secs()<=RENEWAL_DAYS*DAY_SECONDS,
-        "authority_checked":trust.is_some(), "environment":trust.as_ref().map(|t|t.label),"service_access_checked":false,"revocation_checked":false});
+        "authority_checked":label.is_some(), "environment":label,"service_access_checked":false,"revocation_checked":false});
     Ok(format!("{result}\n"))
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Subject {
-    organization: String,
-    common_name: String,
-    cuit: String,
-}
-
-/// Build the ARCA WSASS subject from structured fields, without interpreting
-/// delimiters as distinguished-name syntax. Never print the input on failure.
-pub(super) fn csr(subject: &str, key: &str) -> Result<Vec<u8>> {
-    let subject: Subject = serde_json::from_slice(&file(subject)?).map_err(|_| Failure::Subject)?;
-    let cuit: Cuit = subject.cuit.parse().map_err(|_| Failure::Subject)?;
-    for field in [&subject.organization, &subject.common_name] {
-        if field.trim().is_empty() || field.len() > 64 || field.chars().any(char::is_control) {
-            return Err(Failure::Subject);
-        }
-    }
-    let pass = secret()?;
-    let mut used = false;
-    let key = PKey::private_key_from_pem_callback(&file(key)?, |dst| {
-        if used || pass.len() > dst.len() {
-            return Err(openssl::error::ErrorStack::get());
-        }
-        used = true;
-        dst[..pass.len()].copy_from_slice(&pass);
-        Ok(pass.len())
-    })
-    .map_err(|_| Failure::Material)?;
-    if !used || key.id() != Id::RSA || key.bits() < MIN_RSA_BITS {
-        return Err(Failure::Material);
-    }
-    let mut name = X509Name::builder().map_err(|_| Failure::Material)?;
-    for (field, value) in [
-        (Nid::COUNTRYNAME, "AR"),
-        (Nid::ORGANIZATIONNAME, subject.organization.as_str()),
-        (Nid::COMMONNAME, subject.common_name.as_str()),
-        (Nid::SERIALNUMBER, &format!("CUIT {}", cuit.as_str())),
-    ] {
-        name.append_entry_by_nid(field, value)
-            .map_err(|_| Failure::Subject)?;
-    }
-    let mut req = X509Req::builder().map_err(|_| Failure::Material)?;
-    // RFC 2986 section 4.1 defines the PKCS#10 v1 version integer as zero.
-    req.set_version(0).map_err(|_| Failure::Material)?;
-    req.set_subject_name(&name.build())
-        .map_err(|_| Failure::Subject)?;
-    req.set_pubkey(&key).map_err(|_| Failure::Material)?;
-    req.sign(&key, MessageDigest::sha256())
-        .map_err(|_| Failure::Material)?;
-    let req = req.build();
-    if !req.verify(&key).map_err(|_| Failure::Material)? {
-        return Err(Failure::Material);
-    }
-    req.to_pem().map_err(|_| Failure::Material)
 }

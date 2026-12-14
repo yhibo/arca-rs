@@ -1,4 +1,5 @@
 //! Black-box tests. All keys and certificate material are temporary and synthetic.
+#[cfg(feature = "openssl")]
 use openssl::{
     asn1::{Asn1Integer, Asn1Time},
     bn::BigNum,
@@ -139,6 +140,7 @@ fn preview_is_a_draft_even_for_a_structurally_valid_qr() {
     assert_eq!(invalid.stderr, b"Invalid or unavailable input\n");
 }
 
+#[cfg(feature = "openssl")]
 #[test]
 fn local_credentials_and_csr_without_fiscal_access() -> Result<(), Box<dyn std::error::Error>> {
     let tmp = tempfile::tempdir()?;
@@ -297,6 +299,7 @@ fn qr_csv_rejects_a_whole_batch_on_bad_header_or_row() {
     }
 }
 
+#[cfg(feature = "openssl")]
 #[test]
 fn anchored_chain_and_overlapping_rotation() -> Result<(), Box<dyn std::error::Error>> {
     use openssl::x509::extension::{BasicConstraints, KeyUsage};
@@ -425,4 +428,155 @@ fn offline_voucher_preflight_is_opt_in() {
     let result = run(&["qr", "wscdc"], b"");
     assert_eq!(result.status.code(), Some(2));
     assert!(result.stdout.is_empty());
+}
+
+#[cfg(not(feature = "openssl"))]
+#[test]
+fn openssl_only_commands_never_silently_skip_trust_checks() {
+    for args in [
+        &["doctor", "pfx", "unused"][..],
+        &[
+            "doctor",
+            "--trust",
+            "homologation",
+            "unused",
+            "pem",
+            "unused",
+            "unused",
+        ],
+        &["rotation", "homologation", "unused", "unused", "unused"],
+    ] {
+        let result = run(args, b"");
+        assert!(!result.status.success());
+        assert!(result.stdout.is_empty());
+        assert!(
+            String::from_utf8_lossy(&result.stderr)
+                .to_ascii_lowercase()
+                .contains("openssl")
+        );
+    }
+}
+
+#[test]
+fn rustcrypto_doctor_and_signed_csr_preserve_literal_subject_fields() {
+    use pkcs8::{
+        EncodePrivateKey, PrivateKeyInfoRef,
+        der::{
+            Decode, DecodePem, Encode, EncodePem, Tag, Tagged, oid::db::rfc4519,
+            pem::LineEnding::LF,
+        },
+        pkcs5::pbes2::Parameters,
+    };
+    use rsa::{
+        PrivateKey,
+        pkcs1v15::{Signature, SigningKey, VerifyingKey},
+        signature::Verifier,
+    };
+    use sha2::Sha256;
+    use x509_cert::{
+        builder::{Builder, CertificateBuilder, profile::cabf::Root},
+        request::{CertReq, Version},
+        spki::SubjectPublicKeyInfoOwned,
+        time::Validity,
+    };
+
+    let tmp = tempfile::tempdir().unwrap();
+    let path = |name: &str| tmp.path().join(name).to_str().unwrap().to_owned();
+    let key = PrivateKey::new(&mut getrandom::SysRng, 2048).unwrap();
+    let public = SubjectPublicKeyInfoOwned::from_key(&key.to_public_key()).unwrap();
+    let name = "CN=offline.example,O=Test,C=AR".parse().unwrap();
+    let cert = CertificateBuilder::new(
+        Root::new(true, name).unwrap(),
+        1u32.into(),
+        Validity::from_now(time::Duration::days(10).unsigned_abs()).unwrap(),
+        public.clone(),
+    )
+    .unwrap()
+    .build(&SigningKey::<Sha256>::new(key.clone()))
+    .unwrap();
+    let certfile = path("cert");
+    let encrypted = path("encrypted");
+    let plain = path("plain");
+    fs::write(&certfile, cert.to_pem(LF).unwrap()).unwrap();
+    fs::write(&plain, key.to_pkcs8_pem(LF).unwrap().as_bytes()).unwrap();
+
+    let password = b"synthetic-passphrase";
+    let mut salt = [0; 16];
+    let mut iv = [0; 16];
+    getrandom::fill(&mut salt).unwrap();
+    getrandom::fill(&mut iv).unwrap();
+    // Keep this disposable fixture inexpensive. The keygen command uses production parameters.
+    let params = Parameters::generate_pbkdf2_sha256_aes256cbc(2048, &salt, iv).unwrap();
+    let encoded = key.to_pkcs8_der().unwrap();
+    let pem = PrivateKeyInfoRef::from_der(encoded.as_bytes())
+        .unwrap()
+        .encrypt_with_params(params, password)
+        .unwrap()
+        .to_pem("ENCRYPTED PRIVATE KEY", LF)
+        .unwrap();
+    fs::write(&encrypted, pem.as_bytes()).unwrap();
+    for output in [
+        run(&["doctor", "pem", &certfile, &plain], b""),
+        run(&["doctor", "encrypted", &certfile, &encrypted], password),
+    ] {
+        assert!(output.status.success());
+        let summary: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(summary["pair_valid"], true);
+        assert_eq!(summary["within_30_days"], true);
+        assert_eq!(summary["authority_checked"], false);
+        assert!(summary["environment"].is_null());
+        assert!(
+            !String::from_utf8(output.stdout)
+                .unwrap()
+                .contains("offline.example")
+        );
+    }
+
+    let subject = path("subject");
+    let organization = "Pan + Café, CN=literal";
+    fs::write(
+        &subject,
+        serde_json::json!({
+            "organization": organization,
+            "common_name": "example=one",
+            "cuit": "30000000007"
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let out = run(&["csr", &subject, &encrypted], password);
+    assert!(out.status.success());
+    let req = CertReq::from_pem(&out.stdout).unwrap();
+    assert_eq!(req.info.version, Version::V1);
+    assert_eq!(req.info.public_key, public);
+    assert!(req.info.attributes.is_empty());
+    let fields: Vec<_> = req.info.subject.iter().collect();
+    assert_eq!(fields.len(), 4);
+    assert_eq!(fields[0].oid, rfc4519::COUNTRY_NAME);
+    assert_eq!(fields[0].value.value(), b"AR");
+    assert_eq!(fields[1].oid, rfc4519::ORGANIZATION_NAME);
+    assert_eq!(fields[1].value.value(), organization.as_bytes());
+    assert_eq!(fields[2].oid, rfc4519::COMMON_NAME);
+    assert_eq!(fields[2].value.value(), b"example=one");
+    assert_eq!(fields[3].oid, rfc4519::SERIAL_NUMBER);
+    assert_eq!(fields[3].value.tag(), Tag::PrintableString);
+    assert_eq!(fields[3].value.value(), b"CUIT 30000000007");
+    let signature = Signature::try_from(req.signature.as_bytes().unwrap()).unwrap();
+    VerifyingKey::<Sha256>::new(key.to_public_key())
+        .verify(&req.info.to_der().unwrap(), &signature)
+        .unwrap();
+    for output in [
+        run(&["csr", &subject, &plain], password),
+        run(&["csr", &subject, &encrypted], b"incorrect"),
+        run(&["csr", &subject, &encrypted], b""),
+        run(&["doctor", "encrypted", &certfile, &plain], password),
+    ] {
+        assert!(!output.status.success());
+        assert!(output.stdout.is_empty());
+        assert!(
+            !String::from_utf8(output.stderr)
+                .unwrap()
+                .contains("synthetic")
+        );
+    }
 }

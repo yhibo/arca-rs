@@ -3,9 +3,13 @@ name = "arca-rs-cli"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.90"
-description = "Offline ARCA diagnostics, service selection and document utilities"
+description = "ARCA en tu terminal · Facturación, padrón, homologación y herramientas para desarrolladores"
 license = "MIT OR Apache-2.0"
 publish = false
+repository = "https://github.com/yhibo/arca-rs"
+homepage = "https://arca.yhibo.dev/"
+readme = "README.md"
+include = ["src/**", "tests/**", "catalog/**", "docs/**", "recovery.json", "README*.md", "LICENSE-*"]
 
 [[bin]]
 name = "arca"
@@ -20,19 +24,35 @@ todo = "deny"
 unimplemented = "deny"
 
 [features]
-default = []
+default = ["checks"]
+aws-lc-rs = ["arca-rs/aws-lc-rs"]
+openssl = ["dep:openssl", "arca-rs/openssl"]
 checks = ["dep:arca-rs-checks"]
 
 [dependencies]
 arca-rs-checks = { version = "0.1", path = "../../crates/arca-rs-checks", optional = true }
-arca-rs = { version = "0.1", path = "../..", default-features = false }
+arca-rs = { version = "0.1", path = "../..", default-features = false, features = ["invoicing", "registry"] }
 arca-rs-documents = { version = "0.1", path = "../../crates/arca-rs-documents" }
 arca-rs-pdf = { version = "0.1", path = "../../crates/arca-rs-pdf" }
-openssl = "0.10.82"
+arca-rs-invoicing = { version = "0.1", path = "../../crates/arca-rs-invoicing", features = ["specialized"] }
+arca-rs-registry = { version = "0.1", path = "../../crates/arca-rs-registry" }
+openssl = { version = "0.10.82", optional = true }
+crossterm = { version = "0.29", default-features = false, features = ["events", "windows", "bracketed-paste"] }
+unicode-width = "0.2"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+time = { version = "0.3.47", features = ["macros", "formatting", "parsing"] }
+tokio = { version = "1", features = ["rt", "time", "net"] }
+sha2 = { version = "0.11.3", features = ["oid"] }
+getrandom = { version = "0.4.4", features = ["sys_rng"] }
+x509-cert = { version = "0.3.1", features = ["builder"] }
+rsa = { version = "0.10", features = ["pkcs5", "pkcs1v15"] }
+pkcs8 = { version = "0.11", features = ["pem", "encryption"] }
+tempfile = "3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0.157"
 zeroize = "1"
 
 [dev-dependencies]
 arca-rs-workflows = { version = "0.1", path = "../../crates/arca-rs-workflows" }
-tempfile = "3"

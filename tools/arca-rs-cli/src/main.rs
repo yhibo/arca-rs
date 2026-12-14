@@ -1,4 +1,7 @@
-//! Offline diagnostics. Never dispatches requests or reads implicit account settings.
+//! Interactive and scripted workspace, local by default.
+mod app;
+mod billing;
+mod console;
 mod identity;
 mod preflight;
 mod qr_csv;
@@ -15,7 +18,7 @@ use std::{
 };
 use zeroize::Zeroizing;
 
-const HELP: &str = "arca · offline tools / herramientas locales
+const HELP: &str = "arca · diagnósticos locales (arca help para todos los comandos)
   arca manifest SERVICE...               Cargo declaration for the published SDK
   arca service SERVICE                   inspect support, gaps and retired names
   arca preflight ENV SERVICE OPERATION   inspect routing, access and possible effects
@@ -34,7 +37,7 @@ const HELP: &str = "arca · offline tools / herramientas locales
   arca doctor --trust ENV ROOTS MODE ... verify chain for pem, encrypted or pfx
   arca rotation ENV ROOTS CURRENT NEXT   verify a local PEM rollover, no activation
   arca csr SUBJECT_JSON ENCRYPTED_KEY    generate CSR on stdout, passphrase from a pipe
-Usage errors exit 2. Invalid input or I/O exits 1. No network calls.";
+Usage errors exit 2. Invalid input or I/O exits 1. These diagnostics make no network calls.";
 const MAX_FILE: u64 = 1024 * 1024;
 const MAX_BATCH: u64 = 8 * MAX_FILE;
 const MAX_ROWS: usize = 10_000;
@@ -51,6 +54,8 @@ enum Failure {
     Material,
     Output,
     Subject,
+    #[cfg(not(feature = "openssl"))]
+    RequiresOpenSsl,
 }
 type Result<T> = std::result::Result<T, Failure>;
 
@@ -297,7 +302,22 @@ fn main() -> ExitCode {
         .skip(1)
         .map(|arg| arg.into_string().ok())
         .collect();
-    let result = args.as_deref().ok_or(Failure::Usage).and_then(run);
+    if let Some(ref args) = args
+        && let Some(code) = app::route(args)
+    {
+        return code;
+    }
+    match args {
+        Some(a) => legacy(&a),
+        None => {
+            eprintln!("Invalid arguments");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn legacy(args: &[String]) -> ExitCode {
+    let result = run(args);
     if let Err(error) = result {
         let message = match error {
             Failure::Usage => HELP,
@@ -307,6 +327,8 @@ fn main() -> ExitCode {
             Failure::Material => "Invalid, expired, unsupported or mismatched credential material",
             Failure::Secret => "Provide a nonempty passphrase using a pipe",
             Failure::Subject => "Invalid certificate request subject",
+            #[cfg(not(feature = "openssl"))]
+            Failure::RequiresOpenSsl => "Este formato requiere la feature opcional openssl.",
         };
         eprintln!("{message}");
         return ExitCode::from(if error == Failure::Usage { 2 } else { 1 });
