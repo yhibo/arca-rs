@@ -452,7 +452,7 @@ impl Plan<'_, ws::ConsultarHistorialEstadosCtaCte> {
             || history.is_empty()
             || history
                 .iter()
-                .any(|h| !known_state(&h.estado) || h.fecha_hora_estado.is_empty())
+                .any(|h| !known_state(&h.estado) || h.fecha_hora_estado.trim().is_empty())
         {
             return Err(UNRESOLVED);
         }

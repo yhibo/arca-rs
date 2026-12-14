@@ -15,6 +15,9 @@ use arca_rs_invoicing::{
 };
 use std::time::{Duration, Instant};
 
+#[path = "credit/movements.rs"]
+mod movements;
+
 const OWNER: i64 = 30_000_000_007;
 const BUYER: i64 = 20_000_000_001;
 const DATE: &str = "2026-12-10";
@@ -317,6 +320,43 @@ fn credit_invoice_uses_verified_cbu_single_row_and_confirmed_delivery_notes() {
 }
 
 #[test]
+fn both_cbu_blocks_must_pass_independent_checks_before_issuing_or_recovering() {
+    let s = scope(Role::Issuer);
+    let e = evidence(Role::Issuer);
+    let buyer = cuit(BUYER);
+    let lines = lines();
+    let d = draft(&s.issuer, &buyer, &lines).validate().unwrap();
+    let p = e.threshold(&buyer, DATE).unwrap();
+    let mut terms = terms(&s.issuer);
+    let account = e.account(&invoice()).unwrap();
+    // Synthetic institution 000. The second vector uses BCRA's example
+    // second block from SNP3016 p. 23. The last has a zero check digit.
+    for cbu in [CBU, "0001234202051342910056", "0003210800000000000130"] {
+        terms.registered_cbu = cbu;
+        let mut data = ledger();
+        data.factura.cbu_emisor = Some(cbu.into());
+        p.invoice(&obligation(), &d, 42, &terms).unwrap();
+        account.recover(&detail(data)).unwrap();
+    }
+    for cbu in [
+        "0000001600000000000017", // wrong bank check digit
+        "0000001700000000000016", // wrong account check digit
+        "0000002700000000000017", // changed branch
+        "0000001700000000000027", // changed account
+        "0000000000000000000000",
+        "000000170000000000001X",
+    ] {
+        terms.registered_cbu = cbu;
+        let mut data = ledger();
+        data.factura.cbu_emisor = Some(cbu.into());
+        let error = p.invoice(&obligation(), &d, 42, &terms).unwrap_err();
+        assert_eq!(error.field, "2101");
+        assert!(!format!("{error:?}").contains(cbu));
+        assert!(account.recover(&detail(data)).is_err());
+    }
+}
+
+#[test]
 fn issue_guard_checks_request_date_payment_terms_and_supported_classes() {
     let s = scope(Role::Issuer);
     let buyer = cuit(BUYER);
@@ -532,14 +572,19 @@ fn registry_pages_preserve_counterparty_range_and_require_continuation_evidence(
         .comprobante
         .push(bill());
     assert!(second.page(&reply).is_err());
-    let query = e.accounts(&cuit(OWNER), DATE, DATE).unwrap();
-    let mut reply = ws::ConsultarCtasCtesResponse {
+}
+
+fn account_page(page: i16, more: &str, record: i64, number: i64) -> ws::ConsultarCtasCtesResponse {
+    ws::ConsultarCtasCtesResponse {
         consultar_ctas_ctes_return: ws::ConsultarCtasCtesReturnType {
             array_infos_cta_cte: Some(ws::ArrayInfosCtaCteType {
                 info_cta_cte: vec![ws::InfoCtaCteType {
-                    cod_cta_cte: RECORD,
+                    cod_cta_cte: record,
                     estado_cta_cte: state("Modificable"),
-                    id_factura_credito: invoice(),
+                    id_factura_credito: ws::IdComprobanteType {
+                        nro_cmp: number,
+                        ..invoice()
+                    },
                     importe_total_fc: n("121"),
                     saldo: n("121"),
                     saldo_aceptado: None,
@@ -547,17 +592,53 @@ fn registry_pages_preserve_counterparty_range_and_require_continuation_evidence(
                     opcion_transferencia: "ADC".into(),
                 }],
             }),
-            nro_pagina: Some(1),
-            hay_mas: Some("N".into()),
+            nro_pagina: Some(page),
+            hay_mas: Some(more.into()),
             evento: None,
             array_observaciones: None,
             array_errores: None,
             array_errores_formato: None,
         },
-    };
-    assert_eq!(query.page(&reply).unwrap().rows[0].cod_cta_cte, RECORD);
-    reply.consultar_ctas_ctes_return.array_infos_cta_cte = None;
+    }
+}
+
+#[test]
+fn two_account_pages_keep_the_same_role_party_and_filters_then_recover_the_second() {
+    let s = scope(Role::Buyer);
+    let e = evidence(Role::Buyer);
+    let query = e.accounts(&cuit(OWNER), "2026-12-01", DATE).unwrap();
+    let first = account_page(1, "S", RECORD, 42);
+    let page = query.page(&first).unwrap();
+    assert_eq!(page.rows[0].cod_cta_cte, RECORD);
+    let second = page.next.unwrap();
+    let mut expected = query.request(&s, DATE).unwrap().clone();
+    assert_eq!(expected.nro_pagina, Some(1));
+    expected.nro_pagina = Some(2);
+    assert_eq!(second.request(&s, DATE).unwrap(), &expected);
+    assert!(second.page(&first).is_err());
+    let mut reply = account_page(2, "N", RECORD + 1, 43);
     assert!(query.page(&reply).is_err());
+    let page = second.page(&reply).unwrap();
+    assert!(page.next.is_none());
+    let [summary] = page.rows else {
+        panic!("expected exactly one account")
+    };
+    assert_eq!(summary.cod_cta_cte, RECORD + 1);
+    assert_eq!(summary.id_factura_credito.nro_cmp, 43);
+    let lookup = e.account(&summary.id_factura_credito).unwrap();
+    assert!(lookup.recover(&detail(ledger())).is_err());
+    let mut updated = ledger();
+    updated.factura.nro_cmp = 43;
+    updated.cod_cta_cte = RECORD + 1;
+    updated.factura.cod_cta_cte = RECORD + 1;
+    let full = detail(updated);
+    let recovered = lookup.recover(&full).unwrap();
+    assert_eq!(recovered.detail().cod_cta_cte, summary.cod_cta_cte);
+    reply.consultar_ctas_ctes_return.hay_mas = None;
+    assert!(second.page(&reply).is_err());
+    reply.consultar_ctas_ctes_return.hay_mas = Some("N".into());
+    reply.consultar_ctas_ctes_return.array_infos_cta_cte = None;
+    assert!(second.page(&reply).is_err());
 }
 
 #[test]
@@ -755,6 +836,102 @@ fn registry_history_and_delivery_notes_reconcile_against_original_keys() {
 }
 
 #[test]
+fn reconcile_account_and_invoice_histories_against_a_fresh_detail_in_either_order() {
+    let e = evidence(Role::Issuer);
+    let s = scope(Role::Issuer);
+    let mut data = ledger();
+    data.estado_cta_cte = state("Aceptada");
+    data.factura.estado.estado = "Aceptado".into();
+    data.factura.estado.fecha_hora_estado = "2026-12-10T13:12:11-03:00".into();
+    data.saldo_aceptado = Some(n("121"));
+    let reply = detail(data);
+    let account = e.account(&invoice()).unwrap().recover(&reply).unwrap();
+    let plan = account.invoice_history().unwrap();
+    assert_eq!(plan.request(&s, DATE).unwrap().id_comprobante, invoice());
+    let mut accounts = ws::ConsultarHistorialEstadosCtaCteResponse {
+        consultar_historial_estados_cta_cte_return: ws::ConsultarHistorialEstadosCtaCteReturnType {
+            id_cta_cte: account_id(),
+            array_historial_estados: ws::ArrayHistorialEstadosCtaCteType {
+                estado_historico: vec![
+                    state("Aceptada"),
+                    ws::EstadoCtaCteType {
+                        estado: "Modificable".into(),
+                        fecha_hora_estado: "2026-12-10T13:12:10.999".into(),
+                    },
+                ],
+            },
+            array_errores: None,
+            array_errores_formato: None,
+        },
+    };
+    let states = ws::ConsultarHistorialEstadosComprobanteResponse {
+        consultar_historial_estados_comprobante_return:
+            ws::ConsultarHistorialEstadosComprobanteReturnType {
+                id_comprobante: invoice(),
+                array_historial_estados: ws::ArrayHistorialEstadosComprobanteType {
+                    estado_historico: vec![
+                        ws::EstadoCmpType {
+                            estado: "Recepcionado".into(),
+                            fecha_hora_estado: "2026-12-10T16:12:10Z".into(),
+                        },
+                        ws::EstadoCmpType {
+                            estado: "Aceptado".into(),
+                            fecha_hora_estado: "2026-12-10T16:12:11Z".into(),
+                        },
+                    ],
+                },
+                array_errores: None,
+                array_errores_formato: None,
+            },
+    };
+    assert_eq!(plan.review(&states).unwrap().len(), 2);
+    account.reconcile_histories(&accounts, &states).unwrap();
+    let changed = |status: &str, time: &str| {
+        let mut copy = states.clone();
+        let row = &mut copy
+            .consultar_historial_estados_comprobante_return
+            .array_historial_estados
+            .estado_historico[1];
+        row.estado = status.into();
+        row.fecha_hora_estado = time.into();
+        copy
+    };
+    for conflict in [
+        changed("Rechazado", "2026-12-10T16:12:11Z"),
+        changed("Aceptado", "2026-12-10T16:12:12Z"),
+        changed("Aceptado", "2026-12-10T16:12:09Z"),
+        changed("Aceptado", TIME),
+        changed("Aceptado", "2026-12-10T16:12:11.0000000001Z"),
+        changed("Aceptado", "invalid"),
+        changed("Unknown", "2026-12-10T16:12:11Z"),
+    ] {
+        assert!(account.reconcile_histories(&accounts, &conflict).is_err());
+    }
+    let mut wrong = states.clone();
+    wrong
+        .consultar_historial_estados_comprobante_return
+        .id_comprobante
+        .nro_cmp += 1;
+    assert!(plan.review(&wrong).is_err());
+    let mut rejected = states.clone();
+    rejected
+        .consultar_historial_estados_comprobante_return
+        .array_errores = codes().array_codigo_descripcion;
+    assert!(plan.review(&rejected).is_err());
+    let rows = &mut accounts
+        .consultar_historial_estados_cta_cte_return
+        .array_historial_estados
+        .estado_historico;
+    rows.push(state("Aceptada"));
+    assert!(account.reconcile_histories(&accounts, &states).is_err());
+    accounts
+        .consultar_historial_estados_cta_cte_return
+        .id_cta_cte
+        .cod_cta_cte = Some(RECORD + 1);
+    assert!(account.history().unwrap().review(&accounts).is_err());
+}
+
+#[test]
 fn conflicting_registry_rates_block_circulation_before_any_decision() {
     let e = evidence(Role::Buyer);
     let q = e.account(&invoice()).unwrap();
@@ -766,10 +943,8 @@ fn conflicting_registry_rates_block_circulation_before_any_decision() {
     assert!(q.recover(&detail(row)).is_err());
 }
 
-#[test]
-fn sca_receipt_needs_a_pending_item_and_a_matching_single_result() {
-    let e = evidence(Role::OpenCirculation);
-    let mut row = sca::FacturaType {
+fn sca_item() -> sca::FacturaType {
+    sca::FacturaType {
         id_factura: sca::IdComprobanteType {
             cuit_emisor: OWNER,
             tipo_cmp: 201,
@@ -794,25 +969,35 @@ fn sca_receipt_needs_a_pending_item_and_a_matching_single_result() {
         fecha_hora_disponible: TIME.into(),
         fecha_hora_lectura_sca: Some(TIME.into()),
         fecha_hora_confirmacion_sca: None,
-    };
-    assert!(e.receive_sca(&row).is_err());
-    row.estado_factura = "P".into();
-    assert!(evidence(Role::Issuer).receive_sca(&row).is_err());
-    let p = e.receive_sca(&row).unwrap();
-    let mut reply = sca::ConfirmarRecepcionFacturasResponse {
+    }
+}
+
+fn sca_reply() -> sca::ConfirmarRecepcionFacturasResponse {
+    sca::ConfirmarRecepcionFacturasResponse {
         resultado: sca::ConfirmarFacturasRecibidasReturnType {
             evento: None,
             errores: None,
             errores_formato: None,
             resultados: sca::ArrayResultadosConfirmacionFacturasType {
                 resultado: vec![sca::ConfirmacionFacturaResultadoType {
-                    id_factura: row.id_factura.clone(),
+                    id_factura: sca_item().id_factura,
                     resultado: "A".into(),
                     errores: None,
                 }],
             },
         },
-    };
+    }
+}
+
+#[test]
+fn sca_receipt_needs_a_pending_item_and_a_matching_single_result() {
+    let e = evidence(Role::OpenCirculation);
+    let mut row = sca_item();
+    assert!(e.receive_sca(&row).is_err());
+    row.estado_factura = "P".into();
+    assert!(evidence(Role::Issuer).receive_sca(&row).is_err());
+    let p = e.receive_sca(&row).unwrap();
+    let mut reply = sca_reply();
     assert_eq!(p.review(&reply).unwrap(), Outcome::Approved);
     reply.resultado.resultados.resultado[0].id_factura.nro_cmp += 1;
     assert!(p.review(&reply).is_err());
@@ -820,11 +1005,8 @@ fn sca_receipt_needs_a_pending_item_and_a_matching_single_result() {
     assert!(p.review(&reply).is_err());
 }
 
-#[test]
-fn adc_decision_requires_account_ownership_and_catalog_for_rejection() {
-    let s = scope(Role::Depository);
-    let e = evidence(Role::Depository);
-    let mut row = adc::FacturaInformadaType {
+fn adc_item() -> adc::FacturaInformadaType {
+    adc::FacturaInformadaType {
         id_factura: adc::IdComprobanteType {
             cuit_emisor: OWNER,
             tipo_cmp: 201,
@@ -846,7 +1028,14 @@ fn adc_decision_requires_account_ownership_and_catalog_for_rejection() {
         fecha_hora_disponible: TIME.into(),
         fecha_hora_lectura_agente: Some(TIME.into()),
         fecha_hora_confirmacion_agente: None,
-    };
+    }
+}
+
+#[test]
+fn adc_decision_requires_account_ownership_and_catalog_for_rejection() {
+    let s = scope(Role::Depository);
+    let e = evidence(Role::Depository);
+    let mut row = adc_item();
     let p = e.confirm_agent(&row, AgentDecision::Accept).unwrap();
     assert_eq!(
         p.request(&s, DATE).unwrap().facturas.factura[0].aceptada,
@@ -888,21 +1077,24 @@ fn adc_decision_requires_account_ownership_and_catalog_for_rejection() {
         p.request(&s, DATE).unwrap().facturas.factura[0].cod_rechazo,
         Some(1)
     );
-    let reply = adc::ConfirmarFacturasInformadasResponse {
+    assert_eq!(p.review(&adc_reply()).unwrap(), Outcome::Approved);
+    row.cuenta_agente.cuit_titular = BUYER;
+    assert!(e.confirm_agent(&row, AgentDecision::Accept).is_err());
+}
+
+fn adc_reply() -> adc::ConfirmarFacturasInformadasResponse {
+    adc::ConfirmarFacturasInformadasResponse {
         resultado: adc::ConfirmarFacturaInformadaAgenteReturnType {
             evento: None,
             errores: None,
             errores_formato: None,
             resultados: adc::ArrayResultadosConfirmacionFacturasType {
                 resultado: vec![adc::ConfirmacionFacturaResultadoType {
-                    id_factura: row.id_factura.clone(),
+                    id_factura: adc_item().id_factura,
                     resultado: "A".into(),
                     errores: None,
                 }],
             },
         },
-    };
-    assert_eq!(p.review(&reply).unwrap(), Outcome::Approved);
-    row.cuenta_agente.cuit_titular = BUYER;
-    assert!(e.confirm_agent(&row, AgentDecision::Accept).is_err());
+    }
 }

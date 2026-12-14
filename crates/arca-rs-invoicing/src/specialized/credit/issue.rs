@@ -11,7 +11,6 @@ use std::collections::BTreeSet;
 const CBU_ID: &str = "2101";
 const CHANNEL_ID: &str = "27";
 const ANNULMENT_ID: &str = "22";
-const CBU_LENGTH: usize = 22;
 pub(super) const DELIVERY_NOTE: i16 = 91;
 // WSFEv1 10016 and 10152. Notes cannot be future-dated.
 const MAX_AGE: i64 = 5;
@@ -45,7 +44,8 @@ pub struct InvoiceTerms<'a> {
     pub due: &'a str,
     /// Owner of the active CBU verified with ARCA.
     pub registered_owner: &'a Cuit,
-    /// Verified CBU, retaining all leading zeros.
+    /// Independently verified CBU, retaining all leading zeros. Both check
+    /// digits are validated locally. Verify ownership and registration separately.
     pub registered_cbu: &'a str,
     /// Chosen circulation route.
     pub channel: Channel,
@@ -234,7 +234,7 @@ impl<'e> Plan<'e, ws::ConsultarMontoObligadoRecepcion> {
     /// independently verified account, remitos and a reserved voucher number.
     ///
     /// # Errors
-    /// Rejects unmet thresholds, different buyers or dates, missing CBU,
+    /// Rejects unmet thresholds, different buyers or dates, invalid CBU checksums,
     /// invalid due dates and unsupported special regimes.
     pub fn invoice(
         &self,
@@ -257,14 +257,10 @@ impl<'e> Plan<'e, ws::ConsultarMontoObligadoRecepcion> {
                 "invoice must match the dated buyer and meet the threshold",
             ));
         }
-        if terms.registered_owner != d.draft.issuer
-            || terms.registered_cbu.len() != CBU_LENGTH
-            || !terms.registered_cbu.bytes().all(|b| b.is_ascii_digit())
-            || terms.registered_cbu.bytes().all(|b| b == b'0')
-        {
+        if terms.registered_owner != d.draft.issuer || !super::valid_cbu(terms.registered_cbu) {
             return Err(Error::new(
-                "2101",
-                "expected a registered 22-digit CBU owned by the issuer",
+                CBU_ID,
+                "expected the issuer as owner and a CBU with valid check digits",
             ));
         }
         if compact(Some(terms.due))? < d.date.max(e.today)

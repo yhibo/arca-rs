@@ -19,6 +19,7 @@ use time::Date;
 
 mod accounts;
 mod circulation;
+mod history;
 mod issue;
 mod paging;
 
@@ -222,9 +223,41 @@ fn invoice_id(owner: i64, kind: i16, point: i32, number: i64) -> Result<(), Erro
     Ok(())
 }
 
+// BCRA SNP, section 1.1 and SNP3016, page 23. The rightmost data digit
+// has weight 3. Each block starts its own cycle and ends in a check digit.
+fn valid_cbu(value: &str) -> bool {
+    const BANK_BLOCK: usize = 8;
+    const ACCOUNT_BLOCK: usize = 14;
+    const MODULUS: u16 = 10;
+    const WEIGHTS_FROM_RIGHT: [u16; 4] = [3, 1, 7, 9];
+    let bytes = value.as_bytes();
+    if bytes.len() != BANK_BLOCK + ACCOUNT_BLOCK
+        || !bytes.iter().all(u8::is_ascii_digit)
+        || bytes.iter().all(|&b| b == b'0')
+    {
+        return false;
+    }
+    let (bank, account) = bytes.split_at(BANK_BLOCK);
+    [bank, account].into_iter().all(|block| {
+        let Some((&check, data)) = block.split_last() else {
+            return false;
+        };
+        let sum: u16 = data
+            .iter()
+            .rev()
+            .zip(WEIGHTS_FROM_RIGHT.into_iter().cycle())
+            .map(|(&b, weight)| u16::from(b - b'0') * weight)
+            .sum();
+        (sum + u16::from(check - b'0')).is_multiple_of(MODULUS)
+    })
+}
+
 fn check_registry_row(row: &ws::ComprobanteType) -> Result<(), Error> {
     series(row.ptovta, row.nro_cmp)?;
-    if !matches!(row.tipo_cod_auto.as_str(), "E" | "A") || !numeric_code(row.cod_autorizacion) {
+    if !matches!(row.tipo_cod_auto.as_str(), "E" | "A")
+        || !numeric_code(row.cod_autorizacion)
+        || row.cbu_emisor.as_deref().is_some_and(|cbu| !valid_cbu(cbu))
+    {
         return Err(UNRESOLVED);
     }
     super::currency(Some(&row.cod_moneda), Some(&row.cotizacion_moneda), None)
