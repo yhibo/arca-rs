@@ -6,7 +6,7 @@
 - Add separate workspace packages for QR payloads, print layouts, WSFE drafts and batches, optional MTXCA, export and tourism preparation, registry lookups, WSCDC checks and PostgreSQL ticket sharing. See [the workspace guide](docs/workspace.md).
 - Add an offline CLI for service selection, QR batches and certificate preflight. The bilingual site can search the operation matrix by method, effect and evidence.
 - Add opt-in `resilience` for time-bounded SOAP reads, restricted backoff and per-attempt metadata. Writes are rejected before WSAA.
-- Treat the WSRGIVA batch lookup as a potential write because it may notify the taxpayer. Treat ten WUTI detail methods as possible writes because they can consume pending items. Limit automatic retries to reviewed WSFEv1 reads.
+- Treat the WSRGIVA batch lookup as a potential write because it may notify the taxpayer. Treat ten WUTI detail methods as possible writes because they can consume pending items. The WSFECREDSCA accepted invoice query can also change invoice state. Limit automatic retries to reviewed WSFEv1 reads.
 - No change to the historical live verification counts or default environment.
 
 ## 0.1.0

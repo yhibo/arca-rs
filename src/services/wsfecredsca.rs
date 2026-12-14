@@ -1,4 +1,7 @@
 //! Typed wsfecredsca requests and responses. Submit a request with [crate::Client::execute].
+//!
+//! Querying accepted invoices can move available invoices into pending receipt.
+//! Check the pending state before repeating this operation. See the [SCA manual](https://servicioscf.afip.gob.ar/facturadecreditoelectronica/documentos/Manual_Desarrollador_WSFECREDSCA-1.3.0.pdf#page=22).
 // Generated from a pinned schema. See docs/sources.md for provenance.
 
 const SERVICE: crate::client::Service = crate::client::Service {
@@ -144,5 +147,5 @@ record!(ConfirmacionFacturaResultadoType "ConfirmacionFacturaResultadoType" [] {
 } []);
 
 operation!(Dummy => DummyResponse, "dummy", "", "dummyResponse", "http://ar.gob.afip.wsfecredsca/FECredSCAService/dummy", false, false);
-operation!(ConsultarFacturasAceptadas => ConsultarFacturasAceptadasResponse, "consultarFacturasAceptadas", "m:consultarFacturasAceptadasRequest", "consultarFacturasAceptadasResponse", "http://ar.gob.afip.wsfecredsca/FECredSCAService/consultarFacturasAceptadas", true, false);
+operation!(ConsultarFacturasAceptadas => ConsultarFacturasAceptadasResponse, "consultarFacturasAceptadas", "m:consultarFacturasAceptadasRequest", "consultarFacturasAceptadasResponse", "http://ar.gob.afip.wsfecredsca/FECredSCAService/consultarFacturasAceptadas", true, true);
 operation!(ConfirmarRecepcionFacturas => ConfirmarRecepcionFacturasResponse, "confirmarRecepcionFacturas", "m:confirmarRecepcionFacturasRequest", "confirmarRecepcionFacturasResponse", "http://ar.gob.afip.wsfecredsca/FECredSCAService/confirmarRecepcionFacturas", true, true);

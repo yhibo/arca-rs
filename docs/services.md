@@ -109,7 +109,7 @@ The last five columns partition the implemented operations by homologación evid
 | [wsct](../src/services/wsct.rs) | Comprobantes T de turismo | 22/22 | 1 | 49 | 1 | 16 | 1 | 3 | 1 |
 | [wsfecred](../src/services/wsfecred.rs) | Registro de facturas de crédito electrónicas MiPyME | 21/21 | 6 | 69 | 1 | 4 | 0 | 9 | 7 |
 | [wsfecredagente](../src/services/wsfecredagente.rs) | Facturas de crédito · depósito colectivo | 7/8 | 4 | 24 | 1 | 0 | 1 | 1 | 4 |
-| [wsfecredsca](../src/services/wsfecredsca.rs) | Facturas de crédito · circulación abierta | 3/3 | 1 | 7 | 1 | 0 | 0 | 0 | 2 |
+| [wsfecredsca](../src/services/wsfecredsca.rs) | Facturas de crédito · circulación abierta | 3/3 | 2 | 7 | 1 | 0 | 0 | 0 | 2 |
 | [wsfexv1](../src/services/wsfexv1.rs) | Factura electrónica de exportación | 19/19 | 1 | 39 | 1 | 10 | 1 | 6 | 1 |
 | [wsmtxca](../src/services/wsmtxca.rs) | Factura electrónica con detalle | 27/27 | 7 | 71 | 1 | 10 | 0 | 9 | 7 |
 | [wsseg](../src/services/wsseg.rs) | Seguros de caución | 11/11 | 1 | 23 | 1 | 6 | 0 | 3 | 1 |

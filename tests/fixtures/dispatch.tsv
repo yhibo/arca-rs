@@ -437,7 +437,7 @@ wsfecredagente	consultarFacturasInformadas	ConsultarFacturasInformadas	1.1	wsaa	
 wsfecredagente	dummy	Dummy	1.1	public	read	http://ar.gob.afip.wsfecredagente/FECredAgenteService/dummy
 wsfecredagente	obtenerMotivosRechazo	ObtenerMotivosRechazo	1.1	wsaa	read	http://ar.gob.afip.wsfecredagente/FECredAgenteService/obtenerMotivosRechazo
 wsfecredsca	confirmarRecepcionFacturas	ConfirmarRecepcionFacturas	1.1	wsaa	write	http://ar.gob.afip.wsfecredsca/FECredSCAService/confirmarRecepcionFacturas
-wsfecredsca	consultarFacturasAceptadas	ConsultarFacturasAceptadas	1.1	wsaa	read	http://ar.gob.afip.wsfecredsca/FECredSCAService/consultarFacturasAceptadas
+wsfecredsca	consultarFacturasAceptadas	ConsultarFacturasAceptadas	1.1	wsaa	write	http://ar.gob.afip.wsfecredsca/FECredSCAService/consultarFacturasAceptadas
 wsfecredsca	dummy	Dummy	1.1	public	read	http://ar.gob.afip.wsfecredsca/FECredSCAService/dummy
 wsfev1	FECAEAConsultar	FeCaeaConsultar	1.1	wsaa	read	http://ar.gov.afip.dif.FEV1/FECAEAConsultar
 wsfev1	FECAEARegInformativo	FeCaeaRegInformativo	1.1	wsaa	write	http://ar.gov.afip.dif.FEV1/FECAEARegInformativo

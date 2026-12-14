@@ -194,7 +194,7 @@ The single-attempt guard belongs to the invoice instance. Coordinate across work
 
 | Scope | Result |
 |---|---|
-| Operation tests | [805 of 805 implemented operations](docs/services.md) have a passing local test. All 233 potential writes under the [updated VAT and customs classification](docs/coverage.md) were simulated. |
+| Operation tests | [805 of 805 implemented operations](docs/services.md) have a passing local test. All 234 potential writes under the [updated VAT, credit and customs classification](docs/coverage.md) were simulated. |
 | Local tests | The [0.1.0 snapshot](docs/verification.md#quality-gates) records 917 passing tests. It predates the new workspace packages. |
 | Homologación | **233 distinct operations passed**. These include 63 public probes, WSAA login, 11 WSFE queries, [156 more catalogs](docs/verification.md#expanded-catalog-results) across agriculture, tax and invoicing, and [2 registry checks](docs/verification.md#registry-checks) using A100 and A4. In [14 status replies](docs/services.md#component-reports), at least one component returned a value other than OK. |
 | Outstanding | 2 public probes failed. We could not validate 2 [issuer lists](docs/verification.md#issuer-configuration) or 6 additional catalogs. We count 34 private checks and [107 synthetic checks](docs/verification.md#synthetic-lookups) separately. There are 421 implemented operations without a recorded call in homologación. |

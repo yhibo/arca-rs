@@ -89,7 +89,13 @@ fn every_documented_soap_binding_has_a_named_case_and_a_dispatch_policy() {
             continue;
         }
         assert!(documented.insert((service, operation)));
-        let ty = policies()[&(service, operation)].request;
+        let policy = &policies()[&(service, operation)];
+        assert_eq!(
+            evidence.rsplit(" · ").next(),
+            Some(policy.effect),
+            "effect mismatch for {service}::{operation}"
+        );
+        let ty = policy.request;
         assert!(
             origin.starts_with(&format!("[{ty}](")),
             "type mismatch for {service}::{operation}"
