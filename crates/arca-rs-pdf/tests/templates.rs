@@ -635,3 +635,160 @@ fn credit_invoice_adjustments_distinguish_ordinary_notes_from_full_annulment() {
         }
     }
 }
+
+#[test]
+fn domestic_notes_keep_each_reference_and_date_together_on_every_copy() {
+    use arca_rs_pdf::{Association, Legend};
+    let original = document(1);
+    let originals = (1..=42)
+        .map(|number| {
+            Document::new(DocumentData {
+                voucher_number: number,
+                ..original.data()
+            })
+            .unwrap()
+        })
+        .collect::<Vec<_>>();
+    let doc = document(3);
+    let association = Association::Originals(&originals);
+    assert_eq!(format!("{association:?}"), "Association([redacted])");
+    let form = Form::DomesticNote {
+        legend: Legend::DeclaredAccount,
+        association,
+    };
+    for paper in MEDIA {
+        let pdf = Print::from_approval(&doc, details(form))
+            .copies(Copies::Duplicate)
+            .render(paper)
+            .unwrap();
+        assert_eq!(count(&pdf, b"Asociado 001"), 84);
+        assert_eq!(count(&pdf, b"Fecha original 2026-12-01"), 84);
+        assert_eq!(count(&pdf, b"/QR Do"), 2);
+        assert!(count(&pdf, b"Hoja ") > 2);
+        let mut last = 0;
+        for index in 1..=42 {
+            let key = format!("Asociado 001 00001-{index:08}");
+            let start = pdf
+                .windows(key.len())
+                .position(|w| w == key.as_bytes())
+                .unwrap();
+            assert!(start > last);
+            last = start;
+            let tail = &pdf[start..];
+            let date = tail
+                .windows(b"Fecha original".len())
+                .position(|w| w == b"Fecha original")
+                .unwrap();
+            assert_eq!(count(&tail[..date], b"endstream"), 0);
+        }
+    }
+}
+
+#[test]
+fn all_domestic_originals_must_be_unique_eligible_and_bound_to_the_authorized_note() {
+    use arca_rs_pdf::{Association, Legend};
+    let d = document(2);
+    let first = document(1);
+    let validate = |originals: &[Document]| {
+        let form = Form::DomesticNote {
+            legend: Legend::Ordinary,
+            association: Association::Originals(originals),
+        };
+        let mut output = Vec::new();
+        let result = Print::from_approval(&d, details(form)).write_to(Paper::Roll58, &mut output);
+        if result.is_err() {
+            assert!(output.is_empty());
+        }
+        result
+    };
+    validate(&[document(1), document(60), document(63)]).unwrap();
+    assert!(validate(&[]).is_err());
+    for wrong in [
+        document(1),
+        document(2),
+        document(6),
+        document(51),
+        Document::new(DocumentData {
+            authorization: Authorization::Cae("00000000000002"),
+            ..first.data()
+        })
+        .unwrap(),
+        Document::new(DocumentData {
+            voucher_number: 8,
+            recipient: None,
+            ..first.data()
+        })
+        .unwrap(),
+        Document::new(DocumentData {
+            voucher_number: 8,
+            currency: "DOL",
+            ..first.data()
+        })
+        .unwrap(),
+        Document::new(DocumentData {
+            voucher_number: 8,
+            issue_date: "20261202",
+            ..first.data()
+        })
+        .unwrap(),
+    ] {
+        assert!(validate(&[document(1), wrong]).is_err());
+    }
+    let old = Document::new(DocumentData {
+        issue_date: "20251130",
+        ..document(51).data()
+    })
+    .unwrap();
+    for (source, ok) in [(old, false), (document(51), true)] {
+        let form = Form::DomesticNote {
+            legend: Legend::Withholding,
+            association: Association::Originals(std::slice::from_ref(&source)),
+        };
+        assert_eq!(
+            Print::from_approval(&document(52), details(form))
+                .render(Paper::A4)
+                .is_ok(),
+            ok
+        );
+    }
+}
+
+#[test]
+fn wsfe_period_is_inclusive_and_cannot_replace_specialized_note_references() {
+    use arca_rs_pdf::{Association, Legend};
+    let render = |code, legend, start, end| {
+        let form = Form::DomesticNote {
+            legend,
+            association: Association::Period { start, end },
+        };
+        Print::from_approval(&document(code), details(form)).render(Paper::Roll58)
+    };
+    for code in [2, 3, 7, 8, 12, 13, 52, 53] {
+        let legend = if code >= 52 {
+            Legend::Withholding
+        } else {
+            Legend::Ordinary
+        };
+        let pdf = render(code, legend, "2024-02-29", "20261201").unwrap();
+        assert_eq!(count(&pdf, b"Desde 2024-02-29"), 1);
+        assert_eq!(count(&pdf, b"Hasta 2026-12-01"), 1);
+        assert_eq!(count(&pdf, b"Asociado "), 0);
+        assert_eq!(count(&pdf, b"/QR Do"), 1);
+    }
+    render(2, Legend::DeclaredAccount, "20060102", "20060102").unwrap();
+    for (start, end) in [
+        ("20060101", "20060102"),
+        ("20260229", "20260401"),
+        ("20261201", "20261130"),
+        ("20261201", "20261202"),
+        ("", "20261201"),
+    ] {
+        assert!(render(8, Legend::Ordinary, start, end).is_err());
+    }
+    for code in [
+        1, 6, 11, 19, 20, 21, 52, 53, 195, 196, 197, 201, 202, 203, 207, 208, 212, 213,
+    ] {
+        assert!(render(code, Legend::Ordinary, "20261101", "20261130").is_err());
+    }
+    assert!(render(7, Legend::DeclaredAccount, "20261101", "20261130").is_err());
+}

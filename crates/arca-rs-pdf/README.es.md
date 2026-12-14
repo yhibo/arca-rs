@@ -64,6 +64,7 @@ Se validan los nombres, el detalle no vacío, el total exacto y que la autorizac
 | `CreditInvoice` | 201, 206, 211 | Receptor tipo 80, lugar, vencimiento, importe en letras y una CBU de 22 dígitos con ambos verificadores válidos o alias. Verificá aparte la titularidad y el [texto legal](https://biblioteca.arca.gob.ar/dcp/LEY_C_027440_2018_05_09). |
 | `Receipt` | 4, 9, 15, 54 | Recibo A, B o C y leyenda de A si corresponde |
 | `Settlement` | 60, 61, 63, 64 | Cuenta de venta y líquido producto o liquidación A/B, con referencia a la operación |
+| `DomesticNote` | 2, 3, 7, 8, 12, 13, 52, 53 | Nota WSFE A/B/C con una lista de originales electrónicos o un período asociado |
 | `ClassANote` | 2, 3, 52, 53 | Clase y leyenda compatibles con el código. Requiere una referencia electrónica desde diciembre de 2025 |
 | `ExportNote` | 20, 21 | Factura E original, destino y referencia del cliente |
 | `TourismNote` | 196, 197 | Factura T original, residencia y documento de viaje. Omití el índice del reintegro solo cuando corresponda un ajuste de excedentes |
@@ -91,6 +92,31 @@ fn tourism_note(original: &Document) -> Form<'_> {
     }
 }
 ```
+
+## Notas WSFE con varios originales o un período
+
+Copiá la modalidad autorizada de la nota. `Association::Originals` conserva el orden y muestra cada clave junto a su fecha en la misma página. La lista debe contener al menos un documento. El control compara emisor, datos del receptor, moneda, clase y fecha de cada original. Rechaza referencias repetidas y a la propia nota. Si faltan datos del receptor en ambos QR, verificá esa identidad por separado. Para A con leyenda aplican los límites de fecha del perfil vigente.
+
+`Association::Period` toma las fechas inclusivas de `PeriodoAsoc`. Usá `AAAAMMDD` o `AAAA-MM-DD`. El inicio debe ser posterior al 01/01/2006 y el fin debe estar entre el inicio y la emisión de la nota. Comprobá que el período autorizado corresponda a las operaciones ajustadas. Las fechas del servicio facturado se consignan aparte.
+
+```rust
+use arca_rs_documents::Document;
+use arca_rs_pdf::{Association, Form, Legend};
+
+fn related(originals: &[Document]) -> Form<'_> {
+    Form::DomesticNote {
+        legend: Legend::Ordinary,
+        association: Association::Originals(originals),
+    }
+}
+
+let by_period = Form::DomesticNote {
+    legend: Legend::Ordinary,
+    association: Association::Period { start: "20261101", end: "20261130" },
+};
+```
+
+Elegí una de las dos variantes para `Details::form`. Mantené las plantillas específicas de exportación, turismo y MiPyME para esos comprobantes. Ver [WSFEv1, reglas 10196–10208](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf#page=67) y [pruebas de referencias, fechas y paginación](tests/templates.rs).
 
 ## Reimprimir y verificar
 

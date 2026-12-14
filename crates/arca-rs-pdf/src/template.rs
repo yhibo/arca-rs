@@ -1,11 +1,13 @@
 //! Local rendering profiles and protected archive handoff.
 use crate::{Error, Item};
 use arca_rs_documents::{Document, DocumentData};
-use std::{fmt, io};
+use std::{collections::BTreeSet, fmt, io};
 
 const CLASS_A_TRANSITION: &str = "2025-12-01"; // RG 5762, article 32.
 const CUIT: u16 = 80;
 const FIELD_LIMIT: usize = 4096;
+const PERIOD_BOUNDARY: &str = "2006-01-01"; // WSFE 10206, exclusive.
+const MAX_ORIGINALS: usize = crate::layout::MAX_LINES / 2; // Key and date per original.
 
 /// Payment information independently verified for a MiPyME credit invoice.
 #[derive(Clone, Copy)]
@@ -34,6 +36,22 @@ pub enum Adjustment {
     Ordinary,
     /// S, full credit against a buyer-rejected invoice in this workflow.
     FullAnnulment,
+}
+
+/// Link from a domestic WSFE note to previous operations. Use the exact
+/// association approved by ARCA. A period and a list are mutually exclusive.
+#[derive(Clone, Copy)]
+pub enum Association<'a> {
+    /// Nonempty, ordered list of previously confirmed electronic vouchers.
+    Originals(&'a [Document]),
+    /// Inclusive dates from PeriodoAsoc, in YYYYMMDD or YYYY-MM-DD format.
+    /// This is distinct from the invoiced service period.
+    Period {
+        /// First day, strictly after 2006-01-01.
+        start: &'a str,
+        /// Last day, no later than the note's issue date.
+        end: &'a str,
+    },
 }
 
 /// Display profile selected by the caller using the original authorization.
@@ -87,6 +105,14 @@ pub enum Form<'a> {
         legend: Legend,
         /// Reference identifying the underlying operation.
         reference: &'a str,
+    },
+    /// WSFE A, B or C debit or credit note with an explicit list or period.
+    /// Use separate profiles for export, tourism and MiPyME.
+    DomesticNote {
+        /// Authorized legend. B and C require the ordinary profile.
+        legend: Legend,
+        /// Exact references or inclusive dates from the approved note.
+        association: Association<'a>,
     },
     /// Current A note (002/003 or 052/053) against an approved original.
     ClassANote {
@@ -157,15 +183,17 @@ fn required(value: &str, field: &'static str) -> Result<(), Error> {
     Ok(())
 }
 
-fn date_on_or_after(doc: &Document, day: &str, field: &'static str) -> Result<(), Error> {
-    let original = doc.data();
+fn normalized_date(doc: &Document, day: &str, field: &'static str) -> Result<Document, Error> {
     // Reuse the portable document crate's calendar checks and ISO normalization.
-    let normalized = Document::new(DocumentData {
+    Document::new(DocumentData {
         issue_date: day,
-        ..original
+        ..doc.data()
     })
-    .map_err(|_| Error::Field(field))?;
-    if normalized.data().issue_date < original.issue_date {
+    .map_err(|_| Error::Field(field))
+}
+
+fn date_on_or_after(doc: &Document, day: &str, field: &'static str) -> Result<(), Error> {
+    if normalized_date(doc, day, field)?.data().issue_date < doc.data().issue_date {
         return Err(Error::Field(field));
     }
     Ok(())
@@ -190,7 +218,49 @@ fn check_original(doc: &Document, original: &Document) -> Result<(), Error> {
     Ok(())
 }
 
+fn domestic_title(doc: &Document, legend: Legend) -> Result<&'static str, Error> {
+    let d = doc.data();
+    if legend != Legend::Ordinary && d.issue_date < CLASS_A_TRANSITION {
+        return Err(Error::Field("form"));
+    }
+    match (d.voucher_type, legend) {
+        (2, Legend::Ordinary) => Ok("NOTA DE DÉBITO A"),
+        (3, Legend::Ordinary) => Ok("NOTA DE CRÉDITO A"),
+        (7, Legend::Ordinary) => Ok("NOTA DE DÉBITO B"),
+        (8, Legend::Ordinary) => Ok("NOTA DE CRÉDITO B"),
+        (12, Legend::Ordinary) => Ok("NOTA DE DÉBITO C"),
+        (13, Legend::Ordinary) => Ok("NOTA DE CRÉDITO C"),
+        (2, Legend::DeclaredAccount) => Ok("NOTA DE DÉBITO A - PAGO EN CBU INFORMADA"),
+        (3, Legend::DeclaredAccount) => Ok("NOTA DE CRÉDITO A - PAGO EN CBU INFORMADA"),
+        (52, Legend::Withholding) => Ok("NOTA DE DÉBITO A - OPERACIÓN SUJETA A RETENCIÓN"),
+        (53, Legend::Withholding) => Ok("NOTA DE CRÉDITO A - OPERACIÓN SUJETA A RETENCIÓN"),
+        _ => Err(Error::Field("form")),
+    }
+}
+
+// WSFEv1 10040, restricted to the electronic originals this profile supports.
+fn domestic_original(doc: &Document, legend: Legend, original: &Document) -> Result<(), Error> {
+    check_original(doc, original)?;
+    let source = original.data();
+    if (legend != Legend::Ordinary && source.issue_date < CLASS_A_TRANSITION)
+        || !matches!(
+            (doc.data().voucher_type, source.voucher_type),
+            (2 | 3, 1..=4 | 60 | 63)
+                | (7 | 8, 6..=9 | 61 | 64)
+                | (12 | 13, 11..=13 | 15)
+                | (52 | 53, 51..=54)
+        )
+    {
+        return Err(Error::Field("original type"));
+    }
+    Ok(())
+}
+
 fn note_title(doc: &Document, original: &Document) -> Result<&'static str, Error> {
+    if matches!(doc.data().voucher_type, 2 | 3 | 7 | 8 | 12 | 13) {
+        domestic_original(doc, Legend::Ordinary, original)?;
+        return domestic_title(doc, Legend::Ordinary);
+    }
     check_original(doc, original)?;
     let d = doc.data();
     let source = original.data();
@@ -200,12 +270,6 @@ fn note_title(doc: &Document, original: &Document) -> Result<&'static str, Error
         return Err(Error::Field("recipient CUIT"));
     }
     match (d.voucher_type, source.voucher_type) {
-        (2, 1..=4 | 60 | 63) => Ok("NOTA DE DÉBITO A"),
-        (3, 1..=4 | 60 | 63) => Ok("NOTA DE CRÉDITO A"),
-        (7, 6..=9 | 61 | 64) => Ok("NOTA DE DÉBITO B"),
-        (8, 6..=9 | 61 | 64) => Ok("NOTA DE CRÉDITO B"),
-        (12, 11..=13 | 15) => Ok("NOTA DE DÉBITO C"),
-        (13, 11..=13 | 15) => Ok("NOTA DE CRÉDITO C"),
         (20, 19) => Ok("NOTA DE DÉBITO E"),
         (21, 19) => Ok("NOTA DE CRÉDITO E"),
         (202, 201) => Ok("NOTA DE DÉBITO MiPyME A"),
@@ -343,26 +407,12 @@ impl Details<'_> {
                     _ => Err(Error::Field("form")),
                 }
             }
-            (Form::ClassANote { legend, original }, kind)
+            (Form::DomesticNote { legend, .. }, _) => domestic_title(doc, legend),
+            (Form::ClassANote { legend, original }, 2 | 3 | 52 | 53)
                 if current && original.data().issue_date >= CLASS_A_TRANSITION =>
             {
-                check_original(doc, original)?;
-                match (kind, legend, original.data().voucher_type) {
-                    (2 | 3, Legend::Ordinary, _) => note_title(doc, original),
-                    (2, Legend::DeclaredAccount, 1..=4 | 60 | 63) => {
-                        Ok("NOTA DE DÉBITO A - PAGO EN CBU INFORMADA")
-                    }
-                    (3, Legend::DeclaredAccount, 1..=4 | 60 | 63) => {
-                        Ok("NOTA DE CRÉDITO A - PAGO EN CBU INFORMADA")
-                    }
-                    (52, Legend::Withholding, 51..=54) => {
-                        Ok("NOTA DE DÉBITO A - OPERACIÓN SUJETA A RETENCIÓN")
-                    }
-                    (53, Legend::Withholding, 51..=54) => {
-                        Ok("NOTA DE CRÉDITO A - OPERACIÓN SUJETA A RETENCIÓN")
-                    }
-                    _ => Err(Error::Field("original type")),
-                }
+                domestic_original(doc, legend, original)?;
+                domestic_title(doc, legend)
             }
             (
                 Form::ExportNote {
@@ -474,18 +524,73 @@ impl Details<'_> {
             Form::Settlement { reference, .. } => line(&format!("Referencia {reference}"))?,
             _ => {}
         }
-        if let Form::Note { original }
-        | Form::CreditInvoiceNote { original, .. }
-        | Form::ClassANote { original, .. }
-        | Form::ExportNote { original, .. }
-        | Form::TourismNote { original, .. } = self.form
-        {
+        Ok(())
+    }
+
+    /// Keep each reference and its date on the same page.
+    pub(super) fn associations(
+        self,
+        doc: &Document,
+        mut group: impl FnMut(&[&str]) -> Result<(), Error>,
+    ) -> Result<(), Error> {
+        let originals = match self.form {
+            Form::Note { original }
+            | Form::CreditInvoiceNote { original, .. }
+            | Form::ClassANote { original, .. }
+            | Form::ExportNote { original, .. }
+            | Form::TourismNote { original, .. } => std::slice::from_ref(original),
+            Form::DomesticNote {
+                association: Association::Period { start, end },
+                ..
+            } => {
+                let first = normalized_date(doc, start, "period start")?;
+                let last = normalized_date(doc, end, "period end")?;
+                let first = first.data().issue_date;
+                let last = last.data().issue_date;
+                if first <= PERIOD_BOUNDARY || first > last || last > doc.data().issue_date {
+                    return Err(Error::Field("period"));
+                }
+                return group(&[
+                    "Período asociado",
+                    &format!("Desde {first}"),
+                    &format!("Hasta {last}"),
+                ]);
+            }
+            Form::DomesticNote {
+                association: Association::Originals(values),
+                legend,
+            } => {
+                if values.is_empty() {
+                    return Err(Error::Field("originals"));
+                }
+                if values.len() > MAX_ORIGINALS {
+                    return Err(Error::Limit);
+                }
+                let mut seen = BTreeSet::new();
+                for original in values {
+                    domestic_original(doc, legend, original)?;
+                    let source = original.data();
+                    if !seen.insert((
+                        source.voucher_type,
+                        source.point_of_sale,
+                        source.voucher_number,
+                    )) {
+                        return Err(Error::Field("duplicate original"));
+                    }
+                }
+                values
+            }
+            _ => return Ok(()),
+        };
+        for original in originals {
             let source = original.data();
-            line(&format!(
-                "Asociado {:03} {:05}-{:08}",
-                source.voucher_type, source.point_of_sale, source.voucher_number
-            ))?;
-            line(&format!("Fecha original {}", source.issue_date))?;
+            group(&[
+                &format!(
+                    "Asociado {:03} {:05}-{:08}",
+                    source.voucher_type, source.point_of_sale, source.voucher_number
+                ),
+                &format!("Fecha original {}", source.issue_date),
+            ])?;
         }
         Ok(())
     }
@@ -535,4 +640,4 @@ macro_rules! redacted {
         }
     )*};
 }
-redacted!(Account, Form, Details, ArchivedPdf);
+redacted!(Account, Association, Form, Details, ArchivedPdf);

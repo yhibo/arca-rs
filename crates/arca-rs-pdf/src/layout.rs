@@ -3,7 +3,7 @@ use arca_rs_documents::Authorization;
 use crate::{Copies, Error, Form, Paper, Print};
 
 const MM: f32 = 72.0 / 25.4;
-const MAX_LINES: usize = 4_096;
+pub(super) const MAX_LINES: usize = 4_096;
 const MAX_INPUT_BYTES: usize = 128 * 1024;
 const MAX_LOGO: u16 = 1_024;
 pub(crate) const LOGO_HEIGHT: f32 = 32.0;
@@ -159,6 +159,17 @@ impl Print<'_> {
             out.push(&format!("Fecha {}", d.issue_date), false)?;
             if let Some(details) = self.details {
                 details.disclosures(|text| out.push(text, false))?;
+                details.associations(doc, |group| {
+                    let start = out.rows.len();
+                    for text in group {
+                        out.push(text, false)?;
+                    }
+                    let end = out.rows.len().saturating_sub(1).max(start);
+                    for row in &mut out.rows[start..end] {
+                        row.keep_next = true;
+                    }
+                    Ok(())
+                })?;
             }
             if let Some(r) = d.recipient {
                 out.push(

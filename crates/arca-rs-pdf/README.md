@@ -64,6 +64,7 @@ The renderer checks names, a nonempty item list, the exact total and an authoriz
 | `CreditInvoice` | 201, 206, 211 | Recipient type 80, place, due date, amount in words and a 22-digit CBU with both check digits validated or an alias. Verify account ownership and [legal wording](https://biblioteca.arca.gob.ar/dcp/LEY_C_027440_2018_05_09) separately. |
 | `Receipt` | 4, 9, 15, 54 | A, B or C receipt with authorized wording for class A |
 | `Settlement` | 60, 61, 63, 64 | A/B sales account or settlement with the underlying transaction reference |
+| `DomesticNote` | 2, 3, 7, 8, 12, 13, 52, 53 | WSFE A/B/C note with a list of electronic originals or an associated period |
 | `ClassANote` | 2, 3, 52, 53 | Class and wording consistent with the code. Requires an electronic original from December 2025 onward |
 | `ExportNote` | 20, 21 | Original E invoice, destination and customer reference |
 | `TourismNote` | 196, 197 | Original T invoice, residence and travel document. Omit the refund index only for excess-only adjustments |
@@ -91,6 +92,31 @@ fn tourism_note(original: &Document) -> Form<'_> {
     }
 }
 ```
+
+## WSFE notes covering multiple originals or a period
+
+Use the association authorized on the note. `Association::Originals` preserves input order and keeps each key on the same page as its date. Supply at least one document. Checks cover the issuer, recipient data, currency, class and date of each original. Duplicates and self-references are rejected. Check the recipient separately if both QR records omit their identity. Current profile date limits apply to special class A wording.
+
+`Association::Period` displays the inclusive `PeriodoAsoc` dates. Use `YYYYMMDD` or `YYYY-MM-DD`. The start must be after 2006-01-01 and the end must fall between the start and the note's issue date. Verify that the authorized period covers the adjusted transactions. Report service dates separately.
+
+```rust
+use arca_rs_documents::Document;
+use arca_rs_pdf::{Association, Form, Legend};
+
+fn related(originals: &[Document]) -> Form<'_> {
+    Form::DomesticNote {
+        legend: Legend::Ordinary,
+        association: Association::Originals(originals),
+    }
+}
+
+let by_period = Form::DomesticNote {
+    legend: Legend::Ordinary,
+    association: Association::Period { start: "20261101", end: "20261130" },
+};
+```
+
+Set `Details::form` to one of these variants. Keep the dedicated export, tourism and MiPyME profiles for those vouchers. See [WSFEv1 rules 10196–10208](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf#page=67) and [reference, date and pagination tests](tests/templates.rs).
 
 ## Reprint and verify
 
