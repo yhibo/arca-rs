@@ -692,3 +692,118 @@ fn no_activity_requires_closed_period_deadline_and_exact_confirmation() {
     journal.confirm_unused(&f.scope, &result).unwrap();
     assert_eq!(journal.unused_status(), Some(Status::Confirmed));
 }
+
+fn point(nro: i32) -> fe::PtoVenta {
+    fe::PtoVenta {
+        nro,
+        emision_tipo: Some("CAE".into()),
+        bloqueado: Some("N".into()),
+        fch_baja: None,
+    }
+}
+
+#[test]
+fn compares_full_wsfe_lists_by_number_preserving_review_reasons() {
+    use arca_rs_invoicing::catalog::PointFinding as F;
+    let f = Fixture::new();
+    let now = Instant::now();
+    let mut wsfe: Vec<_> = (1..=6).map(point).collect();
+    wsfe[1].bloqueado = Some("S".into());
+    wsfe[2].fch_baja = Some("20261201".into());
+    wsfe[3].emision_tipo = None;
+    let mut export = wsfe.clone();
+    export.pop();
+    export[4].emision_tipo = Some("CAEA".into());
+    export.push(point(7));
+    export.reverse();
+    let snapshot = Snapshot::point_export(&f.scope, now, TTL, wsfe).unwrap();
+    let portal = Snapshot::point_export(&f.scope, now, TTL, export).unwrap();
+    let result = snapshot.compare_points(&f.scope, now, &portal).unwrap();
+    assert_eq!(result.len(), 7);
+    let findings: Vec<_> = result
+        .iter()
+        .map(|entry| (entry.number, entry.finding))
+        .collect();
+    assert_eq!(
+        findings,
+        [
+            (1, F::Consistent),
+            (2, F::Blocked),
+            (3, F::Deactivated),
+            (4, F::Unknown),
+            (5, F::Different),
+            (6, F::OnlyInWsfe),
+            (7, F::OnlyInExport)
+        ]
+    );
+    assert!(!format!("{result:?}").contains("number"));
+}
+
+#[test]
+fn never_reconciles_an_empty_partial_stale_or_misidentified_catalog() {
+    let f = Fixture::new();
+    let now = Instant::now();
+    let current = Snapshot::point_export(&f.scope, now, TTL, [point(1)]).unwrap();
+    assert!(Snapshot::point_export(&f.scope, now, TTL, []).is_err());
+    assert!(Snapshot::point_export(&f.scope, now, TTL, [point(1), point(1)]).is_err());
+    assert!(Snapshot::point_export(&f.scope, now, TTL, [point(-1)]).is_err());
+    assert!(
+        current
+            .compare_points(&f.scope, now + TTL, &current)
+            .is_err()
+    );
+    let other = Scope {
+        revision: f.scope.revision + 1,
+        ..f.scope.clone()
+    };
+    let replacement = Snapshot::point_export(&other, now, TTL, [point(1)]).unwrap();
+    assert!(current.compare_points(&f.scope, now, &replacement).is_err());
+    for invalid in [
+        Snapshot::new(&f.scope, now, TTL, Coverage::Partial, [(1, point(1))]).unwrap(),
+        Snapshot::new(&f.scope, now, TTL, Coverage::Complete, [(2, point(1))]).unwrap(),
+        Snapshot::new(&f.scope, now, TTL, Coverage::Complete, []).unwrap(),
+    ] {
+        assert!(invalid.compare_points(&f.scope, now, &current).is_err());
+        assert!(current.compare_points(&f.scope, now, &invalid).is_err());
+    }
+}
+
+#[test]
+fn an_empty_wsfe_reply_cannot_establish_an_absent_point() {
+    let f = Fixture::new();
+    let now = Instant::now();
+    let response = fe::FeParamGetPtosVentaResponse {
+        fe_param_get_ptos_venta_result: Some(fe::FePtoVentaResponse {
+            errors: None,
+            events: None,
+            result_get: Some(fe::ArrayOfPtoVenta { pto_venta: vec![] }),
+        }),
+    };
+    let snapshot = Snapshot::points(&f.scope, now, TTL, Coverage::Complete, response).unwrap();
+    assert_eq!(snapshot.lookup(&f.scope, now, 1), Lookup::Unknown);
+}
+
+#[test]
+fn export_only_points_before_between_and_after_wsfe_rows_keep_numeric_order() {
+    use arca_rs_invoicing::catalog::PointFinding as F;
+    let f = Fixture::new();
+    let now = Instant::now();
+    let wsfe = Snapshot::point_export(&f.scope, now, TTL, [point(3), point(5)]).unwrap();
+    let export = Snapshot::point_export(&f.scope, now, TTL, [6, 1, 2, 3, 4].map(point)).unwrap();
+    let report = wsfe.compare_points(&f.scope, now, &export).unwrap();
+    assert_eq!(
+        report.iter().map(|e| e.number).collect::<Vec<_>>(),
+        [1, 2, 3, 4, 5, 6]
+    );
+    assert_eq!(
+        report.iter().map(|e| e.finding).collect::<Vec<_>>(),
+        [
+            F::OnlyInExport,
+            F::OnlyInExport,
+            F::Consistent,
+            F::OnlyInExport,
+            F::OnlyInWsfe,
+            F::OnlyInExport
+        ]
+    );
+}
