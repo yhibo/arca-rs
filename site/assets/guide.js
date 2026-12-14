@@ -16,30 +16,41 @@ function selectFile(selected) {
 for (const tab of tabs) tab.addEventListener("click", () => selectFile(tab));
 selectFile(tabs[0]);
 
-if (navigator.clipboard?.writeText) {
-  for (const button of document.querySelectorAll(".clip")) {
-    button.hidden = false;
-    let timer;
-    button.addEventListener("click", async () => {
-      const target = byId(button.dataset.copy);
-      const feedback = byId("feedback");
-      clearTimeout(timer);
-      try {
-        await navigator.clipboard.writeText(target.textContent);
-        button.dataset.done = es ? "Copiado" : "Copied";
-        feedback.textContent = button.dataset.done;
-      } catch {
-        window.getSelection()?.selectAllChildren(target);
-        feedback.textContent = es ? "Copiá el texto seleccionado" : "Copy the selected text";
-        feedback.className = "manual";
-      }
-      timer = setTimeout(() => {
-        delete button.dataset.done;
-        feedback.className = "sr";
-        feedback.textContent = "";
-      }, 2000);
-    });
-  }
+let feedbackTimer;
+function enableCopy(button, getTarget, label = false) {
+  if (!navigator.clipboard?.writeText) return;
+  button.hidden = false;
+  const original = button.textContent;
+  let timer;
+  button.addEventListener("click", async () => {
+    const target = getTarget();
+    const feedback = byId("feedback");
+    clearTimeout(timer);
+    clearTimeout(feedbackTimer);
+    feedback.className = "sr";
+    try {
+      await navigator.clipboard.writeText(target.textContent);
+      const done = es ? "Copiado" : "Copied";
+      if (label) button.textContent = done;
+      else button.dataset.done = done;
+      feedback.textContent = done;
+    } catch {
+      window.getSelection()?.selectAllChildren(target);
+      feedback.textContent = es ? "Copiá el texto seleccionado" : "Copy the selected text";
+      feedback.className = "manual";
+    }
+    timer = setTimeout(() => {
+      if (label) button.textContent = original;
+      else delete button.dataset.done;
+    }, 2000);
+    feedbackTimer = setTimeout(() => {
+      feedback.className = "sr";
+      feedback.textContent = "";
+    }, 2000);
+  });
+}
+for (const button of document.querySelectorAll(".clip")) {
+  enableCopy(button, () => byId(button.dataset.copy));
 }
 
 // Search entirely in the browser. All service links are in the original HTML.
@@ -92,6 +103,31 @@ document.addEventListener("keydown", (event) => {
 });
 filter();
 
+// Generate a dependency from the same features and counts as the directory.
+const modules = [...byId("modules").querySelectorAll("input")];
+function dependency(groups) {
+  const features = groups.length ? " features = [" + groups.map((group) => JSON.stringify(group)).join(", ") + "]," : "";
+  return 'arca-rs = { version = "0.1.0",' + features + ' default-features = false }';
+}
+function compose() {
+  const selected = modules.filter((box) => box.checked).map((box) => box.value);
+  const enabled = services.filter(({row}) => row.dataset.feature === "core" || selected.includes(row.dataset.feature));
+  const operations = enabled.reduce((total, {row}) => total + Number(row.cells[2].textContent), 0);
+  byId("recipe-code").textContent = "[dependencies]\n" + dependency(selected);
+  byId("recipe-count").textContent = es
+    ? `${enabled.length} servicios · ${operations} operaciones`
+    : `${enabled.length} services · ${operations} operations`;
+}
+byId("modules").addEventListener("change", compose);
+byId("recipe-reset").addEventListener("click", () => {
+  for (const box of modules) box.checked = box.defaultChecked;
+  compose();
+});
+enableCopy(byId("recipe-copy"), () => byId("recipe-code"), true);
+compose();
+byId("setup").hidden = false;
+document.querySelector(".waypoints").hidden = false;
+
 // The index is generated at deployment from the checked, public coverage table.
 // If the index is unavailable, the static matrix and library links still work.
 const indexUrl = new URL("operations.json", document.currentScript.src);
@@ -120,9 +156,9 @@ function showOperations(index) {
     const service = row.querySelector("code").textContent;
     const group = row.dataset.feature;
     const href = row.querySelector("a").href;
-    for (const [method, kind, live] of index[service]) {
+    for (const [method, kind, live, candidates] of index[service]) {
       const [status, result] = evidence[live] || ["issue", es ? "Sin validar" : "Not validated"];
-      data.push({ service, method, kind, status, result, live, href, group,
+      data.push({ service, method, kind, candidates, status, result, live, href, group,
         terms: fold([service, method, group].join(" ")) });
     }
   }
@@ -135,9 +171,14 @@ function showOperations(index) {
   const list = byId("op-results");
   const size = 5;
   let start = 0;
+  const language = document.querySelector("a.language");
+  const otherLanguage = language.getAttribute("href");
+  const clear = byId("op-clear");
+  const route = (service, method) => "#operations/" + service + "/" + encodeURIComponent(method);
+  let exact;
   function redraw() {
     const terms = fold(operationQuery.value.trim()).split(/\s+/);
-    const found = data.filter((entry) => (!kindSelect.value || kindSelect.value === entry.kind)
+    const found = exact ? [exact] : data.filter((entry) => (!kindSelect.value || kindSelect.value === entry.kind)
       && (!statusSelect.value || statusSelect.value === entry.status)
       && terms.every((term) => entry.terms.includes(term)));
     const end = Math.min(start + size, found.length);
@@ -163,14 +204,45 @@ function showOperations(index) {
       else if (op.kind === "write") note.append(es
         ? ". Si se pierde la respuesta, conciliá antes de volver a emitir."
         : ". Reconcile a lost response before considering a new submission.");
-      const features = op.group === "core" ? "" : ' features = ["' + op.group + '"],';
-      const dep = text("code", 'arca-rs = { version = "0.1.0",' + features + ' default-features = false }');
-      const link = text("a", es ? "Abrir el módulo en docs.rs ↗" : "Open module on docs.rs ↗");
+      const dep = text("code", dependency(op.group === "core" ? [] : [op.group]));
+      const actions = document.createElement("div");
+      actions.className = "op-actions";
+      const copy = text("button", es ? "Copiar dependencia" : "Copy dependency");
+      copy.hidden = true;
+      enableCopy(copy, () => dep, true);
+      const link = text("a", es ? "Módulo en docs.rs ↗" : "Module on docs.rs ↗");
       link.href = op.href;
-      details.append(head, note, dep, link);
+      const direct = text("a", es ? "Enlace directo" : "Permalink");
+      direct.href = route(op.service, op.method);
+      actions.append(copy, direct, link);
+      details.append(head, note);
+      if (op.kind === "write") {
+        const guidance = document.createElement("div");
+        guidance.className = "recovery";
+        if (op.candidates.length) {
+          guidance.append(text("strong", es ? "Consultas para cotejar el envío" : "Lookups to check the submission"));
+          guidance.append(text("p", es
+            ? "Usá la referencia y la modalidad originales. Una respuesta vacía deja el caso pendiente."
+            : "Match the original reference and document type. An empty result leaves the case open."));
+          for (const method of op.candidates) {
+            const candidate = text("a", method);
+            candidate.href = route(op.service, method);
+            guidance.append(candidate);
+          }
+        } else {
+          guidance.append(text("strong", es ? "Revisión manual" : "Manual review"));
+          guidance.append(text("p", es
+            ? "Conservá la solicitud y consultá al responsable con la referencia original. Evitá repetir el envío."
+            : "Keep the request and ask the operator to check the original reference. Avoid resubmitting."));
+        }
+        details.append(guidance);
+      }
+      details.append(dep, actions);
+      details.open = Boolean(exact);
       rows.push(details);
     }
     list.replaceChildren(...rows);
+    clear.hidden = !(operationQuery.value || kindSelect.value || statusSelect.value);
     const total = es ? " de " : " of ";
     byId("op-count").textContent = found.length
       ? (start + 1) + "–" + end + total + found.length
@@ -180,11 +252,41 @@ function showOperations(index) {
   }
   byId("op-prev").addEventListener("click", () => { start -= size; redraw(); });
   byId("op-next").addEventListener("click", () => { start += size; redraw(); });
-  for (const node of [operationQuery, kindSelect, statusSelect]) {
-    node.addEventListener("input", () => { start = 0; redraw(); });
+  function reset() {
+    exact = undefined;
+    start = 0;
+    if (location.hash.startsWith("#operations/")) {
+      history.replaceState(null, "", "#operations");
+    }
+    language.setAttribute("href", otherLanguage);
+    redraw();
   }
+  for (const node of [operationQuery, kindSelect, statusSelect]) {
+    node.addEventListener("input", reset);
+  }
+  clear.addEventListener("click", () => {
+    operationQuery.value = kindSelect.value = statusSelect.value = "";
+    reset();
+    operationQuery.focus();
+  });
+  function followLink() {
+    const match = data.find((op) => route(op.service, op.method) === location.hash);
+    if (!match && !exact) return;
+    exact = match;
+    start = 0;
+    operationQuery.value = match ? match.service + " " + match.method : "";
+    statusSelect.value = kindSelect.value = "";
+    language.setAttribute("href", otherLanguage + (match ? location.hash : ""));
+    redraw();
+    if (match) {
+      list.querySelector("summary").focus({preventScroll: true});
+      list.scrollIntoView({block: "start"});
+    }
+  }
+  window.addEventListener("hashchange", followLink);
   redraw();
   panel.hidden = false;
+  followLink();
 }
 
 function loadOperations() {
@@ -195,7 +297,7 @@ function loadOperations() {
     panel.hidden = true;
   });
 }
-if ("IntersectionObserver" in window) {
+if ("IntersectionObserver" in window && !location.hash.startsWith("#operations/")) {
   const observer = new IntersectionObserver((entries) => {
     if (entries.some((entry) => entry.isIntersecting)) {
       observer.disconnect();

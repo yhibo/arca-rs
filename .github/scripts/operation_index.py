@@ -1,8 +1,38 @@
-"""Build public search data solely from the reviewed coverage table."""
+"""Build public search data from the coverage table and the offline CLI."""
 
 import json
 from collections import Counter
 from pathlib import Path
+
+
+def unique_map(items):
+    result = dict(items)
+    if len(items) != len(result):
+        raise ValueError("Duplicate recovery key")
+    return result
+
+
+def add_recovery(grouped):
+    routes = json.loads(
+        Path("tools/arca-rs-cli/recovery.json").read_text(), object_pairs_hook=unique_map
+    )
+    if set(routes) - set(grouped):
+        raise ValueError("Unexpected service in recovery catalog")
+    for service, entries in grouped.items():
+        reads = {op for op, kind, _ in entries if kind == "read"}
+        writes = {op for op, kind, _ in entries if kind == "write"}
+        plan = routes.get(service, {})
+        if set(plan) != writes:
+            raise ValueError(f"Recovery coverage mismatch in {service}")
+        for entry in entries:
+            op = entry[0]
+            if op not in writes:
+                continue
+            options = plan[op]
+            if (not isinstance(options, list) or len(options) != len(set(options))
+                    or not set(options) <= reads):
+                raise ValueError(f"Invalid candidate in {service}.{op}")
+            entry.append(options)
 
 
 def build():
@@ -31,6 +61,7 @@ def build():
         raise ValueError("Review operation effects and update the bilingual guide")
     if (len(grouped), len(names), status["Pass"]) != (65, 805, 233):
         raise ValueError("Update the guide and its release snapshot together")
+    add_recovery(grouped)
     # Exclude source links, fixtures and account-specific data from the browser index.
     for section in ("site/index.html", "site/en/index.html"):
         html = Path(section).read_text()

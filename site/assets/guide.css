@@ -40,8 +40,8 @@ p code { color: var(--ink); background: #e9f1f8; padding: .09em .25em; border-ra
 .inner { width: min(1160px, 88%); margin-inline: auto }
 .mast, .night, footer { background: var(--deep); color: #f4faff }
 header, nav, .brand, .editor-foot, .actions, .command, .section-head, label.search, #finder, footer .inner, summary, .expand, .tabs { display: flex; align-items: center }
-header { height: 84px; gap: 14px; border-bottom: 1px solid #233b57 }
-nav { margin-left: auto; gap: clamp(16px, 2.45vw, 36px); font-size: .94rem; font-weight: 500 }
+header { min-height: 84px; flex-wrap: wrap; gap: 14px; border-bottom: 1px solid #233b57 }
+nav { flex-wrap: wrap; margin-left: auto; gap: clamp(16px, 2.45vw, 36px); font-size: .94rem; font-weight: 500 }
 nav a, .brand, .actions a, .editor-foot a, .release { text-decoration: none; color: inherit }
 nav a, .actions a, .editor-foot a { display: inline-flex; gap: .27em; align-items: center; min-height: 44px }
 :is(nav,.actions,.editor-foot,.requirements) a:hover, .brand:hover { color: var(--sun) }
@@ -108,7 +108,7 @@ h2 { font-size: clamp(2rem,3.4vw,3rem) }
 .section-head { gap: 1rem; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap }
 .section-head a, .questions a { font-weight: 600 }
 .directory > p, .questions p { color: var(--soft); max-width: 74ch; line-height: 1.65; text-wrap: pretty }
-#finder { gap: 12px; margin: 32px 0 20px }
+#finder { gap: 12px; margin: 26px 0 0 }
 label.search, select { height: 50px; border: 1px solid #acbfd2; border-radius: 8px; background: #fff; padding-inline: 1rem; gap: .7rem; color: var(--ink) }
 label.search { flex: 1; min-width: 0 }
 label.search .icon { color: var(--soft); width: 21px; height: 21px }
@@ -177,7 +177,7 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 }
 @media (max-width: 660px) {
   .inner { width: 90% }
-  header { height: 68px; gap: .5rem }
+  header { min-height: 68px; gap: .5rem }
   .brand { font-size: 1.3rem; gap: .24em }
   .brand img { width: 27px; height: 27px }
   .release { font-size: .67rem; padding: .3em .45em }
@@ -293,3 +293,66 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 .ecosystem .sectors { display: flex; flex-wrap: wrap; gap: .8rem 1.4rem; margin-top: 2rem; align-items: baseline }
 .ecosystem .sectors a { line-height: 1.65 }
 @media (max-width: 660px) { .ecosystem .sectors strong { flex-basis: 100% } }
+
+/* Dependency builder */
+.composer { display: grid; grid-template-columns: 1fr 1fr; gap: 5%; padding-block: 46px; border-top: 1px solid var(--line); align-items: center }
+.composer h2 { font-size: clamp(1.85rem, 3vw, 2.45rem) }
+.composer p { color: var(--soft); margin: .85rem 0 1.15rem; max-width: 45ch }
+#modules { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border: 0; margin: 0; padding: 0; min-width: 0; gap: 8px }
+#modules label { display: flex; align-items: center; gap: .48rem; border: 1px solid #a6bacd; border-radius: 7px; padding: .54rem .8rem; min-height: 44px; font: .86rem var(--mono); cursor: pointer }
+#modules input { margin: 0; width: 16px; height: 16px; accent-color: var(--lake) }
+#modules label:has(:checked) { color: #064e96; background: #eaf5ff; border-color: #367cbd }
+#modules label:focus-within, #modules label:hover { border-color: var(--lake); box-shadow: 0 0 0 1px var(--lake) }
+.recipe { min-width: 0; background: var(--deep); color: #d5eaff; border-radius: 13px; border: 1px solid #345476 }
+.recipe div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 3px 20px; font-size: .9rem; color: #bfd4e8 }
+.recipe div:first-child { font: .88rem var(--mono); border-bottom: 1px solid #27415c }
+.recipe div:last-child { border-top: 1px solid #27415c }
+.recipe button { min-height: 44px; font: 600 .9rem "Space Grotesk", system-ui, sans-serif; color: var(--sky) }
+.recipe button:hover { color: var(--sun) }
+.recipe button:focus-visible { outline-color: var(--sun) }
+#recipe-code { display: block; min-height: 9.1rem; padding: 1.25rem; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; line-height: 1.65; color: #ffdb91 }
+#recipe-code::first-line { color: var(--sky) }
+.examples, .op-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 1.25rem; font-size: .93rem }
+.examples { margin-top: .8rem; color: var(--soft) }
+.examples a, .op-actions > *, .recovery a { display: inline-flex; align-items: center; min-height: 42px; font-weight: 600 }
+.op-actions button, .examples a, #op-clear { color: var(--lake) }
+.op-actions button:hover, #op-clear:hover { text-decoration: underline }
+.examples + .op-filters { margin-top: 14px }
+#op-clear { border: 0; width: auto; font-size: .87rem; padding-inline: 8px }
+#op-results { scroll-margin-top: 1rem }
+#op-results summary::after { flex: none; text-align: center }
+#op-results details[open] { padding-inline: 20px; box-shadow: inset 3px 0 var(--lake) }
+#op-results .op-badge::before { content: ""; display: inline-block; width: .48rem; height: .48rem; border-radius: 50%; margin-right: .45rem; background: currentColor }
+#op-results .unchecked::before { box-sizing: border-box; border: 1px solid currentColor; background: none }
+.recovery { padding: .8rem 1rem; background: white; border-left: 3px solid var(--sun); margin-block: 1rem; font-size: .95rem }
+.recovery a { display: inline-block; padding-block: 10px; font: .91rem/1.65 var(--mono); overflow-wrap: anywhere; margin-right: .95rem }
+.recovery p { margin-top: .25rem }
+@media (max-width: 930px) {
+  .composer { grid-template-columns: minmax(0,1fr); gap: 1.4rem }
+  .composer p { max-width: none }
+  #recipe-code { min-height: auto }
+}
+@media (max-width: 660px) {
+  .examples { column-gap: .9rem }
+  .op-index { flex-wrap: wrap }
+  #op-results details[open] { padding-inline: 12px }
+  .recipe div { padding-inline: 13px; font-size: .84rem }
+  #recipe-code { padding: 14px; font-size: .84rem }
+  #modules label { font-size: .78rem; padding-inline: .56rem; gap: .35rem }
+}
+@media (forced-colors: active) {
+  .recipe, .recovery, #op-results details[open] { border: 1px solid CanvasText }
+  #modules label:has(:checked) { border-color: Highlight }
+  .op-index button:disabled { color: GrayText; opacity: 1 }
+}
+
+.waypoints { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 4px 0 12px }
+.waypoints a { font-size: .9rem; font-weight: 600; padding-block: 10px; text-decoration: none }
+.waypoints a:hover { text-decoration: underline }
+@media (max-width: 32rem) {
+  #modules { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .waypoints { column-gap: 14px }
+}
+@media (max-width: 920px) {
+  header { row-gap: .25rem; padding-block: .65rem }
+}

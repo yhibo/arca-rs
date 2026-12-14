@@ -30,6 +30,8 @@ The default environment is homologación. Production requires the production fea
 
 ## Operation lookup
 
+- [Cargo.toml en español](__BASE_URL__/#setup) and [feature selector in English](__BASE_URL__/en/#setup) build a minimal dependency for selected service groups. The counts reflect modules, not user privileges.
+- [Ejemplo de conciliación](__BASE_URL__/#operations/wsfev1/FECAESolicitar) and [reconciliation example](__BASE_URL__/en/#operations/wsfev1/FECAESolicitar) link the original submission to a possible read. In the index, writes include a fourth field with same-service lookup names. An empty list requires manual review. Never infer acceptance or authorize a retry from this list.
 - [Consulta por método](__BASE_URL__/#operations) y [operation search](__BASE_URL__/en/#operations) permiten consultar las 805 operaciones tipadas de la versión 0.1.0.
 - [Public operation index](__BASE_URL__/assets/operations.json) groups operation name, effect classification and homologación evidence by service. A status check does not verify fiscal writes.
 - [Workspace en desarrollo](__BASE_URL__/#workspace) and [development packages](__BASE_URL__/en/#workspace) describe tools outside the published 0.1.0 release.

@@ -58,6 +58,7 @@
       <nav aria-label="Main navigation">
         <a class="wide" href="#services">Services</a>
         <a class="wide" href="#operations">Operations</a>
+        <a class="wide" href="#workspace">Workspace</a>
         <a class="wide" href="#guide">Guide</a>
         <a href="https://docs.rs/arca-rs/0.1.0/arca_rs/">docs.rs <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         <a href="https://github.com/yhibo/arca-rs">GitHub <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
@@ -127,6 +128,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
         <option>customs</option><option>tax</option><option>seti</option>
       </select>
     </form>
+    <div class="waypoints" hidden><a href="#setup">Configure Cargo.toml ↓</a><a href="#operations">Operations ↓</a><a href="#workspace">Workspace ↓</a></div>
     <div id="matches" class="sr" role="status"></div>
     <table id="catalog">
       <caption class="sr">Operations that passed tests by service</caption>
@@ -203,6 +205,21 @@ tokio = { version = <span class="str">"1"</span>, features = [
     <button class="expand" type="button" hidden aria-controls="catalog">View all 65 services <svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
     <p class="legend">WSAA and WSFEv1 are always included. Cargo enables <code>invoicing</code> and <code>registry</code> by default. <a href="https://github.com/yhibo/arca-rs/blob/main/README.md">Configure the SDK</a></p>
   </section>
+  <section class="inner composer" id="setup" hidden aria-labelledby="setup-title">
+    <div>
+      <h2 id="setup-title">Build your Cargo.toml</h2>
+      <p>WSAA and WSFEv1 are built in. Pick just the modules you need.</p>
+      <fieldset id="modules">
+        <legend class="sr">Optional modules</legend>
+        <label><input type="checkbox" value="invoicing" checked><span>invoicing</span></label><label><input type="checkbox" value="registry" checked><span>registry</span></label><label><input type="checkbox" value="agriculture"><span>agriculture</span></label><label><input type="checkbox" value="customs"><span>customs</span></label><label><input type="checkbox" value="tax"><span>tax</span></label><label><input type="checkbox" value="seti"><span>seti</span></label>
+      </fieldset>
+    </div>
+    <div class="recipe">
+      <div><span>v0.1.0</span><button type="button" id="recipe-copy" hidden>Copy</button></div>
+      <code id="recipe-code"></code>
+      <div><output id="recipe-count" for="modules"></output><button type="button" id="recipe-reset">Reset</button></div>
+    </div>
+  </section>
   <section id="operations" class="inner operations" aria-labelledby="op-title">
     <div class="section-head">
       <h2 id="op-title">Find an operation</h2>
@@ -210,6 +227,12 @@ tokio = { version = <span class="str">"1"</span>, features = [
     </div>
     <p>Check the method, the Cargo configuration and the evidence from homologación. Search runs in your browser using public data.</p>
     <div id="op-panel" hidden>
+      <div class="examples">
+        <span>Try</span>
+        <a href="#operations/wsfev1/FECAESolicitar">Issue an invoice</a>
+        <a href="#operations/ws_sr_constancia_inscripcion/getPersona">Look up a taxpayer</a>
+        <a href="#operations/wscpe/consultarCPEAutomotor">Waybill</a>
+      </div>
       <div class="op-filters">
         <label class="search"><span class="sr">Operation or service</span>
           <input type="search" id="op-query" placeholder="e.g. FECAESolicitar, wsct, loginCms" autocomplete="off" spellcheck="false">
@@ -229,7 +252,8 @@ tokio = { version = <span class="str">"1"</span>, features = [
         </select>
       </div>
       <div class="op-index"><span id="op-count" role="status"></span>
-        <div><button type="button" id="op-prev" aria-label="Previous page">←</button>
+        <div><button type="button" id="op-clear" hidden>Reset</button>
+        <button type="button" id="op-prev" aria-label="Previous page">←</button>
         <button type="button" id="op-next" aria-label="Next page">→</button></div>
       </div>
       <div id="op-results"></div>
@@ -250,7 +274,8 @@ tokio = { version = <span class="str">"1"</span>, features = [
       <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.md"><code>arca-rs-checks</code></a></dt><dd>Compare CAE, CAEA and CAI in pesos. An opt-in foreign currency path for CAE and CAEA has local tests only.</dd></div>
     </dl>
     <p class="terminal">Use <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md"><code>arca-rs-cli</code></a> to inspect the recorded evidence without connecting to ARCA. <a href="https://github.com/yhibo/arca-rs/blob/main/docs/workspace.md">Workspace guide ↗</a></p>
-    <code class="sample-call">cargo run --locked -p arca-rs-cli -- status wsfev1 FECAESolicitar</code>
+    <p>Lost a response? Review the lookups in <code>recovery</code> and compare the results with your original request before deciding how to proceed.</p>
+    <code class="sample-call">cargo run --locked -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar</code>
     <div class="sectors"><strong>Practical guides</strong><a href="https://github.com/yhibo/arca-rs/blob/main/docs/enrollment.md">Setup and permissions ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/agriculture.md">Agriculture ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/customs.md">Customs ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/tax.md">Tax and SETI ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/regimes.md">Special regimes ↗</a></div>
   </section>
   <section id="guide" aria-labelledby="guide-title">

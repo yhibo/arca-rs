@@ -1,0 +1,102 @@
+"""Exercise the rendered guide with a local Chromium browser and no JS dependencies."""
+
+import os
+import shutil
+import subprocess
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+
+
+PROBE = """
+<!doctype html>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<body>
+<iframe width="320" height="700" src="LANG#operations/wsfev1/FECAESolicitar"></iframe>
+<script>
+const frame = document.querySelector("iframe");
+const check = (ok, message) => { if (!ok) throw Error(message); };
+const tick = () => new Promise((resolve) => setTimeout(resolve, 50));
+frame.onload = async () => {
+  try {
+    const doc = frame.contentDocument;
+    const find = selector => doc.querySelector(selector);
+    for (let i = 0; i < 80 && !find(".recovery a"); i++) await tick();
+    check(find(".recovery a")?.innerText === "FECompConsultar", "lost response");
+    check(find("#op-results details").open, "deep link");
+    check(find("a.language").hash === frame.contentWindow.location.hash, "language");
+    find(".recovery a").click();
+    await tick();
+    check(!find(".recovery") && find("#op-results summary").innerText.includes("FECompConsultar"), "follow");
+    find("#op-clear").click();
+    check(find("#op-count").innerText.endsWith(" 805"), "reset");
+    for (const [kind, total] of [["write",234],["read",570],["login",1]]) {
+      const select = find("#op-kind");
+      select.value = kind;
+      select.dispatchEvent(new Event("input"));
+      check(find("#op-count").innerText.endsWith(" " + total), kind);
+    }
+    const boxes = [...doc.querySelectorAll("#modules input")];
+    const groups = [...doc.querySelectorAll("#catalog tbody tr")];
+    check(boxes.length === 6, "module count");
+    for (let mask = 0; mask < 64; mask++) {
+      boxes.forEach((b, i) => b.checked = Boolean(mask & (1 << i)));
+      boxes[0].dispatchEvent(new Event("change", {bubbles: true}));
+      const choices = boxes.filter(b => b.checked).map(b => b.value);
+      const rows = groups.filter(r => r.dataset.feature === "core" || choices.includes(r.dataset.feature));
+      const total = rows.reduce((n, r) => n + Number(r.cells[2].innerText), 0);
+      const snippet = find("#recipe-code").textContent;
+      for (const b of boxes) check(snippet.includes('"' + b.value + '"') === b.checked, "snippet");
+      check(snippet.includes("default-features = false"), "default features");
+      check(find("#recipe-count").textContent.match(/[0-9]+/g).join() === [rows.length,total].join(), "counts");
+    }
+    await doc.fonts.ready;
+    for (const width of [320,390,768,960,1280]) {
+      frame.width = width;
+      await tick();
+      check(doc.documentElement.scrollWidth === doc.documentElement.clientWidth, "overflow " + width);
+    }
+    document.body.textContent = "guide-ok";
+  } catch (error) {
+    document.body.textContent = String(error);
+  }
+};
+</script>
+"""
+
+
+def main():
+    browser = os.getenv("CHROME") or shutil.which("google-chrome") or shutil.which("chromium")
+    if not browser:
+        raise SystemExit("Set CHROME to a Chromium executable")
+    with TemporaryDirectory() as temp:
+        root = Path(temp)
+        site = root / "site"
+        shutil.copytree("site", site)
+        handler = partial(SimpleHTTPRequestHandler, directory=site)
+        with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+            Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                for lang in ("./", "en/"):
+                    (site / "probe.html").write_text(PROBE.replace("LANG", lang))
+                    result = subprocess.run(
+                        [
+                            browser, "--headless", "--disable-background-networking",
+                            "--no-first-run", "--disable-component-update", "--disable-gpu",
+                            f"--user-data-dir={root / 'profile'}", "--virtual-time-budget=8000",
+                            "--dump-dom", f"http://127.0.0.1:{server.server_port}/probe.html?{lang}",
+                        ],
+                        capture_output=True, timeout=60, check=True, text=True,
+                    )
+                    if "<body>guide-ok</body>" not in result.stdout:
+                        raise SystemExit(f"Browser checks failed for {lang}: {result.stdout[:300]}")
+                    print(f"Verified local interactions in {lang}")
+            finally:
+                server.shutdown()
+
+
+if __name__ == "__main__":
+    main()
