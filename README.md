@@ -8,8 +8,6 @@
   <a href="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml"><img src="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml/badge.svg?branch=main" alt="Rust checks"></a>
   <a href="https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml"><img src="https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml/badge.svg?branch=main" alt="Dependency security"></a>
   <a href="CONTRIBUTING.md#prepare-a-checkout"><img src="docs/assets/badges/rust.svg" alt="Rust 1.90 or newer"></a>
-  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests.svg" alt="917 local tests passed"></a>
-  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage.svg" alt="91.73% library line coverage"></a>
   <br>
   <a href="https://crates.io/crates/arca-rs"><img src="https://img.shields.io/crates/v/arca-rs?labelColor=243955&amp;color=995010" alt="Latest version on crates.io"></a>
   <a href="https://crates.io/crates/arca-rs"><img src="https://img.shields.io/crates/d/arca-rs?label=downloads&amp;labelColor=243955&amp;color=06658a" alt="Total downloads on crates.io"></a>
@@ -109,6 +107,26 @@ Use `Credentials::from_encrypted_pem` for a passphrase-protected key. Keep keys,
 
 Share a client by cloning it within one environment, represented CUIT and identity. Clones reuse connections and coordinate ticket renewal per service. For multiple processes, use `ClientBuilder::shared_tickets` with a `TicketStore` and a dedicated encryption key. See [shared tickets and recovery](docs/replicas.md).
 
+## Workspace packages
+
+**In development.** The following packages and the `documents` and `resilience` features are available from source. The published 0.1.0 release installed with `cargo add arca-rs` predates these changes. Read the [local integration guide](docs/workspace.md).
+
+| Package | Use |
+|---|---|
+| [`arca-rs-invoicing`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.md) | A/B/C drafts and notes, VAT by rate, batches, CAEA and exact arithmetic. Optional MTXCA, E and T preparation via `specialized`. |
+| [`arca-rs-registry`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-registry/README.md) | Document and registry lookup, partial responses and evidence-based VAT inference. |
+| [`arca-rs-checks`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.md) | CAE, CAEA and CAI checks in pesos with WSCDC response matching. |
+| [`arca-rs-documents`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.md) | Offline authorization data and ARCA QR v1 encoding and decoding. |
+| [`arca-rs-pdf`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/README.md) | A4 PDFs and 58 or 80 mm receipts with labelled copies and total checks. |
+| [`arca-rs-postgres`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.md) | Encrypted WSAA tickets shared across replicas with grants and conditional writes. |
+| [`arca-rs-cli`](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md) | Feature selection, evidence by operation and certificate preflight. |
+
+```sh
+cargo run --locked -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13
+cargo run --locked -p arca-rs-cli -- status wsfev1 FECAESolicitar
+cargo run --locked --quiet -p arca-rs-pdf --example receipt -- 80 > sample.pdf
+```
+
 ## Choose a service
 
 Use [verification by service](docs/services.md) to see which operations have passed local tests and which have a recorded reply from ARCA. We attempted a call to each of the 65 implemented services in homologación. At least one reply passed its checks for 63 services. For most services we only queried status.
@@ -124,6 +142,8 @@ Start with the [source register](docs/sources.md) for each service’s feature, 
 | `customs` | [Customs declarations (MOA)](https://docs.rs/arca-rs/latest/arca_rs/services/wconsdeclaracion/index.html), shipment notices and manifests | No |
 | `tax` | [Withholding certificates (SIRE)](https://docs.rs/arca-rs/latest/arca_rs/services/sire/index.html), communications, social security and agency services | No |
 | `seti` | [VEP creation and queries](https://docs.rs/arca-rs/latest/arca_rs/seti/struct.Client.html) with an external WSAUTH JWT, public status without credentials | No |
+| `resilience` | Optional deadlines, read-only SOAP retries and per-attempt events | No |
+| `documents` | QR data for an approved or reconciled Factura C, from the workspace | No |
 | `production` | Allows explicit production selection | No |
 
 Set `default-features = false` for WSAA and WSFEv1 alone. Add individual features as needed.
@@ -175,7 +195,7 @@ The single-attempt guard belongs to the invoice instance. Coordinate across work
 | Scope | Result |
 |---|---|
 | Operation tests | [805 of 805 implemented operations](docs/services.md) have a passing local test. All 222 potential writes were simulated. |
-| Local tests | 917 tests passed with all features enabled. The preceding coverage run measured 91.73% of library lines. |
+| Local tests | The [0.1.0 snapshot](docs/verification.md#quality-gates) records 917 passing tests. It predates the new workspace packages. |
 | Homologación | **233 distinct operations passed**. These include 63 public probes, WSAA login, 11 WSFE queries, [156 more catalogs](docs/verification.md#expanded-catalog-results) across agriculture, tax and invoicing, and [2 registry checks](docs/verification.md#registry-checks) using A100 and A4. In [14 status replies](docs/services.md#component-reports), at least one component returned a value other than OK. |
 | Outstanding | 2 public probes failed. We could not validate 2 [issuer lists](docs/verification.md#issuer-configuration) or 6 additional catalogs. We count 34 private checks and [107 synthetic checks](docs/verification.md#synthetic-lookups) separately. There are 421 implemented operations without a recorded call in homologación. |
 | Production | No live test submitted an invoice or called a production API. |

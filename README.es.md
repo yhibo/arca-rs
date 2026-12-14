@@ -8,8 +8,6 @@
   <a href="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml"><img src="https://github.com/yhibo/arca-rs/actions/workflows/ci.yml/badge.svg?branch=main" alt="Pruebas de Rust"></a>
   <a href="https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml"><img src="https://github.com/yhibo/arca-rs/actions/workflows/dependencies.yml/badge.svg?branch=main" alt="Seguridad de dependencias"></a>
   <a href="CONTRIBUTING.md#prepare-a-checkout"><img src="docs/assets/badges/rust.svg" alt="Rust 1.90 o posterior"></a>
-  <a href="docs/verification.md#quality-gates"><img src="docs/assets/badges/tests-es.svg" alt="917 pruebas locales exitosas"></a>
-  <a href="docs/verification.md#coverage-and-test-design"><img src="docs/assets/badges/coverage-es.svg" alt="91,73 % de cobertura de líneas de la biblioteca"></a>
   <br>
   <a href="https://crates.io/crates/arca-rs"><img src="https://img.shields.io/crates/v/arca-rs?labelColor=243955&amp;color=995010" alt="Última versión en crates.io"></a>
   <a href="https://crates.io/crates/arca-rs"><img src="https://img.shields.io/crates/d/arca-rs?label=descargas&amp;labelColor=243955&amp;color=06658a" alt="Descargas totales en crates.io"></a>
@@ -109,6 +107,26 @@ Si la clave está protegida con una contraseña, usá `Credentials::from_encrypt
 
 Compartí clones del cliente solo si coinciden el ambiente, la CUIT representada y la identidad firmante. Los clones reutilizan las conexiones y coordinan la renovación de tickets por servicio. Si usás varios procesos, configurá `ClientBuilder::shared_tickets` con un `TicketStore` y una clave de cifrado exclusiva. Consultá la [guía de tickets compartidos y recuperación](docs/replicas.md).
 
+## Paquetes del workspace
+
+**En desarrollo.** Los siguientes paquetes y las features `documents` y `resilience` están en el código fuente. El comando `cargo add arca-rs` instala la versión publicada y no incluye estos cambios. Consultá la [guía de integración local](docs/workspace.es.md).
+
+| Paquete | Uso |
+|---|---|
+| [`arca-rs-invoicing`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.es.md) | Borradores A/B/C y notas, IVA por alícuota, lotes, CAEA y cálculos exactos. Preparación opcional de MTXCA, E y T con `specialized`. |
+| [`arca-rs-registry`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-registry/README.es.md) | Búsqueda por documento y padrón, respuestas parciales e inferencia de IVA con evidencia. |
+| [`arca-rs-checks`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.es.md) | Constatación en pesos de CAE, CAEA y CAI con validación de la respuesta WSCDC. |
+| [`arca-rs-documents`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.es.md) | Datos de autorización y QR v1 de ARCA, codificación y lectura sin conexión. |
+| [`arca-rs-pdf`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/README.es.md) | PDF A4 y tickets térmicos de 58 y 80 mm con copias y control de totales. |
+| [`arca-rs-postgres`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.es.md) | Tickets cifrados de WSAA entre réplicas, permisos y escrituras condicionales. |
+| [`arca-rs-cli`](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md) | Selección de features, evidencia por operación y diagnóstico de certificados. |
+
+```sh
+cargo run --locked -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13
+cargo run --locked -p arca-rs-cli -- status wsfev1 FECAESolicitar
+cargo run --locked --quiet -p arca-rs-pdf --example receipt -- 80 > sample.pdf
+```
+
 ## Elegí un servicio
 
 Consultá la [verificación por servicio](docs/services.md) para ver qué operaciones pasaron pruebas locales y cuáles tienen una respuesta registrada de ARCA. Probamos los 65 servicios implementados en homologación y obtuvimos al menos una respuesta válida de 63. En la mayoría de los servicios solo consultamos el estado.
@@ -124,6 +142,8 @@ En el [registro de fuentes](docs/sources.md) podés consultar la opción de Carg
 | `customs` | [Declaraciones aduaneras (MOA)](https://docs.rs/arca-rs/latest/arca_rs/services/wconsdeclaracion/index.html), comunicaciones de embarque y manifiestos | No |
 | `tax` | [Certificados de retención (SIRE)](https://docs.rs/arca-rs/latest/arca_rs/services/sire/index.html), comunicaciones, seguridad social y servicios para organismos | No |
 | `seti` | [Generación y consulta de VEP](https://docs.rs/arca-rs/latest/arca_rs/seti/struct.Client.html) con un JWT externo de WSAUTH, y consulta pública de estado sin credenciales | No |
+| `resilience` | Presupuesto de tiempo y reintentos optativos solo para consultas SOAP, con eventos por intento | No |
+| `documents` | Datos QR de la factura C aprobada o conciliada, desde el workspace | No |
 | `production` | Permite seleccionar explícitamente el ambiente de producción | No |
 
 Para usar solo WSAA y WSFEv1, configurá `default-features = false`. Activá las demás opciones según lo que necesites.
@@ -175,7 +195,7 @@ El límite de un intento se aplica a cada instancia de la factura. Tu aplicació
 | Alcance | Resultado |
 |---|---|
 | Pruebas por operación | [805 de 805 operaciones implementadas](docs/services.md) tienen una prueba local exitosa. Se simularon las 222 operaciones que podrían modificar datos. |
-| Pruebas locales | 917 pruebas exitosas con todas las opciones de Cargo activadas. La medición anterior cubrió el 91,73 % de las líneas de la biblioteca. |
+| Pruebas locales | La [medición de 0.1.0](docs/verification.md#quality-gates) registra 917 pruebas exitosas. Es anterior a los nuevos paquetes del workspace. |
 | Homologación | **233 operaciones distintas pasaron las pruebas**. Se verificaron 63 consultas públicas, el inicio de sesión en WSAA, 11 consultas de WSFE, [156 catálogos más](docs/verification.md#expanded-catalog-results) de agro, impuestos y facturación y [2 consultas de padrón](docs/verification.md#registry-checks) con A100 y A4. En [14 respuestas de estado](docs/services.md#component-reports), al menos un componente devolvió un valor distinto de OK. |
 | Pendientes | Fallaron 2 consultas públicas. No se pudieron validar 2 [listas del emisor](docs/verification.md#issuer-configuration) ni 6 catálogos adicionales. Se contabilizan por separado 34 pruebas privadas y [107 pruebas sintéticas](docs/verification.md#synthetic-lookups). Quedan 421 operaciones implementadas sin llamadas registradas en homologación. |
 | Producción | Las pruebas no emitieron facturas ni llamaron a las API de producción. |

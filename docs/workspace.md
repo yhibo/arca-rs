@@ -1,0 +1,59 @@
+# Local workspace integration
+
+[Español](workspace.es.md) · [Services](services.md) · [Operation evidence](coverage.md) · [Build requirements](../CONTRIBUTING.md#prepare-a-checkout)
+
+The published **0.1.0** release keeps its original API. The following packages require a source checkout and Rust 1.90 or newer. For the published version, follow the [quick start](../README.md#get-started). The local walkthrough needs no credentials.
+
+## Select the smallest set of dependencies
+
+If the application and `arca-rs` share a parent directory, use these paths and remove any unused dependencies. Point all packages at the same checkout to avoid incompatible copies of Rust types.
+
+```toml
+[dependencies]
+arca-rs = { path = "../arca-rs", default-features = false, features = ["documents"] }
+arca-rs-invoicing = { path = "../arca-rs/crates/arca-rs-invoicing" }
+arca-rs-pdf = { path = "../arca-rs/crates/arca-rs-pdf" }
+```
+
+The SDK includes WSAA and WSFEv1 with defaults disabled. `documents` exposes `Receipt::document`. To print authorizations from another system, use `arca-rs-documents` and `arca-rs-pdf` on their own. They require neither the SDK nor TLS or a database. Cargo [unifies features](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification) of shared dependencies. Inspect the graph with `cargo tree -e features -i arca-rs`.
+
+## From sale to receipt
+
+1. **Identify the recipient.** The [registry adapter](../crates/arca-rs-registry/README.md) reports matches, missing records and partial responses. Leave ambiguous identities or insufficient VAT evidence for the application that knows the customer to resolve.
+2. **Prepare a draft.** [Invoicing](../crates/arca-rs-invoicing/README.md) checks amounts, rates, currency, dates and references. Review the totals before assigning a number. The package's `specialized` feature adds support for preparing selected MTXCA, export E and tourism T requests. Check the guide for supported variants.
+3. **Reserve and persist.** Serialize numbering by environment, issuer, point of sale and voucher type. Persist an operation key, the number and the request before sending it. Reading the latest number alone exposes a race between processes. The [PostgreSQL adapter](../crates/arca-rs-postgres/README.md) shares WSAA tickets. The sales system owns number reservations.
+4. **Reconcile.** If the connection drops after submission, retain the uncertain state and query the reserved number. Compare the original fields. A conflict needs review. With `InvoiceC`, persist the approved or reconciled receipt before calling `receipt.document()?`.
+5. **Print or reprint.** The [document](../crates/arca-rs-documents/README.md) holds the QR data. The [PDF renderer](../crates/arca-rs-pdf/README.md) accepts additional presentation data. Save the environment, template version and commercial data separately. On file generation failure, retry only the rendering step.
+6. **Check a voucher where appropriate.** [WSCDC](../crates/arca-rs-checks/README.md) accepts a check in pesos prepared from a CAE or CAEA document or manual CAI data. Local QR decoding verifies structure. Querying the service requires an explicit call and permissions. Replies that disagree with the request remain unconfirmed.
+
+## Reproducible walkthrough
+
+Run the following from the repository root to save a sample receipt to a temporary directory. It uses ARCA's public example vector and is marked as a sample. Replace `80` with `58` or `a4` to change the format.
+
+```sh
+cargo fetch --locked
+cargo run --frozen -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13
+cargo run --frozen -p arca-rs-cli -- status wsfev1 FECAESolicitar
+out=$(mktemp -d)
+cargo run --frozen --quiet -p arca-rs-pdf --example receipt -- 80 > "$out/sample.pdf"
+cargo test --frozen -p arca-rs --no-default-features --features documents --lib invoice::
+cargo test --frozen -p arca-rs-invoicing --features specialized
+cargo test --frozen -p arca-rs-checks -p arca-rs-registry
+```
+
+The [CLI](../tools/arca-rs-cli/README.md) also checks PEM and PFX files, generates certificate requests and processes QR batches. Keep keys, output and receipts outside the repository. Avoid logging QR contents. They can identify the parties and omit the environment.
+
+## What the evidence establishes
+
+Local tests use synthetic data. The [matrix](coverage.md) records which methods have been called in homologación and what evidence was obtained. A successful status check applies to that method alone. Validate each new workflow with the relevant roles and tax regime before deploying. Review commercial fields, the physical print medium and applicable requirements before adopting a PDF layout.
+
+
+## Time-bounded reads
+
+Enable `resilience` on `arca-rs` and use `ReadPolicy::new(3, Duration::from_secs(8), Duration::from_millis(200))?` for up to three attempts in eight seconds. The delay increases from 200 to 400 ms. The deadline includes preparation, WSAA and backoff. `policy.execute(&client, &request).await` rejects writes before authentication. `policy.observe` also accepts a synchronous callback that receives only attempt metadata. Correlate events using an opaque identifier and avoid blocking the runtime.
+
+The policy retries connection failures, transfer errors, read timeouts and HTTP 502 or 504. It stops on preparation errors, SOAP faults, 429, 503 or a typed business reply. Cancelling prevents further attempts. A shared WSAA login already in flight can finish. `Client::execute` retains its single-send behavior. SETI has its own client.
+
+## Technical references
+
+[RFC 9110, §9.2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2) · [RFC 6585, §4](https://www.rfc-editor.org/rfc/rfc6585.html#section-4) · [Tokio timeout_at](https://docs.rs/tokio/latest/tokio/time/fn.timeout_at.html)

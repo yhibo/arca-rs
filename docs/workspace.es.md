@@ -1,0 +1,59 @@
+# Integración local del workspace
+
+[English](workspace.md) · [Servicios](services.md) · [Evidencia por operación](coverage.md) · [Preparación del entorno](../CONTRIBUTING.md#prepare-a-checkout)
+
+La versión publicada **0.1.0** conserva su API. Para probar los paquetes de esta guía necesitás una copia del repositorio y Rust 1.90 o superior. Si solo querés usar la versión publicada, seguí el [inicio rápido](../README.es.md). Las pruebas de este recorrido funcionan sin credenciales.
+
+## Elegí el paquete más chico que resuelva el problema
+
+Si tu aplicación y `arca-rs` están en carpetas hermanas, podés usar estas rutas. Eliminá las dependencias que no uses. Usá una única copia del código para evitar dos versiones de un mismo tipo en Rust.
+
+```toml
+[dependencies]
+arca-rs = { path = "../arca-rs", default-features = false, features = ["documents"] }
+arca-rs-invoicing = { path = "../arca-rs/crates/arca-rs-invoicing" }
+arca-rs-pdf = { path = "../arca-rs/crates/arca-rs-pdf" }
+```
+
+El SDK incluye WSAA y WSFEv1 aun con los valores predeterminados desactivados. `documents` agrega `Receipt::document`. Si solo imprimís desde autorizaciones de otro sistema, podés usar `arca-rs-documents` y `arca-rs-pdf` sin el SDK, TLS ni una base de datos. Cargo [unifica las features](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification) de las dependencias compartidas. Revisá el resultado con `cargo tree -e features -i arca-rs`.
+
+## De la venta al comprobante
+
+1. **Identificá al receptor.** [Padrón](../crates/arca-rs-registry/README.es.md) distingue coincidencias, registros ausentes y resultados parciales. Si hay candidatos múltiples o evidencia de IVA insuficiente, pedí una decisión al sistema que conoce al cliente.
+2. **Prepará el borrador.** [Facturación](../crates/arca-rs-invoicing/README.es.md) permite validar importes, alícuotas, moneda, fechas y asociaciones. Revisá los totales antes de asignar un número. La feature `specialized` de ese paquete incorpora preparación para casos de MTXCA, exportaciones E y turismo T. Revisá las variantes admitidas en su guía.
+3. **Reservá y guardá.** Serializá la numeración por ambiente, emisor, punto de venta y tipo. Persistí una clave de operación, el número y la solicitud antes del envío. Consultar el último comprobante por sí solo deja abierta una carrera entre procesos. El [adaptador PostgreSQL](../crates/arca-rs-postgres/README.es.md) comparte tickets de WSAA. La reserva de numeración pertenece al sistema de ventas.
+4. **Conciliá.** Ante una desconexión posterior al envío, conservá el estado incierto y consultá el número reservado. Compará los datos originales. Un conflicto requiere revisión. Para `InvoiceC` guardá el recibo aprobado o conciliado antes de llamar a `receipt.document()?`.
+5. **Imprimí o reimprimí.** El [documento](../crates/arca-rs-documents/README.es.md) conserva los datos necesarios para el QR. El [generador de PDF](../crates/arca-rs-pdf/README.es.md) acepta datos adicionales de presentación. Guardá por separado el ambiente, la versión de la plantilla y los datos comerciales. Si falla el archivo, repetí solo la generación del archivo.
+6. **Constatá cuando corresponda.** [WSCDC](../crates/arca-rs-checks/README.es.md) permite preparar una consulta en pesos desde un documento con CAE o CAEA, o ingresar datos de CAI. La lectura local del QR comprueba la estructura. Para consultar el servicio se requiere una llamada explícita y permisos. Una respuesta cuyo contenido difiere del pedido queda sin confirmar.
+
+## Recorrido reproducible
+
+Desde la raíz del repositorio, guardá el PDF de ejemplo en una carpeta temporal. El ejemplo contiene el vector público de ARCA y lleva una leyenda de prueba. Para otros formatos cambiá `80` por `58` o `a4`.
+
+```sh
+cargo fetch --locked
+cargo run --frozen -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13
+cargo run --frozen -p arca-rs-cli -- status wsfev1 FECAESolicitar
+out=$(mktemp -d)
+cargo run --frozen --quiet -p arca-rs-pdf --example receipt -- 80 > "$out/ejemplo.pdf"
+cargo test --frozen -p arca-rs --no-default-features --features documents --lib invoice::
+cargo test --frozen -p arca-rs-invoicing --features specialized
+cargo test --frozen -p arca-rs-checks -p arca-rs-registry
+```
+
+La [CLI](../tools/arca-rs-cli/README.es.md) también revisa PEM y PFX, genera solicitudes de certificado y procesa lotes de QR. Mantené las claves, los resultados y los comprobantes fuera del repositorio. Evitá grabar el contenido del QR en logs. El QR puede identificar a las partes y no distingue ambientes.
+
+## Qué prueba cada resultado
+
+Las pruebas locales usan datos sintéticos. La [matriz](coverage.md) indica qué métodos tuvieron llamadas de homologación y el tipo de evidencia obtenido. Un control de disponibilidad se aplica únicamente a ese método. Las nuevas capas requieren su propia validación por régimen y por perfil antes del despliegue. Los ejemplos de PDF requieren revisión del contenido comercial, del medio físico y de los requisitos aplicables.
+
+
+## Lecturas con presupuesto de tiempo
+
+Activá `resilience` en `arca-rs` y usá `ReadPolicy::new(3, Duration::from_secs(8), Duration::from_millis(200))?` para permitir hasta tres intentos en ocho segundos. La espera crece de 200 a 400 ms. El plazo incluye la preparación, WSAA y la espera. `policy.execute(&client, &request).await` rechaza escrituras antes de autenticarse. `policy.observe` recibe además una función síncrona para registrar solo metadatos de cada intento. Usá un identificador opaco para correlacionar eventos y evitá bloquear el runtime.
+
+El mecanismo reintenta fallos de conexión, transporte o tiempo de espera de una lectura y HTTP 502 o 504. Termina ante un error de preparación, un fallo SOAP, un 429, un 503 o una respuesta de negocio. Cancelar impide nuevos intentos. Un login compartido de WSAA que ya empezó puede terminar. `Client::execute` conserva el comportamiento original de un envío. SETI mantiene su propio cliente.
+
+## Referencias técnicas
+
+[RFC 9110, §9.2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2) · [RFC 6585, §4](https://www.rfc-editor.org/rfc/rfc6585.html#section-4) · [Tokio timeout_at](https://docs.rs/tokio/latest/tokio/time/fn.timeout_at.html)

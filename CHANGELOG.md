@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Keep the root package and existing default features. Add optional `documents` conversion from both approval and recovery of a Factura C.
+- Add separate workspace packages for QR payloads, print layouts, WSFE drafts and batches, optional MTXCA, export and tourism preparation, registry lookups, WSCDC checks and PostgreSQL ticket sharing. See [the workspace guide](docs/workspace.md).
+- Add an offline CLI for service selection, QR batches and certificate preflight. The bilingual site can search the operation matrix by method, effect and evidence.
+- Add opt-in `resilience` for time-bounded SOAP reads, restricted backoff and per-attempt metadata. Writes are rejected before WSAA.
+- No change to the historical live verification counts or default environment.
+
 ## 0.1.0
 
 First release of the async Rust SDK for Argentina’s ARCA web services, formerly AFIP.
