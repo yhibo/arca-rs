@@ -54,3 +54,9 @@ El lote admite hasta 10.000 líneas y 8 MiB. Si hay datos inválidos se rechaza 
 Usá `homologation` o `production` como ENV. El ambiente solo identifica el conjunto de raíces que elegiste. Verificá su procedencia por separado. ROOTS contiene anclas de confianza explícitas. En los archivos CURRENT y NEXT poné primero la hoja y después los intermediarios. En PKCS#12 los certificados adicionales se tratan como intermediarios. El comando comprueba la cadena y la hora local sin consultar listas de revocación ni servicios externos.
 
 Durante el solapamiento, exigí el mismo titular en el campo serialNumber con formato `CUIT …`, una clave pública nueva y un vencimiento posterior. Validá el par nuevo con `doctor --trust` y verificá aparte las asociaciones por servicio. Identificá el nuevo alcance por certificado, separá las generaciones del almacén y mantené el anterior hasta conciliar las operaciones en curso. El informe nunca autoriza la activación.
+
+## ¿Se perdió la respuesta?
+
+Ejecutá `arca preflight homologation wsfev1 FECAESolicitar` sin datos fiscales. En las 234 operaciones que podrían cambiar datos, el JSON incluye `recovery`. Para este ejemplo devuelve `compare_original` y sugiere `FECompConsultar` en `read_candidates`. Conservá la solicitud y cotejá emisor, ambiente, punto, tipo, número, importes y resultado de cada comprobante. Una coincidencia parcial o una lista vacía deja el caso pendiente.
+
+En 168 casos hay una o más consultas del mismo servicio para evaluar con los permisos correspondientes. Elegí la que corresponda al documento original. Para los otros 66, `manual_review` indica que hay que consultar al responsable con la referencia original. `automatic_retry` siempre es `false`. La herramienta se limita a leer el catálogo local y no determina la aceptación de una operación.

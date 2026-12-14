@@ -1,0 +1,324 @@
+{
+  "jaza": {
+    "informarLoteME": ["consultarLoteME"],
+    "informarResumenDiaME": [],
+    "informarResumenDiaOtros": ["consultarResumenDiaOtros"],
+    "removerResumenDiaME": [],
+    "responderSolicitudME": []
+  },
+  "setiws-pago-api": {
+    "POST /api/v1/veps": ["GET /api/v1/veps"],
+    "POST /api/v2/veps": ["GET /api/v2/veps"]
+  },
+  "sire": {
+    "anular": ["consultarCertificadoPorNumero"],
+    "emitir": ["consultarCertificadoPorComprobante", "consultarCertificadoPorNumero"]
+  },
+  "wdepmovimientos": {
+    "WdepIngresos": [],
+    "WdepSalidas": [],
+    "WdepSalidasPorMT": []
+  },
+  "wdiautides": {
+    "ActualizaDispositivo": ["ConsultaDispositivo", "ConsultaContenedor"],
+    "InicioCargaSuelta": ["ConsultaDispositivo", "ConsultaContenedor"],
+    "NovedadDispositivo": ["ConsultaDispositivo", "ConsultaContenedor"]
+  },
+  "wdigdepfiel": {
+    "AvisoDigit": [],
+    "AvisoRecepAcept": []
+  },
+  "wenysa": {
+    "CargaDatosVehiculo": [],
+    "CargaEventoEntradaSalida": [],
+    "NotificaSalidaObservada": []
+  },
+  "wgescomunicacionembarque": {
+    "AnularCOEM": [],
+    "AnularCaratula": [],
+    "AnularSolicitud": [],
+    "CerrarCOEM": [],
+    "RectificarCOEM": [],
+    "RectificarCaratula": [],
+    "RegistrarCOEM": [],
+    "RegistrarCaratula": [],
+    "SolicitarAnulacionCOEM": [],
+    "SolicitarCambioBuque": [],
+    "SolicitarCambioFechas": [],
+    "SolicitarCambioLOT": [],
+    "SolicitarCierreCargaContoBulto": [],
+    "SolicitarCierreCargaGranel": [],
+    "SolicitarNoABordo": []
+  },
+  "wgescouparticulares": {
+    "ConfirmarEnvio": ["ConsultarEnvioNoConfirmado"]
+  },
+  "wgesinfantiataxffm": {
+    "InfAntIataXFFM": []
+  },
+  "wgesinfantiataxfhl": {
+    "InfAntIataXFHL": []
+  },
+  "wgesinfantiataxfwb": {
+    "InfAntIataXFWB": []
+  },
+  "wgesinfantiataxfzb": {
+    "InfAntIataXFZB": []
+  },
+  "wgesinformacionanticipada": {
+    "CerrarViaje": [],
+    "EliminarPeboMGC": [],
+    "EliminarTitulosCbc": [],
+    "EliminarTitulosDesconsolidador": [],
+    "RectificarTitulosCbc": [],
+    "RectificarTitulosDesconsolidador": [],
+    "RectificarViaje": [],
+    "RegistrarPeboMGC": [],
+    "RegistrarTitulosCbc": [],
+    "RegistrarTitulosDesconsolidador": [],
+    "RegistrarViaje": []
+  },
+  "wgesinv": {
+    "AprobarDespacho": ["ConsultaIdTransaccionDespacho"],
+    "AsignarEstadoVUCEA": ["ConsultaIdTransaccionDespacho"],
+    "DenegarDespacho": ["ConsultaIdTransaccionDespacho"]
+  },
+  "wgesprecintosdepfis": {
+    "InformarEstadoPrecintos": ["ConsultarPrecintos"],
+    "IniciarMonitoreo": ["ConsultarPrecintos"],
+    "NovedadPrecinto": ["ConsultarPrecintos"],
+    "TerminarMonitoreo": ["ConsultarPrecintos"]
+  },
+  "wgestiendaslibres": {
+    "ArmarPack": ["ConsultarMovimientos", "GetMovimiento"],
+    "CambiarCodigoProducto": ["ConsultarMovimientos", "GetMovimiento"],
+    "DesarmarPack": ["ConsultarMovimientos", "GetMovimiento"],
+    "DestruirMercaderia": ["ConsultarMovimientos", "GetMovimiento"],
+    "DevolverMercaderia": ["ConsultarMovimientos", "GetMovimiento"],
+    "IngresarMercaderia": ["ConsultarMovimientos", "GetMovimiento"],
+    "RegistrarJustificacionDIFE": ["ConsultarMovimientos", "GetMovimiento"],
+    "RegistrarNotaDebitoCredito": ["ConsultarMovimientos", "GetMovimiento"],
+    "SalidaParticular": ["ConsultarMovimientos", "GetMovimiento"],
+    "TrasladarMercaderia": ["ConsultarMovimientos", "GetMovimiento"],
+    "VentaMercaderia": ["ConsultarMovimientos", "GetMovimiento"]
+  },
+  "wsbfe": {
+    "BFEAuthorize": ["BFEGetCMP"]
+  },
+  "wsbfev1": {
+    "BFEAuthorize": ["BFEGetCMP"]
+  },
+  "wsccomu": {
+    "consumirComunicacion": ["consultarComunicaciones"]
+  },
+  "wscec": {
+    "consultarComprobantesExpoInscripcion": ["consultarComprobantesExpoCodigoConsulta", "obtenerConsultas"],
+    "consultarComprobantesExpoPeriodo": ["consultarComprobantesExpoCodigoConsulta", "obtenerConsultas"]
+  },
+  "wscpe": {
+    "aceptarEmisionDG": ["consultarCPEDuctos", "consultarCPEAutomotorDG", "consultarCPEFerroviariaDG", "consultarCPEEmisionDestinoDG"],
+    "aceptarEmisionDestinoDG": ["consultarCPEEmisionDestinoDG"],
+    "anularCPE": ["consultarCPEAutomotor", "consultarCPEFerroviaria", "consultarCPEDuctos", "consultarCPEAutomotorDG", "consultarCPEFerroviariaDG", "consultarCPEEmisionDestinoDG"],
+    "anularCPEEmisionDestinoDG": ["consultarCPEEmisionDestinoDG"],
+    "autorizarCPEAutomotor": ["consultarCPEAutomotor"],
+    "autorizarCPEAutomotorDG": ["consultarCPEAutomotorDG"],
+    "autorizarCPEDuctosDG": ["consultarCPEDuctos"],
+    "autorizarCPEEmisionDestinoDG": ["consultarCPEEmisionDestinoDG"],
+    "autorizarCPEFerroviaria": ["consultarCPEFerroviaria"],
+    "autorizarCPEFerroviariaDG": ["consultarCPEFerroviariaDG"],
+    "cerrarContingenciaCPE": ["consultarCPEAutomotor", "consultarCPEFerroviaria", "consultarCPEDuctos", "consultarCPEAutomotorDG", "consultarCPEFerroviariaDG", "consultarCPEEmisionDestinoDG"],
+    "cerrarContingenciaCPEEmisionDestinoDG": ["consultarCPEEmisionDestinoDG"],
+    "confirmacionDefinitivaCPEAutomotor": ["consultarCPEAutomotor"],
+    "confirmacionDefinitivaCPEAutomotorDG": ["consultarCPEAutomotorDG"],
+    "confirmacionDefinitivaCPEDuctosDG": ["consultarCPEDuctos"],
+    "confirmacionDefinitivaCPEFerroviaria": ["consultarCPEFerroviaria"],
+    "confirmacionDefinitivaCPEFerroviariaDG": ["consultarCPEFerroviariaDG"],
+    "confirmarArriboCPE": ["consultarCPEAutomotor", "consultarCPEFerroviaria", "consultarCPEDuctos", "consultarCPEAutomotorDG", "consultarCPEFerroviariaDG", "consultarCPEEmisionDestinoDG"],
+    "descargadoDestinoCPE": ["consultarCPEAutomotor", "consultarCPEFerroviaria", "consultarCPEDuctos", "consultarCPEAutomotorDG", "consultarCPEFerroviariaDG", "consultarCPEEmisionDestinoDG"],
+    "descargadoDestinoCPEEmisionDestinoDG": ["consultarCPEEmisionDestinoDG"],
+    "desvioCPEAutomotor": ["consultarCPEAutomotor"],
+    "desvioCPEAutomotorDG": ["consultarCPEAutomotorDG"],
+    "desvioCPEFerroviaria": ["consultarCPEFerroviaria"],
+    "desvioCPEFerroviariaDG": ["consultarCPEFerroviariaDG"],
+    "editarCPEAutomotor": ["consultarCPEAutomotor"],
+    "editarCPEConfirmadaAutomotor": ["consultarCPEAutomotor"],
+    "editarCPEConfirmadaDuctos": ["consultarCPEDuctos"],
+    "editarCPEConfirmadaFerroviaria": ["consultarCPEFerroviaria"],
+    "editarCPEDGAutomotor": ["consultarCPEAutomotorDG"],
+    "editarCPEDGConfirmadaAutomotor": ["consultarCPEAutomotorDG"],
+    "editarCPEDGConfirmadaFerroviaria": ["consultarCPEFerroviariaDG"],
+    "editarCPEDGDuctos": ["consultarCPEDuctos"],
+    "editarCPEDGFerroviaria": ["consultarCPEFerroviariaDG"],
+    "editarCPEFerroviaria": ["consultarCPEFerroviaria"],
+    "informarContingencia": ["consultarCPEAutomotor", "consultarCPEFerroviaria", "consultarCPEDuctos", "consultarCPEAutomotorDG", "consultarCPEFerroviariaDG", "consultarCPEEmisionDestinoDG"],
+    "informarContingenciaEmisionDestinoDG": ["consultarCPEEmisionDestinoDG"],
+    "nuevoDestinoDestinatarioCPEAutomotor": ["consultarCPEAutomotor"],
+    "nuevoDestinoDestinatarioCPEAutomotorDG": ["consultarCPEAutomotorDG"],
+    "nuevoDestinoDestinatarioCPEEmisionDestinoDG": ["consultarCPEEmisionDestinoDG"],
+    "nuevoDestinoDestinatarioCPEFerroviaria": ["consultarCPEFerroviaria"],
+    "nuevoDestinoDestinatarioCPEFerroviariaDG": ["consultarCPEFerroviariaDG"],
+    "rechazarEmisionDG": ["consultarCPEDuctos", "consultarCPEAutomotorDG", "consultarCPEFerroviariaDG", "consultarCPEEmisionDestinoDG"],
+    "rechazarEmisionDestinoDG": ["consultarCPEEmisionDestinoDG"],
+    "rechazoCPE": ["consultarCPEAutomotor", "consultarCPEFerroviaria", "consultarCPEDuctos", "consultarCPEAutomotorDG", "consultarCPEFerroviariaDG", "consultarCPEEmisionDestinoDG"],
+    "regresoOrigenCPEAutomotor": ["consultarCPEAutomotor"],
+    "regresoOrigenCPEAutomotorDG": ["consultarCPEAutomotorDG"],
+    "regresoOrigenCPEEmisionDestinoDG": ["consultarCPEEmisionDestinoDG"],
+    "regresoOrigenCPEFerroviaria": ["consultarCPEFerroviaria"],
+    "regresoOrigenCPEFerroviariaDG": ["consultarCPEFerroviariaDG"]
+  },
+  "wsct": {
+    "autorizarComprobante": ["consultarComprobanteTipoPVentaNro"]
+  },
+  "wscta": {
+    "aprobarCertificado": [],
+    "rechazarCertificado": []
+  },
+  "wsddjj": {
+    "upload": ["consulta"]
+  },
+  "wsfecred": {
+    "aceptarFECred": ["consultarCtaCte", "consultarHistorialEstadosCtaCte", "consultarHistorialEstadosComprobante"],
+    "informarCancelacionTotalFECred": ["consultarCtaCte", "consultarHistorialEstadosCtaCte", "consultarHistorialEstadosComprobante"],
+    "informarFacturaAgtDptoCltv": ["consultarCtaCte", "consultarHistorialEstadosCtaCte", "consultarHistorialEstadosComprobante"],
+    "modificarOpcionTransferencia": ["consultarCtaCte", "consultarHistorialEstadosCtaCte", "consultarHistorialEstadosComprobante"],
+    "rechazarFECred": ["consultarCtaCte", "consultarHistorialEstadosCtaCte", "consultarHistorialEstadosComprobante"],
+    "rechazarNotaDC": ["consultarCtaCte", "consultarHistorialEstadosCtaCte", "consultarHistorialEstadosComprobante"]
+  },
+  "wsfecredagente": {
+    "altaCuentasAgente": ["consultarCuentasAgente"],
+    "bajaCuentasAgente": ["consultarCuentasAgente"],
+    "confirmarFacturasInformadas": [],
+    "consultarFacturasInformadas": []
+  },
+  "wsfecredsca": {
+    "confirmarRecepcionFacturas": [],
+    "consultarFacturasAceptadas": []
+  },
+  "wsfev1": {
+    "FECAEARegInformativo": ["FECompConsultar"],
+    "FECAEASinMovimientoInformar": ["FECAEASinMovimientoConsultar"],
+    "FECAEASolicitar": ["FECAEAConsultar"],
+    "FECAESolicitar": ["FECompConsultar"]
+  },
+  "wsfexv1": {
+    "FEXAuthorize": ["FEXGetCMP"]
+  },
+  "wslca": {
+    "generarAjusteFisico": ["consultarLiquidacionPorNroComprobante"],
+    "generarAjustePrecio": ["consultarLiquidacionPorNroComprobante"],
+    "generarLiquidacion": ["consultarLiquidacionPorNroComprobante"]
+  },
+  "wslpg": {
+    "asociarLiquidacionAContrato": ["liquidacionXCoeConsultar", "liquidacionXNroOrdenConsultar"],
+    "cgAutorizar": ["cgConsultarXCoe", "cgConsultarXNroOrden"],
+    "cgConfirmarAnulacion": ["cgConsultarXCoe", "cgConsultarXNroOrden"],
+    "cgInformarCalidad": ["cgConsultarXCoe", "cgConsultarXNroOrden"],
+    "cgSolicitarAnulacion": ["cgConsultarXCoe", "cgConsultarXNroOrden"],
+    "liquidacionAjustarContrato": ["ajusteXCoeConsultar", "ajusteXNroOrdenConsultar"],
+    "liquidacionAjustarUnificado": ["ajusteXCoeConsultar", "ajusteXNroOrdenConsultar"],
+    "liquidacionAnular": ["liquidacionXCoeConsultar", "liquidacionXNroOrdenConsultar"],
+    "liquidacionAutorizar": ["liquidacionXCoeConsultar", "liquidacionXNroOrdenConsultar"],
+    "lpgAnularContraDocumento": ["liquidacionXCoeConsultar", "liquidacionXNroOrdenConsultar"],
+    "lpgAutorizarAnticipo": ["liquidacionXCoeConsultar", "liquidacionXNroOrdenConsultar"],
+    "lpgCancelarAnticipo": ["liquidacionXCoeConsultar", "liquidacionXNroOrdenConsultar"],
+    "lsgAjustarXCoe": ["lsgConsultarXCoe", "lsgConsultarXNroOrden"],
+    "lsgAjustarXContrato": ["lsgConsultarXCoe", "lsgConsultarXNroOrden"],
+    "lsgAnular": ["lsgConsultarXCoe", "lsgConsultarXNroOrden"],
+    "lsgAnularContraDocumento": ["lsgConsultarXCoe", "lsgConsultarXNroOrden"],
+    "lsgAsociarAContrato": ["lsgConsultarXCoe", "lsgConsultarXNroOrden"],
+    "lsgAutorizar": ["lsgConsultarXCoe", "lsgConsultarXNroOrden"]
+  },
+  "wslsp": {
+    "generarAjuste": ["consultarLiquidacionPorNroComprobante"],
+    "generarAjusteAvicola": ["consultarLiquidacionAvicolaPorNroComp"],
+    "generarLiquidacion": ["consultarLiquidacionPorNroComprobante"],
+    "generarLiquidacionAvicola": ["consultarLiquidacionAvicolaPorNroComp"]
+  },
+  "wsltv": {
+    "ajustarLiquidacion": ["consultarLiquidacionXCAE", "consultarLiquidacionXNroComprobante"],
+    "generarAjusteFisico": ["consultarLiquidacionXCAE", "consultarLiquidacionXNroComprobante"],
+    "generarLiquidacion": ["consultarLiquidacionXCAE", "consultarLiquidacionXNroComprobante"]
+  },
+  "wslum": {
+    "generarLiquidacion": ["consultarLiquidacionPorCae", "consultarLiquidacionPorNroComprobante"]
+  },
+  "wsmtxca": {
+    "autorizarAjusteIVA": ["consultarComprobante"],
+    "autorizarComprobante": ["consultarComprobante"],
+    "informarAjusteIVACAEA": ["consultarComprobante"],
+    "informarCAEANoUtilizado": ["consultarCAEA", "consultarPtosVtaCAEANoInformados"],
+    "informarCAEANoUtilizadoPtoVta": ["consultarCAEA", "consultarPtosVtaCAEANoInformados"],
+    "informarComprobanteCAEA": ["consultarComprobante"],
+    "solicitarCAEA": ["consultarCAEA"]
+  },
+  "wsremazucar": {
+    "autorizarRemitoTitular": ["consultarRemito"],
+    "confirmarExportacionMercaderia": ["consultarRemito"],
+    "confirmarRecepcionMercaderia": ["consultarRemito"],
+    "convalidarEmisor": ["consultarRemito"],
+    "corregirConvalidacionEmisor": ["consultarRemito"],
+    "emitirRemito": ["consultarRemito"],
+    "generarRemito": ["consultarRemito"],
+    "informarContingencia": ["consultarRemito"],
+    "modificarConductor": ["consultarRemito"]
+  },
+  "wsremcarne": {
+    "anularRemito": ["consultarRemito"],
+    "autorizarRemito": ["consultarRemito"],
+    "emitirRemito": ["consultarRemito"],
+    "generarRemito": ["consultarRemito"],
+    "generarRemitoImporte": ["consultarRemito"],
+    "generarRemitoRecNoCateg": ["consultarRemito"],
+    "generarRemitoRecNoCategImporte": ["consultarRemito"],
+    "informarContingencia": ["consultarRemito"],
+    "modificarViaje": ["consultarRemito"],
+    "registrarRecepcion": ["consultarRemito"]
+  },
+  "wsremharina": {
+    "anularRemito": ["consultarRemito"],
+    "autorizarRemito": ["consultarRemito"],
+    "emitirRemito": ["consultarRemito"],
+    "generarRemito": ["consultarRemito"],
+    "informarContingencia": ["consultarRemito"],
+    "modificarViaje": ["consultarRemito"],
+    "registrarExportacion": ["consultarRemito"],
+    "registrarRecepcion": ["consultarRemito"],
+    "registrarRedestino": ["consultarRemito"],
+    "registrarReingreso": ["consultarRemito"]
+  },
+  "wsrgiva": {
+    "consultarConstanciaPorLote_v2": []
+  },
+  "wsseg": {
+    "SEGAuthorize": ["SEGGetCMP"]
+  },
+  "wssv": {
+    "Reporte": ["ListarTraslado", "ListarAlarmas"],
+    "TrasladoBegin": ["ListarTraslado", "ListarAlarmas"],
+    "TrasladoEnd": ["ListarTraslado", "ListarAlarmas"]
+  },
+  "wstabaco": {
+    "confirmarCambioTitularSinMovFisico": ["consultarSolicitudCambioTitular"],
+    "informarElaboracionProductos": [],
+    "informarExistenciaInicialCata": [],
+    "informarParametrosProductivos": [],
+    "solicitarCambioTitularSinMovFisico": ["consultarSolicitudCambioTitular"],
+    "solicitarCathesTabacoElaborado": [],
+    "solicitarCathesTabacoImportado": [],
+    "solicitarDesnaturalizacion": [],
+    "vincularCathesTabacoElaborado": [],
+    "vincularCathesTabacoImportado": []
+  },
+  "wutidestinaciones": {
+    "ListaContenedoresExpo": [],
+    "ListaDepositos": [],
+    "ListaDetallada": [],
+    "ListaSumaria": [],
+    "ListaSumariaContenedores": [],
+    "ListaSumariaLineaMercaderia": [],
+    "ListaSumariaNoRel": [],
+    "ListaSumariaSoloCaratula": [],
+    "ListaSumariaTitulos": [],
+    "ListaTitulo": []
+  }
+}

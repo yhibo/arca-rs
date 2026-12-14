@@ -2,6 +2,9 @@
 //! result or a public status endpoint can never establish a current grant.
 use super::{Failure, Result};
 
+// Reviewed alternatives, never dispatch instructions. An empty list explicitly
+// calls for manual reconciliation. A missing entry is a catalog error.
+const RECOVERY: &str = include_str!("../recovery.json");
 const MATRIX: &str = include_str!("../../../docs/coverage.md");
 const SOURCES: &str = include_str!("../../../docs/sources.md");
 const DISPATCH: &str = include_str!("../../../tests/fixtures/dispatch.tsv");
@@ -88,19 +91,63 @@ pub(super) fn plan(env: &str, service: &str, op: &str) -> Result<serde_json::Val
     } else {
         None
     };
-    let result = serde_json::json!({
+    let mut result = serde_json::json!({
         "environment":env,"service":service,"operation":op,"protocol":protocol,
         "authentication":authentication,"audience":audience,"effect":effect,"routing":routing,
         "production_feature_required":live,"historical_sandbox_result":row[5],
         "current_service_status":"unchecked","grant":"unchecked","business_status":"unchecked",
         "submitted":false
     });
+    if effect == "write" {
+        let routes =
+            serde_json::from_str::<serde_json::Value>(RECOVERY).map_err(|_| Failure::Input)?;
+        let candidates = routes[service][op].as_array().ok_or(Failure::Input)?;
+        result["recovery"] = serde_json::json!({
+            "strategy": if candidates.is_empty() { "manual_review" } else { "compare_original" },
+            "read_candidates": candidates,
+            "automatic_retry": false
+        });
+    }
     Ok(result)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recovery_contains_only_authenticated_reads_of_the_same_service() {
+        let routes: serde_json::Value = serde_json::from_str(RECOVERY).unwrap();
+        let mut counts = (0, 0);
+        for (service, operations) in routes.as_object().unwrap() {
+            for (op, reads) in operations.as_object().unwrap() {
+                let data = plan("homologation", service, op).unwrap();
+                assert_eq!(data["effect"], "write");
+                assert_eq!(&data["recovery"]["read_candidates"], reads);
+                assert_eq!(data["recovery"]["automatic_retry"], false);
+                let mut unique = std::collections::BTreeSet::new();
+                for candidate in reads.as_array().unwrap() {
+                    let method = candidate.as_str().unwrap();
+                    assert!(unique.insert(method));
+                    let read = plan("homologation", service, method).unwrap();
+                    assert_eq!(read["effect"], "read", "{service} {method}");
+                    assert!(matches!(
+                        read["authentication"].as_str(),
+                        Some("wsaa" | "wsauth")
+                    ));
+                    assert_eq!(read["authentication"], data["authentication"]);
+                }
+                if unique.is_empty() {
+                    counts.1 += 1;
+                    assert_eq!(data["recovery"]["strategy"], "manual_review");
+                } else {
+                    counts.0 += 1;
+                    assert_eq!(data["recovery"]["strategy"], "compare_original");
+                }
+            }
+        }
+        assert_eq!(counts, (168, 66));
+    }
 
     #[test]
     fn every_catalog_entry_has_an_offline_plan_in_both_environments() {
@@ -114,6 +161,7 @@ mod tests {
                 let result =
                     inspect(env, f[1], f[2]).unwrap_or_else(|e| panic!("{} {} {e:?}", f[1], f[2]));
                 let data: serde_json::Value = serde_json::from_str(&result).unwrap();
+                assert_eq!(data.get("recovery").is_some(), data["effect"] == "write");
                 assert_eq!(data["grant"], "unchecked");
                 assert_eq!(data["submitted"], false);
                 assert_eq!(data["routing"] == "unimplemented", f[3] == "No");

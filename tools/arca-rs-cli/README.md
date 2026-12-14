@@ -54,3 +54,9 @@ Batches accept up to 10,000 lines and 8 MiB. Invalid input aborts the entire bat
 Use `homologation` or `production` for ENV. This label identifies the trust bundle you selected. Verify its provenance independently. ROOTS contains explicit trust anchors. CURRENT and NEXT each start with the leaf certificate followed by intermediates. Extra certificates inside PKCS#12 are untrusted intermediates. Chain verification uses the local clock and does not check revocation or contact a remote service.
 
 During overlap, require the same holder in the serialNumber field with the `CUIT …` format, a new public key and a later expiration. Validate the new key pair with `doctor --trust` and independently verify grants per service. Provision the new certificate scope, keep store generations separate and retain the previous scope until outstanding operations are reconciled. This report never authorizes activation.
+
+## Lost a response?
+
+Run `arca preflight homologation wsfev1 FECAESolicitar` without any tax data. The JSON includes `recovery` for all 234 operations with possible side effects. This example returns `compare_original` and lists `FECompConsultar` in `read_candidates`. Keep the original request and match the issuer, environment, outlet, type, number, amounts and outcome for each voucher. Partial matches and empty results leave the case unresolved.
+
+For 168 operations, review one or more same-service lookups using the appropriate permissions. Choose the one that matches the original document. For the remaining 66, `manual_review` means the responsible operator needs to check the original reference. `automatic_retry` is always `false`. The command reads only the local catalog and cannot establish acceptance.
