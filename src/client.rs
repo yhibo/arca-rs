@@ -223,13 +223,14 @@ impl Client {
     /// Authentication, transport and contract errors are distinct. For a write
     /// with an [uncertain outcome](Error::Uncertain), query its status first.
     pub async fn execute<R: Operation>(&self, request: &R) -> Result<R::Response, Error> {
-        self.execute_once(request, || {}).await
+        self.execute_once(request, |_| {}, || {}).await
     }
 
     // The boundary also distinguishes WSAA failures from transient read failures.
     pub(crate) async fn execute_once<R: Operation>(
         &self,
         request: &R,
+        mut acquisition: impl FnMut(Option<crate::auth::TicketSource>),
         prepared: impl FnOnce(),
     ) -> Result<R::Response, Error> {
         let route = R::ROUTE;
@@ -252,7 +253,10 @@ impl Client {
                 .ok_or(Error::Configuration("set a client identity"))?;
             let name =
                 service.audience(self.0.environment, self.0.tickets.get(service.id).copied())?;
-            ticket = auth.ticket(name, &self.0.http).await?;
+            acquisition(None);
+            let (usable, source) = auth.ticket(name, &self.0.http).await?;
+            acquisition(Some(source));
+            ticket = usable;
             Some(Session {
                 token: ticket.token(),
                 sign: ticket.sign(),

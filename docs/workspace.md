@@ -56,6 +56,8 @@ Automatic retries are restricted to 18 reviewed WSFEv1 reads. Check `ReadPolicy:
 
 Enable `resilience` on `arca-rs` and use `ReadPolicy::new(3, Duration::from_secs(8), Duration::from_millis(200))?` for up to three attempts in eight seconds. The delay increases from 200 to 400 ms. The deadline includes preparation, WSAA and backoff. `policy.execute(&client, &request).await` rejects writes before authentication. `policy.observe` also accepts a synchronous callback that receives only attempt metadata. Correlate events using an opaque identifier and avoid blocking the runtime.
 
+With `ReadPolicy::observe`, each attempt reports `ticket_elapsed` and `ticket_source`. Distinguish an in-memory hit, a restored shared ticket and a WSAA login. A duration with no source indicates an unsuccessful or interrupted acquisition. Correlate attempts with an opaque application trace ID. Keep CUITs, tickets and SOAP bodies out of logs.
+
 The policy retries connection failures, transfer errors, read timeouts and HTTP 502 or 504. It stops on preparation errors, SOAP faults, 429, 503 or a typed business reply. Cancelling prevents further attempts. A shared WSAA login already in flight can finish. `Client::execute` retains its single-send behavior. SETI has its own client.
 
 ## Technical references

@@ -8,7 +8,7 @@ use openssl::hash::MessageDigest;
 use time::OffsetDateTime;
 use zeroize::Zeroizing;
 
-use super::{AuthError, Credentials, Ticket, failure_delay};
+use super::{AuthError, Credentials, Ticket, TicketSource, failure_delay};
 use crate::{Cuit, Environment, Error};
 
 mod record;
@@ -202,11 +202,22 @@ impl Shared {
         self.store.authorize(scope).await
     }
 
+    #[cfg(test)]
     pub(super) async fn resolve(
         &self,
         scope: &TicketScope,
         login: impl Future<Output = Result<Ticket, Error>>,
     ) -> Result<Ticket, Error> {
+        self.resolve_with_source(scope, login)
+            .await
+            .map(|(ticket, _)| ticket)
+    }
+
+    pub(super) async fn resolve_with_source(
+        &self,
+        scope: &TicketScope,
+        login: impl Future<Output = Result<Ticket, Error>>,
+    ) -> Result<(Ticket, TicketSource), Error> {
         let key = scope.storage_key();
         for attempt in 0..=MAX_POLLS {
             if attempt != 0 {
@@ -215,7 +226,9 @@ impl Shared {
             let prior = self.store.load(scope).await?;
             if let Some(bytes) = &prior {
                 match Record::open(bytes, &self.key, &key)? {
-                    Record::Ready(ticket) if ticket.valid() => return Ok(ticket),
+                    Record::Ready(ticket) if ticket.valid() => {
+                        return Ok((ticket, TicketSource::Shared));
+                    }
                     Record::Pending => continue,
                     Record::Blocked => return Err(AuthError::Blocked.into()),
                     Record::Cooldown(until) => {
@@ -259,7 +272,7 @@ impl Shared {
                     }
                 };
                 self.publish(scope, &claim, &Record::Ready(&ticket)).await?;
-                return Ok(ticket);
+                return Ok((ticket, TicketSource::Login));
             }
         }
         Err(StoreError::Pending.into())

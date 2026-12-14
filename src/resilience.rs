@@ -20,7 +20,7 @@
 //! attempt. A WSAA login already in progress can still finish in its shared
 //! cache. No background read task is spawned. Tokio deadlines are cooperative.
 
-use crate::{Client, Error, Operation};
+use crate::{Client, Error, Operation, auth::TicketSource};
 use std::time::Duration;
 use tokio::time::{Instant, sleep_until, timeout_at};
 
@@ -63,6 +63,12 @@ pub struct Attempt {
     pub operation: &'static str,
     /// Attempt number, starting at one.
     pub number: u8,
+    /// Time spent acquiring a ticket, including authorization and waiting.
+    /// Absent when the attempt never entered WSAA ticket handling.
+    pub ticket_elapsed: Option<Duration>,
+    /// Available only after successful ticket acquisition. A duration without
+    /// a source indicates that acquisition failed or ran out of time.
+    pub ticket_source: Option<TicketSource>,
     /// Time until preparation completed, or the attempt ended during preparation.
     pub preparation: Duration,
     /// Total elapsed time in this attempt, including preparation.
@@ -144,9 +150,18 @@ impl ReadPolicy {
                 return Err(Error::Timeout);
             }
             let mut ready = None;
+            let mut acquiring = None;
+            let mut acquired = None;
             let result = timeout_at(
                 deadline,
-                client.execute_once(request, || ready = Some(Instant::now())),
+                client.execute_once(
+                    request,
+                    |source| match source {
+                        None => acquiring = Some(Instant::now()),
+                        Some(source) => acquired = Some((Instant::now(), source)),
+                    },
+                    || ready = Some(Instant::now()),
+                ),
             )
             .await;
             let done = Instant::now();
@@ -165,6 +180,12 @@ impl ReadPolicy {
                 operation: R::NAME,
                 service: R::ROUTE.service.id,
                 number,
+                ticket_source: acquired.map(|(_, source)| source),
+                ticket_elapsed: acquiring.map(|start| {
+                    acquired
+                        .map_or(done, |(end, _)| end)
+                        .saturating_duration_since(start)
+                }),
                 preparation: ready.unwrap_or(done).saturating_duration_since(started),
                 elapsed: done.saturating_duration_since(started),
                 outcome,

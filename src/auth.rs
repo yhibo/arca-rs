@@ -327,6 +327,18 @@ enum State {
     Blocked,
 }
 
+/// Where the current call obtained a usable WSAA ticket after authorization.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum TicketSource {
+    /// The client or one of its clones held a valid in-memory ticket.
+    Memory,
+    /// Another client had already persisted a valid ticket.
+    Shared,
+    /// This call completed a WSAA login.
+    Login,
+}
+
 // One cache per immutable client identity. Service names come from the SDK
 // catalog, so callers cannot fill the map with unbounded keys.
 pub(crate) struct Auth {
@@ -361,8 +373,8 @@ impl Auth {
         &self,
         service: &'static str,
         http: &Http,
-    ) -> Result<Arc<Ticket>, Error> {
-        self.cached(service, || {
+    ) -> Result<(Arc<Ticket>, TicketSource), Error> {
+        self.resolve_ticket(service, || {
             let credentials = Arc::clone(&self.credentials);
             let http = http.clone();
             async move {
@@ -382,11 +394,25 @@ impl Auth {
         .await
     }
 
+    #[cfg(test)]
     async fn cached<F>(
         &self,
         service: &'static str,
         login: impl FnOnce() -> F,
     ) -> Result<Arc<Ticket>, Error>
+    where
+        F: Future<Output = Result<Ticket, Error>> + Send + 'static,
+    {
+        self.resolve_ticket(service, login)
+            .await
+            .map(|(ticket, _)| ticket)
+    }
+
+    async fn resolve_ticket<F>(
+        &self,
+        service: &'static str,
+        login: impl FnOnce() -> F,
+    ) -> Result<(Arc<Ticket>, TicketSource), Error>
     where
         F: Future<Output = Result<Ticket, Error>> + Send + 'static,
     {
@@ -399,7 +425,9 @@ impl Auth {
             None => None,
         };
         match &*state {
-            State::Ready(ticket) if ticket.valid() => return Ok(Arc::clone(ticket)),
+            State::Ready(ticket) if ticket.valid() => {
+                return Ok((Arc::clone(ticket), TicketSource::Memory));
+            }
             State::CoolingDown(until) if Instant::now() < *until => {
                 return Err(AuthError::CoolingDown {
                     retry_after: until.saturating_duration_since(Instant::now()),
@@ -416,24 +444,24 @@ impl Auth {
         let credentials = shared.as_ref().map(|_| Arc::clone(&self.credentials));
         tokio::spawn(async move {
             let result = match shared {
-                None => pending.await,
+                None => pending.await.map(|ticket| (ticket, TicketSource::Login)),
                 Some((store, scope)) => {
                     // Database contention or login can outlive the original grant.
                     // A successful login remains durable even if access was revoked.
-                    let ticket = store.resolve(&scope, pending).await?;
+                    let (ticket, source) = store.resolve_with_source(&scope, pending).await?;
                     store.authorize(&scope).await?;
                     if !ticket.valid() {
                         return Err(AuthError::InvalidTicketTime.into());
                     }
-                    Ok(ticket)
+                    Ok((ticket, source))
                 }
             }
-            .map(Arc::new);
+            .map(|(ticket, source)| (Arc::new(ticket), source));
             if let Some(credentials) = credentials {
                 credentials.validate_time(SystemTime::now())?;
             }
             *state = match &result {
-                Ok(ticket) => State::Ready(Arc::clone(ticket)),
+                Ok((ticket, _)) => State::Ready(Arc::clone(ticket)),
                 Err(error) => after_error(error, environment),
             };
             result

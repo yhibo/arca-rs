@@ -56,6 +56,11 @@ async fn retries_only_the_read_and_returns_business_results_unchanged() {
         Some("DOWN")
     );
     assert_eq!(events.len(), 3);
+    assert!(
+        events
+            .iter()
+            .all(|event| event.ticket_elapsed.is_none() && event.ticket_source.is_none())
+    );
     assert_eq!(events[0].outcome, Outcome::Http(502));
     assert_eq!(events[0].retry_after, Some(BACKOFF));
     assert_eq!(events[1].retry_after, Some(BACKOFF * 2));
@@ -173,5 +178,54 @@ async fn truncated_error_bodies_preserve_the_status_and_stop_retries() {
         assert!(attempts[0].retry_after.is_none());
         server.next(ACTION);
         server.assert_finished();
+    }
+}
+
+#[tokio::test]
+async fn reports_ticket_source_and_elapsed_time_without_credentials() {
+    use crate::auth::{TICKET_KEY_BYTES, TestStore, TicketSource};
+    let store = Arc::new(TestStore::default());
+    let build = || identity().shared_tickets(store.clone(), &[2; TICKET_KEY_BYTES]);
+    let mut events = Vec::new();
+    let first = Fixture::new(
+        build(),
+        vec![reply(200, test_response()), last_number(), last_number()],
+    )
+    .await;
+    for _ in 0..2 {
+        policy()
+            .observe(&first.client, &lookup(), |event| events.push(event))
+            .await
+            .unwrap();
+    }
+    let restarted = Fixture::new(build(), vec![last_number()]).await;
+    policy()
+        .observe(&restarted.client, &lookup(), |event| events.push(event))
+        .await
+        .unwrap();
+    store
+        .denied
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    assert!(
+        policy()
+            .observe(&restarted.client, &lookup(), |event| events.push(event))
+            .await
+            .is_err()
+    );
+    assert_eq!(events.len(), 4);
+    let expected = [
+        Some(TicketSource::Login),
+        Some(TicketSource::Memory),
+        Some(TicketSource::Shared),
+        None,
+    ];
+    for (event, source) in events.iter().zip(expected) {
+        assert_eq!(event.ticket_source, source);
+        assert!(event.ticket_elapsed.unwrap() <= event.preparation);
+    }
+    assert_eq!(events[3].outcome, Outcome::Preparation);
+    let debug = format!("{events:?}");
+    for field in [CUIT, "sample-token", "sample-sign"] {
+        assert!(!debug.contains(field));
     }
 }
