@@ -118,7 +118,7 @@ fn verify(
     reply: &ws::ConsultarCtaCteResponse,
     code: i64,
 ) -> Result<fe::FeCaeSolicitar> {
-    let s = scope(ISSUER)?;
+    let s = scope(Environment::Homologation, ISSUER)?;
     let evidence =
         Evidence::new(&s, Role::Issuer, ISO, Instant::now(), PREFLIGHT_LIFETIME).unwrap();
     let plan = evidence.account(&account_key(&s, req)?).unwrap();
@@ -184,5 +184,13 @@ fn offline_note_requires_same_class_goods_and_a_single_fce_original() {
         due: ISSUE.into(),
     });
     assert!(validate(ISSUER, &req).is_err());
-    assert!(build(&scope(ISSUER).unwrap(), &note(202, false), "20261213", None).is_err());
+    assert!(
+        build(
+            &scope(Environment::Homologation, ISSUER).unwrap(),
+            &note(202, false),
+            "20261213",
+            None
+        )
+        .is_err()
+    );
 }

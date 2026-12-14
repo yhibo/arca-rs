@@ -16,8 +16,18 @@ fn digest(value: &impl Serialize) -> Result<[u8; 32]> {
     Ok(Sha256::digest(bytes.as_slice()).into())
 }
 
-pub(super) fn fingerprint(issuer: i64, req: &Request) -> Result<[u8; 32]> {
-    digest(&("arca-cli/homologation/v1", issuer, req))
+pub(super) fn fingerprint(
+    environment: Environment,
+    issuer: i64,
+    req: &Request,
+) -> Result<[u8; 32]> {
+    // Preserve existing homologation records. ARCA's QR and the voucher
+    // number alone cannot distinguish two environments of the same issuer.
+    let domain = match environment {
+        Environment::Homologation => "arca-cli/homologation/v1",
+        Environment::Production => "arca-cli/production/v1",
+    };
+    digest(&(domain, issuer, req))
 }
 
 impl Outcome {
@@ -68,9 +78,14 @@ impl Outcome {
         self
     }
 
-    pub(super) fn verify(&self, issuer: i64, req: &Request) -> Result<(&str, &str)> {
+    pub(crate) fn verify(
+        &self,
+        environment: Environment,
+        issuer: i64,
+        req: &Request,
+    ) -> Result<(&str, &str)> {
         if !matches!(self.state, State::Approved | State::Observed)
-            || self.binding != Some(self.checksum(fingerprint(issuer, req)?)?)
+            || self.binding != Some(self.checksum(fingerprint(environment, issuer, req)?)?)
             || !valid_cae(
                 self.cae.as_deref(),
                 Some(&req.issue_date),

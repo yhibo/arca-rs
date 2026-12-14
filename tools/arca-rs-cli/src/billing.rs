@@ -1,4 +1,4 @@
-//! Homologation only. The controller owns the issuer-bound client, durable
+//! The controller owns the issuer-bound client for one environment, durable
 //! reservation and write-ahead journal. Reading a number never reserves it.
 //! Network failures after submit are ambiguous. Only consult, never resubmit.
 
@@ -20,7 +20,7 @@ mod response;
 mod tests;
 
 pub use export::last_export_id;
-pub use print::{draft, pdf};
+pub use print::{draft, pdf_for};
 
 type Result<T> = std::result::Result<T, &'static str>;
 
@@ -28,7 +28,7 @@ const INVALID: &str = "Comprobante inválido. Revisá tipo, concepto, receptor, 
 const INVALID_KEY: &str = "Tipo, punto de venta o número fuera del alcance del emisor.";
 const INVALID_AMOUNT: &str =
     "Usá cantidades enteras positivas y precios netos positivos con hasta dos decimales.";
-const READ_ERROR: &str = "No se pudo confirmar la consulta en homologación.";
+const READ_ERROR: &str = "No se pudo confirmar la consulta en ARCA.";
 const LAST_ERROR: &str = "No se pudo verificar el último autorizado de la serie.";
 const WRONG_NUMBER: &str = "El número debe ser el siguiente al último autorizado de la serie.";
 const MAX_NUMBER: u32 = 99_999_999;
@@ -36,7 +36,9 @@ const MAX_POINT: u32 = 99_998;
 // Local UI, PDF and network fan-out budgets. These are not fiscal thresholds.
 const MAX_LINES: usize = 256;
 const MAX_ORIGINALS: usize = 32;
-const PREFLIGHT_LIFETIME: Duration = Duration::from_secs(60);
+pub(crate) const PREFLIGHT_LIFETIME: Duration = Duration::from_secs(60);
+const MAX_RECENT: u32 = 50;
+const RECENT_READ_INTERVAL: Duration = Duration::from_millis(200);
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -49,6 +51,9 @@ pub struct Request {
     pub customer_name: String,
     pub document_type: u16,
     pub document_number: i64,
+    // Omit the default so existing homologation fingerprints remain valid.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub identification_not_required: bool,
     pub vat_status: i32,
     #[serde(default = "goods")]
     pub concept: u8,
@@ -224,28 +229,28 @@ fn key(point: u32, kind: u16, number: u32) -> Result<i32> {
     series(point, kind)
 }
 
-fn homologation(client: &Client) -> Result<()> {
-    if client.environment() == Environment::Homologation {
-        Ok(())
-    } else {
-        Err("La emisión y consulta están restringidas a homologación.")
+pub(crate) fn client_scope(client: &Client, issuer: i64) -> Result<Scope> {
+    let scope = scope(client.environment(), issuer)?;
+    if client.represented_cuit() != Some(&scope.issuer) {
+        return Err("La identidad del cliente no corresponde al emisor del perfil.");
     }
+    Ok(scope)
 }
 
-fn scope(issuer: i64) -> Result<Scope> {
+fn scope(environment: Environment, issuer: i64) -> Result<Scope> {
     // No snapshot, plan or credential is shared across clients or invocations.
     Ok(Scope {
         issuer: issuer
             .to_string()
             .parse()
             .map_err(|_| "CUIT del emisor inválida.")?,
-        environment: Environment::Homologation,
+        environment,
         principal: u128::try_from(issuer).map_err(|_| INVALID)?,
         revision: 1,
     })
 }
 
-fn common(issuer: i64, req: &Request) -> Result<Scope> {
+fn common(scope: &Scope, req: &Request) -> Result<()> {
     key(req.point_of_sale, req.voucher_type, req.number)?;
     date(&req.issue_date)?;
     if !(1..=MAX_LINES).contains(&req.lines.len())
@@ -260,7 +265,18 @@ fn common(issuer: i64, req: &Request) -> Result<Scope> {
     {
         return Err(INVALID);
     }
-    scope(issuer)
+    if req.identification_not_required && req.document_type != 99 {
+        return Err("Usá identification_not_required solo con documento 99 y número 0.");
+    }
+    if scope.environment == Environment::Production
+        && req.document_type == 99
+        && !req.identification_not_required
+    {
+        return Err(
+            "Identificá al receptor. Solo si verificaste que no corresponde identificarlo, indicá identification_not_required en la factura C de productos.",
+        );
+    }
+    Ok(())
 }
 
 fn subtotal(req: &Request, vat: &str) -> Result<Amount> {
@@ -275,35 +291,53 @@ fn subtotal(req: &Request, vat: &str) -> Result<Amount> {
     Amount::from_cents(cents).map_err(|_| INVALID_AMOUNT)
 }
 
+/// Local sandbox previews use the same input rules as homologation.
+pub fn validate(issuer: i64, req: &Request) -> Result<Summary> {
+    validate_for(Environment::Homologation, issuer, req)
+}
+
 /// Structural validation only. No assumption about today's issue window,
 /// available numbers, current registry evidence or rights to issue.
-pub fn validate(issuer: i64, req: &Request) -> Result<Summary> {
-    let scope = common(issuer, req)?;
-    if let Some(info) = &req.export {
-        let amount = export::validate(&scope, req, info)?;
-        Ok(Summary {
-            total: amount.to_string(),
-            currency: info.currency.clone(),
-            service: "wsfexv1".into(),
-        })
+pub fn validate_for(environment: Environment, issuer: i64, req: &Request) -> Result<Summary> {
+    Ok(preview(environment, issuer, req)?.0)
+}
+
+// Keep the WSFE details for rendering so the PDF uses precisely the same
+// rate groups and totals as the preview, without building the payload twice.
+fn preview(
+    environment: Environment,
+    issuer: i64,
+    req: &Request,
+) -> Result<(Summary, Option<fe::FeCaeSolicitar>)> {
+    let scope = scope(environment, issuer)?;
+    common(&scope, req)?;
+    let (amount, currency, service, details) = if let Some(info) = &req.export {
+        (
+            export::validate(&scope, req, info)?,
+            info.currency.as_str(),
+            "wsfexv1",
+            None,
+        )
+    } else if req.document_type == 99 {
+        (
+            domestic::anonymous(req, &req.issue_date)?.0,
+            "PES",
+            "wsfev1",
+            None,
+        )
     } else {
-        let total = if req.document_type == 99 {
-            domestic::anonymous(req, &req.issue_date)?.to_string()
-        } else {
-            domestic::build(&scope, req, &req.issue_date, None)?
-                .1
-                .to_string()
-        };
-        Ok(Summary {
-            total,
-            currency: "PES".into(),
-            service: "wsfev1".into(),
-        })
-    }
+        let (payload, total) = domestic::build(&scope, req, &req.issue_date, None)?;
+        (total, "PES", "wsfev1", Some(payload))
+    };
+    let summary = Summary {
+        total: amount.to_string(),
+        currency: currency.into(),
+        service: service.into(),
+    };
+    Ok((summary, details))
 }
 
 pub async fn last(client: &Client, point_of_sale: u32, voucher_type: u16) -> Result<u32> {
-    homologation(client)?;
     let point = series(point_of_sale, voucher_type)?;
     if export_kind(voucher_type) {
         return export::last(client, point, voucher_type).await;
@@ -325,14 +359,42 @@ pub async fn lookup(
     voucher_type: u16,
     number: u32,
 ) -> Result<Value> {
-    homologation(client)?;
-    scope(issuer)?;
+    client_scope(client, issuer)?;
     let point = key(point_of_sale, voucher_type, number)?;
     if export_kind(voucher_type) {
         export::lookup(client, point, voucher_type, number).await
     } else {
         response::lookup(client, point, voucher_type, number).await
     }
+}
+
+/// Return verified summaries in descending order. Read sequentially so
+/// one CLI invocation cannot fan out into parallel requests to ARCA.
+/// No partial list is presented as complete when one lookup fails.
+pub async fn recent(
+    client: &Client,
+    issuer: i64,
+    point_of_sale: u32,
+    voucher_type: u16,
+    limit: u32,
+) -> Result<Vec<Value>> {
+    if !(1..=MAX_RECENT).contains(&limit) {
+        return Err("Elegí un límite de 1 a 50 comprobantes.");
+    }
+    client_scope(client, issuer)?;
+    let latest = last(client, point_of_sale, voucher_type).await?;
+    let mut rows = Vec::new();
+    for number in recent_numbers(latest, limit) {
+        if !rows.is_empty() {
+            tokio::time::sleep(RECENT_READ_INTERVAL).await;
+        }
+        rows.push(lookup(client, issuer, point_of_sale, voucher_type, number).await?);
+    }
+    Ok(rows)
+}
+
+fn recent_numbers(latest: u32, limit: u32) -> impl Iterator<Item = u32> {
+    (latest.saturating_sub(limit)..latest).rev().map(|n| n + 1)
 }
 
 enum Payload {
@@ -363,8 +425,8 @@ pub async fn prepare<'a>(
     req: &Request,
     today: &str,
 ) -> Result<Prepared<'a>> {
-    homologation(client)?;
-    let scope = common(issuer, req)?;
+    let scope = client_scope(client, issuer)?;
+    common(&scope, req)?;
     let checked_at = Instant::now();
     let payload = if let Some(info) = &req.export {
         let plan = export::verified(client, &scope, req, info, today).await?;
@@ -400,8 +462,8 @@ pub async fn prepare<'a>(
     }
     Ok(Prepared {
         client,
+        request_hash: response::fingerprint(scope.environment, issuer, req)?,
         scope,
-        request_hash: response::fingerprint(issuer, req)?,
         payload,
         checked_at,
     })
@@ -428,8 +490,8 @@ impl Prepared<'_> {
 
 /// Read-back is deliberately independent of the current issue window.
 pub async fn consult(client: &Client, issuer: i64, req: &Request) -> Result<Outcome> {
-    homologation(client)?;
-    let scope = common(issuer, req)?;
+    let scope = client_scope(client, issuer)?;
+    common(&scope, req)?;
     let result = if let Some(info) = &req.export {
         let plan = export::verified(client, &scope, req, info, &req.issue_date).await?;
         export::consult(client, &scope, &plan).await?
@@ -442,5 +504,5 @@ pub async fn consult(client: &Client, issuer: i64, req: &Request) -> Result<Outc
             domestic::query(client, req.point_of_sale, req.voucher_type, req.number).await?;
         response::recovered(&payload, &reply)
     };
-    Ok(result.bound(response::fingerprint(issuer, req)?))
+    Ok(result.bound(response::fingerprint(scope.environment, issuer, req)?))
 }

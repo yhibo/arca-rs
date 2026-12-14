@@ -1,4 +1,8 @@
-//! Explicit homologation only. A login warms the SDK cache without a business call.
+//! Profiles select exactly one environment for WSAA, the ticket store and business calls.
+mod catalogs;
+#[cfg(feature = "checks")]
+mod manual;
+mod passphrase;
 use super::{
     Result, Value,
     home::{self, Files, Home, Profile},
@@ -16,10 +20,15 @@ use std::{
 };
 use zeroize::Zeroizing;
 
-const HOMO: &str = "Elegí un perfil de homologación. El simulador no accede a ARCA.";
+pub(super) fn builder(env: Environment) -> arca_rs::ClientBuilder {
+    match env {
+        Environment::Homologation => Client::builder(),
+        Environment::Production => Client::builder().production(),
+    }
+}
 const CRED: &str =
     "No se pudo validar el certificado y su clave. Revisá arca doctor y el formato de la clave.";
-const LOGIN: &str = "Usá arca login --help para vincular las credenciales de homologación.";
+const LOGIN: &str = "Usá arca login --help para vincular las credenciales de este ambiente.";
 const ACCESS: &str = "WSAA no confirmó el acceso. Verificá la asociación y si hay un ticket vigente para el servicio.";
 const CACHE: &str = "No se pudo abrir la clave de tickets. Usá una clave privada de 32 bytes separada del directorio de datos.";
 
@@ -33,13 +42,14 @@ fn hex_id(bytes: &[u8]) -> String {
 }
 
 struct Store {
+    environment: Environment,
     directory: PathBuf,
     issuer: Cuit,
     signer: [u8; 32],
 }
 impl Store {
     fn name(&self, scope: &TicketScope) -> std::result::Result<PathBuf, StoreError> {
-        if scope.environment() != Environment::Homologation
+        if scope.environment() != self.environment
             || scope.represented_cuit() != &self.issuer
             || scope.certificate_sha256() != &self.signer
             || !matches!(
@@ -119,26 +129,38 @@ fn private(path: &Path, limit: u64) -> Result<Zeroizing<Vec<u8>>> {
     }
     home::read(path, limit).map(Zeroizing::new)
 }
-fn connect(root: &Path, p: &Profile, files: &Files) -> Result<Client> {
-    if p.environment != "homologation" {
-        return Err(HOMO.into());
-    }
+fn connect(home: &Home, p: &Profile, files: &Files) -> Result<(Client, [u8; 32])> {
+    let root = &home.root;
+    let env = p.remote_environment()?;
     let cert = home::read(&files.cert, crate::MAX_FILE)?;
     let key = private(&files.key, crate::MAX_FILE)?;
     let id = p.issuer.to_string().parse::<Cuit>().map_err(|_| CRED)?;
-    let env = Environment::Homologation;
+
     let credentials = if files.encrypted {
-        let pass = crate::identity::secret()
-            .map_err(|_| "Pasá la contraseña por entrada estándar desde tu gestor.")?;
+        let pass = passphrase::read()?;
         Credentials::from_encrypted_pem(env, &cert, &key, &pass)
     } else {
         Credentials::from_pem(env, &cert, &key)
     }
     .map_err(|_| CRED)?;
     let signer = *credentials.certificate_sha256();
+    if files.signer.is_some_and(|hash| hash != signer) {
+        return Err("Cambió el certificado. Revisá la rotación y volvé a vincularlo con login --cert y --key.".into());
+    }
+    if home.state.profiles.values().any(|other| {
+        other.environment != p.environment
+            && other.login.as_ref().is_some_and(|linked| {
+                linked.signer == Some(signer)
+                    || linked.cert == files.cert
+                    || linked.key == files.key
+            })
+    }) {
+        return Err("El certificado o la clave ya están vinculados en otro ambiente. Usá archivos independientes.".into());
+    }
     let directory = root.join("tickets");
     home::directory(&directory)?;
     let store = Store {
+        environment: env,
         directory,
         issuer: id.clone(),
         signer,
@@ -149,25 +171,26 @@ fn connect(root: &Path, p: &Profile, files: &Files) -> Result<Client> {
     }
     let raw = private(&files.ticket_key, TICKET_KEY_BYTES as u64).map_err(|_| CACHE)?;
     let secret: &[u8; TICKET_KEY_BYTES] = raw.as_slice().try_into().map_err(|_| CACHE)?;
-    let builder = Client::builder()
+    let builder = builder(env)
         .identity(id, credentials)
         .shared_tickets(Arc::new(store), secret);
     builder
         .build()
-        .map_err(|_| "No se pudo configurar el cliente de homologación.".into())
+        .map(|client| (client, signer))
+        .map_err(|_| "No se pudo configurar el cliente para el ambiente seleccionado.".into())
 }
 pub fn client(home: &Home) -> Result<Client> {
     let p = home.profile()?;
-    if p.sandbox() {
-        return Err(HOMO.into());
+    let env = p.remote_environment()?;
+    let files = p.login.as_ref().ok_or(LOGIN)?;
+    if env == Environment::Production && files.signer.is_none() {
+        return Err(LOGIN.into());
     }
-    connect(&home.root, p, p.login.as_ref().ok_or(LOGIN)?)
+    connect(home, p, files).map(|(client, _)| client)
 }
 pub fn login(home: &mut Home, args: &[&str]) -> Result<Value> {
     let p = home.profile()?;
-    if p.environment != "homologation" {
-        return Err(HOMO.into());
-    }
+    p.remote_environment()?;
     let mut options = super::Options::new(
         args,
         &["--cert", "--key", "--ticket-key", "--service"],
@@ -181,7 +204,7 @@ pub fn login(home: &mut Home, args: &[&str]) -> Result<Value> {
         return Err(LOGIN.into());
     }
     let absolute = |name: &str| std::fs::canonicalize(name).map_err(|_| CRED.to_string());
-    let files = if let Some(cert) = options.take("--cert") {
+    let mut files = if let Some(cert) = options.take("--cert") {
         let cert = absolute(cert)?;
         let key = absolute(options.take("--key").ok_or(LOGIN)?)?;
         let ticket_key = if let Some(path) = options.take("--ticket-key") {
@@ -212,6 +235,7 @@ pub fn login(home: &mut Home, args: &[&str]) -> Result<Value> {
             path
         };
         Files {
+            signer: None,
             cert,
             key,
             ticket_key,
@@ -223,7 +247,8 @@ pub fn login(home: &mut Home, args: &[&str]) -> Result<Value> {
         }
         p.login.clone().ok_or(LOGIN)?
     };
-    let client = connect(&home.root, p, &files)?;
+    let (client, signer) = connect(home, p, &files)?;
+    files.signer = Some(signer);
     let result =
         runtime()?.block_on(async {
             match service {
@@ -252,6 +277,7 @@ pub fn login(home: &mut Home, args: &[&str]) -> Result<Value> {
             arca_rs::Error::Auth(arca_rs::auth::AuthError::Store(_)) => {
                 "El almacén local no confirmó el acceso. Conservá el registro y su clave original."
             }
+            arca_rs::Error::SoapFault(fault) if fault.code() == "coe.alreadyAuthenticated" => "WSAA ya emitió un ticket para este certificado y servicio. Reutilizá la caché original o esperá antes de iniciar sesión otra vez.",
             _ => ACCESS,
         }
         .into());
@@ -259,7 +285,7 @@ pub fn login(home: &mut Home, args: &[&str]) -> Result<Value> {
     home.profile_mut()?.login = Some(files);
     home.commit("login", "authenticated")?;
     Ok(
-        json!({"title":"WSAA · homologación","service":service,"authenticated":true,"business_access":"unchecked","message":"Ticket disponible. La autorización de negocio se comprueba al consultar cada servicio."}),
+        json!({"title":"WSAA","service":service,"authenticated":true,"business_access":"unchecked","message":"Ticket disponible. La autorización de negocio se comprueba al consultar cada servicio."}),
     )
 }
 // Do not log server-provided descriptions. A valid HTTP exchange may still be
@@ -278,15 +304,30 @@ fn business_errors(errors: Option<&fe::ArrayOfErr>) -> Result<()> {
         })
         .collect::<Vec<_>>();
     Err(format!(
-        "WSFE informó errores ({}). Revisá la configuración del emisor en homologación.",
+        "WSFE informó errores ({}). Revisá la configuración del emisor en este ambiente.",
         codes.join(", ")
     ))
 }
-const NO_POINTS: &str = "WSFE no devolvió una lista utilizable de puntos de venta. Revisá el alta en homologación. No se infiere que no existan.";
+const NO_POINTS: &str = "WSFE no devolvió una lista utilizable de puntos de venta. Revisá el alta en este ambiente. No se infiere que no existan.";
 const NO_ACTIVITIES: &str =
-    "WSFE no devolvió una lista utilizable de actividades. Revisá el alta en homologación.";
+    "WSFE no devolvió una lista utilizable de actividades. Revisá el alta en este ambiente.";
 
+// WSFEv1 manual, general errors, code 602. An explicit no-data answer
+// is different from an empty/malformed success or a mixed rejection.
+fn no_results(errors: Option<&fe::ArrayOfErr>) -> bool {
+    matches!(errors.map(|e| e.err.as_slice()),Some([Nillable::Value(e)]) if e.code == 602)
+}
 fn points(response: fe::FePtoVentaResponse) -> Result<Value> {
+    if response
+        .result_get
+        .as_ref()
+        .is_none_or(|r| r.pto_venta.is_empty())
+        && no_results(response.errors.as_ref())
+    {
+        return Ok(
+            json!({"title":"Puntos de venta","status":"no_results","code":602,"rows":[],"message":"WSFE no devolvió puntos para este emisor y ambiente. Revisá si hay puntos habilitados para Web Services. No se deduce la situación de otros ambientes."}),
+        );
+    }
     business_errors(response.errors.as_ref())?;
     let list = response.result_get.ok_or(NO_POINTS)?.pto_venta;
     let mut seen = std::collections::BTreeSet::new();
@@ -311,10 +352,20 @@ fn points(response: fe::FePtoVentaResponse) -> Result<Value> {
     if rows.is_empty() {
         return Err(NO_POINTS.into());
     }
-    Ok(json!({"title":"Puntos de venta · homologación","rows":rows}))
+    Ok(json!({"title":"Puntos de venta","status":"ok","rows":rows}))
 }
 
 fn activities(response: fe::FeActividadesResponse) -> Result<Value> {
+    if response
+        .result_get
+        .as_ref()
+        .is_none_or(|r| r.actividades_tipo.is_empty())
+        && no_results(response.errors.as_ref())
+    {
+        return Ok(
+            json!({"title":"Actividades","status":"no_results","code":602,"rows":[],"message":"WSFE no devolvió actividades para este emisor y ambiente. Revisá la inscripción en el ambiente elegido. No se deduce la situación de otros ambientes."}),
+        );
+    }
     business_errors(response.errors.as_ref())?;
     let list = response.result_get.ok_or(NO_ACTIVITIES)?.actividades_tipo;
     let mut rows = Vec::with_capacity(list.len());
@@ -330,7 +381,7 @@ fn activities(response: fe::FeActividadesResponse) -> Result<Value> {
     if rows.is_empty() {
         return Err(NO_ACTIVITIES.into());
     }
-    Ok(json!({"title":"Actividades · homologación","rows":rows}))
+    Ok(json!({"title":"Actividades","status":"ok","rows":rows}))
 }
 
 async fn quote(c: &Client, code: &str, date: Option<&str>) -> Result<Value> {
@@ -362,9 +413,7 @@ async fn quote(c: &Client, code: &str, date: Option<&str>) -> Result<Value> {
         .result_get
         .filter(|r| r.mon_id.as_deref() == Some(code))
         .ok_or("No hay cotización para esa moneda y fecha.")?;
-    Ok(
-        json!({"title":"Cotización · homologación","currency":code,"date":r.fch_cotiz,"rate":r.mon_cotiz.as_str()}),
-    )
+    Ok(json!({"title":"Cotización","currency":code,"date":r.fch_cotiz,"rate":r.mon_cotiz.as_str()}))
 }
 
 pub fn query(home: &Home, args: &[&str]) -> Result<Value> {
@@ -376,10 +425,17 @@ pub fn query(home: &Home, args: &[&str]) -> Result<Value> {
                 let id=number.parse::<Cuit>().map_err(|_|"CUIT inválido.")?;
                 let r=arca_rs_registry::Lookup::new(&id).map_err(|_|"CUIT inválido.")?.registration(&c).await.map_err(|_|"No se pudo verificar la respuesta de Constancia v2.")?;
                 let data=r.data().datos_generales.as_ref();
-                Ok(json!({"title":"Constancia · homologación","status":format!("{:?}",r.status()),"timestamp":r.timestamp(),"name":data.and_then(|d|d.razon_social.as_deref()),"first_name":data.and_then(|d|d.nombre.as_deref()),"last_name":data.and_then(|d|d.apellido.as_deref())}))
+                let vat = match r.vat() {
+                    arca_rs_registry::Inference::Inferred(ev) => json!({"status":"inferred","tax_code":ev.tax.code(),"tax":format!("{:?}",ev.tax),"period":ev.period,"source":format!("{:?}",ev.source),"timestamp":ev.timestamp}),
+                    arca_rs_registry::Inference::Unknown(reason) => json!({"status":"unknown","reason":format!("{reason:?}")}),
+                    _ => json!({"status":"unknown"}),
+                };
+                Ok(json!({"title":"Constancia","vat_evidence":vat,"status":format!("{:?}",r.status()),"timestamp":r.timestamp(),"name":data.and_then(|d|d.razon_social.as_deref()),"first_name":data.and_then(|d|d.nombre.as_deref()),"last_name":data.and_then(|d|d.apellido.as_deref())}))
             }
-            ["points","list"]=>points(c.execute(&fe::FeParamGetPtosVenta{}).await.map_err(|_|ACCESS)?.fe_param_get_ptos_venta_result.ok_or(NO_POINTS)?),
-            ["activities","list"]=>activities(c.execute(&fe::FeParamGetActividades{}).await.map_err(|_|ACCESS)?.fe_param_get_actividades_result.ok_or(NO_ACTIVITIES)?),
+            ["points","list"]|["tables","points"] => fetch_points(&c).await,
+            ["activities","list"]|["tables","activities"] => fetch_activities(&c).await,
+            ["tables",name]=>catalogs::get(&c,name,&home.profile()?.class).await,
+            ["fce","threshold",buyer,date]=>catalogs::threshold(&c,buyer,date).await,
             ["rates",code]=>quote(&c,code,None).await,
             ["rates",code,date]=>quote(&c,code,Some(date)).await,
             _=>Err("Usá arca points list, arca activities list, arca taxpayer lookup CUIT|self o arca rates DOL [AAAAMMDD].".into())
@@ -388,22 +444,26 @@ pub fn query(home: &Home, args: &[&str]) -> Result<Value> {
 }
 
 #[cfg(feature = "checks")]
-pub fn verify(home: &Home, path: &str) -> Result<Value> {
+pub fn verify(home: &Home, path: &str, manual_input: bool) -> Result<Value> {
     let data = home::read(Path::new(path), crate::MAX_FILE)?;
-    let doc = crate::document(
-        std::str::from_utf8(&data)
-            .map_err(|_| "QR inválido.")?
-            .trim(),
-    )
-    .map_err(|_| "QR inválido.")?;
-    let request = arca_rs_checks::Check::from_document(&doc)
-        .map_err(|_| "El comprobante no es apto para esta consulta WSCDC en pesos.")?;
+    let request = if manual_input {
+        manual::parse(&data)?
+    } else {
+        let doc = crate::document(
+            std::str::from_utf8(&data)
+                .map_err(|_| "QR inválido.")?
+                .trim(),
+        )
+        .map_err(|_| "QR inválido.")?;
+        arca_rs_checks::Check::from_document(&doc)
+            .map_err(|_| "El comprobante no es apto para esta consulta WSCDC en pesos.")?
+    };
     let c = client(home)?;
     let report = runtime()?
         .block_on(request.execute(&c))
         .map_err(|_| "No se pudo constatar en WSCDC.")?;
     Ok(
-        json!({"title":"WSCDC · homologación","outcome":format!("{:?}",report.outcome()),"observations":report.observations().len(),"errors":report.errors().len()}),
+        json!({"title":"WSCDC","outcome":format!("{:?}",report.outcome()),"observations":report.observations().len(),"errors":report.errors().len()}),
     )
 }
 
@@ -440,5 +500,135 @@ mod tests {
         });
         let msg = points(rejection).unwrap_err();
         assert!(msg.contains("123") && !msg.contains("private text"));
+    }
+}
+
+async fn fetch_points(client: &Client) -> Result<Value> {
+    points(
+        client
+            .execute(&fe::FeParamGetPtosVenta {})
+            .await
+            .map_err(|_| NO_POINTS)?
+            .fe_param_get_ptos_venta_result
+            .ok_or(NO_POINTS)?,
+    )
+}
+
+async fn fetch_activities(client: &Client) -> Result<Value> {
+    activities(
+        client
+            .execute(&fe::FeParamGetActividades {})
+            .await
+            .map_err(|_| NO_ACTIVITIES)?
+            .fe_param_get_actividades_result
+            .ok_or(NO_ACTIVITIES)?,
+    )
+}
+
+fn check_list(reply: &Result<Value>, point: Option<u32>) -> &'static str {
+    let Ok(data) = reply else { return "error" };
+    if data["status"] == "no_results" {
+        return "no_results";
+    }
+    let Some(rows) = data["rows"].as_array().filter(|v| !v.is_empty()) else {
+        return "error";
+    };
+    if let Some(pos) = point
+        && !rows.iter().any(|row| {
+            row["point"] == pos
+                && row["blocked"] == "N"
+                && (row["closed"].is_null() || row["closed"] == "" || row["closed"] == "NULL")
+        })
+    {
+        return "unconfirmed";
+    }
+    "ok"
+}
+
+pub fn readiness(home: &Home) -> Result<Value> {
+    let p = home.profile()?;
+    let c = client(home)?;
+    runtime()?.block_on(async {
+        c.authenticate::<fe::FeCompUltimoAutorizado>().await.map_err(|_|ACCESS)?;
+        let points=check_list(&fetch_points(&c).await,Some(p.point_of_sale));
+        let activities=check_list(&fetch_activities(&c).await,None);
+        let series=crate::billing::last(&c,p.point_of_sale,p.kind()).await;
+        let numbering=match series {Ok(0..=99_999_998) => "ok",Ok(_)=>"unconfirmed",Err(_)=>"error"};
+        let ready = [points,activities,numbering].iter().all(|s|*s=="ok");
+        let message=if ready {
+            "Lecturas correctas. Revisá la fecha y el número antes de emitir. Esto no garantiza autorización."
+        } else if points=="no_results" || activities=="no_results" {
+            "WSFE 602 · Sin resultados en este ambiente. Revisá points list y activities list. Una numeración válida por sí sola no confirma el alta."
+        } else {
+            "Hay controles sin confirmar. Revisá el punto, las actividades y la serie por separado."
+        };
+        Ok(json!({"title":"Preparación para facturar · WSFE","ready":ready,"authenticated":true,"submitted":false,
+            "rows":[{"check":"WSAA","status":"ok"},{"check":"Punto de venta","status":points},
+                    {"check":"Actividades","status":activities},{"check":"Numeración","status":numbering}],"message":message}))
+    })
+}
+
+#[cfg(test)]
+mod diagnostics {
+    use super::*;
+    fn errors(codes: &[i32]) -> Option<fe::ArrayOfErr> {
+        Some(fe::ArrayOfErr {
+            err: codes
+                .iter()
+                .map(|&code| {
+                    Nillable::Value(fe::Err {
+                        code,
+                        msg: Some("private reason".into()),
+                    })
+                })
+                .collect(),
+        })
+    }
+
+    #[test]
+    fn no_matching_records_is_a_business_answer_only_for_a_clean_602() {
+        for codes in [&[602][..], &[602, 500], &[500], &[]] {
+            let p = points(fe::FePtoVentaResponse {
+                result_get: None,
+                events: None,
+                errors: errors(codes),
+            });
+            let a = activities(fe::FeActividadesResponse {
+                result_get: None,
+                events: None,
+                errors: errors(codes),
+            });
+            for result in [a, p] {
+                if codes == [602] {
+                    assert_eq!(check_list(&result, None), "no_results");
+                    let r = result.unwrap();
+                    assert_eq!(r["rows"], json!([]));
+                    assert_eq!(r["code"], 602);
+                    assert!(!r.to_string().contains("private reason"));
+                } else {
+                    assert!(!result.unwrap_err().contains("private reason"));
+                }
+            }
+        }
+    }
+    #[test]
+    fn blocked_closed_or_different_points_do_not_confirm_readiness() {
+        for (blocked, closed, point, expected) in [
+            ("S", "", 1, "unconfirmed"),
+            ("N", "20230101", 1, "unconfirmed"),
+            ("N", "", 2, "unconfirmed"),
+            ("N", "", 1, "ok"),
+        ] {
+            let v = Ok(json!({"rows":[{"point":point,"blocked":blocked,"closed":closed}]}));
+            assert_eq!(check_list(&v, Some(1)), expected);
+        }
+    }
+    #[test]
+    fn explicit_environment_is_preserved_without_network_calls() {
+        for env in [Environment::Production, Environment::Homologation] {
+            let c = builder(env).build().unwrap();
+            assert_eq!(c.environment(), env);
+            assert!(c.represented_cuit().is_none());
+        }
     }
 }

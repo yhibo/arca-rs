@@ -145,7 +145,7 @@ jobs:
           cargo test --frozen -p arca-rs --lib "${flags[@]}" -- auth:: http::local_tls:: client::tests::explicit_login
           cargo test --frozen -p arca-rs-cli "${flags[@]}"
           cargo run --frozen -p arca-rs-cli "${flags[@]}" -- --json --version |
-            jq -e --arg name "$PROVIDER" '.crypto_backend == $name and .production == false'
+            jq -e --arg name "$PROVIDER" '.crypto_backend == $name and .production == true and .default_environment == "homologation"'
 
   msrv:
     runs-on: ubuntu-24.04

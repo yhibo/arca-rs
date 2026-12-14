@@ -19,8 +19,8 @@ use std::{
 type Error = String;
 type Result<T> = std::result::Result<T, Error>;
 const USAGE: &str = "Comando o argumento incorrecto. Consultá arca help.";
-const CONFIG: &str = "Usá arca init --demo o arca init --help.";
-const COMMANDS: &str = "monotributo init profiles login logout summary ui desktop health points activities rates services operations invoice taxpayer contacts templates export backup restore logs sandbox mcp completions manifest status preflight service doctor keygen csr rotation relationship qr preview verify help";
+const CONFIG: &str = "Empezá con arca guide, arca init --demo o arca init --help.";
+const COMMANDS: &str = "guide promote readiness tables fce monotributo data events fa fb fc nca ncb ncc nda ndb ndc ra rb rc init profiles login logout summary ui desktop health points activities rates services operations invoice taxpayer contacts templates export backup restore logs sandbox mcp completions manifest status preflight service doctor keygen csr rotation relationship qr preview verify help";
 
 struct Options<'a>(BTreeMap<&'a str, &'a str>);
 impl<'a> Options<'a> {
@@ -101,7 +101,7 @@ fn init(home: &mut Home, args: &[&str]) -> Result<Value> {
                 issuer,
                 point,
                 o.take("--class").unwrap_or("C"),
-                o.take("--env").unwrap_or("sandbox"),
+                o.take("--env").unwrap_or("homologation"),
             )
         }
     };
@@ -112,10 +112,9 @@ fn init(home: &mut Home, args: &[&str]) -> Result<Value> {
     {
         return Err("Revisá CUIT, clase A/B/C y punto de venta.".into());
     }
-    if !matches!(environment, "sandbox" | "homologation") {
+    if !matches!(environment, "sandbox" | "homologation" | "production") {
         return Err(
-            "Elegí sandbox (local) u homologation (ARCA de prueba). Producción está deshabilitada."
-                .into(),
+            "Elegí sandbox, homologation o production. Usá arca guide para ver los pasos.".into(),
         );
     }
     if home.state.profiles.contains_key(&alias) {
@@ -158,14 +157,45 @@ fn init(home: &mut Home, args: &[&str]) -> Result<Value> {
     let mut info = profile_info(&p);
     home.state.profiles.insert(alias.clone(), p);
     home.state.active = Some(alias);
+    home.follow_active();
     home.commit("profile.init", "local")?;
     info["title"] = "Perfil creado".into();
     info["message"] = if environment == "sandbox" {
         "Simulación local. Abrí arca o probá arca invoice example C."
+    } else if environment == "production" {
+        "PRODUCCIÓN · Vinculá tu certificado de producción con arca login y ejecutá arca readiness antes de emitir."
     } else {
         "Homologación. Configurá WSAA con arca login --help."
     }
     .into();
+    Ok(info)
+}
+fn promote(home: &mut Home, args: &[&str]) -> Result<Value> {
+    let mut options = Options::new(args, &["--profile", "--point"], &[])?;
+    let p = home.profile()?;
+    if p.environment != "homologation" {
+        return Err("Elegí el perfil de homologación con arca --profile Pruebas promote --profile Negocio --point PUNTO.".into());
+    }
+    let issuer = p.issuer.to_string();
+    let class = p.class.clone();
+    let mut info = init(
+        home,
+        &[
+            "--profile",
+            options.take("--profile").ok_or(USAGE)?,
+            "--issuer",
+            &issuer,
+            "--point",
+            options.take("--point").ok_or(USAGE)?,
+            "--class",
+            &class,
+            "--env",
+            "production",
+        ],
+    )?;
+    info["title"] = "Producción · perfil nuevo y activo".into();
+    info["credentials_configured"] = false.into();
+    info["message"] = "Solo se conservaron el emisor y la clase. Vinculá un certificado de producción con arca login. Luego ejecutá arca readiness.".into();
     Ok(info)
 }
 fn use_profile(home: &mut Home, alias: &str) -> Result<Value> {
@@ -177,6 +207,7 @@ fn use_profile(home: &mut Home, alias: &str) -> Result<Value> {
     let mut r = profile_info(p);
     r["title"] = "Perfil activo".into();
     home.state.active = Some(alias.into());
+    home.follow_active();
     home.commit("profile.use", "local")?;
     Ok(r)
 }
@@ -206,6 +237,8 @@ fn summary(home: &Home) -> Result<Value> {
     r["credentials_configured"] = p.login.is_some().into();
     r["message"] = if p.sandbox() {
         "Sandbox local · sin conexión ni validez fiscal"
+    } else if p.environment == "production" {
+        "PRODUCCIÓN · Las emisiones son reales. Confirmá la numeración con invoice last."
     } else {
         "Homologación · numeración local orientativa. Revisá invoice last."
     }
@@ -349,9 +382,17 @@ fn catalog(args: &[&str]) -> Result<Value> {
 }
 fn dispatch(args: &[&str], profile: Option<String>) -> Result<Value> {
     match args {
-        ["monotributo", rest @ ..] => return monotributo::run(rest),
         ["services" | "operations", ..] => return catalog(args),
-        ["health", rest @ ..] => return health::check(rest),
+        ["guide"] => return Ok(present::guide()),
+        ["monotributo", rest @ ..] => return monotributo::run(rest),
+        ["health", rest @ ..] => {
+            let env = if profile.is_some() {
+                Home::open(profile)?.profile()?.remote_environment()?
+            } else {
+                arca_rs::Environment::Homologation
+            };
+            return health::check(env, rest);
+        }
         ["desktop", "create", path] => return desktop::create(path),
         ["invoice", "example", kind] => return invoice::example(kind),
         ["keygen", path] => {
@@ -367,6 +408,13 @@ fn dispatch(args: &[&str], profile: Option<String>) -> Result<Value> {
     let mut h = Home::open(profile)?;
     let mut value = match args {
         ["summary"] => summary(&h),
+        ["data", action] => h.inventory(action),
+        [alias, opts @ ..] if invoice::shortcut(alias).is_some() => {
+            let kind = invoice::shortcut(alias).ok_or(USAGE)?;
+            invoice::run(&mut h, &[&["new", "--kind", kind][..], opts].concat())
+        }
+        ["promote", rest @ ..] => promote(&mut h, rest),
+        ["readiness"] => network::readiness(&h),
         ["init", rest @ ..] => init(&mut h, rest),
         ["profiles", "list"] => Ok(
             json!({"title":"Perfiles","active":h.state.active,"rows":h.state.profiles.values().map(profile_info).collect::<Vec<_>>()}),
@@ -380,9 +428,14 @@ fn dispatch(args: &[&str], profile: Option<String>) -> Result<Value> {
                 json!({"title":"Perfil desvinculado","message":"Se quitaron las rutas del perfil. El ticket cifrado vence en WSAA. No se revocaron permisos ni se borraron claves."}),
             )
         }
-        ["points" | "activities" | "taxpayer" | "rates", ..] => network::query(&h, args),
+        [
+            "points" | "activities" | "taxpayer" | "rates" | "tables" | "fce",
+            ..,
+        ] => network::query(&h, args),
         #[cfg(feature = "checks")]
-        ["verify", path] => network::verify(&h, path),
+        ["verify", path] => network::verify(&h, path, false),
+        #[cfg(feature = "checks")]
+        ["verify", "--manual", path] => network::verify(&h, path, true),
         ["invoice", tail @ ..] => invoice::run(&mut h, tail),
         [kind @ ("contacts" | "templates"), rest @ ..] => records(&mut h, kind, rest),
         ["export", format, path] => export(h.profile()?, format, path),
@@ -426,11 +479,15 @@ fn execute(args: &[&str], machine: bool) -> Result<()> {
                 return Err("Usá profiles use para cambiar el perfil del asistente.".into());
             }
             crate::console::run(|action| {
-                dispatch(&action.iter().map(String::as_str).collect::<Vec<_>>(), None)
+                let fields = action.iter().map(String::as_str).collect::<Vec<_>>();
+                match fields.as_slice() {
+                    ["--profile", name, rest @ ..] => dispatch(rest, Some(label(name, 64)?)),
+                    other => dispatch(other, None),
+                }
             })
         }
         ["--version" | "-V" | "version"] => present::output(
-            json!({"title":"arca","version":env!("CARGO_PKG_VERSION"),"production":false,"crypto_backend":arca_rs::crypto_backend()}),
+            json!({"title":"arca","version":env!("CARGO_PKG_VERSION"),"production":true,"default_environment":"homologation","crypto_backend":arca_rs::crypto_backend()}),
             machine,
         ),
         ["--help" | "-h" | "help"] => present::help("", machine),
@@ -454,6 +511,8 @@ fn execute(args: &[&str], machine: bool) -> Result<()> {
             }
             let result = dispatch(cmd, profile)?;
             let issue = result["healthy"] == false
+                || result["ready"] == false
+                || result["pdf_saved"] == false
                 || matches!(
                     result["state"].as_str(),
                     Some("rejected" | "conflict" | "pending")

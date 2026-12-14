@@ -141,6 +141,7 @@ fn unresolved_export_blocks_the_issuer_across_points_only_within_one_environment
 fn encrypted_key_and_invoice_cannot_both_use_stdin_for_submission() {
     let mut p = profile(1);
     p.login = Some(home::Files {
+        signer: None,
         cert: "demo.pem".into(),
         key: "demo.key".into(),
         ticket_key: "demo.ticket".into(),

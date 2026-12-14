@@ -25,7 +25,64 @@ pub(super) enum Intent {
     Correct,
 }
 
+// A short, reproducible confirmation for human review. It is not an
+// authentication secret. Hash the parsed request, including printed fields.
+pub(super) fn confirmation(p: &Profile, req: &Request) -> Result<String> {
+    use sha2::{Digest, Sha256};
+    let bytes = zeroize::Zeroizing::new(
+        serde_json::to_vec(&(
+            "arca-cli/approve/v1",
+            &p.environment,
+            &p.alias,
+            p.issuer,
+            &p.class,
+            p.point_of_sale,
+            req,
+        ))
+        .map_err(|_| BAD)?,
+    );
+    let digest = Sha256::digest(bytes.as_slice());
+    let mut token = String::with_capacity(12);
+    use std::fmt::Write;
+    for byte in &digest[..6] {
+        write!(token, "{byte:02X}").expect("writing to a String");
+    }
+    Ok(token)
+}
+
 impl Intent {
+    pub(super) fn reviewed(
+        profile: &Profile,
+        id: &str,
+        req: &Request,
+        flags: &[&str],
+    ) -> Result<Self> {
+        if profile.environment != "production" {
+            return Self::parse(profile, id, flags);
+        }
+        let (intent, token) = match flags {
+            ["--submit", "--confirm", key, "--approve", token] if *key == id => {
+                (Self::Submit, *token)
+            }
+            [
+                "--correct-rejected",
+                "--submit",
+                "--confirm",
+                key,
+                "--approve",
+                token,
+            ] if *key == id => (Self::Correct, *token),
+            _ => {
+                return Err(format!(
+                    "PRODUCCIÓN · Revisá el borrador y usá --submit --confirm {id} --approve TOKEN. No se envió."
+                ));
+            }
+        };
+        if confirmation(profile, req)? != token {
+            return Err("La confirmación no corresponde al perfil y al borrador actual. Volvé a revisar el comprobante. No se envió.".into());
+        }
+        Ok(intent)
+    }
     pub(super) fn parse(profile: &Profile, id: &str, flags: &[&str]) -> Result<Self> {
         match profile.environment.as_str() {
             "sandbox" if flags == ["--confirm"] => Ok(Self::Simulate),
@@ -48,6 +105,7 @@ fn fiscal_fields(req: &Request) -> Result<Value> {
     let mut data = serde_json::to_value(req).map_err(|_| BAD)?;
     let map = data.as_object_mut().ok_or(BAD)?;
     map.remove("issuer_name");
+    map.remove("identification_not_required");
     if req.export.is_none() {
         map.remove("customer_name");
         let mut totals = BTreeMap::<&str, u64>::new();
@@ -69,7 +127,7 @@ fn fiscal_fields(req: &Request) -> Result<Value> {
 }
 
 fn correction(profile: &Profile, id: &str, request: &Request) -> Result<()> {
-    if profile.environment != "homologation"
+    if profile.remote_environment().is_err()
         || request.point_of_sale != profile.point_of_sale
         || identifier(profile, request) != id
     {
@@ -118,6 +176,16 @@ pub(super) fn previous(
     ) && serde_json::to_value(request).map_err(|_| BAD)?
         == serde_json::to_value(&entry.invoice).map_err(|_| BAD)?
     {
+        if intent == Intent::Submit {
+            let outcome = entry.outcome.as_ref().ok_or(RESERVED)?;
+            if !matches!(
+                (entry.state.as_str(), outcome.state),
+                ("approved", billing::State::Approved) | ("observed", billing::State::Observed)
+            ) {
+                return Err(RESERVED.into());
+            }
+            outcome.verify(profile.remote_environment()?, profile.issuer, request)?;
+        }
         let mut result = detail(id, entry);
         result["reused"] = true.into();
         result["submitted"] = false.into();

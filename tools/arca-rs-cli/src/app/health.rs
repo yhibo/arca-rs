@@ -68,7 +68,7 @@ fn report(name: &str, reply: std::result::Result<Option<Components>, arca_rs::Er
     json!({"service":name,"status":status,"healthy":status=="ok","app":app,"database":db,"auth":auth})
 }
 
-pub(super) fn check(args: &[&str]) -> Result<Value> {
+pub(super) fn check(env: arca_rs::Environment, args: &[&str]) -> Result<Value> {
     let target = match args {
         [] => Some(SERVICES[0]),
         ["--all"] => None,
@@ -78,7 +78,7 @@ pub(super) fn check(args: &[&str]) -> Result<Value> {
                 .into(),
         ),
     };
-    let client = Client::builder()
+    let client = network::builder(env)
         .build()
         .map_err(|_| "No se pudo configurar TLS.")?;
     network::runtime()?.block_on(async {
@@ -98,8 +98,13 @@ pub(super) fn check(args: &[&str]) -> Result<Value> {
             json!({"healthy":rows.iter().all(|row|row["healthy"]==true),"rows":rows})
         };
         data["authenticated"] = false.into();
-        data["environment"] = "homologation".into();
-        data["title"] = "Estado de ARCA · homologación".into();
+        data["environment"] = if env == arca_rs::Environment::Production {
+            "production"
+        } else {
+            "homologation"
+        }
+        .into();
+        data["title"] = "Estado de ARCA".into();
         Ok(data)
     })
 }

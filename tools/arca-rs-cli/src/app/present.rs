@@ -10,23 +10,27 @@ use std::{
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 pub(super) const DECISION: &str = "Resultado pendiente de revisión.";
 const OVERVIEW: &str = "arca · ARCA en tu terminal
-  arca init --demo                      Crear un perfil local con datos de prueba
+  arca guide                            Preparar producción o practicar primero
+  arca init --demo                      Probar sin conexión con datos ficticios
   arca                                  Abrir el asistente interactivo
   arca [--json] [--profile NOMBRE] COMANDO
 
 Empezá acá
   init · profiles · summary             Configuración y perfiles independientes
-  login · logout · doctor · keygen      Credenciales y WSAA de homologación
+  login · logout · doctor · keygen      Certificados y WSAA por ambiente
+  promote · readiness                   Activar producción y revisar el perfil
   services · operations · health        Catálogo y estado público de WSFE
 
 Comprobantes
   invoice example C                     Generar una entrada JSON de ejemplo
   invoice create ARCHIVO                Revisar el borrador, sin enviar
   invoice list · get · pdf · last       Historial, comprobantes y numeración
+  invoice recent · lookup · reconcile   Consultas y recuperación sin reemitir
   contacts · templates · export         Agenda, conceptos y exportación
-  points list · rates DOL               Consultas WSFE de homologación
+  points list · rates DOL               Consultas WSFE del perfil activo
   taxpayer lookup CUIT|self · verify QR Constancia y constatación WSCDC
-  activities list                       Actividades del emisor
+  activities list · tables              Actividades y catálogos de WSFE
+  fce threshold · monotributo           Umbral FCE y simulación local
 
 Automatización
   sandbox start                         Simulador HTTP efímero en 127.0.0.1
@@ -37,13 +41,39 @@ Automatización
   manifest · preflight · status · qr    Diagnósticos locales
 
 Ayuda por comando con arca help invoice. Usá arca --version para ver el backend.
-Sandbox es local. Homologación requiere perfil propio. Producción deshabilitada.";
+Producción requiere un perfil explícito. Cada emisión exige revisar el borrador.";
+const GUIDE: &str = "1  Creá el perfil de uso diario con el punto habilitado para Web Services.
+   arca init --profile Negocio --issuer-file emisor.txt --point PUNTO --class C --env production
+2  Vinculá el certificado del ambiente. Usá --encrypted con contraseña por stdin si corresponde.
+   arca --profile Negocio login --cert cert.pem --key clave.pem
+3  Revisá el punto, las actividades y el último autorizado. Son consultas de lectura.
+   arca --profile Negocio readiness
+   arca --profile Negocio invoice last
+4  Revisá la factura sin enviarla. Controlá perfil, datos, total e ID antes de decidir.
+   arca --profile Negocio invoice create factura.json
+   En producción la emisión exige --submit --confirm ID --approve TOKEN del borrador.
+   Ante un resultado incierto usá invoice reconcile ID. No repitas el envío.
+
+Tutorial opcional · Usá datos y credenciales de prueba en un perfil separado.
+   arca init --profile Pruebas --issuer-file emisor.txt --point PUNTO --class C --env homologation
+   arca --profile Pruebas login --cert prueba.pem --key clave-prueba.pem
+   arca --profile Pruebas readiness
+   arca --profile Pruebas promote --profile Negocio --point PUNTO
+   Se copian solo el emisor y la clase. Continuá en el paso 2 con otro certificado.
+   Para practicar sin conexión usá arca init --demo.";
+
+pub fn guide() -> Value {
+    json!({"title":"De la configuración a la primera factura","guide":GUIDE,"submitted":false})
+}
 pub fn help(name: &str, machine: bool) -> Result<()> {
     let text = match name {
         "" => OVERVIEW,
+        "guide"|"promote"|"readiness" => GUIDE,
         "init" | "profiles" | "summary" => {
             "arca init --demo
-arca init --profile NOMBRE (--issuer CUIT | --issuer-file RUTA) --point PUNTO --class A|B|C [--env sandbox|homologation]
+arca init --profile NOMBRE (--issuer CUIT | --issuer-file RUTA) --point PUNTO --class A|B|C [--env production|homologation|sandbox]
+Con opciones nombradas, el ambiente inicial es homologation. La demo es local.
+arca --profile Pruebas promote --profile Negocio --point PUNTO
 arca profiles list · arca profiles use NOMBRE · arca [--profile NOMBRE] summary
 ARCA_HOME define una carpeta privada absoluta. Por defecto se usa ~/.arca."
         }
@@ -52,12 +82,18 @@ ARCA_HOME define una carpeta privada absoluta. Por defecto se usa ~/.arca."
 También admite 19–21, 201–203, 206–208 y 211–213.
 arca invoice create factura.json               Revisar sin enviar
 arca invoice create factura.json --confirm     Registrar en sandbox
-arca invoice create factura.json --submit --confirm ID   Solo homologación
+arca invoice create factura.json --submit --confirm ID   Homologación
+arca invoice create factura.json --submit --confirm ID --approve TOKEN   Producción
+Usá confirmation del borrador revisado. Al final podés agregar --pdf RUTA.pdf.
+El PDF se guarda después del comprobante. Ante un error de impresión usá invoice pdf.
 Para corregir un rechazo explícito agregá --correct-rejected antes de --submit.
 Si hay dudas sobre el resultado usá invoice reconcile ID antes de volver a operar.
 arca invoice new --template NOMBRE [--customer NOMBRE] [--number N] [--confirm]
 arca invoice new --amount 100.00 --description Muestra [--date AAAAMMDD]
-arca invoice batch lote.json [--confirm]       Arreglo de hasta 100 comprobantes
+Para producción indicá --issuer-name NOMBRE y el número vigente.
+Solo si corresponde C de productos sin identificar, usá --identification-not-required.
+arca invoice batch lote.json [--confirm]       Hasta 100. Solo se guarda en sandbox.
+arca invoice recent [TIPO [LÍMITE]]            De 1 a 50. Por defecto 5.
 arca invoice list · arca invoice get ID · arca invoice last [TIPO]
 arca invoice lookup ID · arca invoice reconcile ID
 arca invoice pdf ID --output ticket.pdf [--paper a4|58|80]
@@ -75,7 +111,7 @@ arca csr SUJETO.json CLAVE.pem > solicitud.csr
 arca login --cert CERT.pem --key CLAVE.pem [--encrypted] [--service SERVICIO] [--ticket-key ARCHIVO]
 arca login [--service wsfev1|wsfexv1|wsfecred|ws_sr_constancia_inscripcion|wscdc]
 arca logout                      Desvincula las rutas. No revoca permisos.
-Solo homologación. Clave cifrada PKCS#8 con --encrypted, contraseña por stdin en cada uso.
+Certificado independiente por ambiente. Clave cifrada PKCS#8 con --encrypted, contraseña por stdin en cada uso.
 El perfil guarda rutas, nunca contraseñas. La clave de caché se guarda por separado."
         }
         "logs" | "events" => {
@@ -93,12 +129,22 @@ Datos efímeros de prueba. Ctrl+C para salir."
             "arca services [TEXTO] · arca operations [TEXTO] · arca service NOMBRE"
         }
         "desktop" => "arca desktop create DIRECTORIO_NUEVO    Genera un acceso directo a la consola local.",
-        "health" | "taxpayer" | "activities" | "points" | "rates" | "verify" => {
+        "tables" => "arca tables vouchers|documents|vat|recipient-vat|currencies|taxes|concepts|options|countries|points|activities
+Usa WSFE del perfil activo. recipient-vat usa la clase del perfil.",
+        "monotributo" => "arca monotributo categories [A..K]
+arca monotributo simulate services|goods INGRESOS [--rent ARS] [--area M2] [--energy KWH] [--unit-price ARS]
+arca monotributo simulate -    Leer JSON privado por stdin. Estimación local.",
+        "fce" => "arca fce threshold CUIT AAAAMMDD    Consulta de obligación y umbral en pesos. Requiere WSFEcred.",
+        "verify" => "arca verify ARCHIVO_QR    URL o JSON de QR
+arca verify --manual ARCHIVO.json    WSCDC en pesos
+Campos de texto: issuer_cuit, issue_date, amount, authorization (CAI|CAE|CAEA), authorization_code.
+Números: point_of_sale, voucher_type, voucher_number. Si corresponde, document_type y document_number juntos.",
+        "health" | "taxpayer" | "activities" | "points" | "rates" => {
             "arca health [--all | SERVICIO]    Estado de WSFE o de los cinco servicios en paralelo.
 Servicios: wsfev1, wsfexv1, wsfecred, wscdc, ws_sr_constancia_inscripcion.
 arca points list · arca activities list · arca rates DOL [AAAAMMDD]
 arca taxpayer lookup CUIT|self · arca verify ARCHIVO_QR
-Solo health funciona sin credenciales. Consultas de homologación."
+health usa homologación sin perfil. Para consultar producción indicá arca --profile Negocio health --all."
         }
         "completions" => "arca completions bash|zsh|fish    Escribe el completado en stdout.",
         "restore" | "backup" => {
@@ -238,12 +284,18 @@ pub fn output(value: Value, machine: bool) -> Result<()> {
     if machine {
         return line(&value.to_string());
     }
+    if value["guide"].is_string() {
+        return line(GUIDE);
+    }
     let title = value["title"].as_str().unwrap_or("arca");
     let mut out = if io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none() {
         format!("\x1b[1;36m{}\x1b[0m\n", clean(title))
     } else {
         format!("{}\n", clean(title))
     };
+    if value["environment"] == "production" {
+        out.push_str("  PRODUCCIÓN · Ambiente fiscal real\n");
+    }
     if let Some(map) = value.as_object() {
         for (key, v) in map {
             if !matches!(
@@ -254,6 +306,11 @@ pub fn output(value: Value, machine: bool) -> Result<()> {
                 out.push_str(&format!("  {key:20} {}\n", text(v)));
             }
         }
+    }
+    if value["environment"] == "production" && value["state"] == "draft" {
+        out.push_str("  Datos completos del borrador\n");
+        out.push_str(&serde_json::to_string_pretty(&value["invoice"]).map_err(|_| home::IO)?);
+        out.push('\n');
     }
     if let Some(entries) = value["rows"].as_array() {
         rows(&mut out, entries)

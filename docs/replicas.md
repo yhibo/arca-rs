@@ -86,7 +86,7 @@ For key rotation, stop new work and drain every client, including background log
 
 ## Keep invoice recovery separate
 
-The application decides when identification is required. Use [`Buyer`](../src/invoice.rs) for DNI, CUIT, CUIL or CDI. `Buyer::unidentified()` (99/0) is limited to homologación. Persist the original buyer and intent securely before sending. Serialize numbering by environment, issuer, point of sale and invoice type.
+The application decides when identification is required. Use [`Buyer`](../src/invoice.rs) for DNI, CUIT, CUIL or CDI. `Buyer::unidentified()` (99/0) is limited to homologación. For a production Factura C goods sale, use `Buyer::unidentified_for(issue_date, total)` only after checking that identification is unnecessary. The decision is bound to the date and full amount. The implemented rule covers dates from July 1, 2026 and totals below ARS 10,000,000. Include CUIT when requested for an income tax deduction and check any special requirements. See [RG 5866/2026](https://www.boletinoficial.gob.ar/detalleAviso/primera/343656/20260629). Persist the original buyer, any explicit exception and the intent securely before sending. Serialize numbering by environment, issuer, point of sale and invoice type.
 
 After an uncertain write, cancellation or restart, reconstruct `InvoiceC::products_for` with the original details and call `reconcile`. Only `Confirmed` establishes a match. Investigate conflicts and keep unresolved attempts pending. A shared ticket gives no protection against duplicate invoices.
 

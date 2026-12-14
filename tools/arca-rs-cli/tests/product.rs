@@ -147,7 +147,7 @@ fn batch_is_atomic_and_backups_restore_to_an_empty_directory() {
 }
 
 #[test]
-fn contacts_and_templates_are_scoped_and_production_is_not_an_option() {
+fn contacts_and_templates_are_scoped_and_unknown_environments_are_rejected() {
     let w = Workspace::new();
     w.demo();
     w.read(&["contacts", "add", "Mostrador", "0", "5"]);
@@ -172,7 +172,7 @@ fn contacts_and_templates_are_scoped_and_production_is_not_an_option() {
         "--issuer-file",
         "id.txt",
         "--env",
-        "production",
+        "produccion",
     ];
     w.fail(&args);
     args[8] = "homologation";
@@ -199,7 +199,8 @@ fn contacts_and_templates_are_scoped_and_production_is_not_an_option() {
 fn discoverable_commands_and_provider() {
     let w = Workspace::new();
     let version = w.read(&["--version"]);
-    assert_eq!(version["production"], false);
+    assert_eq!(version["production"], true);
+    assert_eq!(version["default_environment"], "homologation");
     assert_eq!(version["crypto_backend"], arca_rs::crypto_backend());
     assert_eq!(w.read(&["services"])["count"], 73);
     assert_eq!(w.read(&["operations"])["count"], 811);
@@ -320,4 +321,207 @@ fn ephemeral_loopback_server_is_idempotent_and_separate_from_local_history() {
     request(route, &req.to_string(), 409);
     assert_eq!(request(&format!("GET /v1/invoices/{ID}"), "", 200), created);
     assert!(!w.0.path().join("data").exists());
+}
+
+#[test]
+fn guided_transition_opens_a_clean_production_profile_and_never_promotes_the_demo() {
+    let w = Workspace::new();
+    assert!(
+        w.read(&["guide"])["guide"]
+            .as_str()
+            .unwrap()
+            .contains("production")
+    );
+    assert!(!w.0.path().join("data").exists());
+    w.demo();
+    let promote = ["promote", "--profile", "Tienda", "--point", "1"];
+    w.fail(&promote);
+    w.fail(&["--profile", "Taller Demo", "health", "--all"]);
+    let init = [
+        "init",
+        "--profile",
+        "Pruebas",
+        "--issuer",
+        "20123456786",
+        "--point",
+        "1",
+    ];
+    assert_eq!(w.read(&init)["environment"], "homologation");
+    w.read(&["contacts", "add", "Prueba", "12345678", "5"]);
+    w.read(&["templates", "add", "Muestra", "Prueba", "25.50"]);
+    w.read(&["profiles", "use", "Taller Demo"]);
+    let result = w.read(&[
+        "--profile",
+        "Pruebas",
+        "promote",
+        "--profile",
+        "Tienda",
+        "--point",
+        "1",
+    ]);
+    assert_eq!(result["environment"], "production");
+    let s = w.read(&["summary"]);
+    assert_eq!(s["profile"], "Tienda");
+    assert_eq!(s["environment"], "production");
+    assert_eq!(s["issuer"], 20123456786_i64);
+    assert_eq!(s["credentials_configured"], false);
+    for key in ["invoice_count", "contact_count", "template_count"] {
+        assert_eq!(s[key], 0)
+    }
+    assert_eq!(
+        w.read(&["--profile", "Pruebas", "summary"])["contact_count"],
+        1
+    );
+    w.fail(&promote);
+    w.fail(&["readiness"]);
+    w.fail(&["invoice", "recent", "11", "51"]);
+    w.fail(&[
+        "init",
+        "--profile",
+        "Duplicado",
+        "--issuer",
+        "20123456786",
+        "--point",
+        "1",
+        "--env",
+        "production",
+    ]);
+    w.read(&["backup", "backup.json"]);
+    let restored = Workspace::new();
+    restored.read(&["restore", w.0.path().join("backup.json").to_str().unwrap()]);
+    assert_eq!(restored.read(&["summary"])["environment"], "production");
+    restored.fail(&["invoice", "last"]);
+}
+
+#[test]
+fn production_approval_is_bound_to_profile_and_payload_before_any_access() {
+    let w = Workspace::new();
+    let mut req = w.read(&["invoice", "example", "C"]);
+    req["issuer_name"] = "Ejemplo".into();
+    req["customer_name"] = "Persona".into();
+    w.file("issue.json", &req);
+    let init = |name: &str, id: &str| {
+        w.read(&[
+            "init",
+            "--profile",
+            name,
+            "--issuer",
+            id,
+            "--point",
+            "1",
+            "--env",
+            "production",
+        ])
+    };
+    init("Empresa", "20123456786");
+    let preview = w.read(&["invoice", "create", "issue.json"]);
+    let token = preview["confirmation"].as_str().unwrap();
+    assert_eq!(token.len(), 12);
+    assert_eq!(preview["submitted"], false);
+    let action = [
+        "invoice",
+        "create",
+        "issue.json",
+        "--submit",
+        "--confirm",
+        ID,
+        "--approve",
+        token,
+    ];
+    for n in [4, 6, 7] {
+        w.fail(&action[..n]);
+    }
+    assert!(
+        w.fail(&action)["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("login")
+    );
+    for (key, value) in [
+        ("customer_name", json!("Distinto")),
+        ("document_number", json!(12345679)),
+        ("number", json!(2)),
+    ] {
+        let mut changed = req.clone();
+        changed[key] = value;
+        w.file("issue.json", &changed);
+        assert_ne!(
+            w.read(&["invoice", "create", "issue.json"])["confirmation"],
+            token
+        );
+        assert!(
+            !w.fail(&action)["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("login")
+        );
+    }
+    let mut changed = req.clone();
+    changed["lines"][0]["unit_price"] = "100.01".into();
+    w.file("issue.json", &changed);
+    assert!(
+        w.fail(&action)["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("confirmación")
+    );
+    w.file("issue.json", &req);
+    init("Otra", "20000000001");
+    assert!(
+        w.fail(&action)["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("confirmación")
+    );
+    assert_eq!(w.read(&["invoice", "list"])["rows"], json!([]));
+    assert_eq!(
+        w.read(&["--profile", "Empresa", "invoice", "list"])["rows"],
+        json!([])
+    );
+    assert!(!w.read(&["events"]).to_string().contains(token));
+}
+
+#[test]
+fn printing_failure_is_distinct_from_the_saved_voucher() {
+    let w = Workspace::new();
+    w.file("one.json", &w.demo());
+    let r = w
+        .cmd(&[
+            "invoice",
+            "create",
+            "one.json",
+            "--confirm",
+            "--pdf",
+            "missing/one.pdf",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(r.status.code(), Some(3));
+    let body: Value = serde_json::from_slice(&r.stdout).unwrap();
+    assert_eq!(body["pdf_saved"], false);
+    assert_eq!(body["state"], "simulated");
+    let retry = w.read(&[
+        "invoice",
+        "create",
+        "one.json",
+        "--confirm",
+        "--pdf",
+        "one.pdf",
+    ]);
+    assert_eq!(retry["reused"], true);
+    assert_eq!(retry["pdf_saved"], true);
+    assert_eq!(w.read(&["invoice", "recent"])["count"], 1);
+    w.fail(&[
+        "invoice",
+        "create",
+        "one.json",
+        "--confirm",
+        "--pdf",
+        "one.pdf",
+    ]);
+    assert!(
+        fs::read(w.0.path().join("one.pdf"))
+            .unwrap()
+            .starts_with(b"%PDF")
+    );
 }

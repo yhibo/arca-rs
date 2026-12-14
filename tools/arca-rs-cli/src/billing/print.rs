@@ -1,4 +1,4 @@
-//! Test representations only. Drafts deliberately omit authorization and QR.
+//! Render only a local draft or an authorization bound to its environment.
 //! WSFE reports totals, not line descriptions. Those come from the bound local request.
 use super::*;
 use arca_rs_documents::{Authorization, Document, DocumentData, Recipient};
@@ -37,10 +37,19 @@ fn label(kind: u16) -> Result<&'static str> {
     })
 }
 
-fn lines(issuer: i64, req: &Request, simulation: bool) -> Result<Vec<String>> {
-    // A separate line remains legible even on the 58 mm roll. The footer
-    // repeats the warning alongside the last page's authorization and QR.
-    let mut rows = vec![NO_VALIDITY.to_owned(), label(req.voucher_type)?.to_owned()];
+fn lines(
+    environment: Environment,
+    issuer: i64,
+    req: &Request,
+    simulation: bool,
+) -> Result<(Summary, Vec<String>)> {
+    let (summary, details) = preview(environment, issuer, req)?;
+    let mut rows = Vec::new();
+    // Repeat the test warning beside the QR, even on a 58 mm roll.
+    if environment == Environment::Homologation {
+        rows.push(NO_VALIDITY.to_owned());
+    }
+    rows.push(label(req.voucher_type)?.to_owned());
     if simulation {
         rows.push(format!("CUIT {issuer}"));
         rows.push(format!(
@@ -66,7 +75,10 @@ fn lines(issuer: i64, req: &Request, simulation: bool) -> Result<Vec<String>> {
             export.unit, export.language
         ));
     } else {
-        if simulation {
+        if req.vat_status == 5 {
+            rows.push("A CONSUMIDOR FINAL".into());
+        }
+        if simulation || req.document_type == 99 {
             rows.push(format!(
                 "Receptor {} / {}",
                 req.document_type, req.document_number
@@ -121,8 +133,7 @@ fn lines(issuer: i64, req: &Request, simulation: bool) -> Result<Vec<String>> {
             line.amount()?
         ));
     }
-    if req.export.is_none() && req.document_type != 99 {
-        let (payload, _) = domestic::build(&scope(issuer)?, req, &req.issue_date, None)?;
+    if let Some(payload) = details {
         let (_, row) = response::expected(&payload).ok_or(INVALID)?;
         rows.push(format!("Neto {} / IVA {}", row.imp_neto, row.imp_iva));
         rows.push(format!(
@@ -130,12 +141,11 @@ fn lines(issuer: i64, req: &Request, simulation: bool) -> Result<Vec<String>> {
             row.imp_op_ex, row.imp_tot_conc
         ));
     }
-    Ok(rows)
+    Ok((summary, rows))
 }
 
 pub fn draft(issuer: i64, req: &Request, paper: Paper) -> Result<Vec<u8>> {
-    let summary = validate(issuer, req)?;
-    let mut rows = lines(issuer, req, true)?;
+    let (summary, mut rows) = lines(Environment::Homologation, issuer, req, true)?;
     rows.push(format!("TOTAL {} {}", summary.currency, summary.total));
     if let Some(info) = &req.export {
         rows.push(format!("Cotización {}", info.rate));
@@ -149,10 +159,20 @@ pub fn draft(issuer: i64, req: &Request, paper: Paper) -> Result<Vec<u8>> {
         .map_err(|_| PRINT_ERROR)
 }
 
-pub fn pdf(issuer: i64, req: &Request, outcome: &Outcome, paper: Paper) -> Result<Vec<u8>> {
-    let summary = validate(issuer, req)?;
-    let (cae, expires) = outcome.verify(issuer, req)?;
-    let recipient = if req.export.is_some() {
+/// Reprint from a trusted, locally saved approval. A checksum prevents
+/// accidental cross-environment reuse. It does not authenticate a modified archive.
+pub fn pdf_for(
+    environment: Environment,
+    issuer: i64,
+    req: &Request,
+    outcome: &Outcome,
+    paper: Paper,
+) -> Result<Vec<u8>> {
+    let (cae, expires) = outcome.verify(environment, issuer, req)?;
+    let (summary, mut rows) = lines(environment, issuer, req, false)?;
+    // ARCA QR v1: include both recipient fields only where applicable.
+    // Match InvoiceC::document for unidentified consumers.
+    let recipient = if req.export.is_some() || req.document_type == 99 {
         None
     } else {
         Some(Recipient {
@@ -173,13 +193,15 @@ pub fn pdf(issuer: i64, req: &Request, outcome: &Outcome, paper: Paper) -> Resul
         authorization: Authorization::Cae(cae),
     })
     .map_err(|_| PRINT_ERROR)?;
-    let mut rows = lines(issuer, req, false)?;
     rows.push(format!("Vto. CAE {expires}"));
     let borrowed: Vec<_> = rows.iter().map(String::as_str).collect();
-    let heading = format!("HOMOLOGACIÓN / {}", req.issuer_name);
-    Print::new(&document, &heading)
-        .lines(&borrowed)
-        .footer(NO_VALIDITY)
-        .render(paper)
-        .map_err(|_| PRINT_ERROR)
+    let heading;
+    let job = match environment {
+        Environment::Homologation => {
+            heading = format!("HOMOLOGACIÓN / {}", req.issuer_name);
+            Print::new(&document, &heading).footer(NO_VALIDITY)
+        }
+        Environment::Production => Print::new(&document, &req.issuer_name),
+    };
+    job.lines(&borrowed).render(paper).map_err(|_| PRINT_ERROR)
 }

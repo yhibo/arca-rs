@@ -39,14 +39,19 @@ pub(super) fn request(kind: u16) -> Request {
 }
 
 pub(super) fn payload(req: &Request) -> fe::FeCaeSolicitar {
-    domestic::build(&scope(ISSUER).unwrap(), req, ISSUE, None)
-        .unwrap()
-        .0
+    domestic::build(
+        &scope(Environment::Homologation, ISSUER).unwrap(),
+        req,
+        ISSUE,
+        None,
+    )
+    .unwrap()
+    .0
 }
 
 fn authorized(req: &Request) -> Outcome {
     Outcome::authorized(CAE.into(), EXPIRY.into(), false, vec![])
-        .bound(response::fingerprint(ISSUER, req).unwrap())
+        .bound(response::fingerprint(Environment::Homologation, ISSUER, req).unwrap())
 }
 
 #[test]
@@ -161,7 +166,14 @@ fn notes_link_originals_or_a_period_never_both() {
         assert!(validate(ISSUER, &req).is_err());
         req.period = None;
         let mut reply = lookup_reply(&payload(&request(invoice)));
-        let check = |r| domestic::build(&scope(ISSUER).unwrap(), &req, ISSUE, Some(&[r]));
+        let check = |r| {
+            domestic::build(
+                &scope(Environment::Homologation, ISSUER).unwrap(),
+                &req,
+                ISSUE,
+                Some(&[r]),
+            )
+        };
         assert!(check(reply.clone()).is_ok());
         lookup_row(&mut reply).doc_nro += 1;
         assert!(check(reply).is_err());
@@ -193,7 +205,15 @@ fn enforces_service_period_and_submission_window() {
             i32::from(concept)
         );
     }
-    assert!(domestic::build(&scope(ISSUER).unwrap(), &req, "20261230", None).is_err());
+    assert!(
+        domestic::build(
+            &scope(Environment::Homologation, ISSUER).unwrap(),
+            &req,
+            "20261230",
+            None
+        )
+        .is_err()
+    );
     req.service.as_mut().unwrap().due = "20261213".into();
     assert!(validate(ISSUER, &req).is_err());
     req.concept = 1;
@@ -336,13 +356,21 @@ fn credit_requires_explicit_evidence_and_validates_both_cbu_blocks() {
         assert!(validate(ISSUER, &req).is_err());
     }
     let req = request(201);
-    assert!(domestic::build(&scope(ISSUER).unwrap(), &req, "20261212", None).is_err());
+    assert!(
+        domestic::build(
+            &scope(Environment::Homologation, ISSUER).unwrap(),
+            &req,
+            "20261212",
+            None
+        )
+        .is_err()
+    );
 }
 
 #[test]
 fn export_is_limited_to_services_and_correlates_request_id() {
     let mut req = request(19);
-    let s = scope(ISSUER).unwrap();
+    let s = scope(Environment::Homologation, ISSUER).unwrap();
     let summary = validate(ISSUER, &req).unwrap();
     assert_eq!(
         (summary.total.as_str(), summary.currency.as_str()),
@@ -507,7 +535,11 @@ pub(super) fn lookup_row(reply: &mut fe::FeCompConsultarResponse) -> &mut fe::Fe
 fn submission_correlates_issuer_row_and_status_and_masks_messages() {
     let p = payload(&request(1));
     let check = |reply: &fe::FeCaeSolicitarResponse| {
-        response::submitted(&scope(ISSUER).unwrap(), &p, reply)
+        response::submitted(
+            &scope(Environment::Homologation, ISSUER).unwrap(),
+            &p,
+            reply,
+        )
     };
     let mut reply = approval_reply(&p);
     assert_eq!(check(&reply).state, State::Approved);
@@ -653,7 +685,7 @@ fn drafts_never_contain_fiscal_qr_and_approvals_roundtrip() {
             assert!(contains(&local, b"BORRADOR"));
             assert!(!contains(&local, b"/Subtype /Image"));
             assert!(!contains(&local, CAE.as_bytes()));
-            let remote = pdf(ISSUER, &req, &state, paper).unwrap();
+            let remote = pdf_for(Environment::Homologation, ISSUER, &req, &state, paper).unwrap();
             assert!(contains(&remote, b"SIN VALIDEZ FISCAL"));
             assert!(contains(&remote, CAE.as_bytes()));
             assert!(contains(&remote, b"/Subtype /Image"));
@@ -668,7 +700,16 @@ fn drafts_never_contain_fiscal_qr_and_approvals_roundtrip() {
 fn printing_rejects_mixed_or_modified_records() {
     let mut req = request(11);
     let outcome = authorized(&req);
-    assert!(pdf(CUSTOMER, &req, &outcome, Paper::A4).is_err());
+    assert!(
+        pdf_for(
+            Environment::Homologation,
+            CUSTOMER,
+            &req,
+            &outcome,
+            Paper::A4
+        )
+        .is_err()
+    );
     for state in [
         State::Pending,
         State::Rejected,
@@ -677,16 +718,16 @@ fn printing_rejects_mixed_or_modified_records() {
     ] {
         let mut changed = outcome.clone();
         changed.state = state;
-        assert!(pdf(ISSUER, &req, &changed, Paper::A4).is_err());
+        assert!(pdf_for(Environment::Homologation, ISSUER, &req, &changed, Paper::A4).is_err());
     }
     let mut changed = outcome.clone();
     changed.cae = Some("00000000000002".into());
-    assert!(pdf(ISSUER, &req, &changed, Paper::A4).is_err());
+    assert!(pdf_for(Environment::Homologation, ISSUER, &req, &changed, Paper::A4).is_err());
     let changed = Outcome::authorized(CAE.into(), "20260231".into(), false, vec![])
-        .bound(response::fingerprint(ISSUER, &req).unwrap());
-    assert!(pdf(ISSUER, &req, &changed, Paper::A4).is_err());
+        .bound(response::fingerprint(Environment::Homologation, ISSUER, &req).unwrap());
+    assert!(pdf_for(Environment::Homologation, ISSUER, &req, &changed, Paper::A4).is_err());
     req.lines[0].description = "Otra operación".into();
-    assert!(pdf(ISSUER, &req, &outcome, Paper::A4).is_err());
+    assert!(pdf_for(Environment::Homologation, ISSUER, &req, &outcome, Paper::A4).is_err());
 }
 
 #[test]
@@ -694,7 +735,7 @@ fn live_credit_plan_must_match_the_local_lookup_shape_and_dated_limit() {
     use arca_rs::services::wsfecred as cred;
     use arca_rs_invoicing::specialized::credit::{Evidence, Role};
     let on = "2026-12-14";
-    let scope = scope(ISSUER).unwrap();
+    let scope = scope(Environment::Homologation, ISSUER).unwrap();
     let evidence =
         Evidence::new(&scope, Role::Issuer, on, Instant::now(), PREFLIGHT_LIFETIME).unwrap();
     let buyer = CUSTOMER.to_string().parse().unwrap();
@@ -732,7 +773,14 @@ fn printing_supports_anonymous_goods_and_multiple_originals() {
     let mut req = request(11);
     req.document_type = 99;
     req.document_number = 0;
-    let image = pdf(ISSUER, &req, &authorized(&req), Paper::Roll58).unwrap();
+    let image = pdf_for(
+        Environment::Homologation,
+        ISSUER,
+        &req,
+        &authorized(&req),
+        Paper::Roll58,
+    )
+    .unwrap();
     assert!(contains(&image, b"99 / 0"));
     let mut req = request(13);
     req.originals = (1..=2)
@@ -743,7 +791,14 @@ fn printing_supports_anonymous_goods_and_multiple_originals() {
             issue_date: ISSUE.into(),
         })
         .collect();
-    let image = pdf(ISSUER, &req, &authorized(&req), Paper::A4).unwrap();
+    let image = pdf_for(
+        Environment::Homologation,
+        ISSUER,
+        &req,
+        &authorized(&req),
+        Paper::A4,
+    )
+    .unwrap();
     assert!(contains(&image, b"Asociado 011 00002-00000001"));
     assert!(contains(&image, b"Asociado 011 00002-00000002"));
 }
@@ -804,7 +859,7 @@ fn export_note(kind: u16) -> Request {
 
 #[test]
 fn export_notes_require_an_actual_invoice_and_match_the_original_service_terms() {
-    let s = scope(ISSUER).unwrap();
+    let s = scope(Environment::Homologation, ISSUER).unwrap();
     let invoice = export::fixture_plan(&s, &request(19), None).unwrap();
     let source = export_record(&s, &invoice);
     for kind in [20, 21] {
@@ -875,4 +930,127 @@ fn export_notes_deny_ambiguous_references_and_invalid_request_ids() {
     assert!(validate(ISSUER, &req).is_err());
     req.originals.clear();
     assert!(validate(ISSUER, &req).is_err());
+}
+
+#[test]
+fn issuer_scope_fails_closed_before_authentication_or_network() {
+    for client in [
+        Client::builder().build().unwrap(),
+        Client::builder().production().build().unwrap(),
+    ] {
+        assert!(client_scope(&client, ISSUER).is_err());
+    }
+    let training = scope(Environment::Homologation, ISSUER).unwrap();
+    let live = scope(Environment::Production, ISSUER).unwrap();
+    assert_ne!(training, live);
+    let export = export::fixture_plan(&training, &request(19), None).unwrap();
+    assert!(export.request(&live).is_err());
+    assert!(export.lookup(&live).is_err());
+}
+
+#[test]
+fn production_approval_and_recovery_require_environment_bound_receipts() {
+    use Environment::{Homologation, Production};
+    let live = scope(Production, ISSUER).unwrap();
+    for kind in [1, 4, 6, 9, 11, 15, 201, 206, 211] {
+        let req = request(kind);
+        let (p, _) = domestic::build(&live, &req, ISSUE, None).unwrap();
+        let hash = response::fingerprint(Production, ISSUER, &req).unwrap();
+        let issued = response::submitted(&live, &p, &approval_reply(&p)).bound(hash);
+        let recovered = response::recovered(&p, &lookup_reply(&p)).bound(hash);
+        let test = authorized(&req);
+        assert!(pdf_for(Production, ISSUER, &req, &test, Paper::A4).is_err());
+        for approval in [&issued, &recovered] {
+            assert_eq!(approval.state, State::Approved);
+            assert_eq!(approval.verify(Production, ISSUER, &req), Ok((CAE, EXPIRY)));
+            assert!(approval.verify(Production, CUSTOMER, &req).is_err());
+            assert!(pdf_for(Homologation, ISSUER, &req, approval, Paper::A4).is_err());
+            let image = pdf_for(Production, ISSUER, &req, approval, Paper::A4).unwrap();
+            assert!(contains(&image, CAE.as_bytes()));
+            assert!(contains(&image, b"/Subtype /Image"));
+            assert!(!contains(&image, b"HOMOLOGA"));
+            assert!(!contains(&image, b"SIN VALIDEZ"));
+            assert!(!contains(&image, b"BORRADOR"));
+            assert!(!contains(&image, CBU.as_bytes()));
+        }
+        let mut changed = req.clone();
+        changed.lines[0].description.push('!');
+        assert!(issued.verify(Production, ISSUER, &changed).is_err());
+    }
+}
+
+#[test]
+fn export_pdf_accepts_only_verified_approval_or_observation_in_the_same_environment() {
+    let env = Environment::Production;
+    let req = request(19);
+    let hash = response::fingerprint(env, ISSUER, &req).unwrap();
+    for observed in [true, false] {
+        let receipt = Outcome::authorized(CAE.into(), EXPIRY.into(), observed, vec![]).bound(hash);
+        let restored = serde_json::from_slice(&serde_json::to_vec(&receipt).unwrap()).unwrap();
+        for paper in [Paper::A4, Paper::Roll58, Paper::Roll80] {
+            let pdf = pdf_for(env, ISSUER, &req, &restored, paper).unwrap();
+            assert!(contains(&pdf, b"TOTAL DOL 100.00"));
+            assert!(contains(&pdf, b"/Subtype /Image"));
+            assert!(!contains(&pdf, b"SIN VALIDEZ"));
+        }
+    }
+    for receipt in [
+        Outcome::pending(),
+        Outcome::unresolved(State::Conflict, vec![]),
+        Outcome::unresolved(State::Rejected, vec![]),
+        Outcome::authorized(CAE.into(), EXPIRY.into(), false, vec![]),
+        Outcome::authorized("00000000000000".into(), EXPIRY.into(), false, vec![]).bound(hash),
+        Outcome::authorized(CAE.into(), "20261213".into(), false, vec![]).bound(hash),
+    ] {
+        assert!(pdf_for(env, ISSUER, &req, &receipt, Paper::A4).is_err());
+    }
+}
+
+#[test]
+fn unidentified_goods_require_explicit_dated_evidence_for_the_whole_sale() {
+    let mut req = request(11);
+    let live = Environment::Production;
+    let validate = |req: &Request| validate_for(live, ISSUER, req);
+    assert!(
+        serde_json::to_value(&req)
+            .unwrap()
+            .get("identification_not_required")
+            .is_none()
+    );
+    req.identification_not_required = true;
+    assert!(validate(&req).is_err());
+    req.identification_not_required = false;
+    req.document_type = 99;
+    req.document_number = 0;
+    assert!(validate_for(Environment::Homologation, ISSUER, &req).is_ok());
+    assert!(validate(&req).is_err());
+    req.identification_not_required = true;
+    req.issue_date = "20260630".into();
+    assert!(validate(&req).is_err());
+    req.issue_date = ISSUE.into();
+    req.lines[0].unit_price = "9999999.99".into();
+    assert_eq!(validate(&req).unwrap().total, "9999999.99");
+    let hash = response::fingerprint(live, ISSUER, &req).unwrap();
+    let receipt = Outcome::authorized(CAE.into(), EXPIRY.into(), false, vec![]).bound(hash);
+    let image = pdf_for(live, ISSUER, &req, &receipt, Paper::Roll58).unwrap();
+    assert!(contains(&image, b"A CONSUMIDOR FINAL"));
+    assert!(!contains(&image, b"SIN VALIDEZ"));
+    req.lines.push(Line {
+        description: "Adicional".into(),
+        quantity: 1,
+        unit_price: "0.01".into(),
+        vat: "class_c".into(),
+    });
+    assert!(validate(&req).is_err());
+    req.lines[0].unit_price = "5000000".into();
+    req.lines[0].quantity = 2;
+    assert!(validate(&req).is_err());
+}
+
+#[test]
+fn recent_reads_stop_at_one_and_include_the_latest_authorization() {
+    assert_eq!(recent_numbers(0, 50).next(), None);
+    assert_eq!(recent_numbers(2, 50).collect::<Vec<_>>(), [2, 1]);
+    assert_eq!(recent_numbers(11, 3).collect::<Vec<_>>(), [11, 10, 9]);
+    assert_eq!(recent_numbers(MAX_NUMBER, 1).next(), Some(MAX_NUMBER));
 }

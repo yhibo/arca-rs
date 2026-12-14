@@ -25,8 +25,8 @@ def sdk_features(*packages):
 for name in ["arca-rs-postgres", "arca-rs-sqlx", "arca-rs-invoicing"]:
     if sdk_features(name):
         raise SystemExit(f"{name} activated extra SDK features")
-if sdk_features("arca-rs-cli") != "invoicing,registry":
-    raise SystemExit("CLI should only request invoice and registry services")
+if sdk_features("arca-rs-cli") != "invoicing,production,registry":
+    raise SystemExit("CLI should support explicit production for invoice and registry services")
 for package in ("arca-rs", "arca-rs-cli"):
     names = {row.split()[0] for row in graph(package, edges="normal,build")}
     native = {"cc", "cmake", "openssl", "openssl-sys", "native-tls", "aws-lc-rs", "aws-lc-sys", "ring"}

@@ -295,7 +295,7 @@ pub(super) fn build(
     })
 }
 
-pub(super) fn anonymous(req: &Request, today: &str) -> Result<Amount> {
+pub(super) fn anonymous(req: &Request, today: &str) -> Result<(Amount, Buyer, Pesos)> {
     // InvoiceC::products_for, same date window and class as WSFE 10016.
     const GOODS_WINDOW: i64 = 5;
     let (issued, on) = (date(&req.issue_date)?, date(today)?);
@@ -311,21 +311,28 @@ pub(super) fn anonymous(req: &Request, today: &str) -> Result<Amount> {
         || issued.month() != on.month()
     {
         return Err(
-            "El receptor sin identificar solo se admite en Factura C de productos en homologación.",
+            "El receptor sin identificar requiere factura C de productos, IVA 5 y documento 99/0.",
         );
     }
     let amount = subtotal(req, "class_c")?;
-    Pesos::from_centavos(amount.cents()).map_err(|_| INVALID_AMOUNT)?;
-    Ok(amount)
+    let total = Pesos::from_centavos(amount.cents()).map_err(|_| INVALID_AMOUNT)?;
+    let buyer = if req.identification_not_required {
+        Buyer::unidentified_for(&req.issue_date, total).map_err(
+            |_| "La fecha o el importe requieren identificar al receptor de la factura C.",
+        )?
+    } else {
+        Buyer::unidentified()
+    };
+    Ok((amount, buyer, total))
 }
 
 pub(super) fn anonymous_invoice(client: &Client, req: &Request, today: &str) -> Result<InvoiceC> {
-    let total = Pesos::from_centavos(anonymous(req, today)?.cents()).map_err(|_| INVALID_AMOUNT)?;
+    let (_, buyer, total) = anonymous(req, today)?;
     InvoiceC::products_for(
         client,
         req.point_of_sale,
         req.number,
-        Buyer::unidentified(),
+        buyer,
         &req.issue_date,
         total,
     )

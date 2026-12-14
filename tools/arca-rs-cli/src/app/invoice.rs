@@ -147,7 +147,11 @@ fn prepare(p: &Profile, r: Request) -> Result<Entry> {
     if r.point_of_sale != p.point_of_sale {
         return Err("El punto de venta del JSON difiere del perfil activo.".into());
     }
-    let data = billing::validate(p.issuer, &r)?;
+    let data = if p.sandbox() {
+        billing::validate(p.issuer, &r)?
+    } else {
+        billing::validate_for(p.remote_environment()?, p.issuer, &r)?
+    };
     Ok(Entry {
         invoice: r,
         total: data.total,
@@ -182,16 +186,52 @@ fn allocate(p: &mut Profile, e: Entry) -> Result<String> {
     p.invoices.insert(id.clone(), e);
     Ok(id)
 }
-fn submit(home: &mut Home, mut e: Entry, flags: &[&str]) -> Result<Value> {
+fn submit(home: &mut Home, e: Entry, flags: &[&str]) -> Result<Value> {
+    let [action @ .., "--pdf", path] = flags else {
+        return issue(home, e, flags);
+    };
+    if action.is_empty() || path.is_empty() || path.starts_with('-') {
+        return Err("Usá --pdf ARCHIVO.pdf al final de la confirmación.".into());
+    }
+    if Path::new(path).try_exists().map_err(|_| home::IO)? {
+        return Err("El destino del PDF ya existe. Elegí una ruta nueva. No se envió.".into());
+    }
+    let id = identifier(home.profile()?, &e.invoice);
+    let mut result = issue(home, e, action)?;
+    if matches!(
+        result["state"].as_str(),
+        Some("approved" | "observed" | "simulated")
+    ) {
+        // The journal is already durable. Never turn a print failure into a
+        // failed submission or retry the fiscal request to recover the PDF.
+        let saved = pdf(home.profile()?, &id, &["--output", path]).is_ok();
+        result["pdf_saved"] = saved.into();
+        if !saved {
+            result["message"]=format!("El comprobante se guardó. Falló el PDF. Usá arca invoice pdf {id} --output otro.pdf sin reenviar.").into();
+        }
+    }
+    Ok(result)
+}
+
+fn issue(home: &mut Home, mut e: Entry, flags: &[&str]) -> Result<Value> {
     let p = home.profile()?;
     let id = identifier(p, &e.invoice);
     if flags.is_empty() {
         let mut value = detail(&id, &e);
         value["submitted"] = false.into();
-        value["message"]=if p.sandbox(){"Borrador validado. --confirm registra una simulación local."}else{"Borrador validado. Revisá el emisor, el monto y la numeración antes de enviar a homologación."}.into();
+        value["profile"] = p.alias.clone().into();
+        value["issuer"] = p.issuer.into();
+        value["message"]= match p.environment.as_str() {
+            "sandbox" => "Borrador validado. --confirm registra una simulación local.",
+            "production" => {
+                value["confirmation"]=journal::confirmation(p,&e.invoice)?.into();
+                "PRODUCCIÓN · Revisá emisor, receptor, importe y número. Para emitir, agregá --submit --confirm ID --approve TOKEN usando el ID y la confirmación de este borrador."
+            }
+            _=>"Borrador validado. Revisá el emisor, el monto y la numeración antes de enviar a homologación."
+        }.into();
         return Ok(value);
     }
-    let intent = Intent::parse(p, &id, flags)?;
+    let intent = Intent::reviewed(p, &id, &e.invoice, flags)?;
     if let Some(existing) = journal::previous(p, &id, &e.invoice, intent)? {
         return Ok(existing);
     }
@@ -203,6 +243,16 @@ fn submit(home: &mut Home, mut e: Entry, flags: &[&str]) -> Result<Value> {
         allocate(home.profile_mut()?, e)?;
         home.commit("invoice.create", "simulated")?;
         return Ok(result);
+    }
+    if p.environment == "production"
+        && (e.invoice.issuer_name == "Taller Demo"
+            || e.invoice.customer_name == "Cliente de prueba"
+            || p.issuer == EXAMPLE_ISSUER)
+    {
+        return Err(
+            "Hay datos del ejemplo en el comprobante. Sustituilos antes de emitir en producción."
+                .into(),
+        );
     }
     journal::clear(&home.state.profiles, p, e.invoice.voucher_type)?;
     let c = network::client(home)?;
@@ -221,6 +271,24 @@ fn submit(home: &mut Home, mut e: Entry, flags: &[&str]) -> Result<Value> {
     Ok(r)
 }
 
+pub(super) fn shortcut(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "fa" => "1",
+        "nda" => "2",
+        "nca" => "3",
+        "ra" => "4",
+        "fb" => "6",
+        "ndb" => "7",
+        "ncb" => "8",
+        "rb" => "9",
+        "fc" => "11",
+        "ndc" => "12",
+        "ncc" => "13",
+        "rc" => "15",
+        _ => return None,
+    })
+}
+
 fn simple(p: &Profile, args: &[&str]) -> Result<Request> {
     let mut o = Options::new(
         args,
@@ -232,10 +300,67 @@ fn simple(p: &Profile, args: &[&str]) -> Result<Request> {
             "--vat",
             "--date",
             "--number",
+            "--issuer-name",
+            "--kind",
+            "--quantity",
+            "--original",
+            "--original-date",
+            "--service-start",
+            "--service-end",
+            "--due",
+            "--name",
+            "--document-type",
+            "--document",
+            "--vat-status",
         ],
-        &[],
+        &["--identification-not-required"],
     )?;
-    let mut v = example(&p.class)?;
+    let kind = o
+        .take("--kind")
+        .map(|s| s.parse::<u16>())
+        .transpose()
+        .map_err(|_| BAD)?
+        .unwrap_or_else(|| p.kind());
+    let class = match kind {
+        1..=4 => "A",
+        6..=9 => "B",
+        11..=13 | 15 => "C",
+        _ => return Err("Para comprobantes E y FCE usá invoice create ARCHIVO.".into()),
+    };
+    let mut v = example(class)?;
+    v["voucher_type"] = kind.into();
+    let qty = o
+        .take("--quantity")
+        .unwrap_or("1")
+        .parse::<u32>()
+        .map_err(|_| BAD)?;
+    v["lines"][0]["quantity"] = qty.into();
+    match (
+        o.take("--service-start"),
+        o.take("--service-end"),
+        o.take("--due"),
+    ) {
+        (Some(start), Some(end), Some(due)) => {
+            v["concept"] = 2.into();
+            v["service"] = json!({"start":start,"end":end,"due":due});
+        }
+        (None, None, None) => {}
+        _ => {
+            return Err(
+                "Los servicios requieren --service-start, --service-end y --due en AAAAMMDD."
+                    .into(),
+            );
+        }
+    }
+    let note = matches!(kind, 2 | 3 | 7 | 8 | 12 | 13);
+    match (note,o.take("--original"),o.take("--original-date")){
+        (true,Some(id),Some(issued))=>{
+            let (point,typ,number)=parse_id(p,id)?;
+            v["originals"]=json!([{"point_of_sale":point,"voucher_type":typ,"number":number,"issue_date":issued}]);
+        }
+        (false,None,None)=>{},
+        _=>return Err("Para notas indicá --original ID --original-date AAAAMMDD. Para otras operaciones omití ambos.".into())
+    }
     let template = o
         .take("--template")
         .map(|alias| p.templates.get(alias).ok_or("No existe la plantilla."))
@@ -248,7 +373,10 @@ fn simple(p: &Profile, args: &[&str]) -> Result<Request> {
         .take("--description")
         .or_else(|| template?.get("concept")?.as_str())
         .ok_or("Indicá --description o --template.")?;
-    v["issuer_name"] = p.alias.clone().into();
+    v["issuer_name"] = o.take("--issuer-name").unwrap_or(&p.alias).into();
+    if o.flag("--identification-not-required") {
+        v["identification_not_required"] = true.into();
+    }
     v["point_of_sale"] = p.point_of_sale.into();
     v["lines"][0]["unit_price"] = amount.into();
     v["lines"][0]["description"] = desc.into();
@@ -258,7 +386,27 @@ fn simple(p: &Profile, args: &[&str]) -> Result<Request> {
     if let Some(date) = o.take("--date") {
         v["issue_date"] = date.into()
     }
-    if let Some(contact) = o.take("--customer") {
+    if let Some(name) = o.take("--name") {
+        v["customer_name"] = name.into();
+        v["document_number"] = o
+            .take("--document")
+            .ok_or("Indicá --document.")?
+            .parse::<i64>()
+            .map_err(|_| BAD)?
+            .into();
+        v["document_type"] = o
+            .take("--document-type")
+            .ok_or("Indicá --document-type.")?
+            .parse::<u16>()
+            .map_err(|_| BAD)?
+            .into();
+        v["vat_status"] = o
+            .take("--vat-status")
+            .ok_or("Indicá --vat-status.")?
+            .parse::<i32>()
+            .map_err(|_| BAD)?
+            .into();
+    } else if let Some(contact) = o.take("--customer") {
         let row = p.contacts.get(contact).ok_or("Cliente no registrado.")?;
         let doc = row["doc"].as_str().ok_or(BAD)?;
         v["customer_name"] = contact.into();
@@ -272,7 +420,7 @@ fn simple(p: &Profile, args: &[&str]) -> Result<Request> {
         }
         .into();
         v["vat_status"] = row["vat"].clone();
-    } else if p.class == "C" {
+    } else if class == "C" && kind == 11 && v["service"].is_null() {
         v["customer_name"] = "Consumidor final".into();
         v["document_type"] = 99.into();
         v["document_number"] = 0.into();
@@ -282,16 +430,19 @@ fn simple(p: &Profile, args: &[&str]) -> Result<Request> {
     }
     v["number"] = match o.take("--number") {
         Some(n) => n.parse::<u32>().map_err(|_| BAD)?,
-        None if p.sandbox() => p.next(p.kind()),
+        None if p.sandbox() => p.next(kind),
         _ => return Err("Consultá invoice last y especificá --number.".into()),
     }
     .into();
+    if !o.empty() {
+        return Err("Elegí --customer o --name con el documento y la condición de IVA.".into());
+    }
     serde_json::from_value(v).map_err(|_| BAD.into())
 }
 fn input_source(p: &Profile, path: &str, flags: &[&str]) -> Result<()> {
     if path == "-"
         && flags.contains(&"--submit")
-        && p.environment == "homologation"
+        && !p.sandbox()
         && p.login.as_ref().is_some_and(|files| files.encrypted)
     {
         return Err("Con clave cifrada usá invoice create ARCHIVO. Reservá la entrada estándar para la contraseña.".into());
@@ -341,7 +492,10 @@ fn batch(home: &mut Home, path: &str, flags: &[&str]) -> Result<Value> {
     }
     if !flags.is_empty() {
         if !p.sandbox() || flags != ["--confirm"] {
-            return Err("Los lotes solo se confirman en sandbox. En homologación revisá cada envío por separado.".into());
+            return Err(
+                "Los lotes solo se confirman en sandbox. En ARCA revisá cada envío por separado."
+                    .into(),
+            );
         }
         for (e, row) in entries.into_iter().zip(&mut rows) {
             let mut e = e;
@@ -365,12 +519,12 @@ fn pdf(p: &Profile, id: &str, args: &[&str]) -> Result<Value> {
     let (id, e) = entry(p, id)?;
     let bytes=match (&*e.state,&e.outcome){
         ("simulated",None) if p.sandbox()=>billing::draft(p.issuer,&e.invoice,paper)?,
-        ("approved"|"observed",Some(outcome)) if !p.sandbox()=>billing::pdf(p.issuer,&e.invoice,outcome,paper)?,
+        ("approved"|"observed",Some(outcome)) if !p.sandbox()=>billing::pdf_for(p.remote_environment()?,p.issuer,&e.invoice,outcome,paper)?,
         _=>return Err("No hay evidencia suficiente para imprimir. Revisá el resultado antes de emitir otra vez.".into())
     };
     home::save(Path::new(path), &bytes, false)?;
     Ok(
-        json!({"title":"PDF guardado","id":id,"draft":p.sandbox(),"bytes":bytes.len(),"message":if p.sandbox(){"Borrador sin validez fiscal."}else{"Solo homologación. Sin validez fiscal."}}),
+        json!({"title":"PDF guardado","id":id,"draft":p.sandbox(),"bytes":bytes.len(),"message":if p.sandbox(){"Borrador sin validez fiscal."}else if p.environment=="production" {"Comprobante de producción. Archivo privado."} else {"Solo homologación. Sin validez fiscal."}}),
     )
 }
 pub fn run(home: &mut Home, args: &[&str]) -> Result<Value> {
@@ -409,6 +563,43 @@ pub fn run(home: &mut Home, args: &[&str]) -> Result<Value> {
             let c = network::client(home)?;
             let r = network::runtime()?.block_on(billing::lookup(&c, p.issuer, point, kind, n))?;
             Ok(r)
+        }
+        ["recent"] | ["recent", _] | ["recent", _, _] => {
+            let kind = args
+                .get(1)
+                .map(|n| n.parse::<u16>())
+                .transpose()
+                .map_err(|_| BAD)?
+                .unwrap_or_else(|| p.kind());
+            let limit = args
+                .get(2)
+                .map(|n| n.parse::<u32>())
+                .transpose()
+                .map_err(|_| BAD)?
+                .unwrap_or(5);
+            if !(1..=50).contains(&limit) {
+                return Err("Elegí entre 1 y 50 comprobantes.".into());
+            }
+            billing::series(p.point_of_sale, kind)?;
+            let rows = if p.sandbox() {
+                listed(p)
+                    .into_iter()
+                    .filter(|r| r["voucher_type"] == kind)
+                    .take(limit as usize)
+                    .collect()
+            } else {
+                let client = network::client(home)?;
+                network::runtime()?.block_on(billing::recent(
+                    &client,
+                    p.issuer,
+                    p.point_of_sale,
+                    kind,
+                    limit,
+                ))?
+            };
+            Ok(
+                json!({"title":"Últimos comprobantes de la serie","rows":rows,"voucher_type":kind,"count":rows.len()}),
+            )
         }
         ["last"] | ["last", _] => {
             let kind = match args.get(1) {

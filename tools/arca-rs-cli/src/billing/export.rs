@@ -312,7 +312,6 @@ pub(super) async fn preflight(
 
 /// Last WSFEX request identifier for the represented issuer, across points.
 pub async fn last_export_id(client: &Client) -> Result<i64> {
-    homologation(client)?;
     let id = client
         .execute(&ws::FexGetLastId {})
         .await

@@ -53,6 +53,8 @@ pub struct Profile {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Files {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub signer: Option<[u8; 32]>,
     pub cert: PathBuf,
     pub key: PathBuf,
     pub encrypted: bool,
@@ -68,6 +70,16 @@ pub struct Entry {
     pub outcome: Option<crate::billing::Outcome>,
 }
 impl Profile {
+    pub fn remote_environment(&self) -> Result<arca_rs::Environment> {
+        match self.environment.as_str() {
+            "homologation" => Ok(arca_rs::Environment::Homologation),
+            "production" => Ok(arca_rs::Environment::Production),
+            _ => Err(
+                "Elegí un perfil de homologación o producción. El simulador no accede a ARCA."
+                    .into(),
+            ),
+        }
+    }
     pub fn kind(&self) -> u16 {
         match self.class.as_str() {
             "A" => 1,
@@ -200,6 +212,11 @@ impl Home {
         let state = if path.try_exists().map_err(|_| IO)? {
             let state: State = serde_json::from_slice(&read(&path, LIMIT)?).map_err(|_| BAD)?;
             if state.version != STATE_VERSION
+                || state.profiles.iter().any(|(name, p)| {
+                    name != &p.alias
+                        || (!p.sandbox() && p.remote_environment().is_err())
+                        || p.sandbox() && p.login.is_some()
+                })
                 || state
                     .active
                     .as_ref()
@@ -220,6 +237,9 @@ impl Home {
             state,
             selected,
         })
+    }
+    pub fn follow_active(&mut self) {
+        self.selected = None;
     }
     pub fn alias(&self) -> Result<&str> {
         self.selected
@@ -289,7 +309,7 @@ impl Home {
         for (key, p) in &mut data.profiles {
             label(key, 64)?;
             if key != &p.alias
-                || !matches!(p.environment.as_str(), "sandbox" | "homologation")
+                || (!p.sandbox() && p.remote_environment().is_err())
                 || p.issuer.to_string().parse::<arca_rs::Cuit>().is_err()
                 || !(1..=99_998).contains(&p.point_of_sale)
                 || !matches!(p.class.as_str(), "A" | "B" | "C")
@@ -300,5 +320,63 @@ impl Home {
         }
         self.state = data;
         self.commit("restore", "local")
+    }
+}
+
+impl Home {
+    /// Only report workspace sizes and backup dates. Do not enumerate key
+    /// files, profile names or paths provided by the operator.
+    pub(super) fn inventory(&self, action: &str) -> Result<Value> {
+        if !matches!(action, "status" | "backups") {
+            return Err(super::USAGE.into());
+        }
+        let mut backups = Vec::new();
+        let dir = self.root.join("backups");
+        if dir.try_exists().map_err(|_| IO)? {
+            if !dir.symlink_metadata().map_err(|_| IO)?.is_dir() {
+                return Err(IO.into());
+            }
+            for file in fs::read_dir(&dir).map_err(|_| IO)? {
+                let item = file.map_err(|_| IO)?;
+                if !item.file_type().map_err(|_| IO)?.is_file() {
+                    continue;
+                }
+                let name = item.file_name();
+                let Some(day) = name.to_str().and_then(|n| n.strip_suffix(".json")) else {
+                    continue;
+                };
+                if time::Date::parse(day, format_description!("[year][month][day]")).is_ok() {
+                    backups.push((day.to_string(), item.metadata().map_err(|_| IO)?.len()));
+                }
+            }
+        }
+        backups.sort_unstable_by(|a, b| b.0.cmp(&a.0));
+        if action == "backups" {
+            let rows = backups
+                .into_iter()
+                .map(|(date, bytes)| json!({"date":date,"bytes":bytes}))
+                .collect::<Vec<_>>();
+            return Ok(
+                json!({"title":"Copias diarias","rows":rows,"message":"Para recuperar una copia, usá arca restore RUTA en un ARCA_HOME vacío. Conservá el original."}),
+            );
+        }
+        let path = self.root.join("workspace.json");
+        let bytes = if path.try_exists().map_err(|_| IO)? {
+            path.symlink_metadata().map_err(|_| IO)?.len()
+        } else {
+            0
+        };
+        let saved = backups.iter().map(|(_, size)| size).sum::<u64>();
+        let count = self
+            .state
+            .profiles
+            .values()
+            .map(|p| p.invoices.len())
+            .sum::<usize>();
+        Ok(
+            json!({"title":"Almacenamiento local","profiles":self.state.profiles.len(),"invoices":count,
+            "workspace_bytes":bytes,"workspace_limit":LIMIT,"backups":backups.len(),"backup_bytes":saved,
+            "message":"ARCA_HOME o ~/.arca. Las copias y los datos del espacio son privados. La clave de tickets se guarda por separado."}),
+        )
     }
 }
