@@ -45,6 +45,7 @@ jobs:
       - name: Run the offline CLI and all three sample print formats
         run: |
           cargo run --frozen -p arca-rs-cli -- status wsfev1 FECAESolicitar | jq -e '.implementation == "Typed"'
+          python3 .github/scripts/test_terminal.py target/debug/arca
           cargo build --frozen -p arca-rs-pdf --example receipt
           for paper in a4 58 80; do
             target/debug/examples/receipt "$paper" long > "$RUNNER_TEMP/$paper.pdf"
@@ -102,12 +103,49 @@ jobs:
           cargo test --frozen -p arca-rs-cli
           cargo test --frozen -p arca-rs-checks -p arca-rs-invoicing --features arca-rs-invoicing/specialized
           python3 .github/scripts/check_features.py
+          python3 .github/scripts/cli_catalog.py
       - name: Test each feature independently
         run: |
           for feature in invoicing registry agriculture customs tax seti documents resilience production; do
             echo "Checking $feature"
             cargo test --frozen -p arca-rs --no-default-features --features "$feature"
           done
+
+  crypto:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: [rustcrypto, aws-lc-rs, openssl]
+    env:
+      PROVIDER: ${{ matrix.provider }}
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-openssl
+        if: matrix.provider == 'openssl'
+      - run: |
+          rustup toolchain install stable --profile minimal
+          cargo fetch --locked
+      - name: Verify WSAA, TLS and the installed CLI provider
+        shell: bash
+        run: |
+          set -euo pipefail
+          flags=()
+          if [[ "$PROVIDER" == rustcrypto ]]; then
+            export CC=/nonexistent/cc CXX=/nonexistent/cxx AR=/nonexistent/ar
+            export OPENSSL_DIR=/nonexistent/ssl OPENSSL_NO_VENDOR=1
+          else
+            flags=(--features "$PROVIDER")
+          fi
+          cargo test --frozen -p arca-rs --lib "${flags[@]}" -- auth:: http::local_tls:: client::tests::explicit_login
+          cargo test --frozen -p arca-rs-cli "${flags[@]}"
+          cargo run --frozen -p arca-rs-cli "${flags[@]}" -- --json --version |
+            jq -e --arg name "$PROVIDER" '.crypto_backend == $name and .production == false'
 
   msrv:
     runs-on: ubuntu-24.04
