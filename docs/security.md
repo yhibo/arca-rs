@@ -1,6 +1,6 @@
 # Certificates, environments and recovery
 
-[Getting started](../README.md) · [Service associations](sources.md) · [Test evidence](verification.md)
+[Getting started](../README.md) · [Enrollment and delegation](enrollment.md) · [Service associations](sources.md) · [Test evidence](verification.md)
 
 A key pair, an issued certificate, a service association and a successful business call are four separate checks. A public status response establishes none of them.
 
