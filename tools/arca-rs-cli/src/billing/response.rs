@@ -259,8 +259,12 @@ fn submitted_row(
 }
 
 // SOAP doubles may be returned as 1E2, 100 or 100.00. Normalize exact
-// hundredths only, with checked arithmetic and no rounding or float casts.
+// hundredths for money and millionths for rates, without rounding.
 pub(super) fn amount(value: &Decimal) -> Option<Amount> {
+    Amount::from_cents(scaled(value, 2)?).ok()
+}
+
+fn scaled(value: &Decimal, scale: i64) -> Option<u64> {
     let raw = value.as_str();
     let (coefficient, exponent) = match raw.split_once(['e', 'E']) {
         Some((m, e)) => (m, i64::from(e.parse::<i32>().ok()?)),
@@ -287,11 +291,11 @@ pub(super) fn amount(value: &Decimal) -> Option<Amount> {
         zeroes = 0;
     }
     if significant == 0 {
-        return Some(Amount::default());
+        return Some(0);
     }
-    let power = exponent + 2 - i64::try_from(fraction.len()).ok()? + zeroes;
+    let power = exponent + scale - i64::try_from(fraction.len()).ok()? + zeroes;
     let factor = 10_u64.checked_pow(u32::try_from(power).ok()?)?;
-    Amount::from_cents(significant.checked_mul(factor)?).ok()
+    significant.checked_mul(factor)
 }
 
 fn equal(a: &Decimal, b: &Decimal) -> bool {
@@ -329,7 +333,8 @@ fn same_detail(origin: &fe::FeCaeDetRequest, row: &fe::FeCompConsResponse) -> bo
             .mon_cotiz
             .as_ref()
             .zip(origin.mon_cotiz.as_ref())
-            .is_some_and(|(a, b)| equal(a, b))
+            .and_then(|(a, b)| scaled(a, 6).zip(scaled(b, 6)))
+            .is_some_and(|(actual, expected)| expected > 0 && actual == expected)
         && row.can_mis_mon_ext == origin.can_mis_mon_ext
         && row.condicion_iva_receptor_id == origin.condicion_iva_receptor_id
         && row.cbtes_asoc == origin.cbtes_asoc

@@ -368,7 +368,7 @@ fn credit_requires_explicit_evidence_and_validates_both_cbu_blocks() {
 }
 
 #[test]
-fn export_is_limited_to_services_and_correlates_request_id() {
+fn service_exports_require_matching_concept_dates_and_request_id() {
     let mut req = request(19);
     let s = scope(Environment::Homologation, ISSUER).unwrap();
     let summary = validate(ISSUER, &req).unwrap();
@@ -1053,4 +1053,266 @@ fn recent_reads_stop_at_one_and_include_the_latest_authorization() {
     assert_eq!(recent_numbers(2, 50).collect::<Vec<_>>(), [2, 1]);
     assert_eq!(recent_numbers(11, 3).collect::<Vec<_>>(), [11, 10, 9]);
     assert_eq!(recent_numbers(MAX_NUMBER, 1).next(), Some(MAX_NUMBER));
+}
+
+fn foreign_request(kind: u16, same_currency: bool) -> Request {
+    let mut req = request(kind);
+    req.foreign = Some(Foreign {
+        currency: "DOL".into(),
+        rate: "1000.123456".into(),
+        same_currency,
+        closures: vec!["20261211".into()],
+    });
+    req
+}
+
+fn dollars() -> fe::FeParamGetTiposMonedasResponse {
+    fe::FeParamGetTiposMonedasResponse {
+        fe_param_get_tipos_monedas_result: Some(fe::MonedaResponse {
+            result_get: Some(fe::ArrayOfMoneda {
+                moneda: vec![
+                    fe::Moneda {
+                        id: Some("DOL".into()),
+                        desc: None,
+                        fch_desde: Some("20000101".into()),
+                        fch_hasta: None,
+                    }
+                    .into(),
+                ],
+            }),
+            errors: None,
+            events: None,
+        }),
+    }
+}
+
+fn quote(date: &str, rate: &str) -> fe::FeParamGetCotizacionResponse {
+    fe::FeParamGetCotizacionResponse {
+        fe_param_get_cotizacion_result: Some(fe::FeCotizacionResponse {
+            result_get: Some(fe::Cotizacion {
+                mon_id: Some("DOL".into()),
+                mon_cotiz: rate.parse().unwrap(),
+                fch_cotiz: Some(date.into()),
+            }),
+            errors: None,
+            events: None,
+        }),
+    }
+}
+
+#[test]
+fn wsfe_foreign_quote_and_recovery_keep_all_six_decimal_places() {
+    let env = Environment::Production;
+    let scope = scope(env, ISSUER).unwrap();
+    let catalog = dollars();
+    for (kind, same) in [
+        (1, false),
+        (6, true),
+        (11, true),
+        (4, false),
+        (9, true),
+        (15, false),
+    ] {
+        let req = foreign_request(kind, same);
+        let summary = validate_for(env, ISSUER, &req).unwrap();
+        assert_eq!(summary.currency, "DOL");
+        // Monday issue, with Friday explicitly marked as a market closure.
+        let query = domestic::quote_request(&scope, &req, ISSUE, &catalog).unwrap();
+        assert_eq!(query.fch_cotiz.as_deref(), Some("20261210"));
+        assert_eq!(query.mon_id.as_deref(), Some("DOL"));
+        let build = |day, rate| {
+            domestic::quoted_request(&scope, &req, ISSUE, &catalog, &query, &quote(day, rate))
+        };
+        assert!(build("20261211", "1000.123456").is_err());
+        assert!(build("20261210", "1000.123455").is_err());
+        let prepared = build("20261210", "1000.123456").unwrap();
+        let local = domestic::build(&scope, &req, ISSUE, None).unwrap().0;
+        assert_eq!(prepared, local);
+        let (header, detail) = response::expected(&prepared).unwrap();
+        assert_eq!(header.cbte_tipo, i32::from(kind));
+        assert_eq!(detail.mon_id.as_deref(), Some("DOL"));
+        assert_eq!(
+            detail.can_mis_mon_ext.as_deref(),
+            Some(if same { "S" } else { "N" })
+        );
+        let mut reply = lookup_reply(&prepared);
+        lookup_row(&mut reply).mon_cotiz = Some("1.000123456E3".parse().unwrap());
+        let recovered = response::recovered(&local, &reply)
+            .bound(response::fingerprint(env, ISSUER, &req).unwrap());
+        assert_eq!(recovered.state, State::Approved);
+        let bytes = pdf_for(env, ISSUER, &req, &recovered, Paper::A4).unwrap();
+        assert!(contains(&bytes, b"TOTAL DOL"));
+        let (document, _) = print::approved_document(env, ISSUER, &req, &recovered).unwrap();
+        let decoded = arca_rs_documents::Document::from_qr_url(&document.qr_url()).unwrap();
+        assert_eq!(decoded.data().exchange_rate, "1000.123456");
+        assert_eq!(decoded.data().amount, summary.total);
+        assert_eq!(decoded.data().currency, "DOL");
+        for bad in ["1000.123457", "1000.1234561", "0", "1e90"] {
+            lookup_row(&mut reply).mon_cotiz = Some(bad.parse().unwrap());
+            assert_eq!(response::recovered(&local, &reply).state, State::Conflict);
+        }
+    }
+}
+
+#[test]
+fn domestic_fx_blocks_invalid_rules_and_mismatched_originals() {
+    let s = scope(Environment::Production, ISSUER).unwrap();
+    let bad = |r: &Request| assert!(validate_for(s.environment, ISSUER, r).is_err());
+    for kind in [19, 201, 206, 211] {
+        bad(&foreign_request(kind, true));
+    }
+    let mut anon = foreign_request(11, true);
+    anon.document_type = 99;
+    anon.document_number = 0;
+    anon.identification_not_required = true;
+    bad(&anon);
+    let mut req = foreign_request(6, true);
+    req.foreign.as_mut().unwrap().closures = vec!["20261232".into()];
+    bad(&req);
+    req.foreign.as_mut().unwrap().closures.clear();
+    assert!(validate_for(s.environment, ISSUER, &req).is_ok());
+    for currency in ["PES", "usd", "DOLX"] {
+        req.foreign.as_mut().unwrap().currency = currency.into();
+        bad(&req);
+    }
+    req.foreign.as_mut().unwrap().currency = "DOL".into();
+    for rate in ["0", "1.2345678", "12345", "1e2", "-1"] {
+        req.foreign.as_mut().unwrap().rate = rate.into();
+        bad(&req);
+    }
+    let mut note = foreign_request(8, true);
+    note.originals.push(Original {
+        voucher_type: 6,
+        point_of_sale: 2,
+        number: 4,
+        issue_date: ISSUE.into(),
+    });
+    let same = lookup_reply(&payload(&foreign_request(6, true)));
+    let other = lookup_reply(&payload(&request(6)));
+    assert!(domestic::build(&s, &note, ISSUE, Some(&[same])).is_ok());
+    assert!(domestic::build(&s, &note, ISSUE, Some(&[other])).is_err());
+}
+
+fn goods_export() -> Request {
+    let mut req = request(19);
+    req.concept = 1;
+    let info = req.export.as_mut().unwrap();
+    info.export_type = Some(1);
+    info.payment_date = None;
+    info.incoterms = Some("FOB".into());
+    info.incoterms_description = Some("Puerto de prueba".into());
+    info.permits = Some(vec![]);
+    req
+}
+
+#[test]
+fn goods_exports_bind_permit_status_destinations_and_incoterms_to_the_document() {
+    let env = Environment::Production;
+    let s = scope(env, ISSUER).unwrap();
+    let mut req = goods_export();
+    assert!(validate_for(env, ISSUER, &req).is_ok());
+    let base = export::fixture_plan(&s, &req, None).unwrap();
+    assert!(base.permit_checks(&s).unwrap().is_empty());
+    assert_eq!(
+        export_record(&s, &base).permiso_existente.as_deref(),
+        Some("N")
+    );
+    let permit = Permit {
+        id: "12345ABCD123456E".into(),
+        destination: 212,
+    };
+    req.export.as_mut().unwrap().permits = Some(vec![permit.clone()]);
+    let plan = export::fixture_plan(&s, &req, None).unwrap();
+    let mut row = export_record(&s, &plan);
+    assert_eq!(row.tipo_expo, 1);
+    assert_eq!(row.permiso_existente.as_deref(), Some("S"));
+    assert_eq!(row.incoterms.as_deref(), Some("FOB"));
+    let checks = plan.permit_checks(&s).unwrap();
+    assert_eq!(checks.len(), 1);
+    let check = checks[0].request(&s).unwrap();
+    assert_eq!(check.dst_merc, 212);
+    assert_eq!(check.id_permiso.as_deref(), Some("12345ABCD123456E"));
+    let recover = |item| {
+        plan.recovery_status(
+            &s,
+            &ws::FexGetCmpResponse {
+                fex_get_cmp_result: Some(ws::FexGetCmpResponseData {
+                    fex_result_get: Some(item),
+                    fex_err: None,
+                    fex_events: None,
+                }),
+            },
+        )
+    };
+    assert_eq!(recover(row.clone()), arca_rs_invoicing::Decision::Approved);
+    row.permisos = None;
+    assert_eq!(recover(row), arca_rs_invoicing::Decision::Conflict);
+    let receipt = Outcome::authorized(CAE.into(), EXPIRY.into(), false, vec![])
+        .bound(response::fingerprint(env, ISSUER, &req).unwrap());
+    let bytes = pdf_for(env, ISSUER, &req, &receipt, Paper::A4).unwrap();
+    assert!(contains(&bytes, b"Incoterm: FOB"));
+    assert!(contains(&bytes, b"12345ABCD123456E"));
+    req.export.as_mut().unwrap().permits = Some(vec![permit.clone(), permit]);
+    assert!(validate(ISSUER, &req).is_err());
+    for field in ["permits", "incoterms"] {
+        let mut data = serde_json::to_value(goods_export()).unwrap();
+        data["export"].as_object_mut().unwrap().remove(field);
+        let invalid = serde_json::from_value(data).unwrap();
+        assert!(validate(ISSUER, &invalid).is_err());
+    }
+}
+
+#[test]
+fn other_exports_and_goods_notes_require_matching_original_type_and_payment_fields() {
+    let scope = scope(Environment::Production, ISSUER).unwrap();
+    let mut other = request(19);
+    other.concept = 4;
+    other.export.as_mut().unwrap().export_type = Some(4);
+    assert!(validate_for(scope.environment, ISSUER, &other).is_ok());
+    let original = export_record(&scope, &export::fixture_plan(&scope, &other, None).unwrap());
+    assert_eq!(original.tipo_expo, 4);
+    other.export.as_mut().unwrap().payment_date = None;
+    assert!(validate(ISSUER, &other).is_err());
+    let goods = export_record(
+        &scope,
+        &export::fixture_plan(&scope, &goods_export(), None).unwrap(),
+    );
+    for (kind, source, mismatch) in [(1, &goods, &original), (4, &original, &goods)] {
+        for note_kind in [20, 21] {
+            let mut note = export_note(note_kind);
+            note.concept = kind;
+            note.export.as_mut().unwrap().export_type = Some(kind.into());
+            assert!(validate(ISSUER, &note).is_ok());
+            assert!(export::fixture_plan(&scope, &note, Some(source)).is_ok());
+            assert!(export::fixture_plan(&scope, &note, Some(mismatch)).is_err());
+            note.export.as_mut().unwrap().permits = Some(vec![]);
+            assert!(validate(ISSUER, &note).is_err());
+        }
+    }
+}
+
+#[test]
+fn incoterms_require_a_unique_active_catalog_code() {
+    let row = ws::ClsFexResponseInc {
+        inc_id: Some("FOB".into()),
+        inc_ds: None,
+        inc_vig_desde: Some(ISSUE.into()),
+        inc_vig_hasta: Some(EXPIRY.into()),
+    };
+    let catalog = |rows| ws::FexGetParamIncotermsResponse {
+        fex_get_param_incoterms_result: Some(ws::FexResponseInc {
+            fex_result_get: Some(ws::ArrayOfClsFexResponseInc {
+                cls_fex_response_inc: rows,
+            }),
+            fex_err: None,
+            fex_events: None,
+        }),
+    };
+    let valid = catalog(vec![row.clone().into()]);
+    assert!(export::check_terms(&valid, "FOB", ISSUE).is_ok());
+    assert!(export::check_terms(&valid, "FOB", EXPIRY).is_ok());
+    assert!(export::check_terms(&valid, "FOB", "20261225").is_err());
+    assert!(export::check_terms(&valid, "CIF", ISSUE).is_err());
+    let duplicate = catalog(vec![row.clone().into(), row.into()]);
+    assert!(export::check_terms(&duplicate, "FOB", ISSUE).is_err());
 }

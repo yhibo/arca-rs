@@ -138,7 +138,7 @@ fn confirmed(
     let account = query.recover(reply).map_err(|_| BAD_CREDIT)?;
     corroborate(req, &account.detail().factura, original)?;
     with_draft(scope, req, |draft| {
-        let plan = account.note(draft, req.number).map_err(|_| BAD_CREDIT)?;
+        let plan = account.note(&draft, req.number).map_err(|_| BAD_CREDIT)?;
         Ok(plan.request(scope, on).map_err(|_| BAD_CREDIT)?.clone())
     })
 }

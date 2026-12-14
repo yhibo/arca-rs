@@ -21,9 +21,9 @@ fn label(kind: u16) -> Result<&'static str> {
         12 => "Nota de débito C",
         13 => "Nota de crédito C",
         15 => "Recibo C",
-        19 => "Factura E de servicios",
-        20 => "Nota de débito E de servicios",
-        21 => "Nota de crédito E de servicios",
+        19 => "Factura E",
+        20 => "Nota de débito E",
+        21 => "Nota de crédito E",
         201 => "Factura de crédito electrónica MiPyME A",
         202 => "Nota de débito MiPyME A",
         203 => "Nota de crédito MiPyME A",
@@ -60,6 +60,32 @@ fn lines(
     }
     rows.push(format!("Cliente: {}", req.customer_name));
     if let Some(export) = &req.export {
+        rows.push(
+            match export.kind() {
+                1 => "Exportación de bienes",
+                2 => "Exportación de servicios",
+                4 => "Otras exportaciones",
+                _ => return Err(INVALID),
+            }
+            .into(),
+        );
+        if let Some(term) = &export.incoterms {
+            rows.push(format!("Incoterm: {term}"));
+            if let Some(description) = &export.incoterms_description {
+                rows.push(description.clone());
+            }
+        }
+        if let Some(permits) = &export.permits {
+            if permits.is_empty() {
+                rows.push("Sin despacho previo".into());
+            }
+            for permit in permits {
+                rows.push(format!(
+                    "Permiso {} / destino {}",
+                    permit.id, permit.destination
+                ));
+            }
+        }
         rows.push(format!("ID impositivo: {}", export.customer_id));
         rows.push(format!(
             "Destino {} / {}",
@@ -75,6 +101,16 @@ fn lines(
             export.unit, export.language
         ));
     } else {
+        if let Some(info) = &req.foreign {
+            rows.push(
+                if info.same_currency {
+                    "Pago en la misma moneda"
+                } else {
+                    "Pago en otra moneda"
+                }
+                .into(),
+            );
+        }
         if req.vat_status == 5 {
             rows.push("A CONSUMIDOR FINAL".into());
         }
@@ -144,11 +180,18 @@ fn lines(
     Ok((summary, rows))
 }
 
+fn exchange_rate(req: &Request) -> Option<&str> {
+    req.export
+        .as_ref()
+        .map(|info| info.rate.as_str())
+        .or_else(|| req.foreign.as_ref().map(|info| info.rate.as_str()))
+}
+
 pub fn draft(issuer: i64, req: &Request, paper: Paper) -> Result<Vec<u8>> {
     let (summary, mut rows) = lines(Environment::Homologation, issuer, req, true)?;
     rows.push(format!("TOTAL {} {}", summary.currency, summary.total));
-    if let Some(info) = &req.export {
-        rows.push(format!("Cotización {}", info.rate));
+    if let Some(rate) = exchange_rate(req) {
+        rows.push(format!("Cotización {rate}"));
     }
     let borrowed: Vec<_> = rows.iter().map(String::as_str).collect();
     let heading = format!("SIMULACIÓN LOCAL / {}", req.issuer_name);
@@ -159,15 +202,12 @@ pub fn draft(issuer: i64, req: &Request, paper: Paper) -> Result<Vec<u8>> {
         .map_err(|_| PRINT_ERROR)
 }
 
-/// Reprint from a trusted, locally saved approval. A checksum prevents
-/// accidental cross-environment reuse. It does not authenticate a modified archive.
-pub fn pdf_for(
+pub(super) fn approved_document(
     environment: Environment,
     issuer: i64,
     req: &Request,
     outcome: &Outcome,
-    paper: Paper,
-) -> Result<Vec<u8>> {
+) -> Result<(Document, Vec<String>)> {
     let (cae, expires) = outcome.verify(environment, issuer, req)?;
     let (summary, mut rows) = lines(environment, issuer, req, false)?;
     // ARCA QR v1: include both recipient fields only where applicable.
@@ -188,12 +228,25 @@ pub fn pdf_for(
         voucher_number: req.number,
         amount: &summary.total,
         currency: &summary.currency,
-        exchange_rate: req.export.as_ref().map_or("1", |info| info.rate.as_str()),
+        exchange_rate: exchange_rate(req).unwrap_or("1"),
         recipient,
         authorization: Authorization::Cae(cae),
     })
     .map_err(|_| PRINT_ERROR)?;
     rows.push(format!("Vto. CAE {expires}"));
+    Ok((document, rows))
+}
+
+/// Reprint from a trusted, locally saved approval. A checksum prevents
+/// accidental cross-environment reuse. It does not authenticate a modified archive.
+pub fn pdf_for(
+    environment: Environment,
+    issuer: i64,
+    req: &Request,
+    outcome: &Outcome,
+    paper: Paper,
+) -> Result<Vec<u8>> {
+    let (document, rows) = approved_document(environment, issuer, req, outcome)?;
     let borrowed: Vec<_> = rows.iter().map(String::as_str).collect();
     let heading;
     let job = match environment {

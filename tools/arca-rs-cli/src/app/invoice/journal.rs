@@ -27,7 +27,7 @@ pub(super) enum Intent {
 
 // A short, reproducible confirmation for human review. It is not an
 // authentication secret. Hash the parsed request, including printed fields.
-pub(super) fn confirmation(p: &Profile, req: &Request) -> Result<String> {
+pub(super) fn confirmation(p: &Profile, req: &impl Serialize) -> Result<String> {
     use sha2::{Digest, Sha256};
     let bytes = zeroize::Zeroizing::new(
         serde_json::to_vec(&(
@@ -99,6 +99,18 @@ impl Intent {
     }
 }
 
+fn canonical_decimal(input: &str) -> String {
+    let (whole, fraction) = input.split_once('.').unwrap_or((input, ""));
+    let whole = whole.trim_start_matches('0');
+    let whole = if whole.is_empty() { "0" } else { whole };
+    let fraction = fraction.trim_end_matches('0');
+    if fraction.is_empty() {
+        whole.to_owned()
+    } else {
+        format!("{whole}.{fraction}")
+    }
+}
+
 // WSFE receives totals grouped by tax treatment. Editing local labels, adding
 // trailing zeroes or splitting a line cannot turn a replay into a correction.
 fn fiscal_fields(req: &Request) -> Result<Value> {
@@ -106,7 +118,26 @@ fn fiscal_fields(req: &Request) -> Result<Value> {
     let map = data.as_object_mut().ok_or(BAD)?;
     map.remove("issuer_name");
     map.remove("identification_not_required");
-    if req.export.is_none() {
+    for key in ["foreign", "export"] {
+        if let Some(Value::Object(info)) = map.get_mut(key) {
+            info.remove("closures");
+            if let Some(Value::String(rate)) = info.get_mut("rate") {
+                *rate = canonical_decimal(rate);
+            }
+            if key == "export" && info.get("export_type").is_some_and(|v| v == 2) {
+                info.remove("export_type");
+            }
+        }
+    }
+    if req.export.is_some() {
+        if let Some(Value::Array(lines)) = map.get_mut("lines") {
+            for line in lines {
+                if let Some(Value::String(price)) = line.get_mut("unit_price") {
+                    *price = canonical_decimal(price);
+                }
+            }
+        }
+    } else {
         map.remove("customer_name");
         let mut totals = BTreeMap::<&str, u64>::new();
         for row in &req.lines {
@@ -261,4 +292,23 @@ pub(super) fn history(profile: &Profile, id: &str) -> Vec<Value> {
             })
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn reformatting_a_rate_is_not_a_fiscal_correction() {
+        assert_eq!(canonical_decimal("0001.00"), "1");
+        assert_eq!(canonical_decimal("000.012300"), "0.0123");
+        let mut req: Request =
+            serde_json::from_value(super::super::example("B-foreign").unwrap()).unwrap();
+        let original = fiscal_fields(&req).unwrap();
+        let info = req.foreign.as_mut().unwrap();
+        info.rate = "01000.1234560".into();
+        info.closures.push("20261012".into());
+        assert_eq!(original, fiscal_fields(&req).unwrap());
+        req.foreign.as_mut().unwrap().rate = "1000.123457".into();
+        assert_ne!(original, fiscal_fields(&req).unwrap());
+    }
 }

@@ -15,6 +15,8 @@ use arca_rs_invoicing::{
 
 const BAD_CREDIT: &str =
     "FCE inválida o sin evidencia vigente de obligación, cuenta y vencimiento.";
+const BAD_QUOTE: &str = "WSFE no confirmó la moneda, la fecha hábil o la cotización exacta. Revisá el calendario de cierres y la tasa.";
+const MAX_CLOSURES: usize = 366;
 const BAD_RECIPIENT: &str = "Revisá la identificación y la condición de IVA del receptor.";
 const BAD_RECEIPT: &str = "El catálogo de WSFE no confirmó el recibo para esa fecha.";
 const BAD_ORIGINAL: &str = "No se pudo vincular la nota con los originales autorizados.";
@@ -102,11 +104,33 @@ fn concept(req: &Request) -> Result<Concept<'_>> {
     }
 }
 
+fn currency(req: &Request) -> Result<Currency<'_>> {
+    let Some(info) = &req.foreign else {
+        return Ok(Currency::Pesos);
+    };
+    if info.currency == "PES"
+        || !valid_rate(&info.currency, &info.rate)
+        || info.closures.len() > MAX_CLOSURES
+        || info.closures.iter().any(|day| date(day).is_err())
+    {
+        return Err(BAD_QUOTE);
+    }
+    Ok(if info.same_currency {
+        Currency::SameForeignCurrency(&info.currency)
+    } else {
+        Currency::Foreign {
+            code: &info.currency,
+            rate: &info.rate,
+        }
+    })
+}
+
 fn with_draft<T>(
     scope: &Scope,
     req: &Request,
-    work: impl FnOnce(&Validated<'_>) -> Result<T>,
+    work: impl FnOnce(Validated<'_>) -> Result<T>,
 ) -> Result<T> {
+    let currency = currency(req)?;
     let taxpayer: Cuit;
     let buyer: Buyer;
     let digits = req.document_number.to_string();
@@ -146,7 +170,7 @@ fn with_draft<T>(
                 point_of_sale: r.point_of_sale,
                 number: r.number,
                 issue_date: &r.issue_date,
-                currency: "PES",
+                currency: currency.code(),
             })
         })
         .collect::<Result<Vec<_>>>()?;
@@ -166,14 +190,14 @@ fn with_draft<T>(
         point_of_sale: req.point_of_sale,
         issue_date: &req.issue_date,
         concept: concept(req)?,
-        currency: Currency::Pesos,
+        currency,
         lines: &items,
         taxes: &[],
         associated,
     }
     .validate()
     .map_err(|_| INVALID)?;
-    work(&validated)
+    work(validated)
 }
 
 // BCRA SNP3016. Check both independent blocks in offline previews too.
@@ -285,6 +309,21 @@ pub(super) fn build(
         let mut request = draft.request(req.number, on).map_err(|_| INVALID)?;
         let body = request.fe_cae_req.as_mut().ok_or(INVALID)?;
         body.fe_cab_req.as_mut().ok_or(INVALID)?.cbte_tipo = i32::from(req.voucher_type);
+        // Same-currency drafts omit the official quote until confirmed.
+        // Use the exact expected rate only for local rendering and read-back.
+        // Live submissions always use the SDK's confirmed payload below.
+        if let Some(info) = req.foreign.as_ref().filter(|info| info.same_currency) {
+            let [Nillable::Value(row)] = body
+                .fe_det_req
+                .as_mut()
+                .ok_or(INVALID)?
+                .fe_cae_det_request
+                .as_mut_slice()
+            else {
+                return Err(INVALID);
+            };
+            row.mon_cotiz = Some(info.rate.parse().map_err(|_| BAD_QUOTE)?);
+        }
         if let Some(credit) = &req.credit {
             expected_credit(req, credit, today, body)?;
         }
@@ -464,9 +503,68 @@ pub(super) fn confirmed_credit(
             delivery_notes: &[],
         };
         let prepared = plan
-            .invoice(reply, draft, req.number, &terms)
+            .invoice(reply, &draft, req.number, &terms)
             .map_err(|_| BAD_CREDIT)?;
         Ok(prepared.request(scope, on).map_err(|_| BAD_CREDIT)?.clone())
+    })
+}
+
+// The SDK owns the preceding-business-day calculation and quote matching.
+// Scoped draft borrows cannot cross await, so rebuild the same plan from
+// immutable inputs and compare its request before consuming the reply.
+fn with_quote<T>(
+    scope: &Scope,
+    req: &Request,
+    today: &str,
+    catalog: &fe::FeParamGetTiposMonedasResponse,
+    work: impl FnOnce(arca_rs_invoicing::QuotePlan<'_>) -> Result<T>,
+) -> Result<T> {
+    let info = req.foreign.as_ref().ok_or(BAD_QUOTE)?;
+    let closed = info.closures.iter().map(String::as_str).collect::<Vec<_>>();
+    with_draft(scope, req, |draft| {
+        let plan = draft
+            .quote_plan(scope, today, &closed, catalog)
+            .map_err(|_| BAD_QUOTE)?;
+        work(plan)
+    })
+}
+
+pub(super) fn quote_request(
+    scope: &Scope,
+    req: &Request,
+    today: &str,
+    catalog: &fe::FeParamGetTiposMonedasResponse,
+) -> Result<fe::FeParamGetCotizacion> {
+    with_quote(scope, req, today, catalog, |plan| {
+        plan.request(scope).cloned().map_err(|_| BAD_QUOTE)
+    })
+}
+
+pub(super) fn quoted_request(
+    scope: &Scope,
+    req: &Request,
+    today: &str,
+    catalog: &fe::FeParamGetTiposMonedasResponse,
+    query: &fe::FeParamGetCotizacion,
+    reply: &fe::FeParamGetCotizacionResponse,
+) -> Result<fe::FeCaeSolicitar> {
+    let info = req.foreign.as_ref().ok_or(BAD_QUOTE)?;
+    with_quote(scope, req, today, catalog, |plan| {
+        if plan.request(scope).map_err(|_| BAD_QUOTE)? != query {
+            return Err(BAD_QUOTE);
+        }
+        let checked = plan
+            .confirm(scope, &info.rate, reply)
+            .map_err(|_| BAD_QUOTE)?;
+        let mut payload = checked.request(req.number, today).map_err(|_| BAD_QUOTE)?;
+        // Receipts share the base invoice arithmetic but have their own code.
+        let header = payload
+            .fe_cae_req
+            .as_mut()
+            .and_then(|p| p.fe_cab_req.as_mut())
+            .ok_or(INVALID)?;
+        header.cbte_tipo = i32::from(req.voucher_type);
+        Ok(payload)
     })
 }
 
@@ -512,6 +610,15 @@ pub(super) async fn preflight(
             );
         }
         build(scope, req, today, Some(&originals))?;
+    }
+    if req.foreign.is_some() {
+        let catalog = client
+            .execute(&fe::FeParamGetTiposMonedas {})
+            .await
+            .map_err(|_| BAD_QUOTE)?;
+        let query = quote_request(scope, req, today, &catalog)?;
+        let reply = client.execute(&query).await.map_err(|_| BAD_QUOTE)?;
+        return quoted_request(scope, req, today, &catalog, &query, &reply);
     }
     Ok(expected)
 }

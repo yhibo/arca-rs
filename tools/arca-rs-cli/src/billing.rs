@@ -70,6 +70,8 @@ pub struct Request {
     pub credit_note: Option<CreditNote>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub export: Option<Export>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub foreign: Option<Foreign>,
 }
 
 fn goods() -> u8 {
@@ -144,8 +146,32 @@ pub struct CreditNote {
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct Foreign {
+    pub currency: String,
+    pub rate: String,
+    pub same_currency: bool,
+    pub closures: Vec<String>,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Permit {
+    pub id: String,
+    pub destination: i32,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Export {
     pub id: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub export_type: Option<i16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub permits: Option<Vec<Permit>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub incoterms: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub incoterms_description: Option<String>,
     pub destination: i16,
     pub language: i16,
     pub customer_id: String,
@@ -265,6 +291,16 @@ fn common(scope: &Scope, req: &Request) -> Result<()> {
     {
         return Err(INVALID);
     }
+    if req.foreign.is_some()
+        && (req.export.is_some()
+            || req.document_type == 99
+            || req.credit.is_some()
+            || req.credit_note.is_some())
+    {
+        return Err(
+            "Usá foreign solo en comprobantes nacionales ordinarios con receptor identificado.",
+        );
+    }
     if req.identification_not_required && req.document_type != 99 {
         return Err("Usá identification_not_required solo con documento 99 y número 0.");
     }
@@ -277,6 +313,22 @@ fn common(scope: &Scope, req: &Request) -> Result<()> {
         );
     }
     Ok(())
+}
+
+// Both WSFE and WSFEX accept exact, positive 4+6 peso exchange rates.
+fn valid_rate(currency: &str, rate: &str) -> bool {
+    let (whole, fraction) = match rate.split_once('.') {
+        Some((a, b)) if !b.is_empty() && b.len() <= 6 => (a, b),
+        None => (rate, ""),
+        _ => return false,
+    };
+    let digits = whole.bytes().chain(fraction.bytes());
+    !whole.is_empty()
+        && whole.len() <= 4
+        && digits.clone().all(|b| b.is_ascii_digit())
+        && digits.clone().any(|b| b != b'0')
+        && (currency != "PES"
+            || whole.trim_start_matches('0') == "1" && fraction.trim_end_matches('0').is_empty())
 }
 
 fn subtotal(req: &Request, vat: &str) -> Result<Amount> {
@@ -327,7 +379,11 @@ fn preview(
         )
     } else {
         let (payload, total) = domestic::build(&scope, req, &req.issue_date, None)?;
-        (total, "PES", "wsfev1", Some(payload))
+        let currency = req
+            .foreign
+            .as_ref()
+            .map_or("PES", |info| info.currency.as_str());
+        (total, currency, "wsfev1", Some(payload))
     };
     let summary = Summary {
         total: amount.to_string(),
