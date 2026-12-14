@@ -19,7 +19,7 @@ cargo +stable fmt --all -- --check
 cargo +stable check --frozen --workspace --all-targets
 cargo +stable clippy --frozen --workspace --all-targets --all-features -- -D warnings
 cargo +stable test --frozen --workspace
-cargo +stable test --frozen --workspace --no-default-features
+cargo +stable test --frozen -p arca-rs --no-default-features
 cargo +stable test --frozen --workspace --all-features
 cargo +stable test --frozen --workspace --doc
 RUSTDOCFLAGS="-D warnings" cargo +stable doc --frozen --workspace --no-deps
@@ -71,10 +71,10 @@ Use a disposable checkout for the next step. Run `cargo +stable generate-lockfil
 ```sh
 rustup component add llvm-tools-preview --toolchain stable
 cargo +stable install --locked --version 0.9.4 cargo-llvm-cov
-CARGO_NET_OFFLINE=true cargo +stable llvm-cov --locked --workspace --lib --all-features --html
+CARGO_NET_OFFLINE=true cargo +stable llvm-cov --locked -p arca-rs --lib --all-features --html
 ```
 
-Open `target/llvm-cov/html/index.html` to inspect uncovered paths. Prioritize ticket expiry, cancellation, response validation and ambiguous writes. The CI coverage job uses the same library target as the README and prints a summary. The quality job runs the full suite with integration tests and doctests. When updating the badges, record the report totals and rerun the complete suite to obtain the test count. For changes to invoice XML handling, compare the offline microbenchmark on the same machine before and after the change.
+Open `target/llvm-cov/html/index.html` to inspect uncovered paths. Prioritize ticket expiry, cancellation, response validation and ambiguous writes. The CI coverage job measures the root library separately from the workspace adapters and prints a summary. The quality job runs the full suite with integration tests and doctests. When updating the badges, record the report totals and rerun the complete suite to obtain the test count. For changes to invoice XML handling, compare the offline microbenchmark on the same machine before and after the change.
 
 ```sh
 cargo +stable test --frozen --release --no-default-features --lib workloads:: -- --ignored --nocapture
