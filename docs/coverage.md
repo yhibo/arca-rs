@@ -2,6 +2,8 @@
 
 Snapshot on 2026-12-13. [Service results](services.md) · [Source register](sources.md) · [Verification](verification.md) · [Usage](../README.md)
 
+**Development policy.** WSRGIVA's `consultarConstanciaPorLote_v2` can notify the taxpayer digitally, as described on [page 8 of ARCA's manual](https://www.arca.gob.ar/ws/documentacion/manuales/manualdesarrolladorWSRGIVA.pdf#page=8). Ten detail methods in `wutidestinaciones` can remove items from the pending list for a taxpayer or location. See [section b and the examples on pages 11–12](https://www.arca.gob.ar/genericos/documentos/ManualDesarrollo_WutiDestinaciones.pdf#page=11). Treat all eleven as potential writes. The 0.1.0 snapshot classified them as reads. This correction changes the split to 571 reads, 233 possible writes and one login. The recorded live results are unchanged.
+
 Each named operation appears once per service. Public sources disagree in places and additional interfaces may require private agreements. Services with no reliable operation list appear only in the source register. An SDK binding may be available even if the account cannot use it.
 
 - **Typed** means the request can be sent using the linked module. For SOAP the last column gives the Rust request type. For SETI it gives the client method. An empty routing entry in the source register requires explicit configuration.
@@ -411,7 +413,7 @@ Each named operation appears once per service. Public sources disagree in places
 | wsddjj | consulta | Typed | XSD · HTTP · read | No | Rustdoc | [Consulta](../src/services/wsddjj.rs) |
 | wsddjj | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsddjj.rs) |
 | wsddjj | upload | Typed | XSD · HTTP · write | No | Rustdoc | [Upload](../src/services/wsddjj.rs) |
-| wsrgiva | consultarConstanciaPorLote_v2 | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultarConstanciaPorLoteV2](../src/services/wsrgiva.rs) |
+| wsrgiva | consultarConstanciaPorLote_v2 | Typed | XSD · HTTP · write | No | Rustdoc | [ConsultarConstanciaPorLoteV2](../src/services/wsrgiva.rs) |
 | wsrgiva | dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wsrgiva.rs) |
 | wstabaco | confirmarCambioTitularSinMovFisico | Typed | XSD · HTTP · write | No | Rustdoc | [ConfirmarCambioTitularSinMovFisico](../src/services/wstabaco.rs) |
 | wstabaco | consultarCathesSolicitados | Typed | XSD · HTTP · read | Synthetic check | Rustdoc | [ConsultarCathesSolicitados](../src/services/wstabaco.rs) · [Synthetic lookup](verification.md#synthetic-lookups) |
@@ -747,17 +749,17 @@ Each named operation appears once per service. Public sources disagree in places
 | wutidestinaciones | ConsultaPorContenedor | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaPorContenedor](../src/services/wutidestinaciones.rs) |
 | wutidestinaciones | ConsultaPorNroSalida | Typed | XSD · HTTP · read | No | Rustdoc | [ConsultaPorNroSalida](../src/services/wutidestinaciones.rs) |
 | wutidestinaciones | Dummy | Typed | XSD · HTTP · read | Pass | Rustdoc | [Dummy](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaContenedoresExpo | Typed | XSD · HTTP · read | No | Rustdoc | [ListaContenedoresExpo](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaDepositos | Typed | XSD · HTTP · read | No | Rustdoc | [ListaDepositos](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaDetallada | Typed | XSD · HTTP · read | No | Rustdoc | [ListaDetallada](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaSumaria | Typed | XSD · HTTP · read | No | Rustdoc | [ListaSumaria](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaSumariaContenedores | Typed | XSD · HTTP · read | No | Rustdoc | [ListaSumariaContenedores](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaSumariaLineaMercaderia | Typed | XSD · HTTP · read | No | Rustdoc | [ListaSumariaLineaMercaderia](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaSumariaNoRel | Typed | XSD · HTTP · read | No | Rustdoc | [ListaSumariaNoRel](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaContenedoresExpo | Typed | XSD · HTTP · write | No | Rustdoc | [ListaContenedoresExpo](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaDepositos | Typed | XSD · HTTP · write | No | Rustdoc | [ListaDepositos](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaDetallada | Typed | XSD · HTTP · write | No | Rustdoc | [ListaDetallada](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaSumaria | Typed | XSD · HTTP · write | No | Rustdoc | [ListaSumaria](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaSumariaContenedores | Typed | XSD · HTTP · write | No | Rustdoc | [ListaSumariaContenedores](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaSumariaLineaMercaderia | Typed | XSD · HTTP · write | No | Rustdoc | [ListaSumariaLineaMercaderia](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaSumariaNoRel | Typed | XSD · HTTP · write | No | Rustdoc | [ListaSumariaNoRel](../src/services/wutidestinaciones.rs) |
 | wutidestinaciones | ListaSumariaNroVuelo | Typed | XSD · HTTP · read | No | Rustdoc | [ListaSumariaNroVuelo](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaSumariaSoloCaratula | Typed | XSD · HTTP · read | No | Rustdoc | [ListaSumariaSoloCaratula](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaSumariaTitulos | Typed | XSD · HTTP · read | No | Rustdoc | [ListaSumariaTitulos](../src/services/wutidestinaciones.rs) |
-| wutidestinaciones | ListaTitulo | Typed | XSD · HTTP · read | No | Rustdoc | [ListaTitulo](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaSumariaSoloCaratula | Typed | XSD · HTTP · write | No | Rustdoc | [ListaSumariaSoloCaratula](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaSumariaTitulos | Typed | XSD · HTTP · write | No | Rustdoc | [ListaSumariaTitulos](../src/services/wutidestinaciones.rs) |
+| wutidestinaciones | ListaTitulo | Typed | XSD · HTTP · write | No | Rustdoc | [ListaTitulo](../src/services/wutidestinaciones.rs) |
 | wutidestinaciones | PndListaContenedores | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaContenedores](../src/services/wutidestinaciones.rs) |
 | wutidestinaciones | PndListaContenedoresConFecha | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaContenedoresConFecha](../src/services/wutidestinaciones.rs) |
 | wutidestinaciones | PndListaDeposito | Typed | XSD · HTTP · read | No | Rustdoc | [PndListaDeposito](../src/services/wutidestinaciones.rs) |

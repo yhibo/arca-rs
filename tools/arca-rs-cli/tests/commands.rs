@@ -58,6 +58,20 @@ fn exact_catalog_and_minimal_installation() {
 }
 
 #[test]
+fn digital_notices_and_consuming_pending_items_are_not_plain_reads() {
+    for (service, method, effect) in [
+        ("wsrgiva", "consultarConstanciaPorLote_v2", "write"),
+        ("wutidestinaciones", "ListaDetallada", "write"),
+        ("wutidestinaciones", "PndListaDetallada", "read"),
+    ] {
+        let output = run(&["status", service, method], b"");
+        assert!(output.status.success());
+        let row: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert!(row["local"].as_str().unwrap().ends_with(effect));
+    }
+}
+
+#[test]
 fn batch_validates_every_row_before_output() {
     let data=br#"{"ver":1,"fecha":"2020-10-13","cuit":30000000007,"ptoVta":10,"tipoCmp":1,"nroCmp":94,"importe":12100,"moneda":"DOL","ctz":65,"tipoDocRec":80,"nroDocRec":20000000001,"tipoCodAut":"E","codAut":70417054367476}"#;
     let out = run(&["qr", "encode"], data);

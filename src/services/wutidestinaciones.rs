@@ -1,3 +1,6 @@
+//! The ten detail lookups in section b of the [manual](https://www.arca.gob.ar/genericos/documentos/ManualDesarrollo_WutiDestinaciones.pdf#page=11)
+//! can remove notifications from the pending queue. Reconcile uncertain outcomes.
+//!
 //! Typed wutidestinaciones requests and responses. Submit a request with [crate::Client::execute].
 // Generated from a pinned schema. See docs/sources.md for provenance.
 
@@ -1058,14 +1061,14 @@ record!(WsDummyResponse "WsDummyResponse" [] {
 } []);
 
 operation!(ListaSumariaNroVuelo => ListaSumariaNroVueloResponse, "ListaSumariaNroVuelo", "m:ListaSumariaNroVuelo", "ListaSumariaNroVueloResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaSumariaNroVuelo", true, false);
-operation!(ListaSumariaNoRel => ListaSumariaNoRelResponse, "ListaSumariaNoRel", "m:ListaSumariaNoRel", "ListaSumariaNoRelResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaSumariaNoRel", true, false);
-operation!(ListaSumariaSoloCaratula => ListaSumariaSoloCaratulaResponse, "ListaSumariaSoloCaratula", "m:ListaSumariaSoloCaratula", "ListaSumariaSoloCaratulaResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaSumariaSoloCaratula", true, false);
-operation!(ListaSumariaTitulos => ListaSumariaTitulosResponse, "ListaSumariaTitulos", "m:ListaSumariaTitulos", "ListaSumariaTitulosResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaSumariaTitulos", true, false);
-operation!(ListaSumariaContenedores => ListaSumariaContenedoresResponse, "ListaSumariaContenedores", "m:ListaSumariaContenedores", "ListaSumariaContenedoresResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaSumariaContenedores", true, false);
-operation!(ListaSumariaLineaMercaderia => ListaSumariaLineaMercaderiaResponse, "ListaSumariaLineaMercaderia", "m:ListaSumariaLineaMercaderia", "ListaSumariaLineaMercaderiaResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaSumariaLineaMercaderia", true, false);
-operation!(ListaSumaria => ListaSumariaResponse, "ListaSumaria", "m:ListaSumaria", "ListaSumariaResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaSumaria", true, false);
-operation!(ListaContenedoresExpo => ListaContenedoresExpoResponse, "ListaContenedoresExpo", "m:ListaContenedoresExpo", "ListaContenedoresExpoResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaContenedoresExpo", true, false);
-operation!(ListaDetallada => ListaDetalladaResponse, "ListaDetallada", "m:ListaDetallada", "ListaDetalladaResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaDetallada", true, false);
+operation!(ListaSumariaNoRel => ListaSumariaNoRelResponse, "ListaSumariaNoRel", "m:ListaSumariaNoRel", "ListaSumariaNoRelResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaSumariaNoRel", true, true);
+operation!(ListaSumariaSoloCaratula => ListaSumariaSoloCaratulaResponse, "ListaSumariaSoloCaratula", "m:ListaSumariaSoloCaratula", "ListaSumariaSoloCaratulaResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaSumariaSoloCaratula", true, true);
+operation!(ListaSumariaTitulos => ListaSumariaTitulosResponse, "ListaSumariaTitulos", "m:ListaSumariaTitulos", "ListaSumariaTitulosResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaSumariaTitulos", true, true);
+operation!(ListaSumariaContenedores => ListaSumariaContenedoresResponse, "ListaSumariaContenedores", "m:ListaSumariaContenedores", "ListaSumariaContenedoresResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaSumariaContenedores", true, true);
+operation!(ListaSumariaLineaMercaderia => ListaSumariaLineaMercaderiaResponse, "ListaSumariaLineaMercaderia", "m:ListaSumariaLineaMercaderia", "ListaSumariaLineaMercaderiaResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaSumariaLineaMercaderia", true, true);
+operation!(ListaSumaria => ListaSumariaResponse, "ListaSumaria", "m:ListaSumaria", "ListaSumariaResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaSumaria", true, true);
+operation!(ListaContenedoresExpo => ListaContenedoresExpoResponse, "ListaContenedoresExpo", "m:ListaContenedoresExpo", "ListaContenedoresExpoResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaContenedoresExpo", true, true);
+operation!(ListaDetallada => ListaDetalladaResponse, "ListaDetallada", "m:ListaDetallada", "ListaDetalladaResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaDetallada", true, true);
 operation!(PndListaSumariaConFecha => PndListaSumariaConFechaResponse, "PndListaSumariaConFecha", "m:PndListaSumariaConFecha", "PndListaSumariaConFechaResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/PndListaSumariaConFecha", true, false);
 operation!(PndListaSumaria => PndListaSumariaResponse, "PndListaSumaria", "m:PndListaSumariaSinFecha", "PndListaSumariaSinFechaResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/PndListaSumariaSinFecha", true, false);
 operation!(PndListaDetalladaConFecha => PndListaDetalladaConFechaResponse, "PndListaDetalladaConFecha", "m:PndListaDetalladaConFecha", "PndListaDetalladaConFechaResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/PndListaDetalladaConFecha", true, false);
@@ -1076,8 +1079,8 @@ operation!(PndListaContenedoresConFecha => PndListaContenedoresConFechaResponse,
 operation!(PndListaContenedores => PndListaContenedoresResponse, "PndListaContenedores", "m:PndListaContenedoresSinFecha", "PndListaContenedoresSinFechaResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/PndListaContenedoresSinFecha", true, false);
 operation!(PndListaDepositoConFecha => PndListaDepositoConFechaResponse, "PndListaDepositoConFecha", "m:PndListaDepositoConFecha", "PndListaDepositoConFechaResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/PndListaDepositoConFecha", true, false);
 operation!(PndListaDeposito => PndListaDepositoResponse, "PndListaDeposito", "m:PndListaDepositoSinFecha", "PndListaDepositoSinFechaResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/PndListaDepositoSinFecha", true, false);
-operation!(ListaTitulo => ListaTituloResponse, "ListaTitulo", "m:ListaTitulo", "ListaTituloResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaTitulo", true, false);
-operation!(ListaDepositos => ListaDepositosResponse, "ListaDepositos", "m:ListaDepositos", "ListaDepositosResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaDepositos", true, false);
+operation!(ListaTitulo => ListaTituloResponse, "ListaTitulo", "m:ListaTitulo", "ListaTituloResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaTitulo", true, true);
+operation!(ListaDepositos => ListaDepositosResponse, "ListaDepositos", "m:ListaDepositos", "ListaDepositosResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ListaDepositos", true, true);
 operation!(ConsultaDesconsolidacion => ConsultaDesconsolidacionResponse, "ConsultaDesconsolidacion", "m:ConsultaDesconsolidacion", "ConsultaDesconsolidacionResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ConsultaDesconsolidacion", true, false);
 operation!(ConsultaPorContenedor => ConsultaPorContenedorResponse, "ConsultaPorContenedor", "m:ConsultaPorContenedor", "ConsultaPorContenedorResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ConsultaPorContenedor", true, false);
 operation!(ConsultaPorNroSalida => ConsultaPorNroSalidaResponse, "ConsultaPorNroSalida", "m:ConsultaPorNroSalida", "ConsultaPorNroSalidaResponse", "ar.gov.afip.dia.serviciosweb.wutiDestinaciones/ConsultaPorNroSalida", true, false);

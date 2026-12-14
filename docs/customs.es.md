@@ -15,10 +15,12 @@ arca-rs = { version = "0.1", default-features = false, features = ["customs"] }
 |---|---|
 | Local | 248 operaciones, 248 pares de XML sintéticos y 574 casos XML adicionales. Las [pruebas de contrato](../src/contracts.rs) ejercitan HTTP local, WSAA simulado cuando corresponde, las reglas de envío y la decodificación de la respuesta. |
 | Homologación pública | Se decodificaron 24 respuestas de estado y la de `GetVersion` de ENYSA. En [14 respuestas de estado](services.md#component-reports), al menos un componente informó un valor distinto de `OK`. Verificá la disponibilidad antes de operar. |
-| Homologación con WSAA | No se registraron operaciones de negocio. Las 160 consultas autenticadas y las 63 posibles escrituras siguen pendientes de verificación con el perfil correspondiente. |
+| Homologación con WSAA | No se registraron operaciones de negocio. En 0.1.0 se informaron 160 lecturas autenticadas y 63 posibles escrituras. La revisión actual identifica 150 y 73 respectivamente. Todas requieren un perfil habilitado. |
 | Producción | Ninguna llamada. |
 
 [Resultados por servicio](services.md#customs) · [Matriz de operaciones](coverage.md) · [Manuales, WSDL y nombres de WSAA](sources.md)
+
+**Consumo de novedades.** En `wutidestinaciones` los diez métodos de detalle del [punto b, páginas 11 y 12](https://www.arca.gob.ar/genericos/documentos/ManualDesarrollo_WutiDestinaciones.pdf#page=11) pueden retirar la novedad de la lista pendiente por lugar operativo o CUIT. Guardá la clave y el ámbito de consulta antes de invocarlos. Si perdés la respuesta, conciliá sin reenvío automático. Los métodos `Pnd*` consultan la lista de pendientes.
 
 ## Elegí una operación
 

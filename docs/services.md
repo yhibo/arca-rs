@@ -74,7 +74,7 @@ The last five columns partition the implemented operations by homologación evid
 | [wgestabref](../src/services/wgestabref.rs) | Tablas de referencia MARIA | 13/13 | 0 | 36 | 1 | 0 | 0 | 0 | 12 |
 | [wgestiendaslibres](../src/services/wgestiendaslibres.rs) | Stock en tiendas libres | 17/17 | 11 | 73 | 1 | 0 | 0 | 0 | 16 |
 | [wssv](../src/services/wssv.rs) | Seguimiento vehicular | 7/7 | 3 | 15 | 1 | 0 | 0 | 0 | 6 |
-| [wutidestinaciones](../src/services/wutidestinaciones.rs) | Destinaciones aduaneras | 27/27 | 0 | 78 | 1 | 0 | 0 | 0 | 26 |
+| [wutidestinaciones](../src/services/wutidestinaciones.rs) | Destinaciones aduaneras | 27/27 | 10 | 78 | 1 | 0 | 0 | 0 | 26 |
 | [wutigopdeclaraciones](../src/services/wutigopdeclaraciones.rs) | Grandes operadores | 10/10 | 0 | 27 | 1 | 0 | 0 | 0 | 9 |
 
 ## tax
@@ -95,7 +95,7 @@ The last five columns partition the implemented operations by homologación evid
 | [wscta](../src/services/wscta.rs) | Certificados DNRPA | 4/4 | 2 | 7 | 0 | 0 | 1 | 0 | 3 |
 | [wsddjj](../src/services/wsddjj.rs) | Presentación de declaraciones juradas | 3/3 | 1 | 5 | 1 | 0 | 0 | 0 | 2 |
 | [wsicdb](../src/services/wsicdb.rs) | Registro de beneficios fiscales de créditos y débitos | 8/8 | 0 | 17 | 1 | 2 | 0 | 3 | 2 |
-| [wsrgiva](../src/services/wsrgiva.rs) | Régimen de percepción de IVA | 2/2 | 0 | 4 | 1 | 0 | 0 | 0 | 1 |
+| [wsrgiva](../src/services/wsrgiva.rs) | Régimen de percepción de IVA | 2/2 | 1 | 4 | 1 | 0 | 0 | 0 | 1 |
 
 ## invoicing
 

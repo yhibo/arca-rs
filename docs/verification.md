@@ -6,6 +6,8 @@
 
 The SDK implements **805 of 811 named operations** discovered in public sources. **233 of 243** distinct operations with reported outcomes passed in homologación. The successful checks include **63** public reads and **170** authenticated operations across **25** service modules. The latter include WSAA login, WSFE queries, [two registry checks](#registry-checks) and [reference catalogs](#expanded-catalog-results) for agriculture, tax and invoicing. The run also included **34 private checks** and [**107 synthetic checks**](#synthetic-lookups). This brings the total to **384** distinct operations attempted. There are 243 published pass or fail results. No live invoice submission, other fiscal write or production API was tested. Do not treat this snapshot as clearance for fiscal use.
 
+**Development update.** The historical counts below use the original classifications. The [current matrix](coverage.md) treats WSRGIVA batch lookup and ten customs detail methods as possible writes because they may notify taxpayers or consume pending events. Of 421 uncalled operations, the revised classification yields 188 reads and 233 possible writes.
+
 ## What each count establishes
 
 | Layer | Result | Evidence and limits |

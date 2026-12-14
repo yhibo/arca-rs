@@ -15,10 +15,12 @@ arca-rs = { version = "0.1", default-features = false, features = ["customs"] }
 |---|---|
 | Local | 248 operations, 248 synthetic XML pairs and 574 additional XML cases. The [contract tests](../src/contracts.rs) exercise local HTTP, simulated WSAA where required, dispatch rules and response decoding. |
 | Public homologación | 24 status calls and ENYSA’s `GetVersion` returned decodable responses. In [14 status replies](services.md#component-reports) at least one component reported a value other than `OK`. Check the service before relying on it. |
-| Authenticated homologación | Zero business calls recorded. All 160 authenticated reads and 63 possible writes still need role-specific verification. |
+| Authenticated homologación | Zero business calls recorded. The 0.1.0 snapshot listed 160 authenticated reads and 63 potential writes. The current classification yields 150 and 73 respectively. All need role-specific verification. |
 | Production | Zero calls. |
 
 [Service counts](services.md#customs) · [Operation matrix](coverage.md) · [Manuals, WSDLs and WSAA names](sources.md)
+
+**Pending notifications.** The ten `wutidestinaciones` detail methods in [section b, pages 11–12](https://www.arca.gob.ar/genericos/documentos/ManualDesarrollo_WutiDestinaciones.pdf#page=11) can consume pending items for a location or taxpayer. Save the lookup key and scope before invoking them. Reconcile lost replies before considering a repeat call. The `Pnd*` methods list pending items.
 
 ## Choose an operation
 

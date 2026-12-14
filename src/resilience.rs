@@ -1,6 +1,7 @@
 //! Opt-in deadlines and bounded retries for read-only SOAP operations.
 //!
-//! The sealed binding decides whether the request is eligible. The deadline
+//! Automatic retries require an explicitly reviewed WSFEv1 read. A single
+//! attempt can bound any read-only SOAP operation. The deadline
 //! includes time spent authenticating, waiting and transferring data. Each
 //! attempt goes through the normal permission and credential checks.
 //!
@@ -73,6 +74,12 @@ pub struct Attempt {
 }
 
 impl ReadPolicy {
+    /// Whether this binding was reviewed for automatic retries. Newly added
+    /// operations and other service families require separate review.
+    pub fn supports_retry<R: Operation>() -> bool {
+        !R::ROUTE.write && reviewed(R::ROUTE.service.id, R::NAME)
+    }
+
     /// Use a single budget and an exponentially increasing delay between attempts.
     ///
     /// # Errors
@@ -112,7 +119,7 @@ impl ReadPolicy {
     /// A scheduled retry revalidates access. No payload is sent to the callback.
     ///
     /// # Errors
-    /// Rejects writes before authentication. Returns the last SDK error when
+    /// Rejects writes and unreviewed retries before authentication. Returns the last SDK error when
     /// the next delay will not fit, or [`Error::Timeout`] on deadline expiry.
     pub async fn observe<R: Operation>(
         &self,
@@ -122,6 +129,9 @@ impl ReadPolicy {
     ) -> Result<R::Response, Error> {
         if R::ROUTE.write {
             return Err(Error::Configuration("read policy rejects writes"));
+        }
+        if self.attempts > 1 && !Self::supports_retry::<R>() {
+            return Err(Error::Configuration("read not reviewed for retry"));
         }
         let deadline = Instant::now()
             .checked_add(self.budget)
@@ -168,6 +178,41 @@ impl ReadPolicy {
             delay = delay.saturating_mul(2);
         }
     }
+}
+
+fn reviewed(service: &str, operation: &str) -> bool {
+    service == "wsfev1"
+        && matches!(
+            operation,
+            "FECAEAConsultar"
+                | "FECAEASinMovimientoConsultar"
+                | "FECompConsultar"
+                | "FECompTotXRequest"
+                | "FECompUltimoAutorizado"
+                | "FEDummy"
+                | "FEParamGetActividades"
+                | "FEParamGetCondicionIvaReceptor"
+                | "FEParamGetCotizacion"
+                | "FEParamGetPtosVenta"
+                | "FEParamGetTiposCbte"
+                | "FEParamGetTiposConcepto"
+                | "FEParamGetTiposDoc"
+                | "FEParamGetTiposIva"
+                | "FEParamGetTiposMonedas"
+                | "FEParamGetTiposOpcional"
+                | "FEParamGetTiposPaises"
+                | "FEParamGetTiposTributos"
+        )
+}
+
+#[cfg(test)]
+#[test]
+fn retries_require_a_reviewed_service_and_operation_pair() {
+    assert!(reviewed("wsfev1", "FEDummy"));
+    assert!(!reviewed("wsfev1", "FECAESolicitar"));
+    assert!(!reviewed("wsfev1", "FEParamGetUnknown"));
+    assert!(!reviewed("unreviewed", "FEDummy"));
+    assert!(!reviewed("wsrgiva", "consultarConstanciaPorLote_v2"));
 }
 
 fn classify(error: &Error, sent: bool) -> (Outcome, bool) {

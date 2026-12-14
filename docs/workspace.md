@@ -50,6 +50,8 @@ Local tests use synthetic data. The [matrix](coverage.md) records which methods 
 
 ## Time-bounded reads
 
+Automatic retries are restricted to 18 reviewed WSFEv1 reads. Check `ReadPolicy::supports_retry::<R>()` before opting in. For other SOAP reads use a single attempt. A WSRGIVA batch consultation can trigger a digital notification and is excluded even from single-attempt reads.
+
 Enable `resilience` on `arca-rs` and use `ReadPolicy::new(3, Duration::from_secs(8), Duration::from_millis(200))?` for up to three attempts in eight seconds. The delay increases from 200 to 400 ms. The deadline includes preparation, WSAA and backoff. `policy.execute(&client, &request).await` rejects writes before authentication. `policy.observe` also accepts a synchronous callback that receives only attempt metadata. Correlate events using an opaque identifier and avoid blocking the runtime.
 
 The policy retries connection failures, transfer errors, read timeouts and HTTP 502 or 504. It stops on preparation errors, SOAP faults, 429, 503 or a typed business reply. Cancelling prevents further attempts. A shared WSAA login already in flight can finish. `Client::execute` retains its single-send behavior. SETI has its own client.

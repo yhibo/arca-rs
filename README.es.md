@@ -194,7 +194,7 @@ El límite de un intento se aplica a cada instancia de la factura. Tu aplicació
 
 | Alcance | Resultado |
 |---|---|
-| Pruebas por operación | [805 de 805 operaciones implementadas](docs/services.md) tienen una prueba local exitosa. Se simularon las 222 operaciones que podrían modificar datos. |
+| Pruebas por operación | [805 de 805 operaciones implementadas](docs/services.md) tienen una prueba local exitosa. La política actual identifica 233 posibles escrituras, todas simuladas. [Cambios en IVA y Aduana](docs/coverage.md). |
 | Pruebas locales | La [medición de 0.1.0](docs/verification.md#quality-gates) registra 917 pruebas exitosas. Es anterior a los nuevos paquetes del workspace. |
 | Homologación | **233 operaciones distintas pasaron las pruebas**. Se verificaron 63 consultas públicas, el inicio de sesión en WSAA, 11 consultas de WSFE, [156 catálogos más](docs/verification.md#expanded-catalog-results) de agro, impuestos y facturación y [2 consultas de padrón](docs/verification.md#registry-checks) con A100 y A4. En [14 respuestas de estado](docs/services.md#component-reports), al menos un componente devolvió un valor distinto de OK. |
 | Pendientes | Fallaron 2 consultas públicas. No se pudieron validar 2 [listas del emisor](docs/verification.md#issuer-configuration) ni 6 catálogos adicionales. Se contabilizan por separado 34 pruebas privadas y [107 pruebas sintéticas](docs/verification.md#synthetic-lookups). Quedan 421 operaciones implementadas sin llamadas registradas en homologación. |

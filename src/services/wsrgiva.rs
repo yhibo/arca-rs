@@ -1,3 +1,7 @@
+//! The batch consultation may notify the taxpayer digitally. Reconcile an
+//! uncertain outcome before deciding whether to repeat it.
+//! [ARCA manual, page 8](https://www.arca.gob.ar/ws/documentacion/manuales/manualdesarrolladorWSRGIVA.pdf#page=8).
+//!
 //! Typed wsrgiva requests and responses. Submit a request with [crate::Client::execute].
 // Generated from a pinned schema. See docs/sources.md for provenance.
 
@@ -25,6 +29,7 @@ record!(DummyResponseData "DummyResponse" [] {
     dbserver: String => "dbserver",
 } []);
 
+// The consultation can trigger a digital notification. See the ARCA manual `2.2.
 record!(ConsultarConstanciaPorLoteV2 "consultarConstanciaPorLote_v2Request" ["authRequest" => "open", "token" => "nestedtoken", "sign" => "nestedsign", "cuitRepresentada" => "nestedcuit", "authRequest" => "close"] {
     datos_transaccion_array: DatosTransaccionArrayType => "datosTransaccionArray",
 } []);
@@ -63,4 +68,4 @@ record!(ConstanciaType "ConstanciaType" [] {
 } []);
 
 operation!(Dummy => DummyResponse, "dummy", "", "dummyResponse", "http://impl.service.wsrgiva.afip.gov.ar/RegimenPercepcionIVAService/dummy", false, false);
-operation!(ConsultarConstanciaPorLoteV2 => ConsultarConstanciaPorLoteV2Response, "consultarConstanciaPorLote_v2", "m:consultarConstanciaPorLote_v2Request", "consultarConstanciaPorLote_v2Response", "http://impl.service.wsrgiva.afip.gov.ar/RegimenPercepcionIVAService/consultarConstanciaPorLote_v2", true, false);
+operation!(ConsultarConstanciaPorLoteV2 => ConsultarConstanciaPorLoteV2Response, "consultarConstanciaPorLote_v2", "m:consultarConstanciaPorLote_v2Request", "consultarConstanciaPorLote_v2Response", "http://impl.service.wsrgiva.afip.gov.ar/RegimenPercepcionIVAService/consultarConstanciaPorLote_v2", true, true);

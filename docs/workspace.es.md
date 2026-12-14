@@ -50,6 +50,8 @@ Las pruebas locales usan datos sintéticos. La [matriz](coverage.md) indica qué
 
 ## Lecturas con presupuesto de tiempo
 
+Solo se admiten reintentos en 18 lecturas revisadas de WSFEv1. Consultá `ReadPolicy::supports_retry::<R>()`. Usá un solo intento para las demás lecturas SOAP. La consulta por lote de WSRGIVA puede generar una comunicación digital y se excluye incluso con un solo intento.
+
 Activá `resilience` en `arca-rs` y usá `ReadPolicy::new(3, Duration::from_secs(8), Duration::from_millis(200))?` para permitir hasta tres intentos en ocho segundos. La espera crece de 200 a 400 ms. El plazo incluye la preparación, WSAA y la espera. `policy.execute(&client, &request).await` rechaza escrituras antes de autenticarse. `policy.observe` recibe además una función síncrona para registrar solo metadatos de cada intento. Usá un identificador opaco para correlacionar eventos y evitá bloquear el runtime.
 
 El mecanismo reintenta fallos de conexión, transporte o tiempo de espera de una lectura y HTTP 502 o 504. Termina ante un error de preparación, un fallo SOAP, un 429, un 503 o una respuesta de negocio. Cancelar impide nuevos intentos. Un login compartido de WSAA que ya empezó puede terminar. `Client::execute` conserva el comportamiento original de un envío. SETI mantiene su propio cliente.
