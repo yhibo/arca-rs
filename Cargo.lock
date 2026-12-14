@@ -68,6 +68,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "arca-rs-registry"
+version = "0.1.0"
+dependencies = [
+ "arca-rs",
+ "thiserror",
+]
+
+[[package]]
 name = "async-trait"
 version = "0.1.92"
 source = "registry+https://github.com/rust-lang/crates.io-index"
