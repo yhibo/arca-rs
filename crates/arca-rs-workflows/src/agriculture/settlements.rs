@@ -1,6 +1,8 @@
 //! Match settlement headers and selected original-document references.
 //! A returned CAE identifies a candidate for further reconciliation. This
-//! module does not validate its legal effect, dates, totals or item amounts.
+//! module does not validate its legal effect, dates or item amounts.
+//! Use [`totals`] separately to reconcile the economic summary.
+pub mod totals;
 use super::{Cuit, Error, Settlement, id, wslca, wslsp, wsltv, wslum};
 use std::collections::BTreeSet;
 

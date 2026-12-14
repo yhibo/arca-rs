@@ -4,6 +4,9 @@ use super::{Cuit, Error, Waybill, cpe, fmt, id};
 use crate::transition::Grant;
 use arca_rs::Environment;
 
+mod destination;
+pub use destination::OriginDecision;
+
 // Manual §3.1, pp. 212–214. Use the reviewed catalog as an additional
 // restriction. The manual gives inconsistent widths for derivative CTGs.
 const ROAD: i16 = 74;
