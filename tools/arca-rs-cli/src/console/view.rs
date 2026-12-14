@@ -90,7 +90,7 @@ fn align(a: &str, b: &str, w: usize) -> String {
     if b.width() + 4 >= w {
         return clip(a, w);
     }
-    format!("{}{b}", pad(a, w - b.width()))
+    format!("{} {b}", pad(a, w - b.width() - 1))
 }
 
 fn wrap(s: &str, width: usize) -> Vec<String> {
@@ -584,7 +584,9 @@ impl Frame {
         let menu = app.menu();
         let s = &app.summary;
         let first = read(s, "profile").is_empty();
-        let counts = if first {
+        let counts = if first && self.width < 64 {
+            "Elegí cómo empezar.".into()
+        } else if first {
             "Elegí tu ambiente. Podés cambiar de perfil en cualquier momento.".into()
         } else {
             let count = |key: &str, label: &str| {
@@ -607,7 +609,18 @@ impl Frame {
                 "Inicio"
             },
         );
-        self.line(Tone::Normal, counts);
+        if self.width < 56 && !first {
+            self.line(
+                Tone::Normal,
+                format!(
+                    "{} comprob.  ·  {} clientes",
+                    read(s, "invoice_count"),
+                    read(s, "contact_count")
+                ),
+            );
+        } else {
+            self.line(Tone::Normal, counts);
+        }
         if self.room() > menu.len() {
             self.space();
         }
@@ -755,12 +768,46 @@ impl Frame {
             } else {
                 value = field.review();
             }
-            self.selected(active, &format!("{}  {value}", pad(field.label, label)));
+            let name = if field.label.width() <= label {
+                field.label
+            } else {
+                match field.name {
+                    "alias" => "Nombre",
+                    "issuer" => "CUIT",
+                    "point" => "Punto",
+                    "cert" => "Cert. PEM",
+                    "key" => "Clave PEM",
+                    "encrypted" => "Clave",
+                    "document_type" => "Tipo doc.",
+                    "vat_status" => "IVA",
+                    "issue_date" => "Fecha",
+                    "unit_price" => "Precio",
+                    "attest" => "Condición",
+                    "path" => "Archivo",
+                    _ => field.label,
+                }
+            };
+            self.selected(active, &format!("{}  {value}", pad(name, label)));
         }
         if self.room() > 1 {
             self.space();
         }
-        self.line(Tone::Brand, f.hint);
+        let hint = if f.hint.width() <= self.width {
+            f.hint
+        } else if f.is_choice() {
+            "← y → cambian la opción."
+        } else {
+            match f.name {
+                "cert" | "key" => "Ruta absoluta al archivo PEM.",
+                "point" => "Punto de venta de 1 a 99998.",
+                "issuer" => "CUIT de 11 dígitos.",
+                "issue_date" | "start" | "end" | "due" => "AAAAMMDD o DD/MM/AAAA.",
+                "customer_name" => "Nombre o F2 para abrir agenda.",
+                "unit_price" => "Sin miles. Ejemplo 9500,50.",
+                _ => f.hint,
+            }
+        };
+        self.line(Tone::Brand, hint);
         match form.goal {
             Goal::Customer if form.source.is_empty() => {
                 "Enter Sigue  F2 Agenda  F5 Revisar  Esc Atrás"
@@ -899,15 +946,19 @@ impl Frame {
                 "HOMOLOGACIÓN  /  Prueba"
             },
         );
-        self.line(
-            Tone::Section,
-            format!(
-                "{}  ·  {} {}",
-                read(&p.source, "id"),
-                read(&p.source, "currency"),
-                read(&p.source, "total")
-            ),
+        let id = read(&p.source, "id");
+        let amount = format!(
+            "{} {}",
+            read(&p.source, "currency"),
+            read(&p.source, "total")
         );
+        let summary = format!("{id}  ·  {amount}");
+        if summary.width() <= self.width {
+            self.line(Tone::Section, summary);
+        } else {
+            self.line(Tone::Normal, id);
+            self.line(Tone::Section, amount);
+        }
         self.line(
             Tone::Normal,
             format!("Para  ·  {}", read(invoice, "customer_name")),
@@ -1017,6 +1068,57 @@ pub(super) fn max_scroll(p: &Page, (w, h): (usize, usize)) -> usize {
         .saturating_sub(h.min(60).saturating_sub(6))
 }
 
+fn compact_footer(screen: &Screen) -> &'static str {
+    match screen {
+        Screen::Home(_) => "↑↓ Elegir  Enter Abrir  Q Salir",
+        Screen::Hub(_, _) => "↑↓ Elegir  Enter Abrir  Esc",
+        Screen::Form(form) => match form.goal {
+            Goal::Customer if form.source.is_empty() => "F2 Agenda  F5 Revisar  Esc Atrás",
+            Goal::Item => "F3 Plantilla  F5 Agregar  Esc",
+            Goal::Series | Goal::Lookup | Goal::Rate | Goal::Recent => "F5 Consultar  Esc Atrás",
+            _ => "↑↓ Campo  F5 Revisar  Esc Atrás",
+        },
+        Screen::Table(table) if table.searching => "Enter Aplicar  Esc Limpiar",
+        Screen::Table(table) => match table.kind {
+            Kind::Items => "Enter Revisar A + E Editar B −",
+            Kind::Categories => "Enter Detalle  S Simular  Esc",
+            Kind::Contacts | Kind::Templates => "N Alta E Editar B Baja F Factura",
+            Kind::Profiles => "Enter Usar N Alta V WSAA B Copia",
+            _ => "Enter Ver  / Filtrar  Esc Atrás",
+        },
+        Screen::Page(Page {
+            intent: Intent::Issue(approval),
+            ..
+        }) if approval.input.is_some() => "Enter Enviar a ARCA  Esc Volver",
+        Screen::Page(Page {
+            intent: Intent::Issue(_),
+            ..
+        }) => "Fin Revisar  E Confirmar  Esc",
+        Screen::Page(Page {
+            intent: Intent::Confirm(action),
+            ..
+        }) if action.get(1).is_some_and(|a| a == "reconcile") => "S Conciliar con ARCA  Esc Volver",
+        Screen::Page(Page {
+            intent: Intent::Confirm(_),
+            ..
+        }) => "S Confirmar  Esc Volver",
+        Screen::Page(Page {
+            intent: Intent::Access,
+            ..
+        }) => "V Vincular  R Actualizar  Esc",
+        Screen::Page(p) if p.source["invoice"].is_object() => match p.source["state"].as_str() {
+            Some("pending" | "conflict") => "X Conciliar  L Consultar  Esc",
+            Some("rejected") => "K Corregir  L Consultar  Esc",
+            _ => "P PDF  R Repetir  Esc Volver",
+        },
+        Screen::Page(Page {
+            intent: Intent::Saved,
+            ..
+        }) => "Enter Inicio  V WSAA  H Guía",
+        _ => "↑↓ Leer  Esc Volver",
+    }
+}
+
 pub(super) fn render(app: &App<'_>, cols: usize, height: usize) -> Frame {
     let width = cols.saturating_sub(3).min(112);
     let left = cols.saturating_sub(width) / 2;
@@ -1057,7 +1159,16 @@ pub(super) fn render(app: &App<'_>, cols: usize, height: usize) -> Frame {
     } else {
         Tone::Brand
     };
-    frame.line(accent, align(&identification, env, width));
+    let heading = if width < 50 && !profile.is_empty() {
+        align(
+            &profile,
+            &format!("PV {}  {env}", read(s, "point_of_sale")),
+            width,
+        )
+    } else {
+        align(&identification, env, width)
+    };
+    frame.line(accent, heading);
     frame.line(Tone::Brand, "─".repeat(width));
     let footer = match app.current() {
         Screen::Home(pos) => frame.menu(app, *pos),
@@ -1074,7 +1185,11 @@ pub(super) fn render(app: &App<'_>, cols: usize, height: usize) -> Frame {
     } else {
         frame.line(Tone::Warning, format!("! {}", app.notice));
     }
-    frame.line(Tone::Section, footer);
+    if footer.width() > width {
+        frame.line(Tone::Section, compact_footer(app.current()));
+    } else {
+        frame.line(Tone::Section, footer);
+    }
     if !app.notice.is_empty() && app.notice.width() + 2 > width {
         let note = wrap(&app.notice, width - 2);
         if let Some(next) = note.get(1) {
@@ -1084,6 +1199,9 @@ pub(super) fn render(app: &App<'_>, cols: usize, height: usize) -> Frame {
         frame.line(
             Tone::Normal,
             match env {
+                "SIMULACIÓN" if width < 42 => "Simulación · Sin validez fiscal",
+                "PRODUCCIÓN" if width < 65 => "Producción · Emisión fiscal",
+                "HOMOLOGACIÓN" if width < 36 => "Prueba · Sin validez fiscal",
                 "SIMULACIÓN" => "Solo en este equipo · Sin validez fiscal",
                 "PRODUCCIÓN" => "Producción · Los comprobantes autorizados tienen validez fiscal",
                 "HOMOLOGACIÓN" => "ARCA de prueba · Sin validez fiscal",

@@ -886,3 +886,42 @@ fn invalid_approval_or_unmatched_series_never_reach_confirmation() {
         assert!(matches!(app.current(),Screen::Table(t) if t.kind==Kind::Items));
     }
 }
+
+#[test]
+fn approval_keeps_entire_code_amount_and_destination_at_minimum_and_plain_widths() {
+    for (width, height) in [(35, 11), (90, 20)] {
+        let mut controller = |action: &[String]| {
+            let mut data = remote_mock("production", action)?;
+            if action.get(3).is_some_and(|cmd| cmd == "create-json") {
+                data["total"] = "9999999999999.99".into();
+            }
+            Ok(data)
+        };
+        let mut app = App::start(&mut controller).unwrap();
+        app.viewport = (width, height);
+        basic(&mut app);
+        press(&mut app, &[Code::End, Code::Char('e')]);
+        let frame = view::render(&app, width, height);
+        assert!(frame.lines.len() <= height);
+        assert!(frame.lines.iter().all(|line| line.text.width() <= width));
+        let lines = frame
+            .lines
+            .iter()
+            .map(|row| row.text.as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        for text in [
+            APPROVAL,
+            "PRODUCCIÓN",
+            "PV 8",
+            REMOTE_ID,
+            "9999999999999.99",
+            "Enviar a ARCA",
+        ] {
+            assert!(lines.contains(text), "{text} must fit at {width}×{height}");
+        }
+        type_code(&mut app, APPROVAL);
+        let (x, y) = view::render(&app, width, height).cursor.unwrap();
+        assert!(x < width && y < height);
+    }
+}
