@@ -22,12 +22,16 @@ dbg_macro = "deny"
 todo = "deny"
 unimplemented = "deny"
 
+[features]
+default = ["deadpool"]
+deadpool = ["dep:bytes", "dep:deadpool-postgres", "dep:tokio", "dep:tokio-postgres"]
+
 [dependencies]
 arca-rs = { version = "0.1.0", path = "../..", default-features = false }
-bytes = { version = "1.12.2", default-features = false }
-deadpool-postgres = { version = "0.15", default-features = false }
-tokio = { version = "1.54.2", features = ["time"] }
-tokio-postgres = { version = "0.7.19", features = ["with-uuid-1"] }
+bytes = { optional = true, version = "1.12.2", default-features = false }
+deadpool-postgres = { optional = true, version = "0.15", default-features = false }
+tokio = { optional = true, version = "1.54.2", features = ["time"] }
+tokio-postgres = { optional = true, version = "0.7.19", features = ["with-uuid-1"] }
 uuid = { version = "1", default-features = false }
 
 [dev-dependencies]

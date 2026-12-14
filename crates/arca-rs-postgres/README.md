@@ -6,7 +6,7 @@ Share encrypted WSAA tickets across processes with one PostgreSQL primary. Each 
 
 ## Install from the workspace
 
-Rust 1.90+, Tokio with timers, a dedicated PostgreSQL pool and a trusted mapping between application identities and represented CUITs are required. Adjust the local path for your checkout. The adapter has no Cargo features.
+Rust 1.90+, Tokio with timers, a dedicated PostgreSQL pool and a trusted mapping between application identities and represented CUITs are required. Adjust the local path for your checkout. The default `deadpool` feature provides the driver. With `default-features = false` only `Representation` and `MIGRATION` are shared with the SQLx adapter.
 
 ```toml
 [dependencies]

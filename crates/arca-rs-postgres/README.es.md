@@ -6,7 +6,7 @@ Compartí tickets cifrados de WSAA entre procesos con un único servidor primari
 
 ## Instalar desde el repositorio
 
-Necesitás Rust 1.90 o superior, Tokio con temporizadores, un pool exclusivo de PostgreSQL y un registro confiable de las identidades de aplicación y los CUIT representados. Ajustá la ruta a tu copia local. El adaptador no tiene features de Cargo.
+Necesitás Rust 1.90 o superior, Tokio con temporizadores, un pool exclusivo de PostgreSQL y un registro confiable de las identidades de aplicación y los CUIT representados. Ajustá la ruta a tu copia local. La feature predeterminada `deadpool` incluye el driver. Con `default-features = false` se comparten solo `Representation` y `MIGRATION` con el adaptador SQLx.
 
 ```toml
 [dependencies]
