@@ -1,7 +1,9 @@
 //! A single domestic **Factura C** for goods, payable in pesos, to a final
 //! consumer. Use [`InvoiceC::products`] for a DNI or [`InvoiceC::products_for`]
-//! with a [`Buyer`] for explicit identification. The unidentified case is
-//! limited to homologación. For other regimes use [`crate::services::wsfev1`].
+//! with a [`Buyer`] for explicit identification. [`Buyer::unidentified`] is
+//! for homologación. With `production`, `Buyer::unidentified_for` supports
+//! a separately checked exception for one date and amount.
+//! For other regimes use [`crate::services::wsfev1`].
 //!
 //! Allocate the number under an application lock per environment, issuer,
 //! point of sale and invoice type. Save the intended invoice before sending.
@@ -78,6 +80,9 @@ const MAX_ISSUE_DATE_DIFFERENCE_DAYS: i64 = 5; // WSFE rule 10016 for goods.
 pub struct Buyer {
     document_type: i32,
     document_number: i64,
+    // An unrestricted 99/0 remains confined to homologation. Only the
+    // explicitly dated constructor can attach a production exception.
+    unidentified_sale: Option<(Date, Pesos)>,
 }
 
 impl Buyer {
@@ -92,6 +97,7 @@ impl Buyer {
         Ok(Self {
             document_type: DNI,
             document_number: number.into(),
+            unidentified_sale: None,
         })
     }
 
@@ -133,6 +139,7 @@ impl Buyer {
         Ok(Self {
             document_type: kind,
             document_number: digits.parse().map_err(|_| InvalidValue::Field("DocNro"))?,
+            unidentified_sale: None,
         })
     }
 
@@ -143,7 +150,38 @@ impl Buyer {
         Self {
             document_type: UNIDENTIFIED,
             document_number: 0,
+            unidentified_sale: None,
         }
+    }
+
+    /// Select 99/0 for a specific goods sale after verifying that identification
+    /// is unnecessary. Available with `production`.
+    ///
+    /// Calling this asserts that the customer did not request CUIT for an
+    /// income-tax deduction and no other identification rule applies. Use the
+    /// **whole transaction** amount. The caller must check current requirements
+    /// and include the consumer legend on the printed invoice.
+    ///
+    /// [RG 5866/2026, arts. 1(f) and 4](https://www.boletinoficial.gob.ar/detalleAviso/primera/343656/20260629)
+    /// sets the general threshold at ARS 10,000,000 from July 1, 2026.
+    /// [`InvoiceC::products_for`] checks that the date and amount still match.
+    ///
+    /// # Errors
+    /// Rejects an invalid `YYYYMMDD` date, a date before this rule took effect,
+    /// or a total at or above the threshold.
+    #[cfg(feature = "production")]
+    pub fn unidentified_for(issue_date: &str, total: Pesos) -> Result<Self, InvalidValue> {
+        const EFFECTIVE: Date = time::macros::date!(2026 - 07 - 01);
+        const IDENTIFICATION_THRESHOLD: u64 = 10_000_000 * CENTAVOS_PER_PESO;
+        let issued = date(issue_date)
+            .filter(|day| *day >= EFFECTIVE)
+            .ok_or(InvalidValue::Field("CbteFch"))?;
+        if total.centavos() >= IDENTIFICATION_THRESHOLD {
+            return Err(InvalidValue::Field("DocNro"));
+        }
+        let mut buyer = Self::unidentified();
+        buyer.unidentified_sale = Some((issued, total));
+        Ok(buyer)
     }
 
     /// The WSFE `DocTipo` code.
@@ -411,7 +449,8 @@ impl InvoiceC {
     /// Prepare a goods invoice for a final consumer with the supplied identification.
     ///
     /// The application must check whether the chosen identification is allowed
-    /// for the entire transaction. No amount threshold is applied here.
+    /// for the entire transaction. With `production`, an unidentified buyer
+    /// must be constructed with `Buyer::unidentified_for` for this sale.
     ///
     /// ```no_run
     /// # use arca_rs::{Client, Cuit, Error, invoice::{Buyer, InvoiceC, Pesos}};
@@ -454,7 +493,14 @@ impl InvoiceC {
         }
         let buyer = buyer?;
         let issued = date(issue_date).ok_or(InvalidValue::Field("CbteFch"))?;
-        if buyer.document_type == UNIDENTIFIED && client.environment() != Environment::Homologation
+        if let Some(sale) = buyer.unidentified_sale {
+            if sale != (issued, total) {
+                return Err(Error::Configuration(
+                    "unidentified sale date or total changed",
+                ));
+            }
+        } else if buyer.document_type == UNIDENTIFIED
+            && client.environment() != Environment::Homologation
         {
             return Err(Error::Configuration(
                 "unidentified buyers require homologation",

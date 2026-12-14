@@ -181,6 +181,59 @@ fn unidentified_buyer_is_blocked_before_production_credentials_are_needed() {
     ));
 }
 
+#[cfg(feature = "production")]
+#[test]
+fn unidentified_sale_checks_the_rule_boundary_and_binds_date_and_total() {
+    let day = "20260701";
+    let below = Pesos::from_centavos(999_999_999).unwrap();
+    let at = Pesos::from_centavos(1_000_000_000).unwrap();
+    let above = Pesos::from_centavos(1_000_000_001).unwrap();
+    assert!(Buyer::unidentified_for("20260630", below).is_err());
+    assert!(Buyer::unidentified_for("20260732", below).is_err());
+    assert!(Buyer::unidentified_for(day, at).is_err());
+    assert!(Buyer::unidentified_for(day, above).is_err());
+    let buyer = Buyer::unidentified_for(day, below).unwrap();
+    assert_eq!((buyer.document_type(), buyer.document_number()), (99, 0));
+    assert_eq!(format!("{buyer:?}"), "Buyer([redacted])");
+
+    // No credentials and no requests. Only an exact match reaches the
+    // identity check. The unbound constructor remains homologation-only.
+    let production = Client::builder().production().build().unwrap();
+    let build = |client, issue_date, total| {
+        InvoiceC::products_for(client, 7, 42, buyer.clone(), issue_date, total)
+    };
+    assert!(matches!(
+        build(&production, day, below),
+        Err(Error::Configuration("set a client identity"))
+    ));
+    for (date, total) in [
+        ("20260702", below),
+        (day, at),
+        (day, Pesos::from_centavos(1).unwrap()),
+    ] {
+        assert!(matches!(
+            build(&production, date, total),
+            Err(Error::Configuration(
+                "unidentified sale date or total changed"
+            ))
+        ));
+    }
+
+    let invoice = build(&client(), day, below).unwrap();
+    let payload = invoice
+        .request(date!(2026 - 07 - 01))
+        .unwrap()
+        .fe_cae_req
+        .unwrap();
+    let rows = payload.fe_det_req.unwrap().fe_cae_det_request;
+    let [Nillable::Value(row)] = rows.as_slice() else {
+        panic!("expected a single item")
+    };
+    assert_eq!((row.doc_tipo, row.doc_nro), (99, 0));
+    assert_eq!(row.condicion_iva_receptor_id, Some(5));
+    assert_eq!(centavos(&row.imp_total), Some(below.centavos()));
+}
+
 #[test]
 fn serialized_goods_invoice_has_one_number_and_no_service_or_tax_lines() {
     assert_goods_invoice(&invoice(), 96, 12_345_678);

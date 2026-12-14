@@ -209,7 +209,11 @@ impl Client {
         self.0.environment
     }
 
-    pub(crate) fn represented_cuit(&self) -> Option<&Cuit> {
+    /// Returns the represented taxpayer when the client has an identity.
+    ///
+    /// Keep this identifier out of diagnostic logs and telemetry.
+    #[must_use]
+    pub fn represented_cuit(&self) -> Option<&Cuit> {
         self.0.identity.as_ref().map(|(id, _)| id)
     }
 
