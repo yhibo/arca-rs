@@ -23,6 +23,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "arca-rs-checks"
+version = "0.1.0"
+dependencies = [
+ "arca-rs",
+ "arca-rs-documents",
+ "thiserror",
+ "time",
+]
+
+[[package]]
 name = "arca-rs-cli"
 version = "0.1.0"
 dependencies = [

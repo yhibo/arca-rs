@@ -1,0 +1,29 @@
+[package]
+name = "arca-rs-checks"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+description = "Validate and reconcile Argentine ARCA WSCDC voucher checks for CAE, CAEA and CAI"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/yhibo/arca-rs"
+homepage = "https://arca.yhibo.dev/"
+keywords = ["arca", "afip", "argentina", "wscdc", "facturacion"]
+categories = ["api-bindings", "finance"]
+publish = ["crates-io"]
+include = ["/src/**/*.rs", "/tests/**/*.rs", "/README*.md", "/LICENSE-*"]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[dependencies]
+arca-rs = { version = "0.1.0", path = "../..", default-features = false, features = ["invoicing"] }
+arca-rs-documents = { version = "0.1.0", path = "../arca-rs-documents" }
+thiserror = "2"
+time = { version = "0.3.47", default-features = false, features = ["parsing", "macros"] }
