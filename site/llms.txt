@@ -23,7 +23,20 @@ Version 0.1.0 supports Rust 1.90+ and is licensed under MIT OR Apache-2.0. Insta
 
 ## Evidence and limits
 
-The default environment is homologación. Production requires the production feature and explicit environment selection. Of 805 operations with local tests across 65 services, 233 passed checks in homologación. Status checks do not establish business authorization. All 222 potential writes were simulated locally. No production calls were tested.
+The default environment is homologación. Production requires the production feature and explicit environment selection. Of 805 operations with local tests across 65 services, 233 passed checks in homologación. Status checks do not establish business authorization. The development policy treats the WSRGIVA batch lookup as a potential digital notification. Ten customs detail methods can consume pending notifications. The SCA accepted invoice query can change invoice status. All 234 potential writes were simulated locally. No production calls were tested.
 
 - [Per-operation evidence](https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/coverage.md)
 - [Test methodology and gaps](https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/verification.md)
+
+## Operation lookup
+
+- [Consulta por método](__BASE_URL__/#operations) y [operation search](__BASE_URL__/en/#operations) permiten consultar las 805 operaciones tipadas de la versión 0.1.0.
+- [Public operation index](__BASE_URL__/assets/operations.json) groups operation name, effect classification and homologación evidence by service. A status check does not verify fiscal writes.
+- [Workspace en desarrollo](__BASE_URL__/#workspace) and [development packages](__BASE_URL__/en/#workspace) describe tools outside the published 0.1.0 release.
+
+## Development checkout
+
+- [Agro](https://github.com/yhibo/arca-rs/blob/main/docs/agriculture.es.md) and [agriculture](https://github.com/yhibo/arca-rs/blob/main/docs/agriculture.md)
+- [Aduana](https://github.com/yhibo/arca-rs/blob/main/docs/customs.es.md) and [customs](https://github.com/yhibo/arca-rs/blob/main/docs/customs.md)
+- [Impuestos y SETI](https://github.com/yhibo/arca-rs/blob/main/docs/tax.es.md) and [tax and SETI](https://github.com/yhibo/arca-rs/blob/main/docs/tax.md)
+- [Guía de integración](https://github.com/yhibo/arca-rs/blob/main/docs/workspace.es.md) and [integration guide](https://github.com/yhibo/arca-rs/blob/main/docs/workspace.md). The new workspace packages and opt-in read policy require a source checkout.

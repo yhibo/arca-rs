@@ -127,6 +127,12 @@ cargo run --locked -p arca-rs-cli -- status wsfev1 FECAESolicitar
 cargo run --locked --quiet -p arca-rs-pdf --example receipt -- 80 > sample.pdf
 ```
 
+### Sector guides
+
+[Agriculture](docs/agriculture.md) · [Customs](docs/customs.md) · [Tax and SETI](docs/tax.md)
+
+Each guide links synthetic examples to the ARCA contract and lists outstanding permissions to verify.
+
 ## Choose a service
 
 Use [verification by service](docs/services.md) to see which operations have passed local tests and which have a recorded reply from ARCA. We attempted a call to each of the 65 implemented services in homologación. At least one reply passed its checks for 63 services. For most services we only queried status.

@@ -57,6 +57,7 @@
       <a class="release" href="https://github.com/yhibo/arca-rs/releases/tag/v0.1.0">v0.1.0</a>
       <nav aria-label="Navegación principal">
         <a class="wide" href="#services">Servicios</a>
+        <a class="wide" href="#operations">Operaciones</a>
         <a class="wide" href="#guide">Guía</a>
         <a href="https://docs.rs/arca-rs/0.1.0/arca_rs/">docs.rs <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         <a href="https://github.com/yhibo/arca-rs">GitHub <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
@@ -202,6 +203,54 @@ tokio = { version = <span class="str">"1"</span>, features = [
     <button class="expand" type="button" hidden aria-controls="catalog">Ver los 65 servicios <svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
     <p class="legend">WSAA y WSFEv1 siempre están incluidos. Cargo activa <code>invoicing</code> y <code>registry</code> por defecto. <a href="https://github.com/yhibo/arca-rs/blob/main/README.es.md">Configurar el SDK</a></p>
   </section>
+  <section id="operations" class="inner operations" aria-labelledby="op-title">
+    <div class="section-head">
+      <h2 id="op-title">Buscá una operación</h2>
+      <a href="https://github.com/yhibo/arca-rs/blob/main/docs/coverage.md">Ver la matriz completa ↗</a>
+    </div>
+    <p>Consultá qué hace cada método, cómo habilitarlo y qué evidencia hay en homologación. La búsqueda usa datos públicos y se ejecuta en tu navegador.</p>
+    <div id="op-panel" hidden>
+      <div class="op-filters">
+        <label class="search"><span class="sr">Operación o servicio</span>
+          <input type="search" id="op-query" placeholder="Ej. FECAESolicitar, wsct, loginCms" autocomplete="off" spellcheck="false">
+        </label>
+        <select id="op-kind" aria-label="Tipo de operación">
+          <option value="">Todas las operaciones</option>
+          <option value="read">Lecturas</option>
+          <option value="write">Posibles escrituras</option>
+          <option value="login">WSAA</option>
+        </select>
+        <select id="op-status" aria-label="Resultado en homologación">
+          <option value="">Toda la evidencia</option>
+          <option value="pass">Control aprobado</option>
+          <option value="called">Solo invocación</option>
+          <option value="unchecked">Sin llamada</option>
+          <option value="issue">Sin validar</option>
+        </select>
+      </div>
+      <div class="op-index"><span id="op-count" role="status"></span>
+        <div><button type="button" id="op-prev" aria-label="Página anterior">←</button>
+        <button type="button" id="op-next" aria-label="Página siguiente">→</button></div>
+      </div>
+      <div id="op-results"></div>
+      <p class="legend">Los efectos reflejan la revisión del código en desarrollo. En 0.1.0, doce operaciones que pueden tener efectos figuraban como lecturas. Una consulta privada o sintética solo deja constancia de la llamada. El resultado de un control de estado se limita a ese método.</p>
+    </div>
+  </section>
+  <section class="inner ecosystem" aria-labelledby="packages-title" id="workspace">
+    <h2 id="packages-title">Herramientas del workspace</h2>
+    <p>En desarrollo en el código fuente. La versión 0.1.0 publicada en crates.io mantiene su API original.</p>
+    <dl>
+      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.es.md"><code>arca-rs-invoicing</code></a></dt><dd>Prepará facturas A, B y C y notas vinculadas con cálculo decimal local. Revisá el pedido antes del envío.</dd></div>
+      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.es.md"><code>arca-rs-documents</code></a></dt><dd>Construí y validá el contenido de un QR de ARCA a partir de una autorización confirmada. Funciona sin red ni certificados.</dd></div>
+      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/README.es.md"><code>arca-rs-pdf</code></a></dt><dd>Generá PDF A4 y tickets de 58 u 80 mm. Los borradores llevan una identificación visible y omiten el QR.</dd></div>
+      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.es.md"><code>arca-rs-postgres</code></a></dt><dd>Compartí tickets cifrados de WSAA entre réplicas con permisos por representado y control de concurrencia.</dd></div>
+      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-registry/README.es.md"><code>arca-rs-registry</code></a></dt><dd>Buscá por documento o CUIT. Detectá coincidencias múltiples y revisá la evidencia de la condición de IVA.</dd></div>
+      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.es.md"><code>arca-rs-checks</code></a></dt><dd>Contrastá CAE, CAEA o CAI en pesos con WSCDC. Distinguí una respuesta observada de una que no coincide con el pedido.</dd></div>
+    </dl>
+    <p class="terminal">Con <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md"><code>arca-rs-cli</code></a> podés consultar la evidencia guardada sin conectarte a ARCA. <a href="https://github.com/yhibo/arca-rs/blob/main/docs/workspace.es.md">Guía del workspace ↗</a></p>
+    <code class="sample-call">cargo run --locked -p arca-rs-cli -- status wsfev1 FECAESolicitar</code>
+    <div class="sectors"><strong>Guías por sector</strong><a href="https://github.com/yhibo/arca-rs/blob/main/docs/agriculture.es.md">Agro ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/customs.es.md">Aduana ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/tax.es.md">Impuestos y SETI ↗</a></div>
+  </section>
   <section id="guide" aria-labelledby="guide-title">
     <div class="inner questions">
       <div>
@@ -214,7 +263,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
         <details><summary>¿Cómo me autentico con WSAA?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>En homologación, vinculá el certificado con el servicio en WSASS. Para WSFEv1 el identificador es <code>wsfe</code>. Cargá el certificado y la clave con <code>Credentials</code> y configurá la CUIT representada con <code>ClientBuilder::identity</code>. El SDK obtiene y reutiliza el ticket. <a href="https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/security.md">Guía de certificados</a>.</p></details>
         <details><summary>¿Cómo integro la factura C y el CAE?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/invoice/struct.InvoiceC.html">InvoiceC</a> cubre ventas locales de bienes en pesos a consumidor final. Guardá la operación antes de autorizar. Si se pierde la respuesta, usá <code>reconcile()</code> para consultar ese comprobante antes de reintentar. Un resultado incierto requiere conciliación. <a href="https://docs.rs/arca-rs/0.1.0/arca_rs/invoice/index.html">Ejemplo de autorización y conciliación</a>.</p></details>
         <details><summary>¿Cómo consulto el padrón por CUIT?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>La opción <code>registry</code> viene activa. Elegí el padrón habilitado para tu identidad, asociá el servicio en el ambiente de prueba y usá la solicitud tipada correspondiente. <a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/ws_sr_padron_a4/struct.GetPersona.html">Consulta GetPersona de Padrón A4</a>.</p></details>
-        <details><summary>¿Qué está verificado en homologación?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>De las 805 operaciones probadas localmente, 233 pasaron controles en homologación. Hay resultados de estado, autenticación, padrones y catálogos. Las 222 operaciones con posibles efectos de escritura se simularon localmente. No se probó producción. <a href="https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/verification.md">Resultados y límites</a>.</p></details>
+        <details><summary>¿Qué está verificado en homologación?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>De las 805 operaciones probadas localmente, 233 pasaron controles en homologación. Hay resultados de estado, autenticación, padrones y catálogos. La clasificación actual identifica 234 posibles escrituras, todas simuladas. Incluye consultas que pueden enviar avisos de IVA, cambiar el estado de una factura o consumir novedades aduaneras. No se probó producción. <a href="https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/verification.md">Resultados y límites</a>.</p></details>
         <details><summary>¿Qué cambia en producción?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>El cliente arranca en homologación. Para elegir producción, activá la opción <code>production</code> y seleccioná explícitamente el ambiente. Usá credenciales separadas, verificá el destino y revisá los permisos por servicio. SETI tiene su propio cliente y requiere un JWT externo para operaciones autenticadas. <a href="https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/sources.md">Servicios y ambientes</a>.</p></details>
       </div>
     </div>

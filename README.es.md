@@ -127,6 +127,12 @@ cargo run --locked -p arca-rs-cli -- status wsfev1 FECAESolicitar
 cargo run --locked --quiet -p arca-rs-pdf --example receipt -- 80 > sample.pdf
 ```
 
+### Guías por sector
+
+[Agro](docs/agriculture.es.md) · [Aduana](docs/customs.es.md) · [Impuestos y SETI](docs/tax.es.md)
+
+Cada guía muestra ejemplos con datos ficticios, el contrato de ARCA y los permisos que faltan por verificar.
+
 ## Elegí un servicio
 
 Consultá la [verificación por servicio](docs/services.md) para ver qué operaciones pasaron pruebas locales y cuáles tienen una respuesta registrada de ARCA. Probamos los 65 servicios implementados en homologación y obtuvimos al menos una respuesta válida de 63. En la mayoría de los servicios solo consultamos el estado.

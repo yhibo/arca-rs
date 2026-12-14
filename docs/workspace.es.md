@@ -4,6 +4,8 @@
 
 La versión publicada **0.1.0** conserva su API. Para probar los paquetes de esta guía necesitás una copia del repositorio y Rust 1.90 o superior. Si solo querés usar la versión publicada, seguí el [inicio rápido](../README.es.md). Las pruebas de este recorrido funcionan sin credenciales.
 
+[Agro](agriculture.es.md) · [Aduana](customs.es.md) · [Impuestos y SETI](tax.es.md)
+
 ## Elegí el paquete más chico que resuelva el problema
 
 Si tu aplicación y `arca-rs` están en carpetas hermanas, podés usar estas rutas. Eliminá las dependencias que no uses. Usá una única copia del código para evitar dos versiones de un mismo tipo en Rust.

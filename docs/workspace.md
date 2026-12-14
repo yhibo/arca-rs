@@ -4,6 +4,8 @@
 
 The published **0.1.0** release keeps its original API. The following packages require a source checkout and Rust 1.90 or newer. For the published version, follow the [quick start](../README.md#get-started). The local walkthrough needs no credentials.
 
+[Agriculture](agriculture.md) · [Customs](customs.md) · [Tax and SETI](tax.md)
+
 ## Select the smallest set of dependencies
 
 If the application and `arca-rs` share a parent directory, use these paths and remove any unused dependencies. Point all packages at the same checkout to avoid incompatible copies of Rust types.
