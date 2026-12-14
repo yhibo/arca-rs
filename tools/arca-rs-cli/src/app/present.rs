@@ -138,7 +138,8 @@ Datos efímeros de prueba. Ctrl+C para salir."
         "desktop" => "arca desktop create DIRECTORIO_NUEVO    Genera un acceso directo a la consola local.",
         "tables" => "arca tables vouchers|documents|vat|recipient-vat|currencies|taxes|concepts|options|countries|points|activities
 Usa WSFE del perfil activo. recipient-vat usa la clase del perfil.",
-        "monotributo" => "arca monotributo categories [A..K]
+        "monotributo" => "arca monotributo categories [A..K | --full]   Tabla local de referencia
+arca monotributo current    Consulta en Constancia v2 del emisor activo
 arca monotributo simulate services|goods INGRESOS [--rent ARS] [--area M2] [--energy KWH] [--unit-price ARS]
 arca monotributo simulate -    Leer JSON privado por stdin. Estimación local.",
         "fce" => "arca fce threshold CUIT AAAAMMDD    Consulta de obligación y umbral en pesos. Requiere WSFEcred.",

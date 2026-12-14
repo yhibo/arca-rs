@@ -263,6 +263,7 @@ fn progress(action: &[String]) -> Option<&'static str> {
     }
     match command.as_str() {
         "login" => Some("Vinculando con WSAA…"),
+        "monotributo" if rest == ["current"] => Some("Consultando la constancia del emisor…"),
         "invoice" => match rest.first()?.as_str() {
             "create-json" if rest.iter().any(|flag| flag == "--submit") => {
                 Some("Enviando a ARCA. Esperá el resultado…")

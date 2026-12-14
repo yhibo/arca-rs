@@ -25,7 +25,7 @@ pub(super) const GUIDE: &[&str] = &[
     "",
     "MÁS OPCIONES",
     "G → B guarda un respaldo privado de todos los perfiles.",
-    "M abre las categorías de monotributo. S simula una categoría con tus datos locales.",
+    "M abre la tabla local de monotributo. S simula una categoría. Con credenciales, C consulta en ARCA la categoría del emisor activo.",
     "J abre un comprobante JSON. Antes de importar, verificá la serie con L → N.",
     "Para exportación o crédito electrónico consultá arca invoice example E y arca invoice example FCE en otra terminal.",
     "Nunca pegues claves, contraseñas ni certificados en esta consola.",
@@ -491,6 +491,81 @@ pub(super) fn invoice(data: &Value) -> Vec<String> {
     result
 }
 
+pub(super) fn registry_category(data: &Value) -> Vec<String> {
+    let mut lines = Vec::new();
+    let reported = data["category"]
+        .as_str()
+        .filter(|id| data["status"] == "reported" && matches!(id.as_bytes(), [b'A'..=b'K']));
+    if let Some(category) = reported {
+        lines.push(format!("Categoría informada por ARCA  ·  {category}"));
+        let period = read(data, "period");
+        if period.len() == 6
+            && period.bytes().all(|c| c.is_ascii_digit())
+            && period[4..]
+                .parse::<u8>()
+                .is_ok_and(|month| (1..=12).contains(&month))
+        {
+            lines.push(format!("Período  ·  {}/{}", &period[4..], &period[..4]));
+        } else {
+            lines.push("Período sin informar.".into());
+        }
+    } else {
+        lines.push("ARCA no confirmó la categoría de este perfil.".into());
+    }
+    for key in ["source", "message"] {
+        let value = read(data, key);
+        if !value.is_empty() {
+            lines.push(value);
+        }
+    }
+    let Some(category) = reported else {
+        return lines;
+    };
+    if let (Some(start), Some(review)) =
+        (data["effective_from"].as_str(), data["review_by"].as_str())
+    {
+        lines.push(format!("Tabla desde {start}  ·  Revisar al {review}"));
+    }
+    if let Some(url) = data["table_source"].as_str() {
+        lines.push(format!("Fuente de los importes  ·  {url}"));
+    }
+    if data["in_period"] == false {
+        return lines;
+    }
+    let current = category.as_bytes()[0];
+    // These are local reference amounts, never a balance or a second
+    // registration reported by the registry.
+    for code in [current, current + 1] {
+        if code > b'K' {
+            break;
+        }
+        let id = char::from(code).to_string();
+        let Some(row) = rows(data).iter().find(|row| row["id"] == id) else {
+            break;
+        };
+        if ["max_income", "services", "goods"]
+            .iter()
+            .any(|key| read(row, key).is_empty())
+        {
+            break;
+        }
+        lines.push(String::new());
+        let label = if code == current {
+            "Tabla local"
+        } else {
+            "Categoría siguiente"
+        };
+        lines.push(format!("{label}  ·  {id}  ·  ARS"));
+        lines.push(format!("Tope anual  ·  {}", read(row, "max_income")));
+        lines.push(format!(
+            "Cuota mensual  ·  Servicios {}  ·  Bienes {}",
+            read(row, "services"),
+            read(row, "goods")
+        ));
+    }
+    lines
+}
+
 pub(super) fn details(data: &Value) -> Vec<String> {
     let mut lines = vec![];
     if data["invoice"].is_object() {
@@ -821,7 +896,7 @@ impl Frame {
         .into()
     }
 
-    fn table(&mut self, t: &Table, remote: bool) -> String {
+    fn table(&mut self, t: &Table, app: &App<'_>) -> String {
         let count = t.visible.len();
         let index = if count == 0 { 0 } else { t.selected + 1 };
         self.line(
@@ -912,6 +987,9 @@ impl Frame {
             return "Enter Aplicar   Esc Limpiar".into();
         }
         match t.kind {
+            Kind::Categories if app.connected() => {
+                "Enter Detalle  S Simular  C Consultar ARCA  / Filtrar  Esc Atrás"
+            }
             Kind::Categories => "Enter Detalle  S Simular  / Filtrar  Esc Atrás",
             Kind::Profiles => {
                 "Enter Cambiar  N Nuevo  V Acceso activo  B Respaldo  / Filtrar  Esc Atrás"
@@ -919,7 +997,7 @@ impl Frame {
             Kind::Templates | Kind::Contacts => {
                 "N Nuevo  E Editar  B Quitar  F Facturar  Enter Ver  / Filtrar  Esc Atrás"
             }
-            Kind::Items if remote && count > 0 => {
+            Kind::Items if app.remote() && count > 0 => {
                 "Enter Consultar número y revisar  A Agregar  E Editar  B Quitar  Esc Atrás"
             }
             Kind::Items => "Enter Revisar   A Agregar   E Editar   B Quitar   Esc Atrás",
@@ -1068,8 +1146,8 @@ pub(super) fn max_scroll(p: &Page, (w, h): (usize, usize)) -> usize {
         .saturating_sub(h.min(60).saturating_sub(6))
 }
 
-fn compact_footer(screen: &Screen) -> &'static str {
-    match screen {
+fn compact_footer(app: &App<'_>) -> &'static str {
+    match app.current() {
         Screen::Home(_) => "↑↓ Elegir  Enter Abrir  Q Salir",
         Screen::Hub(_, _) => "↑↓ Elegir  Enter Abrir  Esc",
         Screen::Form(form) => match form.goal {
@@ -1081,6 +1159,7 @@ fn compact_footer(screen: &Screen) -> &'static str {
         Screen::Table(table) if table.searching => "Enter Aplicar  Esc Limpiar",
         Screen::Table(table) => match table.kind {
             Kind::Items => "Enter Revisar A + E Editar B −",
+            Kind::Categories if app.connected() => "C Consultar ARCA S Simular Esc",
             Kind::Categories => "Enter Detalle  S Simular  Esc",
             Kind::Contacts | Kind::Templates => "N Alta E Editar B Baja F Factura",
             Kind::Profiles => "Enter Usar N Alta V WSAA B Copia",
@@ -1173,7 +1252,7 @@ pub(super) fn render(app: &App<'_>, cols: usize, height: usize) -> Frame {
     let footer = match app.current() {
         Screen::Home(pos) => frame.menu(app, *pos),
         Screen::Hub(hub, index) => frame.hub(*hub, *index),
-        Screen::Table(table) => frame.table(table, app.remote()),
+        Screen::Table(table) => frame.table(table, app),
         Screen::Page(page) => frame.page(page, app),
         Screen::Form(form) => frame.form(form),
     };
@@ -1186,7 +1265,7 @@ pub(super) fn render(app: &App<'_>, cols: usize, height: usize) -> Frame {
         frame.line(Tone::Warning, format!("! {}", app.notice));
     }
     if footer.width() > width {
-        frame.line(Tone::Section, compact_footer(app.current()));
+        frame.line(Tone::Section, compact_footer(app));
     } else {
         frame.line(Tone::Section, footer);
     }

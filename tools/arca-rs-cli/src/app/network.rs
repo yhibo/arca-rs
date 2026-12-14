@@ -420,10 +420,13 @@ pub fn query(home: &Home, args: &[&str]) -> Result<Value> {
     let c = client(home)?;
     runtime()?.block_on(async {
         match args {
-            ["taxpayer","lookup",number]=>{
-                let number=if *number=="self"{home.profile()?.issuer.to_string()}else{number.to_string()};
-                let id=number.parse::<Cuit>().map_err(|_|"CUIT inválido.")?;
+            ["taxpayer","lookup",_] | ["monotributo","current"]=>{
+                let id=match args {
+                    ["taxpayer","lookup",number] if *number!="self"=>number.parse::<Cuit>().map_err(|_|"CUIT inválido.")?,
+                    _=>c.represented_cuit().ok_or(LOGIN)?.clone(),
+                };
                 let r=arca_rs_registry::Lookup::new(&id).map_err(|_|"CUIT inválido.")?.registration(&c).await.map_err(|_|"No se pudo verificar la respuesta de Constancia v2.")?;
+                if args[0]=="monotributo"{return Ok(super::monotributo::registration(&r))}
                 let data=r.data().datos_generales.as_ref();
                 let vat = match r.vat() {
                     arca_rs_registry::Inference::Inferred(ev) => json!({"status":"inferred","tax_code":ev.tax.code(),"tax":format!("{:?}",ev.tax),"period":ev.period,"source":format!("{:?}",ev.source),"timestamp":ev.timestamp}),

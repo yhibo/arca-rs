@@ -291,12 +291,19 @@ fn at(day: Date, args: &[&str]) -> Result<Value> {
             "rows": CATEGORIES.iter().map(Category::row).collect::<Vec<_>>(),
             "message": NOTICE,
         }),
+        ["categories", "--full"] => json!({
+            "title":"Monotributo · Todos los parámetros", "rows":CATEGORIES.iter().map(Category::detail).collect::<Vec<_>>(),"message":NOTICE,
+        }),
         ["categories", id] => {
             let category = CATEGORIES
                 .iter()
                 .find(|c| c.id.eq_ignore_ascii_case(id))
                 .ok_or(USAGE)?;
             let mut details = category.detail();
+            details["next"] = CATEGORIES
+                .iter()
+                .find(|c| c.income > category.income)
+                .map_or(Value::Null, Category::row);
             details["title"] = format!("Monotributo · Categoría {}", category.id).into();
             details["message"] = NOTICE.into();
             details
@@ -337,6 +344,65 @@ fn at(day: Date, args: &[&str]) -> Result<Value> {
     Ok(data)
 }
 
+// Never derive a registration from income, presumed activity or a tax ID.
+// Only match unambiguous labels returned by the registration service.
+fn reported(day: Date, label: Option<&str>, period: Option<i32>) -> Value {
+    let upper = label.unwrap_or_default().trim().to_uppercase();
+    let name = upper
+        .strip_prefix("CATEGORÍA ")
+        .or_else(|| upper.strip_prefix("CATEGORIA "))
+        .unwrap_or(&upper);
+    let letter = name
+        .split_once(" - ")
+        .map_or(name, |(first, _)| first)
+        .trim();
+    let found = CATEGORIES.iter().position(|row| row.id == letter);
+    let current = (FROM..=THROUGH).contains(&day);
+    let Some(index) = found else {
+        return json!({"title":"Monotributo · Constancia v2","status":"unconfirmed","source":"Constancia v2",
+            "category":null,"period":null,"rows":[],"message":"La constancia no permite confirmar una categoría. Verificá la inscripción del emisor. No se infiere una baja."});
+    };
+    let rows = if current {
+        CATEGORIES[index..]
+            .iter()
+            .take(2)
+            .map(Category::row)
+            .collect::<Vec<_>>()
+    } else {
+        Vec::new()
+    };
+    let period = period.filter(|n| (190001..=999912).contains(n) && (1..=12).contains(&(n % 100)));
+    json!({"title":"Monotributo · Categoría informada","status":"reported","category":CATEGORIES[index].id,"period":period,"source":"Constancia v2",
+        "rows":rows,"table_source":SOURCE,"effective_from":FROM.to_string(),"review_by":THROUGH.to_string(),"in_period":current,
+        "message":if current {"Categoría del padrón. La tabla local muestra su fila y la siguiente, si existe. Revisá el período informado y la vigencia de los importes."}else{"Tabla fuera de período. Solo se muestra el dato del padrón."}})
+}
+
+pub(super) fn registration(
+    record: &arca_rs_registry::Record<arca_rs::services::ws_sr_constancia_inscripcion::Persona>,
+) -> Value {
+    use arca_rs_registry::{Inference, Tax};
+    let day = home::now().date();
+    if let Inference::Inferred(evidence) = record.vat()
+        && evidence.tax == Tax::Monotributo
+        && let Some(category) = record
+            .data()
+            .datos_monotributo
+            .as_ref()
+            .and_then(|section| section.categoria_monotributo.as_ref())
+        && category
+            .id_impuesto
+            .is_none_or(|tax| tax == evidence.tax.code())
+    {
+        reported(
+            day,
+            category.descripcion_categoria.as_deref(),
+            category.periodo,
+        )
+    } else {
+        reported(day, None, None)
+    }
+}
+
 pub(super) fn run(args: &[&str]) -> Result<Value> {
     at(home::now().date(), args)
 }
@@ -344,6 +410,32 @@ pub(super) fn run(args: &[&str]) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn registration_and_local_table_have_separate_evidence() {
+        let c = reported(FROM, Some("Categoría C - Servicios"), Some(202608));
+        assert_eq!(c["category"], "C");
+        assert_eq!(c["rows"][1]["id"], "D");
+        let k = reported(FROM, Some("K"), None);
+        assert_eq!(k["rows"].as_array().unwrap().len(), 1);
+        let stale = reported(THROUGH.next_day().unwrap(), Some("C"), Some(202613));
+        assert_eq!(stale["category"], "C");
+        assert!(stale["period"].is_null());
+        assert_eq!(stale["rows"], json!([]));
+        for label in [
+            None,
+            Some("C o D"),
+            Some("CATEGORIA Z"),
+            Some("CATEGORIA A/B"),
+        ] {
+            let r = reported(FROM, label, None);
+            assert_eq!(r["status"], "unconfirmed");
+            assert!(r["category"].is_null());
+        }
+        let rows = at(FROM, &["categories", "--full"]).unwrap();
+        assert_eq!(rows["rows"].as_array().unwrap().len(), 11);
+        assert!(at(FROM, &["categories", "K"]).unwrap()["next"].is_null());
+    }
 
     #[test]
     fn monthly_components_equal_arca_table_and_all_income_boundaries_are_inclusive() {
@@ -474,5 +566,77 @@ mod tests {
             from_json(br#"{"activity":"goods","income":10}"#).unwrap_err(),
             BAD_INPUT
         );
+    }
+}
+
+#[cfg(test)]
+mod registration_tests {
+    use super::*;
+    use arca_rs::{Cuit, Nillable, services::ws_sr_constancia_inscripcion as ci};
+    use arca_rs_registry::{Lookup, Tax};
+
+    #[test]
+    fn active_registry_evidence_is_required_and_private_fields_stay_out() {
+        let id = "30000000007".parse::<Cuit>().unwrap();
+        let tax = Tax::Monotributo.code();
+        for (status, category_tax, expected) in [
+            ("ACTIVO", tax, "reported"),
+            ("INACTIVO", tax, "unconfirmed"),
+            ("ACTIVO", Tax::Vat.code(), "unconfirmed"),
+        ] {
+            let reply = ci::GetPersonaV2Response {
+                persona_return: Some(ci::PersonaReturn {
+                    datos_generales: Some(ci::DatosGenerales {
+                        apellido: None,
+                        caracterizacion: vec![],
+                        dependencia: None,
+                        domicilio_fiscal: None,
+                        es_sucesion: None,
+                        estado_clave: Some(status.into()),
+                        fecha_contrato_social: None,
+                        fecha_fallecimiento: None,
+                        id_persona: Some(id.as_str().parse().unwrap()),
+                        mes_cierre: None,
+                        nombre: Some("Persona sintética".into()),
+                        razon_social: None,
+                        tipo_clave: None,
+                        tipo_persona: None,
+                    }),
+                    datos_monotributo: Some(ci::DatosMonotributo {
+                        actividad: vec![],
+                        actividad_jurisdiccional: vec![],
+                        actividad_monotributista: None,
+                        categoria_monotributo: Some(ci::Categoria {
+                            descripcion_categoria: Some("CATEGORIA B".into()),
+                            id_categoria: None,
+                            id_impuesto: Some(category_tax),
+                            periodo: Some(202608),
+                        }),
+                        componente_de_sociedad: vec![],
+                        jurisdiccion: vec![],
+                        impuesto: vec![Nillable::Value(ci::Impuesto {
+                            descripcion_impuesto: None,
+                            estado_impuesto: Some("AC".into()),
+                            id_impuesto: Some(tax),
+                            motivo: None,
+                            periodo: Some(202608),
+                        })],
+                    }),
+                    datos_regimen_general: None,
+                    error_constancia: None,
+                    error_monotributo: None,
+                    error_regimen_general: None,
+                    metadata: Some(ci::Metadata {
+                        fecha_hora: Some("2026-08-01T12:00:00-03:00".into()),
+                        servidor: None,
+                    }),
+                }),
+            };
+            let record = Lookup::new(&id).unwrap().match_registration(reply).unwrap();
+            let value = registration(&record);
+            assert_eq!(value["status"], expected);
+            assert!(!value.to_string().contains("Persona sintética"));
+            assert!(!value.to_string().contains(id.as_str()));
+        }
     }
 }

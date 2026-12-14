@@ -241,6 +241,25 @@ impl App<'_> {
         Ok(())
     }
 
+    pub(super) fn current_category(&mut self) -> Result<(), String> {
+        if !self.connected() {
+            return Err(
+                "Para consultar tu categoría en ARCA, vinculá un perfil desde L → V.".into(),
+            );
+        }
+        self.check_profile()?;
+        let data = self.scoped(&args(&["monotributo", "current"]))?;
+        self.page(
+            data["title"]
+                .as_str()
+                .unwrap_or("Monotributo  /  Mi categoría"),
+            view::registry_category(&data),
+            Intent::Detail,
+            Value::Null,
+        );
+        Ok(())
+    }
+
     pub(super) fn query(&mut self, command: &[&str]) -> Result<(), String> {
         if !self.connected() {
             return self.access();

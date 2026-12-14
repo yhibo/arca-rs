@@ -384,7 +384,7 @@ fn dispatch(args: &[&str], profile: Option<String>) -> Result<Value> {
     match args {
         ["services" | "operations", ..] => return catalog(args),
         ["guide"] => return Ok(present::guide()),
-        ["monotributo", rest @ ..] => return monotributo::run(rest),
+        ["monotributo", rest @ ..] if rest != ["current"] => return monotributo::run(rest),
         ["health", rest @ ..] => {
             let env = if profile.is_some() {
                 Home::open(profile)?.profile()?.remote_environment()?
@@ -408,6 +408,7 @@ fn dispatch(args: &[&str], profile: Option<String>) -> Result<Value> {
     let mut h = Home::open(profile)?;
     let mut value = match args {
         ["summary"] => summary(&h),
+        ["monotributo", "current"] => network::query(&h, args),
         ["data", action] => h.inventory(action),
         [alias, opts @ ..] if invoice::shortcut(alias).is_some() => {
             let kind = invoice::shortcut(alias).ok_or(USAGE)?;

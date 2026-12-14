@@ -55,7 +55,7 @@ arca --profile Negocio invoice create factura.json
 | Historial y tablas | `invoice recent 11 5` consulta hasta cinco facturas C, con un máximo de 50 por serie. `tables currencies` y `help tables` muestran las consultas de catálogos disponibles. |
 | Constancia y FCE | `taxpayer lookup self` informa la evidencia para inferir IVA sin decidirlo por vos. `fce threshold CUIT AAAAMMDD` consulta el umbral de recepción de crédito electrónico. Evitá identificadores en historiales compartidos. |
 | Verificación | `verify ARCHIVO_QR` o `verify --manual datos.json` para comprobar CAI, CAE o CAEA en pesos. Consultá `help verify` para ver los campos. |
-| Monotributo | `monotributo categories` y `monotributo simulate -` comparan parámetros locales con una [tabla fechada](docs/monotributo.es.md). |
+| Monotributo | `monotributo categories` y `monotributo simulate -` comparan parámetros locales con una [tabla fechada](docs/monotributo.es.md). `monotributo current` consulta la constancia del emisor. |
 | Datos locales | `data status` y `data backups` muestran tamaño y copias diarias. `completions install zsh DIRECTORIO` escribe el completado sin editar tu shell. También admite Bash y Fish. |
 
 ## Tu primer PDF

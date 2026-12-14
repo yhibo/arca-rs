@@ -2,16 +2,23 @@
 
 [English](monotributo.md) · [Facturación](invoices.es.md)
 
-Consultá la [tabla publicada por ARCA](https://www.arca.gob.ar/monotributo/categorias.asp) y compará escenarios sin iniciar sesión. La herramienta trabaja con una copia local de los valores aplicables desde el **1 de agosto de 2026**. No accede al perfil, al padrón ni al historial de facturas. No guarda los datos ingresados ni presenta trámites.
+Consultá la [tabla publicada por ARCA](https://www.arca.gob.ar/monotributo/categorias.asp) y compará escenarios sin iniciar sesión. La herramienta trabaja con una copia local de los valores aplicables desde el **1 de agosto de 2026**. Los comandos `categories` y `simulate` trabajan sin perfil, padrón ni historial de facturas. No guardan datos ni presentan trámites.
 
 ```sh
 arca monotributo categories
 arca monotributo categories C
+arca monotributo categories --full
 arca monotributo simulate services 18000000 --area 40 --energy 4500 --rent 1200000
 arca monotributo simulate goods 18000000 --area 40 --energy 4500 --rent 1200000 --unit-price 42000
 ```
 
 Los dos ejemplos dan categoría **C**. El tope anual de ingresos de esa fila es $24.670.494,31. La cuota nacional mensual de referencia es $66.020,12 para servicios y $64.530,58 para bienes. `categories C` muestra el impuesto integrado y los aportes al SIPA y a la obra social individual.
+
+## Consultar mi categoría
+
+Usá `arca --profile Negocio monotributo current` o presioná `C` en el panel de monotributo para consultar la constancia del emisor. Requiere un perfil vinculado con acceso a `ws_sr_constancia_inscripcion`. Consultá con `--profile Pruebas` si tu perfil de homologación se llama así.
+
+La consulta identifica categorías informadas de forma inequívoca con una inscripción activa. Si la evidencia es parcial, devuelve `unconfirmed`. Nunca infiere una baja ni usa tu facturación como sustituto del padrón. El período del padrón y la vigencia de la tabla son independientes. La CLI muestra la fila correspondiente y la siguiente cuando existen y la tabla está en período. Para inspeccionar los once desgloses completos sin conectarte usá `categories --full`.
 
 ## Qué ingresar
 

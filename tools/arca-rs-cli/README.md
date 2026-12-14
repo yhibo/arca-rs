@@ -55,7 +55,7 @@ arca --profile Negocio invoice create factura.json
 | History and tables | `invoice recent 11 5` looks up up to five class C invoices, with a maximum of 50 per series. See `tables currencies` and `help tables` for available catalogs. |
 | Registration and FCE | `taxpayer lookup self` reports VAT evidence for review. `fce threshold CUIT AAAAMMDD` retrieves the dated credit invoice threshold. Avoid identifiers in shared shell history. |
 | Verification | `verify ARCHIVO_QR` or `verify --manual datos.json` to check CAI, CAE or CAEA in pesos. Run `help verify` for the fields. |
-| Monotributo | `monotributo categories` and `monotributo simulate -` compare local inputs with a [dated table](docs/monotributo.md). |
+| Monotributo | `monotributo categories` and `monotributo simulate -` compare local inputs with a [dated table](docs/monotributo.md). `monotributo current` checks the issuer’s registration. |
 | Local data | `data status` and `data backups` show storage and daily backups. `completions install zsh DIRECTORIO` writes completions without editing shell settings. Bash and Fish are also supported. |
 
 ## Your first PDF

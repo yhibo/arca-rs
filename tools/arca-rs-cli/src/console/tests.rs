@@ -925,3 +925,95 @@ fn approval_keeps_entire_code_amount_and_destination_at_minimum_and_plain_widths
         assert!(x < width && y < height);
     }
 }
+
+#[test]
+fn registered_category_requires_an_explicit_read_for_the_pinned_profile() {
+    let calls = std::cell::Cell::new(0);
+    let mut controller = |action: &[String]| {
+        let fields = action.iter().map(String::as_str).collect::<Vec<_>>();
+        match fields.as_slice() {
+            ["summary"] => remote_mock("production", action),
+            ["--profile", "Práctica", "monotributo", "categories"] => {
+                Ok(json!({"rows":[{"id":"A","max_income":"100.00"}]}))
+            }
+            ["--profile", "Práctica", "monotributo", "current"] => {
+                calls.set(calls.get() + 1);
+                Ok(
+                    json!({"environment":"production","title":"Mi categoría","category":"B","period":202612,
+                    "status":"reported","source":"Constancia v2","message":"Consulta del emisor.",
+                    "rows":[{"id":"B","max_income":"200.00","services":"20.00","goods":"15.00"},
+                       {"id":"C","max_income":"300.00","services":"30.00","goods":"25.00"}]}),
+                )
+            }
+            _ => panic!("unexpected action"),
+        }
+    };
+    let mut app = App::start(&mut controller).unwrap();
+    press(&mut app, &[Code::Char('m')]);
+    assert!(screen(&app).contains("C Consultar ARCA"));
+    assert!(
+        view::render(&app, 35, 11)
+            .lines
+            .iter()
+            .any(|l| l.text.contains("C Consultar ARCA"))
+    );
+    press(&mut app, &[Code::Char('/'), Code::Char('c'), Code::Esc]);
+    assert_eq!(calls.get(), 0);
+    press(&mut app, &[Code::Char('c')]);
+    let display = screen(&app);
+    for text in [
+        "Constancia v2",
+        "12/2026",
+        "informada por ARCA  ·  B",
+        "Tabla local  ·  B",
+        "Categoría siguiente  ·  C",
+        "200.00",
+        "300.00",
+        "Servicios 20.00",
+        "Bienes 25.00",
+    ] {
+        assert!(display.contains(text), "{text} missing");
+    }
+    press(&mut app, &[Code::Esc, Code::Esc]);
+    assert_eq!(calls.get(), 1);
+}
+
+#[test]
+fn category_read_never_infers_a_missing_registration_from_local_amounts() {
+    let mut controller = |action: &[String]| {
+        if action == ["--profile", "Práctica", "monotributo", "current"] {
+            return Ok(
+                json!({"status":"unconfirmed","source":"Constancia v2","period":null,
+                "category":null,"message":"Datos insuficientes.","rows":[{"id":"A","max_income":"999.00"}]}),
+            );
+        }
+        remote_mock("homologation", action)
+    };
+    let mut app = App::start(&mut controller).unwrap();
+    press(&mut app, &[Code::Char('m'), Code::Char('c')]);
+    let display = screen(&app);
+    assert!(
+        display.contains("no confirmó la categoría") && display.contains("Datos insuficientes.")
+    );
+    assert!(!display.contains("999.00"));
+    let mut controller = |action: &[String]| {
+        assert!(!action.iter().any(|s| s == "current"));
+        mock(action)
+    };
+    let mut app = App::start(&mut controller).unwrap();
+    press(&mut app, &[Code::Char('m')]);
+    assert!(!screen(&app).contains("C Consultar ARCA"));
+    assert!(app.key(Code::Char('c'), 12).is_err());
+}
+
+#[test]
+fn stale_table_omits_amounts_without_hiding_a_reported_category() {
+    let data = json!({"category":"K","period":null,"status":"reported","source":"Constancia v2",
+        "in_period":false,"effective_from":"2026-08-01","review_by":"2027-01-31",
+        "rows":[{"id":"K","max_income":"300.00","services":"30.00","goods":"25.00"}]});
+    let text = view::registry_category(&data).join(" ");
+    assert!(text.contains("informada por ARCA  ·  K"));
+    assert!(text.contains("Período sin informar"));
+    assert!(text.contains("2027-01-31"));
+    assert!(!text.contains("300.00"));
+}

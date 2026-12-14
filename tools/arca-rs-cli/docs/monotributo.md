@@ -2,16 +2,23 @@
 
 [Español](monotributo.es.md) · [Invoicing](invoices.md)
 
-Explore the [ARCA category table](https://www.arca.gob.ar/monotributo/categorias.asp) and compare scenarios without signing in. The command uses a local snapshot of the values applicable from **August 1, 2026**. It never accesses profiles, registries or invoice history. It saves no inputs and files no declarations.
+Explore the [ARCA category table](https://www.arca.gob.ar/monotributo/categorias.asp) and compare scenarios without signing in. The command uses a local snapshot of the values applicable from **August 1, 2026**. The `categories` and `simulate` commands do not access profiles, registries or invoice history. They save no inputs and file no declarations.
 
 ```sh
 arca monotributo categories
 arca monotributo categories C
+arca monotributo categories --full
 arca monotributo simulate services 18000000 --area 40 --energy 4500 --rent 1200000
 arca monotributo simulate goods 18000000 --area 40 --energy 4500 --rent 1200000 --unit-price 42000
 ```
 
 Both examples fit category **C**. Its annual gross revenue ceiling is ARS 24,670,494.31. The standard national monthly reference is ARS 66,020.12 for services and ARS 64,530.58 for goods. Use `categories C` to see the integrated tax, pension contribution and individual health contribution.
+
+## Check my registered category
+
+Use `arca --profile Negocio monotributo current` or press `C` in the monotributo panel to look up the issuer’s registration. The linked profile needs access to `ws_sr_constancia_inscripcion`. Select `--profile Pruebas` if that is the name of your homologation profile.
+
+The command reports unambiguous category labels for an active registration. Incomplete evidence produces `unconfirmed`. It never infers deregistration or derives registration from invoiced amounts. The registry period and the local table’s validity are independent. The matching row and next category are shown when available during the reviewed period. Use `categories --full` for all eleven detailed rows offline.
 
 ## Inputs
 

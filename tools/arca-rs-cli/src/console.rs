@@ -835,6 +835,7 @@ impl<'a> App<'a> {
                 }
                 match (kind, shortcut) {
                     (Kind::Categories, 's') => self.form(Goal::Simulate),
+                    (Kind::Categories, 'c') => self.current_category()?,
                     (Kind::Profiles, 'n') => self.form(Goal::Setup),
                     (Kind::Profiles, 'v') => self.access()?,
                     (Kind::Profiles, 'b') => self.open('b')?,
