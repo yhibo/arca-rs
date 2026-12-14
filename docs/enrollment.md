@@ -13,6 +13,8 @@ Follow the [key and trust chain instructions](security.md#enroll-a-dedicated-ide
 | Before enrollment | `arca csr SUBJECT_JSON ENCRYPTED_KEY > request.csr` | Use a new output path. Submit only the successful CSR to ARCA. |
 | After download | `arca doctor encrypted CERT ENCRYPTED_KEY` | Key type, certificate dates and matching pair. Check the [environment’s chain](https://www.arca.gob.ar/ws/documentacion/certificados.asp) and permissions separately. |
 
+Use `arca doctor --trust ENV ROOTS encrypted CERT ENCRYPTED_KEY` to check the chain against operator-supplied trust roots and `arca rotation ENV ROOTS CURRENT NEXT` to check rollover overlap. Confirm anchor provenance, revocation and service grants independently. See the [CLI guide](../tools/arca-rs-cli/README.md).
+
 ### Homologación
 
 1. An individual adds WSASS under **Administrador de Relaciones de Clave Fiscal → Adherir servicio → Servicios interactivos**, then signs in again. Access to WSASS itself is personal and cannot be delegated. [Enrollment guide 19.9.25](https://www.arca.gob.ar/ws/WSASS/WSASS_como_adherirse.pdf).
@@ -33,6 +35,19 @@ In certificate administration, select the taxpayer who will hold the certificate
 | Own integration | Under **Nueva Relación**, choose the represented issuer and exact **Webservice**. Select the signer’s **Computador Fiscal** by alias as representative. Review and confirm the [association](https://www.arca.gob.ar/ws/WSAA/wsaa_asociar_certificado_a_wsn_produccion.pdf). |
 | Delegate a web service | The issuer’s administrator selects the intended third party as representative for that service, confirms and retains the receipt privately. |
 | Receive a delegation | The recipient’s administrator accepts the pending designation. Then, in a new relationship, select the original issuer as represented party, the delegated service and the recipient’s own **Computador Fiscal**. Confirm this second association. [Delegation 1.1.0, pp. 7–13](https://www.arca.gob.ar/ws/WSAA/ADMINREL.DelegarWS.pdf#page=7). |
+
+### Review a designation offline
+
+The CLI uses the stage you report and the bundled catalogs. Only `delegate` takes a public service and method name. Omit tax identifiers, secrets and aliases. The output records your selection as `reported_stage` and always returns `unchecked` for `grant`.
+
+| Example | Who acts next and what to check |
+|---|---|
+| `arca relationship certificates missing` | The administrator verifies the selected holder and looks up **Administración de Certificados Digitales** under **Nueva Relación**. Refer this step to an authorized administrator if required. |
+| `arca relationship portal pending` | The recipient checks the entry in **Aceptación de Designación**. Leave a mismatched designation pending and contact the issuer. |
+| `arca relationship delegate new wsfev1 FEParamGetTiposMonedas` | The issuer administrator checks the represented party, delegate and production service. The WSAA audience for this example is `wsfe`. |
+| `arca relationship delegate accepted wsfev1 FEParamGetTiposMonedas` | The delegate administrator checks the original issuer, delegated service and their own **Computador Fiscal**. |
+
+For `portal` and `certificates`, use `pending` to review a designation, `accepted` to sign back in and `visible` to verify interactive scope. The `delegate` stages are `new`, `pending`, `accepted` and `linked`. At `pending` the delegate administrator reviews the designation. At `linked` the operator needs explicit permission for a diagnostic read. The helper rejects public operations, writes, unconfirmed routes and unknown audiences. Grants cover the entire service. The chosen read narrows the diagnostic.
 
 ## Verify without issuing an invoice
 

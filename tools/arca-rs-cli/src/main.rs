@@ -1,6 +1,8 @@
 //! Offline diagnostics. Never dispatches requests or reads implicit account settings.
 mod identity;
+mod preflight;
 mod qr_csv;
+mod relationship;
 
 use arca_rs_documents::Document;
 use arca_rs_pdf::{Paper, Print};
@@ -15,6 +17,10 @@ use zeroize::Zeroizing;
 
 const HELP: &str = "arca · offline tools / herramientas locales
   arca manifest SERVICE...               Cargo declaration for the published SDK
+  arca preflight ENV SERVICE OPERATION   inspect routing, access and possible effects
+  arca relationship certificates|portal STAGE
+  arca relationship delegate STAGE SERVICE READ_OPERATION
+                                        next manual production enrollment step
   arca status SERVICE OPERATION          evidence from this development checkout
   arca qr check|encode|decode [--csv] [--input FILE]
                                         QR JSON or URL per line, or QR v1 CSV
@@ -204,6 +210,8 @@ fn run(args: &[String]) -> Result<()> {
     match args.as_slice() {
         ["--help" | "-h"] => writeln!(output, "{HELP}").map_err(|_| Failure::Output),
         ["manifest", _, ..] => write(output, manifest(&args[1..])?),
+        ["preflight", env, service, op] => write(output, preflight::inspect(env, service, op)?),
+        ["relationship", rest @ ..] => write(output, relationship::guide(rest)?),
         ["status", service, op] => write(output, status(service, op)?),
         ["qr", mode @ ("encode" | "decode" | "check"), rest @ ..] => {
             write(output, batch(mode, rest)?.as_bytes())

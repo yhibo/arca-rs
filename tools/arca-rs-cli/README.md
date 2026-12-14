@@ -7,6 +7,8 @@ Build from the checkout with `cargo build --locked -p arca-rs-cli`. Run `target/
 | Command | Input and output |
 |---|---|
 | `arca manifest wsaa wsfev1 wscpe` | Print a dependency on the published SDK with the minimum Cargo features. Never enables production. |
+| `arca preflight homologation wsfev1 FEParamGetPtosVenta` | Show protocol, authentication, WSAA audience and possible side effects. With `production`, identify disabled routes or those needing review. No live service or grant checks. |
+| `arca relationship delegate accepted wsfev1 FEParamGetTiposMonedas` | Show the next manual step for a production designation. See [stages and roles](../../docs/enrollment.md). |
 | `arca status wsfev1 FECAESolicitar` | Read the development checkout's recorded evidence for the exact operation as JSON, including known gaps. No live probe. |
 | `arca qr check` | Read one QR JSON object or verification URL per line on stdin. Print only a structural check per record. |
 | `arca qr encode` or `arca qr decode` | Convert the same input to normalized ARCA URLs or JSON per line. The output contains sensitive invoice data. |
