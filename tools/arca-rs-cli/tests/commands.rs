@@ -231,3 +231,68 @@ fn local_credentials_and_csr_without_fiscal_access() -> Result<(), Box<dyn std::
     );
     Ok(())
 }
+
+const HEADER: &str = "ver,fecha,cuit,ptoVta,tipoCmp,nroCmp,importe,moneda,ctz,tipoDocRec,nroDocRec,tipoCodAut,codAut";
+const ROW: &str = "1,2020-10-13,30000000007,10,1,94,12100,DOL,65,80,20000000001,E,70417054367476";
+
+#[test]
+fn qr_csv_is_equivalent_to_json_and_works_from_files() {
+    let quoted = ROW.replace("12100", "\"12100.00\"");
+    let input = format!("{HEADER}\r\n{quoted}\r\n{ROW}\r\n");
+    let out = run(&["qr", "decode", "--csv"], input.as_bytes());
+    assert!(out.status.success());
+    assert_eq!(out.stdout, [EXAMPLE, b"\n"].concat().repeat(2));
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("batch");
+    let path = path.to_str().unwrap();
+    fs::write(path, input).unwrap();
+    let file = run(&["qr", "encode", "--csv", "--input", path], b"");
+    assert!(file.status.success());
+    assert_eq!(
+        file.stdout,
+        run(&["qr", "encode"], EXAMPLE).stdout.repeat(2)
+    );
+    fs::write(path, EXAMPLE).unwrap();
+    let json = run(&["qr", "check", "--input", path], b"");
+    assert_eq!(json.stdout, b"{\"valid_structure\":true}\n");
+    assert_eq!(run(&["qr", "check", "--input"], b"").status.code(), Some(2));
+}
+
+#[test]
+fn qr_csv_preserves_decimal_amount_and_optional_recipient() {
+    let row = ROW
+        .replace("12100", "9999999999999.99")
+        .replace(",80,20000000001,E,", ",,,A,");
+    let input = format!("{HEADER}\n{row}");
+    let out = run(&["qr", "decode", "--csv"], input.as_bytes());
+    assert!(out.status.success());
+    let json = String::from_utf8(out.stdout).unwrap();
+    assert!(json.contains("\"importe\":9999999999999.99"));
+    assert!(json.contains("\"tipoCodAut\":\"A\""));
+    assert!(!json.contains("tipoDocRec"));
+    assert!(!json.contains("nroDocRec"));
+}
+
+#[test]
+fn qr_csv_rejects_a_whole_batch_on_bad_header_or_row() {
+    for bad in [
+        HEADER.to_owned(),
+        format!("{}\n{ROW}", HEADER.replace("ptoVta", "tipoCmp")),
+        format!("{HEADER}\n{ROW}\n{ROW},"),
+        format!("{HEADER}\n{ROW}\n{}", ROW.replace("12100", "1E3")),
+        format!("{HEADER}\n{ROW}\n{}", ROW.replace("12100", "\"12100")),
+        format!("{HEADER}\n{ROW}\n{}", ROW.replace(",80,", ",,")),
+        format!("{HEADER}\n{ROW}\n{}", ROW.replace(",10,", ",+10,")),
+        format!("{HEADER}\n{ROW}\n{}", ROW.replace(",10,", ",=10,")),
+        format!("{HEADER}\n{ROW}\n{}", ROW.replace("DOL", "PRIVATE_INPUT")),
+        format!("{HEADER}\n{}", format!("{ROW}\n").repeat(10_001)),
+    ] {
+        let result = run(&["qr", "check", "--csv"], bad.as_bytes());
+        assert_eq!(result.status.code(), Some(1));
+        assert!(result.stdout.is_empty());
+        assert!(matches!(
+            result.stderr.as_slice(),
+            b"Invalid or unavailable input\n" | b"Input limit exceeded\n"
+        ));
+    }
+}

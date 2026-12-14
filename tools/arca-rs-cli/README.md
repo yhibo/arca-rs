@@ -16,11 +16,22 @@ Build from the checkout with `cargo build --locked -p arca-rs-cli`. Run `target/
 | `arca doctor pfx BUNDLE` | Check a password-protected PKCS#12 key and leaf certificate locally. |
 | `arca csr SUBJECT_JSON ENCRYPTED_KEY` | Use an existing encrypted RSA key to sign a PKCS#10 request. Redirect stdout to a private file. No upload. |
 
+## QR batches from files
+
+All three `qr` commands accept `--input FILE` instead of stdin. Pass `--csv` before `--input` to read the local CSV profile. Try `arca qr check --csv --input example.csv` with this [public example](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf) adapted to the CLI format.
+
+```csv
+ver,fecha,cuit,ptoVta,tipoCmp,nroCmp,importe,moneda,ctz,tipoDocRec,nroDocRec,tipoCodAut,codAut
+1,2020-10-13,30000000007,10,1,94,12100,DOL,65,80,20000000001,E,70417054367476
+```
+
+Use the exact header, UTF-8 without BOM, one row per line, a decimal point and all 14 authorization digits including leading zeros. Outer double quotes are optional around individual values. Embedded quotes, separators and line breaks are invalid in every field. Leave both recipient fields empty when they do not apply. Amounts are read as decimal text. Avoid spreadsheet conversions that can change identifiers. The 10,000-row limit excludes the header. The 8 MiB budget includes it. This template is for exchanging QR data between applications without any tax filing.
+
 ## Match the evidence to the version
 
 `manifest` recommends the Cargo requirement `0.1.0` for the published SDK. Cargo can resolve a compatible patch. The CLI has an independent version. In `status`, `cli_version` identifies the tool, `manifest_sdk_requirement` gives the Cargo requirement and `catalog_source` is `workspace`. The operation metadata comes from the [matrix](../../docs/coverage.md) embedded when the tool was built. Rebuild to pick up changes.
 
-For example, `arca status wsrgiva consultarConstanciaPorLote_v2` reports a possible write because the consultation may notify the taxpayer. SDK 0.1.0 treated that method and ten customs detail queries as reads. On that release, a lost reply may lack `Error::Uncertain` for these methods. Reconcile the result before considering another request.
+For example, `arca status wsrgiva consultarConstanciaPorLote_v2` reports a possible write because the consultation may notify the taxpayer. SDK 0.1.0 treated that method, ten customs detail queries and SCA accepted invoice retrieval as reads. On that release, a lost reply may lack `Error::Uncertain` for these methods. Reconcile the result before considering another request.
 
 ## Preview a draft
 

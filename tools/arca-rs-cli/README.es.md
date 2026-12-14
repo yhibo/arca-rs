@@ -16,11 +16,22 @@ Compilá con `cargo build --locked -p arca-rs-cli` y probá `target/debug/arca -
 | `arca doctor pfx BUNDLE` | Valida el par de un archivo PKCS#12 protegido con contraseña. |
 | `arca csr SUBJECT_JSON ENCRYPTED_KEY` | Firma una solicitud PKCS#10 con una clave RSA cifrada existente. Redirigí la salida a un archivo privado. No se transmite. |
 
+## Lotes de QR desde archivos
+
+Los tres comandos `qr` admiten `--input ARCHIVO` en lugar de la entrada estándar. Agregá `--csv` antes de `--input` para leer el perfil CSV local. Probá `arca qr check --csv --input ejemplo.csv` con este [ejemplo público](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf) adaptado al formato de la herramienta.
+
+```csv
+ver,fecha,cuit,ptoVta,tipoCmp,nroCmp,importe,moneda,ctz,tipoDocRec,nroDocRec,tipoCodAut,codAut
+1,2020-10-13,30000000007,10,1,94,12100,DOL,65,80,20000000001,E,70417054367476
+```
+
+Usá el encabezado exacto, UTF-8 sin BOM, una fila por línea, punto decimal y el código de autorización de 14 dígitos con sus ceros iniciales. Cada valor admite comillas dobles exteriores. Ningún campo admite comillas internas, separadores o saltos de línea. Si corresponde omitir el receptor, dejá ambos campos vacíos. Los importes se leen como texto decimal. Evitá abrir los datos en hojas de cálculo que reformateen los códigos. Las 10.000 filas se cuentan sin el encabezado y los 8 MiB lo incluyen. Esta plantilla sirve para intercambiar datos de QR entre aplicaciones, sin presentaciones fiscales.
+
 ## Versión y evidencia
 
 `manifest` recomienda el requisito de Cargo `0.1.0` para el SDK publicado. Cargo puede resolver un parche compatible. La CLI lleva su propia versión. En `status`, `cli_version` identifica la herramienta, `manifest_sdk_requirement` indica el requisito de Cargo y `catalog_source` vale `workspace`. Los datos de cada operación provienen de la [matriz](../../docs/coverage.md) incluida al compilar la CLI. Volvé a compilarla para incorporar cambios.
 
-Por ejemplo, `arca status wsrgiva consultarConstanciaPorLote_v2` informa una posible escritura porque la consulta puede notificar al contribuyente. El SDK 0.1.0 trataba ese método y diez consultas de detalle de Aduana como lecturas. En esa versión, una respuesta perdida puede quedar sin `Error::Uncertain` para esos métodos. Conciliá el resultado antes de considerar otro envío.
+Por ejemplo, `arca status wsrgiva consultarConstanciaPorLote_v2` informa una posible escritura porque la consulta puede notificar al contribuyente. El SDK 0.1.0 trataba ese método, diez consultas de detalle de Aduana y la recuperación de facturas aceptadas de SCA como lecturas. En esa versión, una respuesta perdida puede quedar sin `Error::Uncertain` para esos métodos. Conciliá el resultado antes de considerar otro envío.
 
 ## Vista previa
 

@@ -1,5 +1,6 @@
 //! Offline diagnostics. Never dispatches requests or reads implicit account settings.
 mod identity;
+mod qr_csv;
 
 use arca_rs_documents::Document;
 use arca_rs_pdf::{Paper, Print};
@@ -15,7 +16,8 @@ use zeroize::Zeroizing;
 const HELP: &str = "arca · offline tools / herramientas locales
   arca manifest SERVICE...               Cargo declaration for the published SDK
   arca status SERVICE OPERATION          evidence from this development checkout
-  arca qr check|encode|decode            JSON or URL per line on stdin
+  arca qr check|encode|decode [--csv] [--input FILE]
+                                        QR JSON or URL per line, or QR v1 CSV
   arca preview a4|58|80                  one JSON or QR URL on stdin, draft PDF without QR
   arca doctor pem CERT KEY               inspect matching, unencrypted PEM files
   arca doctor encrypted CERT KEY         read passphrase from a pipe
@@ -54,11 +56,15 @@ fn bounded(reader: impl Read, limit: u64) -> Result<Zeroizing<Vec<u8>>> {
 }
 
 fn file(path: &str) -> Result<Zeroizing<Vec<u8>>> {
+    regular_file(path, MAX_FILE)
+}
+
+fn regular_file(path: &str, limit: u64) -> Result<Zeroizing<Vec<u8>>> {
     let f = File::open(path).map_err(|_| Failure::Input)?;
     if !f.metadata().map_err(|_| Failure::Input)?.is_file() {
         return Err(Failure::Input);
     }
-    bounded(f, MAX_FILE)
+    bounded(f, limit)
 }
 
 fn write(mut out: impl Write, data: impl AsRef<[u8]>) -> Result<()> {
@@ -149,16 +155,36 @@ fn preview(document: &Document, paper: Paper) -> Result<Vec<u8>> {
         .map_err(|_| Failure::Input)
 }
 
-fn batch(mode: &str, input: &str) -> Result<String> {
-    if input.is_empty() {
+fn batch(mode: &str, args: &[&str]) -> Result<Zeroizing<String>> {
+    let (csv, args) = match args {
+        ["--csv", rest @ ..] => (true, rest),
+        other => (false, other),
+    };
+    let input = match args {
+        [] => bounded(io::stdin().lock(), MAX_BATCH)?,
+        ["--input", path] => regular_file(path, MAX_BATCH)?,
+        _ => return Err(Failure::Usage),
+    };
+    let mut lines = std::str::from_utf8(&input)
+        .map_err(|_| Failure::Input)?
+        .lines();
+    if csv && lines.next() != Some(qr_csv::HEADER) {
         return Err(Failure::Input);
     }
-    let mut output = String::new();
-    for (index, line) in input.lines().enumerate() {
+    let mut lines = lines.peekable();
+    if lines.peek().is_none() {
+        return Err(Failure::Input);
+    }
+    let mut output = Zeroizing::new(String::new());
+    for (index, line) in lines.enumerate() {
         if index >= MAX_ROWS {
             return Err(Failure::Size);
         }
-        let doc = document(line)?;
+        let doc = if csv {
+            qr_csv::parse(line)?
+        } else {
+            document(line)?
+        };
         match mode {
             "encode" => output.push_str(&doc.qr_url()),
             "decode" => output.push_str(&doc.qr_json()),
@@ -177,15 +203,8 @@ fn run(args: &[String]) -> Result<()> {
         ["--help" | "-h"] => writeln!(output, "{HELP}").map_err(|_| Failure::Output),
         ["manifest", _, ..] => write(output, manifest(&args[1..])?),
         ["status", service, op] => write(output, status(service, op)?),
-        ["qr", mode @ ("encode" | "decode" | "check")] => {
-            let input = bounded(io::stdin().lock(), MAX_BATCH)?;
-            write(
-                output,
-                batch(
-                    mode,
-                    std::str::from_utf8(&input).map_err(|_| Failure::Input)?,
-                )?,
-            )
+        ["qr", mode @ ("encode" | "decode" | "check"), rest @ ..] => {
+            write(output, batch(mode, rest)?.as_bytes())
         }
         ["preview", medium] => {
             let paper = match *medium {
