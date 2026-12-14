@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           case "$RELEASE_TAG" in
             v*) package=arca-rs; prefix=v ;;
-            arca-rs-documents-v*|arca-rs-invoicing-v*|arca-rs-pdf-v*|arca-rs-postgres-v*|arca-rs-registry-v*|arca-rs-checks-v*)
+            arca-rs-documents-v*|arca-rs-invoicing-v*|arca-rs-pdf-v*|arca-rs-postgres-v*|arca-rs-sqlx-v*|arca-rs-registry-v*|arca-rs-checks-v*)
               package="${RELEASE_TAG%-v*}"
               prefix="$package-v"
               ;;

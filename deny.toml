@@ -14,14 +14,19 @@ maximum-db-staleness = "P7D"
 include-dev = true
 allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
 confidence-threshold = 0.95
+exceptions = [
+    { crate = "foldhash:=0.2.0", allow = ["Zlib"] }, # SQLx via hashlink
+]
 
 [bans]
 multiple-versions-include-dev = true
 multiple-versions = "deny"
 wildcards = "deny"
-# Only the cross-target graph contains both incompatible WASI generations.
+# The cross-target graph contains both incompatible WASI generations.
 # mio uses Preview 1, whoami -> wasite uses Preview 2. Recheck on updates.
 skip = [
+    { crate = "hashbrown:=0.16.1", reason = "SQLx and hashlink require 0.16 while indexmap requires 0.17" },
+    { crate = "base64:=0.22.1", reason = "SQLx core 0.9 requires 0.22 while arca-rs and reqwest require 0.23" },
     { crate = "wasi:=0.14.7", reason = "WASI Preview 2 bindings for wasite, absent on native targets" },
 ]
 deny = [

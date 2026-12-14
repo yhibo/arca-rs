@@ -62,7 +62,9 @@ jobs:
         run: |
           if ! git diff --quiet -- Cargo.lock; then
             rustup toolchain install 1.90.0 --profile minimal
-            cargo +1.90.0 check --locked --workspace --all-targets --all-features
+            cargo +1.90.0 check --locked --workspace --exclude arca-rs-sqlx --all-targets --all-features
+            rustup toolchain install 1.94.0 --profile minimal
+            cargo +1.94.0 check --locked -p arca-rs-sqlx --all-targets
           fi
           if [[ "$GITHUB_EVENT_NAME" == schedule ]] || ! git diff --quiet -- Cargo.lock; then
             cargo test --frozen --workspace --all-features

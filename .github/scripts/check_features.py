@@ -22,13 +22,20 @@ def sdk_features(*packages):
     return rows.pop()
 
 
-for name in ["arca-rs-postgres", "arca-rs-invoicing", "arca-rs-cli"]:
+for name in ["arca-rs-postgres", "arca-rs-sqlx", "arca-rs-invoicing", "arca-rs-cli"]:
     if sdk_features(name):
         raise SystemExit(f"{name} activated extra SDK features")
 if sdk_features("arca-rs-checks") != "invoicing":
     raise SystemExit("Voucher checks should enable only invoicing")
 if sdk_features("arca-rs-postgres", "arca-rs-registry") != "registry":
     raise SystemExit("Registry combination unexpectedly activates other services")
+for name, banned in {
+    "arca-rs-sqlx": {"deadpool-postgres", "tokio-postgres", "sqlx-sqlite", "sqlx-mysql", "sqlx-macros"},
+    "arca-rs-postgres": {"sqlx", "sqlx-core"},
+    "arca-rs": {"sqlx", "sqlx-core", "deadpool-postgres", "tokio-postgres"},
+}.items():
+    if unexpected := banned.intersection(line.split()[0] for line in graph(name)):
+        raise SystemExit(f"Unexpected drivers in {name} ({unexpected})")
 for name in ["arca-rs-documents", "arca-rs-pdf"]:
     names = {line.split()[0] for line in graph(name)}
     if forbidden := names.intersection({"arca-rs", "openssl", "openssl-sys", "reqwest", "tokio"}):
