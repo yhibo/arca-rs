@@ -1,12 +1,11 @@
 //! Split a numbered sequence into CAE requests and classify each returned
 //! position. An unconfirmed position always needs reconciliation.
 
-use crate::{Error, Validated, catalog::Scope, request, validation};
+use crate::{Decision, Error, Validated, catalog::Scope, recovery, request};
 use arca_rs::{Nillable, services::wsfev1 as fe};
 use std::{collections::BTreeMap, fmt};
 
 const MAX_ROWS: usize = 9_998; // FECAESolicitar rule 10001.
-const CAE_WIDTH: usize = 14;
 
 /// Current maximum from `FECompTotXRequest`, capped by rule 10001.
 #[derive(Clone, Copy, Debug)]
@@ -206,27 +205,11 @@ impl Batch {
             let Nillable::Value(origin) = &expected.fe_cae_det_request[index] else {
                 continue;
             };
-            if row.cbte_hasta != origin.cbte_hasta
-                || row.concepto != origin.concepto
-                || row.doc_tipo != origin.doc_tipo
-                || row.doc_nro != origin.doc_nro
-                || row.cbte_fch != origin.cbte_fch
-            {
-                continue;
-            }
-            result[index] = match row.resultado.as_deref() {
-                Some("A") if returned.resultado.as_deref() != Some("R") && valid_approval(row) => {
-                    Outcome::Approved(row)
-                }
-                Some("R")
-                    if returned.resultado.as_deref() != Some("A")
-                        && row.cae.as_deref().is_none_or(str::is_empty)
-                        && row.cae_fch_vto.as_deref().is_none_or(str::is_empty) =>
-                {
-                    Outcome::Rejected(row)
-                }
-                _ => Outcome::Unresolved,
-            };
+            result[index] = recovery::correlate(
+                origin,
+                row,
+                returned.resultado.as_deref().unwrap_or_default(),
+            );
         }
         // WSFE stops processing the series at the first rejection. Later
         // rows may also carry R, but are not independent rejections.
@@ -240,21 +223,72 @@ impl Batch {
         }
         result
     }
-}
 
-fn valid_approval(row: &fe::FeCaeDetResponse) -> bool {
-    let Some(code) = row.cae.as_deref() else {
-        return false;
-    };
-    let Some(expires) = row.cae_fch_vto.as_deref() else {
-        return false;
-    };
-    code.len() == CAE_WIDTH
-        && code.bytes().all(|b| b.is_ascii_digit())
-        && code.bytes().any(|b| b != b'0')
-        && validation::date(expires, "CAEFchVto").is_ok()
-        && row
-            .cbte_fch
-            .as_deref()
-            .is_some_and(|issued| issued <= expires)
+    fn entry(
+        &self,
+        scope: &Scope,
+        number: u32,
+    ) -> Result<(&fe::FeCaeCabRequest, &fe::FeCaeDetRequest), Error> {
+        let bad = Error::new("CbteNro", "voucher does not belong to this batch");
+        let request = self.request(scope)?.fe_cae_req.as_ref().ok_or(bad)?;
+        let index = usize::try_from(i64::from(number) - self.first).map_err(|_| bad)?;
+        let Some(Nillable::Value(row)) = request
+            .fe_det_req
+            .as_ref()
+            .ok_or(bad)?
+            .fe_cae_det_request
+            .get(index)
+        else {
+            return Err(bad);
+        };
+        Ok((request.fe_cab_req.as_ref().ok_or(bad)?, row))
+    }
+
+    /// Build a read-only consultation for one reserved voucher number.
+    /// Bind the response to this exact request and issuer in the calling application.
+    ///
+    /// # Errors
+    /// Rejects changes of scope and numbers outside this batch.
+    pub fn lookup(&self, scope: &Scope, number: u32) -> Result<fe::FeCompConsultar, Error> {
+        let (h, r) = self.entry(scope, number)?;
+        Ok(fe::FeCompConsultar {
+            fe_comp_cons_req: Some(fe::FeCompConsultaReq {
+                pto_vta: h.pto_vta,
+                cbte_tipo: h.cbte_tipo,
+                cbte_nro: r.cbte_desde,
+            }),
+        })
+    }
+
+    /// Compare the complete payload at this reserved number, including nested
+    /// arrays and decimal spelling. A different key is inconclusive.
+    pub fn recovery_status(
+        &self,
+        scope: &Scope,
+        number: u32,
+        reply: &fe::FeCompConsultarResponse,
+    ) -> Decision {
+        let Ok((h, r)) = self.entry(scope, number) else {
+            return Decision::Pending;
+        };
+        recovery::status(h, r, reply)
+    }
+
+    /// Borrow the matching record, including any observations, from the reply.
+    ///
+    /// # Errors
+    /// Rejects unconfirmed or conflicting authorizations. Inspect
+    /// [the decision](Self::recovery_status) before taking any further action.
+    pub fn recover<'a>(
+        &self,
+        scope: &Scope,
+        number: u32,
+        reply: &'a fe::FeCompConsultarResponse,
+    ) -> Result<&'a fe::FeCompConsResponse, Error> {
+        let (h, r) = self.entry(scope, number)?;
+        recovery::confirmed(h, r, reply).ok_or(Error::new(
+            "FECompConsultar",
+            "unconfirmed or inconsistent lookup",
+        ))
+    }
 }

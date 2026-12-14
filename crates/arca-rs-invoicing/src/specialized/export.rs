@@ -6,6 +6,7 @@ use super::{
     Amount, Error, Prepared, Scope, code, compact, currency, fixed, issuer, line_total, micros,
     series, text,
 };
+use crate::Decision;
 use crate::catalog::{Lookup, Snapshot};
 use arca_rs::{Nillable, services::wsfexv1 as ws};
 use std::{collections::BTreeSet, time::Instant};
@@ -388,6 +389,51 @@ impl Prepared<ws::FexAuthorize> {
         })
     }
 
+    /// Classify a correlated export reply, preserving approval observations.
+    /// Business rejection requires the exact operation ID, key and issuer.
+    pub fn decision(&self, scope: &Scope, reply: &ws::FexAuthorizeResponse) -> Decision {
+        let Ok(d) = self.draft(scope) else {
+            return Decision::Pending;
+        };
+        let Some(result) = &reply.fex_authorize_result else {
+            return Decision::Pending;
+        };
+        let Some(row) = &result.fex_result_auth else {
+            return Decision::Pending;
+        };
+        let reasons = row
+            .motivos_obs
+            .as_deref()
+            .is_some_and(|v| !v.trim().is_empty());
+        if row.resultado.as_deref() == Some("R")
+            && reasons
+            && row.cae.as_deref().is_none_or(str::is_empty)
+            && row.fch_venc_cae.as_deref().is_none_or(str::is_empty)
+            && result.fex_err.as_ref().is_none_or(|e| e.err_code == 0)
+            && row.id == d.id
+            && issuer(scope).ok() == Some(row.cuit)
+            && row.cbte_tipo == d.cbte_tipo
+            && row.punto_vta == d.punto_vta
+            && row.cbte_nro == d.cbte_nro
+            && row.fch_cbte == d.fecha_cbte
+        {
+            return Decision::Rejected;
+        }
+        if self.approval(scope, reply).is_err() {
+            return Decision::Pending;
+        }
+        Decision::authorized(reasons)
+    }
+
+    /// Classify a read-back of the reserved export number.
+    pub fn recovery_status(&self, scope: &Scope, reply: &ws::FexGetCmpResponse) -> Decision {
+        super::lookup_decision(self.recover(scope, reply), |r| {
+            r.motivos_obs
+                .as_deref()
+                .is_some_and(|v| !v.trim().is_empty())
+        })
+    }
+
     /// Check issuer, request ID, voucher identity, issue date and CAE.
     ///
     /// # Errors
@@ -433,14 +479,18 @@ impl Prepared<ws::FexAuthorize> {
         let row = result.fex_result_get.as_ref().ok_or(bad)?;
         let quote = micros(&row.moneda_ctz, 4)?;
         if result.fex_err.as_ref().is_some_and(|e| e.err_code != 0)
-            || row.id != d.id
             || row.cbte_tipo != d.cbte_tipo
             || row.punto_vta != d.punto_vta
             || row.cbte_nro != d.cbte_nro
-            || row.fecha_cbte != d.fecha_cbte
             || row.resultado.as_deref() != Some("A")
             || !code(row.cae.as_deref())
             || compact(row.fch_venc_cae.as_deref())? < compact(row.fecha_cbte.as_deref())?
+            || quote == 0
+        {
+            return Err(bad);
+        }
+        if row.id != d.id
+            || row.fecha_cbte != d.fecha_cbte
             || row.cliente != d.cliente
             || row.domicilio_cliente != d.domicilio_cliente
             || row.forma_pago != d.forma_pago
@@ -463,14 +513,13 @@ impl Prepared<ws::FexAuthorize> {
             || row.cmps_asoc != d.cmps_asoc
             || row.permisos != d.permisos
             || fixed(&row.imp_total, "Imp_total")? != fixed(&d.imp_total, "Imp_total")?
-            || quote == 0
             || d.moneda_ctz
                 .as_ref()
                 .map(|q| micros(q, 4))
                 .transpose()?
                 .is_some_and(|n| n != quote)
         {
-            return Err(bad);
+            return Err(super::CONFLICT);
         }
         Ok(row)
     }

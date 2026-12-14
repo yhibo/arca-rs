@@ -1,10 +1,11 @@
 //! Convert the ordinary draft's amounts and class into one MiPyME CAE request.
 
-use super::super::{code, compact};
+use super::super::compact;
 use super::{
     Amount, Channel, Error, Evidence, Plan, Role, UNRESOLVED, fixed, iso, issuer, series, ws,
 };
 use crate::{Concept, Currency, Recipient, Validated, VatStatus, Voucher, request};
+use crate::{Decision, recovery};
 use arca_rs::{Cuit, Nillable, services::wsfev1 as fe};
 use std::collections::BTreeSet;
 
@@ -394,44 +395,23 @@ impl<'e> Plan<'e, fe::FeCaeSolicitar> {
         reply: &'r fe::FeCompConsultarResponse,
     ) -> Result<&'r fe::FeCompConsResponse, Error> {
         let (h, r) = self.parts()?;
-        let result = reply.fe_comp_consultar_result.as_ref().ok_or(UNRESOLVED)?;
-        let v = result.result_get.as_ref().ok_or(UNRESOLVED)?;
-        if result.errors.is_some()
-            || v.resultado.as_deref() != Some("A")
-            || v.emision_tipo.as_deref() != Some("CAE")
-            || !code(v.cod_autorizacion.as_deref())
-            || compact(v.fch_vto.as_deref())? < compact(v.cbte_fch.as_deref())?
-            || v.pto_vta != h.pto_vta
-            || v.cbte_tipo != h.cbte_tipo
-            || v.cbte_desde != r.cbte_desde
-            || v.cbte_hasta != r.cbte_hasta
-            || v.doc_nro != r.doc_nro
-            || v.doc_tipo != r.doc_tipo
-            || v.concepto != r.concepto
-            || v.cbte_fch != r.cbte_fch
-            || v.imp_total != r.imp_total
-            || v.imp_tot_conc != r.imp_tot_conc
-            || v.imp_neto != r.imp_neto
-            || v.imp_op_ex != r.imp_op_ex
-            || v.imp_trib != r.imp_trib
-            || v.imp_iva != r.imp_iva
-            || v.fch_serv_desde != r.fch_serv_desde
-            || v.fch_serv_hasta != r.fch_serv_hasta
-            || v.fch_vto_pago != r.fch_vto_pago
-            || v.mon_id != r.mon_id
-            || v.mon_cotiz != r.mon_cotiz
-            || v.can_mis_mon_ext != r.can_mis_mon_ext
-            || v.condicion_iva_receptor_id != r.condicion_iva_receptor_id
-            || v.cbtes_asoc != r.cbtes_asoc
-            || v.tributos != r.tributos
-            || v.iva != r.iva
-            || v.opcionales != r.opcionales
-            || v.compradores != r.compradores
-            || v.periodo_asoc != r.periodo_asoc
-            || v.actividades != r.actividades
-        {
-            return Err(UNRESOLVED);
-        }
-        Ok(v)
+        recovery::confirmed(h, r, reply).ok_or(UNRESOLVED)
+    }
+
+    /// Classify the result of this exact WSFE MiPyME submission. Keep the
+    /// original observations and never resubmit based solely on this value.
+    pub fn decision(&self, reply: &fe::FeCaeSolicitarResponse) -> Decision {
+        let Ok((h, r)) = self.parts() else {
+            return Decision::Pending;
+        };
+        recovery::single(&self.evidence.scope, h, r, reply)
+    }
+
+    /// Classify a lookup paired with this plan under current evidence.
+    pub fn recovery_status(&self, reply: &fe::FeCompConsultarResponse) -> Decision {
+        let Ok((h, r)) = self.parts() else {
+            return Decision::Pending;
+        };
+        recovery::status(h, r, reply)
     }
 }

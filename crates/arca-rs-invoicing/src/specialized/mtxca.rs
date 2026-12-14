@@ -6,6 +6,7 @@ use super::{
     Amount, Error, Prepared, Scope, currency, fixed, included_vat, iso, issuer, line_total,
     numeric_code, optional, series, text,
 };
+use crate::Decision;
 use crate::VatRate;
 use arca_rs::{Cuit, services::wsmtxca as ws};
 use std::collections::BTreeMap;
@@ -470,6 +471,22 @@ macro_rules! recovery {
                 })
             }
 
+            /// Classify a read-back paired with this issuer and reserved number.
+            /// A failed or missing lookup never establishes rejection.
+            pub fn recovery_status(
+                &self,
+                scope: &Scope,
+                reply: &ws::ConsultarComprobanteResponse,
+            ) -> Decision {
+                let result = reply;
+                super::lookup_decision(self.recover(scope, reply), |_| {
+                    result
+                        .array_observaciones
+                        .as_ref()
+                        .is_some_and(|a| !a.codigo_descripcion.is_empty())
+                })
+            }
+
             /// Read back the full record only on an exact business-data match.
             ///
             /// # Errors
@@ -485,6 +502,9 @@ macro_rules! recovery {
                 let row = reply.comprobante.as_ref().ok_or(bad)?;
                 if reply.array_errores.is_some()
                     || row.codigo_tipo_autorizacion.as_deref() != Some($kind)
+                    || row.codigo_tipo_comprobante != d.codigo_tipo_comprobante
+                    || row.numero_punto_venta != d.numero_punto_venta
+                    || row.numero_comprobante != d.numero_comprobante
                     || !row.codigo_autorizacion.is_some_and(numeric_code)
                     || iso(row.fecha_vencimiento.as_deref())? < iso(row.fecha_emision.as_deref())?
                 {
@@ -497,7 +517,7 @@ macro_rules! recovery {
                     original.fecha_vencimiento = None;
                 }
                 if &original != d {
-                    return Err(bad);
+                    return Err(super::CONFLICT);
                 }
                 Ok(row)
             }
@@ -512,6 +532,32 @@ recovery!(ws::InformarAjusteIvacaea, comprobante_caea_request, "A");
 macro_rules! cae_approval {
     ($request:ty,$reply:ty) => {
         impl Prepared<$request> {
+            /// Classify the reply to this exact call. A business rejection has no
+            /// echoed voucher key. The host must bind it to the original transport.
+            pub fn decision(&self, scope: &Scope, reply: &$reply) -> Decision {
+                let result = reply;
+                if result.resultado == "R"
+                    && self.request(scope).is_ok()
+                    && result.comprobante_response.is_none()
+                    && result
+                        .array_errores
+                        .as_ref()
+                        .is_some_and(|a| !a.codigo_descripcion.is_empty())
+                {
+                    return Decision::Rejected;
+                }
+                if self.approval(scope, reply).is_err() {
+                    return Decision::Pending;
+                }
+                Decision::authorized(
+                    result.resultado == "O"
+                        || result
+                            .array_observaciones
+                            .as_ref()
+                            .is_some_and(|a| !a.codigo_descripcion.is_empty()),
+                )
+            }
+
             /// Match the WSMTXCA approval against issuer, series, number and issue date.
             ///
             /// # Errors
@@ -524,7 +570,12 @@ macro_rules! cae_approval {
                 let d = &self.request(scope)?.comprobante_cae_request;
                 let bad = Error::new("comprobanteResponse", "unconfirmed MTXCA approval");
                 let row = reply.comprobante_response.as_ref().ok_or(bad)?;
-                if reply.resultado != "A"
+                if !matches!(reply.resultado.as_str(), "A" | "O")
+                    || (reply.resultado == "O"
+                        && reply
+                            .array_observaciones
+                            .as_ref()
+                            .is_none_or(|rows| rows.codigo_descripcion.is_empty()))
                     || reply.array_errores.is_some()
                     || row.cuit != issuer(scope)?
                     || row.codigo_tipo_comprobante != d.codigo_tipo_comprobante
@@ -547,6 +598,32 @@ cae_approval!(ws::AutorizarAjusteIva, ws::AutorizarAjusteIvaResponse);
 macro_rules! caea_acknowledgment {
     ($request:ty,$reply:ty) => {
         impl Prepared<$request> {
+            /// Classify the reply to this exact call. A business rejection has no
+            /// echoed voucher key. The host must bind it to the original transport.
+            pub fn decision(&self, scope: &Scope, reply: &$reply) -> Decision {
+                let result = reply;
+                if result.resultado == "R"
+                    && self.request(scope).is_ok()
+                    && result.comprobante_caea_response.is_none()
+                    && result
+                        .array_errores
+                        .as_ref()
+                        .is_some_and(|a| !a.codigo_descripcion.is_empty())
+                {
+                    return Decision::Rejected;
+                }
+                if self.acknowledgment(scope, reply).is_err() {
+                    return Decision::Pending;
+                }
+                Decision::authorized(
+                    result.resultado == "O"
+                        || result
+                            .array_observaciones
+                            .as_ref()
+                            .is_some_and(|a| !a.codigo_descripcion.is_empty()),
+                )
+            }
+
             /// Match the contingency report's grant and voucher identity.
             ///
             /// # Errors
@@ -559,7 +636,12 @@ macro_rules! caea_acknowledgment {
                 let d = &self.request(scope)?.comprobante_caea_request;
                 let bad = Error::new("comprobanteCAEAResponse", "unconfirmed MTXCA report");
                 let row = reply.comprobante_caea_response.as_ref().ok_or(bad)?;
-                if reply.resultado != "A"
+                if !matches!(reply.resultado.as_str(), "A" | "O")
+                    || (reply.resultado == "O"
+                        && reply
+                            .array_observaciones
+                            .as_ref()
+                            .is_none_or(|rows| rows.codigo_descripcion.is_empty()))
                     || reply.array_errores.is_some()
                     || Some(row.caea) != d.codigo_autorizacion
                     || row.codigo_tipo_comprobante != d.codigo_tipo_comprobante

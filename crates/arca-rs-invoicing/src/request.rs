@@ -2,7 +2,7 @@ use arca_rs::{Nillable, services::wsfev1 as fe};
 
 use crate::{Amount, Associated, Concept, Currency, Error, Validated, validation};
 
-const MAX_NUMBER: u32 = 99_999_999; // Rules 10008 and 10010.
+pub(super) const MAX_NUMBER: u32 = 99_999_999; // Rules 10008 and 10010.
 const GOODS_WINDOW_DAYS: i64 = 5; // 10016, both directions.
 const SERVICES_WINDOW_DAYS: i64 = 10;
 const GOODS: i32 = 1;

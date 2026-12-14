@@ -6,6 +6,7 @@ use arca_rs::{
     services::{wsct as t, wsfexv1 as x, wsmtxca as m},
 };
 use arca_rs_invoicing::{
+    Decision,
     catalog::{Coverage, Scope, Snapshot},
     specialized::{export, line_total, mtxca, tourism},
 };
@@ -231,7 +232,24 @@ fn matrix_reconciles_the_issuer_key_and_full_details() {
         }),
     };
     assert_eq!(prepared.approval(&s, &reply).unwrap().cae, AUTH);
+    assert_eq!(prepared.decision(&s, &reply), Decision::Approved);
+    reply.resultado = "O".into();
+    assert_eq!(prepared.decision(&s, &reply), Decision::Pending);
+    reply.array_observaciones = Some(m::ArrayCodigosDescripcionesType {
+        codigo_descripcion: vec![m::CodigoDescripcionType {
+            codigo: 504,
+            descripcion: "Synthetic".into(),
+        }],
+    });
+    assert_eq!(prepared.decision(&s, &reply), Decision::Observed);
+    let mut rejected = reply.clone();
+    rejected.resultado = "R".into();
+    rejected.comprobante_response = None;
+    rejected.array_errores = rejected.array_observaciones.take();
+    assert_eq!(prepared.decision(&s, &rejected), Decision::Rejected);
+    assert_eq!(prepared.decision(&wrong, &rejected), Decision::Pending);
     reply.comprobante_response.as_mut().unwrap().cuit = 20_000_000_001;
+    assert_eq!(prepared.decision(&s, &reply), Decision::Pending);
     assert!(prepared.approval(&s, &reply).is_err());
     d.codigo_tipo_autorizacion = Some("E".into());
     d.codigo_autorizacion = Some(AUTH);
@@ -247,6 +265,9 @@ fn matrix_reconciles_the_issuer_key_and_full_details() {
         Some(AUTH)
     );
     read.comprobante.as_mut().unwrap().array_items.item[0].descripcion = "Changed".into();
+    assert_eq!(prepared.recovery_status(&s, &read), Decision::Conflict);
+    read.comprobante.as_mut().unwrap().numero_comprobante += 1;
+    assert_eq!(prepared.recovery_status(&s, &read), Decision::Pending);
     assert!(prepared.recover(&s, &read).is_err());
 }
 
@@ -331,7 +352,17 @@ fn matrix_contingency_checks_grant_period_and_report_deadline() {
         }),
     };
     assert_eq!(p.acknowledgment(&s, &reply).unwrap().caea, AUTH);
+    assert_eq!(p.decision(&s, &reply), Decision::Approved);
+    reply.resultado = "O".into();
+    reply.array_observaciones = Some(m::ArrayCodigosDescripcionesType {
+        codigo_descripcion: vec![m::CodigoDescripcionType {
+            codigo: 1104,
+            descripcion: "Synthetic".into(),
+        }],
+    });
+    assert_eq!(p.decision(&s, &reply), Decision::Observed);
     reply.comprobante_caea_response.as_mut().unwrap().caea += 1;
+    assert_eq!(p.decision(&s, &reply), Decision::Pending);
     assert!(p.acknowledgment(&s, &reply).is_err());
     mtxca::report_adjustment(&s, contingency(adjustment()), &grant, "2026-12-20").unwrap();
     let wrong = m::CaeaResponseType { orden: 2, ..grant };
@@ -588,6 +619,28 @@ fn export_response_and_lookup_check_id_and_details() {
         }),
     };
     assert_eq!(p.approval(&s, &response).unwrap().id, 89);
+    assert_eq!(p.decision(&s, &response), Decision::Approved);
+    response
+        .fex_authorize_result
+        .as_mut()
+        .unwrap()
+        .fex_result_auth
+        .as_mut()
+        .unwrap()
+        .motivos_obs = Some("Test".into());
+    assert_eq!(p.decision(&s, &response), Decision::Observed);
+    let mut rejected = response.clone();
+    let row = rejected
+        .fex_authorize_result
+        .as_mut()
+        .unwrap()
+        .fex_result_auth
+        .as_mut()
+        .unwrap();
+    row.resultado = Some("R".into());
+    row.cae = None;
+    row.fch_venc_cae = None;
+    assert_eq!(p.decision(&s, &rejected), Decision::Rejected);
     response
         .fex_authorize_result
         .as_mut()
@@ -597,6 +650,7 @@ fn export_response_and_lookup_check_id_and_details() {
         .unwrap()
         .id += 1;
     assert!(p.approval(&s, &response).is_err());
+    assert_eq!(p.decision(&s, &response), Decision::Pending);
     let mut read = x::FexGetCmpResponse {
         fex_get_cmp_result: Some(x::FexGetCmpResponseData {
             fex_err: None,
@@ -613,6 +667,7 @@ fn export_response_and_lookup_check_id_and_details() {
         .unwrap()
         .fecha_pago = None;
     assert!(p.recover(&s, &read).is_err());
+    assert_eq!(p.recovery_status(&s, &read), Decision::Conflict);
 }
 
 fn tourist() -> t::ComprobanteType {
@@ -810,7 +865,22 @@ fn tourism_recovers_only_the_expected_nonresident_and_amounts() {
         },
     };
     p.approval(&s, &reply).unwrap();
+    assert_eq!(p.decision(&s, &reply), Decision::Approved);
+    reply.autorizar_comprobante_return.resultado = "O".into();
+    reply.autorizar_comprobante_return.array_observaciones =
+        Some(t::ArrayCodigosDescripcionesType {
+            codigo_descripcion: vec![t::CodigoDescripcionType {
+                codigo: 807,
+                descripcion: "Test".into(),
+            }],
+        });
+    assert_eq!(p.decision(&s, &reply), Decision::Observed);
     reply.autorizar_comprobante_return.resultado = "R".into();
+    assert_eq!(p.decision(&s, &reply), Decision::Pending);
+    let row = &mut reply.autorizar_comprobante_return;
+    row.comprobante_response = None;
+    row.array_errores = row.array_observaciones.take();
+    assert_eq!(p.decision(&s, &reply), Decision::Rejected);
     assert!(p.approval(&s, &reply).is_err());
     d.codigo_autorizacion = Some(AUTH);
     d.fecha_vencimiento = Some("2026-12-20".into());
@@ -829,6 +899,7 @@ fn tourism_recovers_only_the_expected_nonresident_and_amounts() {
         .unwrap()
         .numero_documento = "OTHER".into();
     assert!(p.recover(&s, &read).is_err());
+    assert_eq!(p.recovery_status(&s, &read), Decision::Conflict);
 }
 
 #[test]
@@ -906,4 +977,98 @@ fn record_boundaries_differ_by_service() {
         export::prepare(&s, e, COMPACT, None).unwrap_err().field,
         "Items"
     );
+}
+
+#[test]
+fn tourism_notes_require_verified_invoice_matching_tourist_and_catalog() {
+    let s = scope();
+    let now = Instant::now();
+    let countries = countries(&s, now);
+    let context = evidence(&countries, now);
+    let original = tourism::prepare(&s, tourist(), DATE, &context).unwrap();
+    let mut row = tourist();
+    row.codigo_autorizacion = Some(AUTH);
+    row.fecha_vencimiento = Some("2026-12-20".into());
+    let read = t::ConsultarComprobanteTipoPVentaNroResponse {
+        consultar_comprobante_return: t::ConsultarComprobanteReturnType {
+            comprobante: Some(row),
+            array_observaciones: None,
+            array_errores: None,
+            array_errores_formato: None,
+        },
+    };
+    let catalog = |types: &[i16]| t::ConsultarTiposComprobantesResponse {
+        consultar_tipos_comprobantes_return: t::ConsultarTiposComprobantesReturnType {
+            array_tipos_comprobantes: Some(t::ArrayCodigosDescripcionesType {
+                codigo_descripcion: types
+                    .iter()
+                    .map(|&codigo| t::CodigoDescripcionType {
+                        codigo,
+                        descripcion: "Synthetic".into(),
+                    })
+                    .collect(),
+            }),
+            array_errores: None,
+            array_errores_formato: None,
+        },
+    };
+    let check = |d| {
+        tourism::prepare_note(
+            &s,
+            d,
+            DATE,
+            &context,
+            &original,
+            &read,
+            &catalog(&[195, 196, 197]),
+        )
+    };
+    for kind in [196, 197] {
+        let mut d = tourist();
+        d.codigo_tipo_comprobante = kind;
+        let plan = check(d.clone()).unwrap();
+        assert_eq!(plan.lookup(&s).unwrap().codigo_tipo_comprobante, kind);
+        let link = &plan
+            .request(&s)
+            .unwrap()
+            .comprobante_request
+            .array_comprobantes_asociados
+            .as_ref()
+            .unwrap()
+            .comprobante_asociado[0];
+        assert_eq!(
+            (
+                link.codigo_tipo_comprobante,
+                link.numero_punto_venta,
+                link.numero_comprobante
+            ),
+            (195, 8, 42)
+        );
+        assert!(
+            tourism::prepare_note(
+                &s,
+                d.clone(),
+                DATE,
+                &context,
+                &original,
+                &read,
+                &catalog(&[kind])
+            )
+            .is_err()
+        );
+        assert!(check(plan.request(&s).unwrap().comprobante_request.clone()).is_err());
+        d.numero_documento = "OTHER".into();
+        assert!(check(d.clone()).is_err());
+        d.numero_documento = tourist().numero_documento;
+        d.fecha_emision = Some("2026-12-09".into());
+        assert!(check(d).is_err());
+    }
+    let mut excess = tourist();
+    excess.codigo_tipo_comprobante = 196;
+    excess.array_items.item[0].codigo_turismo = Some(5);
+    excess.importe_reintegro = None;
+    excess.importe_total = n("242");
+    check(excess.clone()).unwrap();
+    excess.codigo_tipo_comprobante = 197;
+    assert!(check(excess).unwrap_err().rule.contains("807"));
 }

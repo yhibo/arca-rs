@@ -75,11 +75,39 @@ Send `plan.request(&scope)?` with your authorized client. Pass its typed reply t
 
 The journal is in memory. It prevents conflicting usage and no-activity reports within the same instance. Persist every operation externally and rebuild the history before resuming after a restart. The library cannot see activity through another process or guarantee delivery. A pending entry requires reconciliation.
 
-For anonymous buyers, sector-specific waybills, linked rental or insurance options, fixed taxes and other special regimes, use the [WSFEv1 contract](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/). Local checks cover a subset of ARCA's business rules. See [RG 5782/2025, articles 4–6](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5782%7Co%3A9%7Ca%3A2025%7Cf%3A28%2F10%2F2025) for CAEA timing and dedicated points.
+For anonymous buyers, sector-specific waybills, fixed taxes and other special regimes, use the [WSFEv1 contract](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/). Local checks cover a subset of ARCA's business rules. See [RG 5782/2025, articles 4–6](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5782%7Co%3A9%7Ca%3A2025%7Cf%3A28%2F10%2F2025) for CAEA timing and dedicated points.
 
 Use `with_catalog_options` to intersect your allowlist with active optional fields on the issue date. WSFE rule 10169 reserves IDs 22, 27, 2101 and 2102 for MiPyME credit documents. For CAEA, `Period::containing` and `following` handle month boundaries. `Journal::advance` opens the next active half-month once, keeping prior pending work available for reconciliation. Check both with `reporting`. A pending unused-point report requires a unique point and grant match through `recover_unused`.
 
+## Co-owners and grouped optional fields
+
+Use `with_registered_buyers` to check shares against current VAT evidence for each buyer. Return `None` for missing or inactive registrations. The class A check requires at least one registered VAT or Monotributo buyer. The named recipient's status must match the draft.
+
+For residential rental B/C, `with_residential_rental` pairs each landlord's CUIT with their name. Intermediaries must supply at least one owner. Direct billing lists only additional owners. For surety insurance A/B, `with_surety` accepts 1 to 3,000 policy and endorsement pairs of up to 30 ASCII alphanumeric characters each. Independently verify the issuer's registration and authorization for the SEGWS point.
+
+Each group requires a current `FEParamGetTiposOpcional` reply. Use one group alone on a CAE request. Check the applicable rules separately for combinations or CAEA reports. See [WSFEv1](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf) rules 10054, 10123–10150 and 10273–10282 and the [synthetic examples](tests/workflows.rs).
+
+## Resolve uncertain submissions
+
+After `Batch::review`, check `outcome.decision()` for each position. If the response was lost, use the reserved number in `batch.lookup(&scope, number)?` to prepare a read-only query. Keep every request and response bound to the same issuer, environment and grant. Some responses omit the issuer or voucher key.
+
+```rust
+use arca_rs::services::wsfev1::FeCompConsultarResponse;
+use arca_rs_invoicing::{Decision, batch::Batch, catalog::Scope};
+
+fn classify(batch: &Batch, scope: &Scope, number: u32,
+            reply: &FeCompConsultarResponse) -> Decision {
+    batch.recovery_status(scope, number, reply)
+}
+```
+
+For `Approved` or `Observed`, call `recover` for the authorization. Inspect the original observations. `Rejected` requires an explicit submission rejection. `Conflict` means an authorized record at the same key differs from your request. Compare list ordering, omitted fields and decimal spelling as well. `Pending` includes missing evidence, global errors and unrelated keys. Never automatically retry based on these results.
+
+Use `decision` and `recovery_status` for MTXCA, WSCT, WSFEX and MiPyME issuance. MTXCA and WSCT result `O` requires a correlated authorization with observations. Interpret a keyless rejection only with the reply from that exact call. For CAEA, `Journal::usage_decision` classifies the acknowledgment. Use `usage_lookup` and `recover_usage` to confirm a report against the complete row retained in memory, the grant code and its validity end. Keep the local generation time separately because [FECompConsultar](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf) omits it.
+
 ## Special documents and archives
+
+For A/B/C notes, `validated.check_originals(&scope, &replies)?` compares explicit references to CAE lookups in the same order. For one current A/B note against one or more originals, `regime.check_note(&scope, &catalog, &request, &replies)?` checks the active codes and link to an invoice, note, receipt, sales account or settlement under rule 10040. This latter check excludes originals predating December 2025. Verify balance, eligibility, wording and sector requirements separately.
 
 `regimes::Regime::wsfe_code` checks the selected A/B variant against a typed document catalog from 2025-12-01. `legend` returns the RG 5762 wording for the heading. Printing codes 058 and 059 fall outside WSFEv1 rule 10007. This is classification only. It does not select eligibility, calculate withholding or issue special documents. [RG 5762, arts. 10, 21 and 27–32](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5762%7Co%3A9%7Ca%3A2025%7Cf%3A24%2F09%2F2025) and [RG 5764, arts. 1 and 7](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5764%7Co%3A9%7Ca%3A2025%7Cf%3A24%2F09%2F2025) distinguish electronic codes and printed stock.
 
@@ -91,7 +119,9 @@ Enable `specialized` to check the original typed service records locally. Pass t
 
 - **[MTXCA 0.25.9](https://www.arca.gob.ar/fe/ayuda/documentos/wsmtxca-RG-2904.pdf)**. Use `specialized::mtxca::prepare` with an ordinary taxable A or B invoice and `YYYY-MM-DD` dates. A unit prices exclude VAT. B prices include VAT. Checks cover GTIN-8, -12 and -13 digits, pack quantities, discounts, tax and subtotals. Use `adjustment` for a VAT-only note against one invoice. Use `report` or `report_adjustment` for a confirmed CAEA grant and a same-day local generation timestamp. Verify registration, units, point of sale, grant ownership and history independently. Review the [MTXCA contract differences](https://github.com/yhibo/arca-rs/blob/main/docs/sources.md#contract-differences) before testing with ARCA.
 - **[WSFEXv1 3.1.1](https://www.arca.gob.ar/ws/documentacion/manuales/WSFEX-Manualparaeldesarrollador_V3.1.1_ARCA.pdf)**. Reserve the request ID and voucher number first. Use `specialized::export::prepare` with `YYYYMMDD` dates for an E invoice (19) or a note (20 or 21) against a single approved invoice in the same currency. Run `check_destinations` with a current country snapshot. Check exporter status, permits, sale terms and official exchange quotes separately. Special units, sector options and waybills need the raw contract.
-- **[WSCT 1.6.4](https://www.arca.gob.ar/ws/documentacion/manuales/Manual_Desarrollador_WSCT_v1.6.4.pdf)**. Use `specialized::tourism::prepare` for a T invoice (195) with `YYYY-MM-DD` dates. Supply verified provider eligibility for relationship 1 or 5, a current country snapshot and allowed nonresident customer statuses. Only lodging items 1 and 2 count toward the negative refund. Item 5 stays outside it. Verify payment evidence externally. This workflow excludes payment instruments, T notes and agency-to-agency sales.
+- **[WSCT 1.6.4](https://www.arca.gob.ar/ws/documentacion/manuales/Manual_Desarrollador_WSCT_v1.6.4.pdf)**. Use `specialized::tourism::prepare` for a T invoice (195) with `YYYY-MM-DD` dates. Supply verified provider eligibility for relationship 1 or 5, a current country snapshot and allowed nonresident customer statuses. Only lodging items 1 and 2 count toward the negative refund. Item 5 stays outside it. Verify payment evidence externally. This workflow excludes payment instruments and agency-to-agency sales.
+
+For a T note (196/197), pass a draft without associations to `tourism::prepare_note` along with the original invoice plan, its authorized lookup and the voucher catalog. It attaches the original after checking the tourist, dates, country and currency. Excess-only notes may omit the refund. This workflow holds oversized credits for review. [WSCT](https://www.arca.gob.ar/ws/documentacion/manuales/Manual_Desarrollador_WSCT_v1.6.4.pdf#page=44) classifies rule 807 as an observation. Check previous adjustments independently.
 
 `specialized::line_total` accepts up to 12 integer and 6 fractional digits per quantity, price and absolute discount. It rounds half to even after subtracting the discount. These workflows require exact cents even when the service permits a tolerance.
 

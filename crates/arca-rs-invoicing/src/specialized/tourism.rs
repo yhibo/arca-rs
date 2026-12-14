@@ -1,4 +1,4 @@
-//! WSCT ordinary T invoices for accommodation supplied to a nonresident
+//! WSCT ordinary T invoices and linked notes for accommodation supplied to a nonresident
 //! tourist. Covers direct relationships 1 and 5. Eligibility and payment
 //! evidence remain the application's responsibility.
 
@@ -6,11 +6,14 @@ use super::{
     Amount, Error, Prepared, Scope, currency, fixed, included_vat, iso, issuer, numeric_code,
     optional, series, text,
 };
+use crate::Decision;
 use crate::catalog::{Lookup, Snapshot};
 use arca_rs::services::wsct as ws;
 use std::time::Instant;
 
 const INVOICE_T: i16 = 195;
+const DEBIT_T: i16 = 196;
+const CREDIT_T: i16 = 197;
 const MAX_POINT_T: i16 = 9_999; // WSCT NumeroPuntoVentaSimpleType.
 const GENERAL_ITEM: i16 = 0;
 const LODGING: i16 = 1;
@@ -127,7 +130,7 @@ fn amounts(d: &ws::ComprobanteType) -> Result<(), Error> {
             refund = refund.add(tax)?;
         }
     }
-    if !lodging {
+    if d.array_items.item.is_empty() || (!lodging && d.codigo_tipo_comprobante == INVOICE_T) {
         return Err(Error::new(
             "codigoTurismo",
             "415 lodging is required for an invoice",
@@ -137,7 +140,11 @@ fn amounts(d: &ws::ComprobanteType) -> Result<(), Error> {
         "importeReintegro",
         "364–366 expected the negative VAT on lodging only",
     );
-    let encoded = d.importe_reintegro.as_ref().ok_or(invalid)?.as_str();
+    let encoded = match d.importe_reintegro.as_ref() {
+        Some(value) => value.as_str(),
+        None if !lodging => "0", // WSCT 365, notes containing excess items only.
+        None => return Err(invalid),
+    };
     let magnitude = encoded
         .strip_prefix('-')
         .or_else(|| (refund.cents() == 0).then_some(encoded))
@@ -192,6 +199,88 @@ pub fn prepare(
     submitted: &str,
     evidence: &Evidence<'_>,
 ) -> Result<Prepared<ws::AutorizarComprobante>, Error> {
+    if d.codigo_tipo_comprobante != INVOICE_T {
+        return Err(Error::new("codigoTipoComprobante", "expected invoice T"));
+    }
+    prepare_record(scope, d, submitted, evidence)
+}
+
+/// Prepare a T note against one previously verified T invoice, from this
+/// issuer's original request and its paired read-back. Supply an up-to-date
+/// catalog of authorized types. Omit associations from the draft, as this
+/// method adds the verified key. An excess-only note may omit its VAT refund.
+///
+/// # Errors
+/// Rejects inconsistent issuer, key, approval, dates, party, type or amounts.
+/// This workflow restricts notes to the same currency and country, and holds
+/// oversized credits for manual review (807 is an observation at ARCA).
+pub fn prepare_note(
+    scope: &Scope,
+    d: ws::ComprobanteType,
+    submitted: &str,
+    evidence: &Evidence<'_>,
+    original: &Prepared<ws::AutorizarComprobante>,
+    read: &ws::ConsultarComprobanteTipoPVentaNroResponse,
+    types: &ws::ConsultarTiposComprobantesResponse,
+) -> Result<Prepared<ws::AutorizarComprobante>, Error> {
+    let source = original.recover(scope, read)?;
+    let bad = Error::new(
+        "comprobanteAsociado",
+        "800–806 require a verified T invoice for this recipient",
+    );
+    let catalog = &types.consultar_tipos_comprobantes_return;
+    if catalog.array_errores.is_some() || catalog.array_errores_formato.is_some() {
+        return Err(bad);
+    }
+    super::check_codes(
+        catalog
+            .array_tipos_comprobantes
+            .as_ref()
+            .ok_or(bad)?
+            .codigo_descripcion
+            .iter()
+            .map(|v| (v.codigo, v.descripcion.as_str())),
+        [INVOICE_T, d.codigo_tipo_comprobante],
+        "codigoTipoComprobante",
+    )?;
+    if !matches!(d.codigo_tipo_comprobante, DEBIT_T | CREDIT_T)
+        || source.codigo_tipo_comprobante != INVOICE_T
+        || source.codigo_tipo_documento != d.codigo_tipo_documento
+        || source.numero_documento != d.numero_documento
+        || source.codigo_pais != d.codigo_pais
+        || source.codigo_moneda != d.codigo_moneda
+        || iso(d.fecha_emision.as_deref())? < iso(source.fecha_emision.as_deref())?
+    {
+        return Err(bad);
+    }
+    if d.codigo_tipo_comprobante == CREDIT_T
+        && fixed(&d.importe_total, "importeTotal")?.cents()
+            > fixed(&source.importe_total, "importeTotal")?.cents()
+    {
+        return Err(Error::new(
+            "importeTotal",
+            "807 credit exceeds the original, review required",
+        ));
+    }
+    let mut plan = prepare_record(scope, d, submitted, evidence)?;
+    plan.request
+        .comprobante_request
+        .array_comprobantes_asociados = Some(ws::ArrayComprobantesAsociadosType {
+        comprobante_asociado: vec![ws::ComprobanteAsociadoType {
+            codigo_tipo_comprobante: source.codigo_tipo_comprobante,
+            numero_punto_venta: source.numero_punto_venta,
+            numero_comprobante: source.numero_comprobante,
+        }],
+    });
+    Ok(plan)
+}
+
+fn prepare_record(
+    scope: &Scope,
+    d: ws::ComprobanteType,
+    submitted: &str,
+    evidence: &Evidence<'_>,
+) -> Result<Prepared<ws::AutorizarComprobante>, Error> {
     issuer(scope)?;
     series(i32::from(d.numero_punto_venta), d.numero_comprobante)?;
     if d.numero_punto_venta > MAX_POINT_T {
@@ -203,8 +292,7 @@ pub fn prepare(
     if let Some(obs) = d.observaciones.as_deref() {
         text(Some(obs), 2000, "observaciones")?;
     }
-    if d.codigo_tipo_comprobante != INVOICE_T
-        || d.codigo_tipo_autorizacion.as_deref() != Some("E")
+    if d.codigo_tipo_autorizacion.as_deref() != Some("E")
         || d.codigo_autorizacion.is_some()
         || d.fecha_vencimiento.is_some()
         || (iso(d.fecha_emision.as_deref())? - iso(Some(submitted))?)
@@ -214,7 +302,7 @@ pub fn prepare(
     {
         return Err(Error::new(
             "comprobante",
-            "200–203 and 303 require a current T invoice for CAE",
+            "200–203 and 303 require a current T voucher for CAE",
         ));
     }
     if d.array_comprobantes_asociados.is_some()
@@ -287,6 +375,33 @@ impl Prepared<ws::AutorizarComprobante> {
         })
     }
 
+    /// Classify the reply to this exact call. A business rejection has no
+    /// echoed voucher key. The host must bind it to the original transport.
+    pub fn decision(&self, scope: &Scope, reply: &ws::AutorizarComprobanteResponse) -> Decision {
+        let result = &reply.autorizar_comprobante_return;
+        if result.resultado == "R"
+            && self.request(scope).is_ok()
+            && result.comprobante_response.is_none()
+            && result
+                .array_errores
+                .as_ref()
+                .is_some_and(|a| !a.codigo_descripcion.is_empty())
+            && result.array_errores_formato.is_none()
+        {
+            return Decision::Rejected;
+        }
+        if self.approval(scope, reply).is_err() {
+            return Decision::Pending;
+        }
+        Decision::authorized(
+            result.resultado == "O"
+                || result
+                    .array_observaciones
+                    .as_ref()
+                    .is_some_and(|a| !a.codigo_descripcion.is_empty()),
+        )
+    }
+
     /// Check the original voucher key, issuer, date and approval.
     ///
     /// # Errors
@@ -300,7 +415,12 @@ impl Prepared<ws::AutorizarComprobante> {
         let result = &reply.autorizar_comprobante_return;
         let bad = Error::new("comprobante", "unconfirmed WSCT approval");
         let row = result.comprobante_response.as_ref().ok_or(bad)?;
-        if result.resultado != "A"
+        if !matches!(result.resultado.as_str(), "A" | "O")
+            || (result.resultado == "O"
+                && result
+                    .array_observaciones
+                    .as_ref()
+                    .is_none_or(|rows| rows.codigo_descripcion.is_empty()))
             || result.array_errores.is_some()
             || result.array_errores_formato.is_some()
             || row.cuit != issuer(scope)?
@@ -314,6 +434,22 @@ impl Prepared<ws::AutorizarComprobante> {
             return Err(bad);
         }
         Ok(row)
+    }
+
+    /// Classify a read-back paired with this issuer and reserved number.
+    /// A failed or missing lookup never establishes rejection.
+    pub fn recovery_status(
+        &self,
+        scope: &Scope,
+        reply: &ws::ConsultarComprobanteTipoPVentaNroResponse,
+    ) -> Decision {
+        let result = &reply.consultar_comprobante_return;
+        super::lookup_decision(self.recover(scope, reply), |_| {
+            result
+                .array_observaciones
+                .as_ref()
+                .is_some_and(|a| !a.codigo_descripcion.is_empty())
+        })
     }
 
     /// Recover an exact match, preserving the returned authorization details.
@@ -331,6 +467,9 @@ impl Prepared<ws::AutorizarComprobante> {
         let row = result.comprobante.as_ref().ok_or(bad)?;
         if result.array_errores.is_some()
             || result.array_errores_formato.is_some()
+            || row.codigo_tipo_comprobante != d.codigo_tipo_comprobante
+            || row.numero_punto_venta != d.numero_punto_venta
+            || row.numero_comprobante != d.numero_comprobante
             || !row.codigo_autorizacion.is_some_and(numeric_code)
             || iso(row.fecha_vencimiento.as_deref())? < iso(row.fecha_emision.as_deref())?
         {
@@ -340,7 +479,7 @@ impl Prepared<ws::AutorizarComprobante> {
         original.codigo_autorizacion = None;
         original.fecha_vencimiento = None;
         if &original != d {
-            return Err(bad);
+            return Err(super::CONFLICT);
         }
         Ok(row)
     }

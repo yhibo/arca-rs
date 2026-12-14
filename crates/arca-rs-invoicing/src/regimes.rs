@@ -1,11 +1,12 @@
-//! Classification only for WSFEv1 CAE and archived electronic M records.
+//! Classification and original-link checks for WSFEv1 CAE and archived electronic M records.
 //! Under RG 5762 articles 27–28, existing paper stock follows its own CAI
 //! and series continue by point and code across the electronic transition.
 //! Never infer issuer eligibility or the next number from a type code.
 
 use crate::{
     Error,
-    validation::{active, date},
+    request::MAX_NUMBER,
+    validation::{MAX_POINT, REFERENCE_LIMIT, active, date},
 };
 use arca_rs::{Nillable, services::wsfev1 as fe};
 use std::fmt;
@@ -182,5 +183,155 @@ impl<'a> Reprint<'a> {
     #[must_use]
     pub fn as_bytes(&self) -> &'a [u8] {
         self.0
+    }
+}
+
+const ORIGINAL_ERROR: Error = Error::new(
+    "CbtesAsoc",
+    "expected an exact authorized CAE original for the same recipient and currency",
+);
+
+fn authorized(reply: &fe::FeCompConsultarResponse) -> Result<&fe::FeCompConsResponse, Error> {
+    let source = reply
+        .fe_comp_consultar_result
+        .as_ref()
+        .filter(|r| r.errors.is_none())
+        .and_then(|r| r.result_get.as_ref())
+        .ok_or(ORIGINAL_ERROR)?;
+    if source.resultado.as_deref() != Some("A")
+        || source.emision_tipo.as_deref() != Some("CAE")
+        || !crate::recovery::valid_cae(
+            source.cod_autorizacion.as_deref(),
+            source.cbte_fch.as_deref(),
+            source.fch_vto.as_deref(),
+        )
+        || source.cbte_desde != source.cbte_hasta
+    {
+        return Err(ORIGINAL_ERROR);
+    }
+    Ok(source)
+}
+
+impl crate::Validated<'_> {
+    /// Match all explicit invoice or note references with the corresponding
+    /// FECompConsultar replies, in reference order. Bind replies to this
+    /// authorized issuer in the host because the lookup does not echo a CUIT.
+    /// This does not determine the available balance or tax eligibility.
+    ///
+    /// # Errors
+    /// Rejects period references, stale parties, incomplete evidence, and
+    /// mismatched CAE authorization, key, date, recipient or currency.
+    pub fn check_originals(
+        &self,
+        scope: &crate::catalog::Scope,
+        originals: &[fe::FeCompConsultarResponse],
+    ) -> Result<(), Error> {
+        let Some(crate::Associated::Vouchers(references)) = self.draft.associated else {
+            return Err(ORIGINAL_ERROR);
+        };
+        if &scope.issuer != self.draft.issuer || originals.len() != references.len() {
+            return Err(ORIGINAL_ERROR);
+        }
+        for (reference, reply) in references.iter().zip(originals) {
+            let v = authorized(reply)?;
+            if v.cbte_tipo != reference.voucher as i32
+                || u32::try_from(v.pto_vta).ok() != Some(reference.point_of_sale)
+                || v.cbte_desde != i64::from(reference.number)
+                || v.cbte_fch.as_deref() != Some(reference.issue_date)
+                || v.doc_tipo != self.buyer.document_type()
+                || v.doc_nro != self.buyer.document_number()
+                || v.mon_id.as_deref() != Some(reference.currency)
+            {
+                return Err(ORIGINAL_ERROR);
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Regime {
+    /// Check every explicit link from a current A/B CAE note to invoices,
+    /// notes, receipts, sales accounts or settlements in this regime.
+    /// Supply a current type catalog and the original lookups in reference
+    /// order under this issuer. The host verifies eligibility and balances.
+    /// Checks the association only, without validating the rest of the request.
+    ///
+    /// # Errors
+    /// Rejects missing or ambiguous references, periods, self-reference,
+    /// unavailable types, different parties or currencies, and pre-transition
+    /// records. This subset of WSFE rule 10040 excludes sectoral references.
+    pub fn check_note(
+        self,
+        scope: &crate::catalog::Scope,
+        catalog: &fe::FeParamGetTiposCbteResponse,
+        request: &fe::FeCaeSolicitar,
+        originals: &[fe::FeCompConsultarResponse],
+    ) -> Result<(), Error> {
+        let req = request.fe_cae_req.as_ref().ok_or(ORIGINAL_ERROR)?;
+        let h = req.fe_cab_req.as_ref().ok_or(ORIGINAL_ERROR)?;
+        let [Nillable::Value(note)] = req
+            .fe_det_req
+            .as_ref()
+            .ok_or(ORIGINAL_ERROR)?
+            .fe_cae_det_request
+            .as_slice()
+        else {
+            return Err(ORIGINAL_ERROR);
+        };
+        let links = &note.cbtes_asoc.as_ref().ok_or(ORIGINAL_ERROR)?.cbte_asoc;
+        let issued = note.cbte_fch.as_deref().ok_or(ORIGINAL_ERROR)?;
+        let kind = match h.cbte_tipo {
+            2 | 7 | 52 => Kind::Debit,
+            3 | 8 | 53 => Kind::Credit,
+            _ => return Err(ORIGINAL_ERROR),
+        };
+        if links.is_empty()
+            || links.len() != originals.len()
+            || h.cant_reg != 1
+            || note.cbte_desde != note.cbte_hasta
+            || note.periodo_asoc.is_some()
+            || !(1..=i64::from(MAX_POINT)).contains(&i64::from(h.pto_vta))
+            || !(1..=i64::from(MAX_NUMBER)).contains(&note.cbte_desde)
+            || note.doc_tipo <= 0
+            || note.doc_nro <= 0
+            || note.mon_id.as_deref().is_none_or(|v| v.trim().is_empty())
+            || self.wsfe_code(kind, issued, catalog)? != h.cbte_tipo
+        {
+            return Err(ORIGINAL_ERROR);
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for (link, original) in links.iter().zip(originals) {
+            let Nillable::Value(link) = link else {
+                return Err(ORIGINAL_ERROR);
+            };
+            let source = authorized(original)?;
+            let source_date = source.cbte_fch.as_deref().ok_or(ORIGINAL_ERROR)?;
+            let source_kind = match source.cbte_tipo {
+                1 | 6 | 51 => Kind::Invoice,
+                2 | 7 | 52 => Kind::Debit,
+                3 | 8 | 53 => Kind::Credit,
+                4 | 9 | 54 => Kind::Receipt,
+                60 | 61 => Kind::SalesAccount,
+                63 | 64 => Kind::Settlement,
+                _ => return Err(ORIGINAL_ERROR),
+            };
+            if !seen.insert((link.tipo, link.pto_vta, link.nro))
+                || !(1..=i64::from(MAX_POINT)).contains(&i64::from(link.pto_vta))
+                || !(1..i64::from(REFERENCE_LIMIT)).contains(&link.nro)
+                || self.wsfe_code(source_kind, source_date, catalog)? != source.cbte_tipo
+                || source_date > issued
+                || link.cbte_fch != source.cbte_fch
+                || link.cuit.as_deref() != Some(scope.issuer.as_str())
+                || (link.tipo, link.pto_vta, link.nro)
+                    != (source.cbte_tipo, source.pto_vta, source.cbte_desde)
+                || (link.tipo, link.pto_vta, link.nro) == (h.cbte_tipo, h.pto_vta, note.cbte_desde)
+                || note.doc_tipo != source.doc_tipo
+                || note.doc_nro != source.doc_nro
+                || note.mon_id != source.mon_id
+            {
+                return Err(ORIGINAL_ERROR);
+            }
+        }
+        Ok(())
     }
 }

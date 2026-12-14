@@ -10,8 +10,8 @@ use crate::{
     Associated, Class, Concept, Currency, Draft, Error, Recipient, Validated, VatStatus, amounts,
 };
 
-const MAX_POINT: u32 = 99_998; // WSFEv1 rules 10004 and 10058.
-const REFERENCE_LIMIT: u32 = 99_999_999; // Strict upper bound in 10059.
+pub(super) const MAX_POINT: u32 = 99_998; // WSFEv1 rules 10004 and 10058.
+pub(super) const REFERENCE_LIMIT: u32 = 99_999_999; // Strict upper bound in 10059.
 const FIRST_PERIOD_BOUNDARY: Date = date!(2006 - 01 - 01); // Rule 10206, exclusive.
 const UNCATEGORIZED_ID: i64 = 23_000_000_000; // WSFEv1 rule 10067, special placeholder.
 const UNCATEGORIZED_PERCEPTION: u8 = 13;

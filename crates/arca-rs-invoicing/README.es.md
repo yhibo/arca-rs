@@ -75,11 +75,39 @@ Enviá `plan.request(&scope)?` con tu cliente autorizado. Pasá la respuesta tip
 
 El registro reside en memoria. Evita informes de uso y de falta de movimiento contradictorios en la misma instancia. Persistí cada operación por separado y reconstruí el historial antes de retomar el trabajo después de un reinicio. La biblioteca desconoce las operaciones de otros procesos y no garantiza la entrega. Un registro pendiente exige conciliación.
 
-Para receptores sin identificar, remitos sectoriales, opcionales vinculados de alquileres o seguros, tributos fijos y otros regímenes especiales, usá el [contrato de WSFEv1](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/). Los controles locales cubren una parte de las reglas de ARCA. Consultá los [artículos 4 a 6 de la RG 5782/2025](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5782%7Co%3A9%7Ca%3A2025%7Cf%3A28%2F10%2F2025) para los plazos y puntos específicos de CAEA.
+Para receptores sin identificar, remitos sectoriales, tributos fijos y otros regímenes especiales, usá el [contrato de WSFEv1](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/). Los controles locales cubren una parte de las reglas de ARCA. Consultá los [artículos 4 a 6 de la RG 5782/2025](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5782%7Co%3A9%7Ca%3A2025%7Cf%3A28%2F10%2F2025) para los plazos y puntos específicos de CAEA.
 
 Usá `with_catalog_options` para cruzar los opcionales permitidos con los vigentes al emitir. La regla 10169 de WSFE reserva los IDs 22, 27, 2101 y 2102 para MiPyME. Para CAEA, `Period::containing` y `following` resuelven los cambios de mes. `Journal::advance` abre una sola vez la siguiente quincena activa y deja disponibles los pendientes anteriores. Revisá ambas con `reporting`. Para conciliar una declaración sin movimiento pendiente con `recover_unused` hace falta una coincidencia única de punto y CAEA.
 
+## Compradores y grupos de opcionales
+
+`with_registered_buyers` coteja los porcentajes con el estado de IVA vigente que aportás para cada comprador. Devolvé `None` cuando falte evidencia de inscripción activa. Para A, el control exige al menos un inscripto en IVA o Monotributo y compara la condición del receptor con la del borrador.
+
+Para alquiler de vivienda B/C, `with_residential_rental` vincula cada CUIT con el nombre del locador. La facturación por intermediario exige al menos un propietario. En la directa, indicá solo a los copropietarios distintos del emisor. Para seguros de caución A/B, `with_surety` acepta entre 1 y 3000 pares de póliza y endoso de hasta 30 caracteres alfanuméricos ASCII. Acreditá la inscripción del emisor y la habilitación SEGWS de su punto por separado.
+
+Ambos controles requieren una respuesta vigente de `FEParamGetTiposOpcional`. Se usan por separado para CAE. Si necesitás mezclar regímenes o presentar estos opcionales por CAEA, revisá la normativa aplicable. Consultá las reglas 10054, 10123–10150 y 10273–10282 de [WSFEv1](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf) y los [ejemplos sintéticos](tests/workflows.rs).
+
+## Resolver respuestas inciertas
+
+Tras `Batch::review`, inspeccioná `outcome.decision()` por posición. Si perdiste la respuesta, usá el número reservado en `batch.lookup(&scope, number)?`. Esta operación arma una consulta de lectura. Conservá cada solicitud y su respuesta vinculadas al mismo emisor, ambiente y permiso. Algunas respuestas omiten los datos del emisor o la clave del comprobante.
+
+```rust
+use arca_rs::services::wsfev1::FeCompConsultarResponse;
+use arca_rs_invoicing::{Decision, batch::Batch, catalog::Scope};
+
+fn classify(batch: &Batch, scope: &Scope, number: u32,
+            reply: &FeCompConsultarResponse) -> Decision {
+    batch.recovery_status(scope, number, reply)
+}
+```
+
+`Approved` y `Observed` permiten recuperar la autorización con `recover`. Revisá las observaciones originales. `Rejected` exige un rechazo explícito de la presentación. `Conflict` indica que apareció un registro autorizado para la misma clave con datos distintos. Cotejá también el orden de listas, los opcionales y la representación decimal. `Pending` incluye faltantes, errores globales o una clave diferente. Ningún estado implica reenvío automático.
+
+En MTXCA, WSCT, WSFEX y la emisión MiPyME usá `decision` y `recovery_status`. Cuando MTXCA o WSCT devuelven `O`, el control requiere una autorización correlacionada y observaciones. Un rechazo sin clave solo puede interpretarse con la respuesta de esa misma llamada. Para CAEA, `Journal::usage_decision` clasifica el acuse. `usage_lookup` y `recover_usage` permiten confirmar el informe comparando el detalle conservado en memoria, el código y el fin de vigencia. [FECompConsultar](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf) no devuelve la hora de generación local. Conservá esa hora aparte.
+
 ## Comprobantes especiales y archivo
+
+Para notas A/B/C, `validated.check_originals(&scope, &replies)?` contrasta las referencias explícitas con las consultas CAE en el mismo orden. Para una nota A/B actual con uno o varios originales, `regime.check_note(&scope, &catalog, &request, &replies)?` coteja los códigos habilitados y el vínculo con factura, nota, recibo, cuenta de venta o liquidación según la regla 10040. Este último control excluye los originales anteriores a diciembre de 2025. Acreditá el saldo, la habilitación, la leyenda y los requisitos sectoriales por separado.
 
 `regimes::Regime::wsfe_code` coteja la variante A/B elegida contra el catálogo tipado desde el 01/12/2025. `legend` devuelve la leyenda de la RG 5762 para el encabezado. Los códigos de impresión 058 y 059 quedan fuera de la regla 10007 de WSFEv1. Este flujo solo clasifica. La habilitación, las retenciones y la emisión especial se resuelven aparte. La [RG 5762, arts. 10, 21 y 27–32](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5762%7Co%3A9%7Ca%3A2025%7Cf%3A24%2F09%2F2025) y la [RG 5764, arts. 1 y 7](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5764%7Co%3A9%7Ca%3A2025%7Cf%3A24%2F09%2F2025) distinguen los códigos electrónicos de los impresos.
 
@@ -91,7 +119,9 @@ Activá `specialized` para validar los registros tipados de cada servicio en for
 
 - **[MTXCA 0.25.9](https://www.arca.gob.ar/fe/ayuda/documentos/wsmtxca-RG-2904.pdf)**. Usá `specialized::mtxca::prepare` para una factura A o B con renglones gravados y fechas `AAAA-MM-DD`. En A, ingresá precios unitarios sin IVA. En B, incluí el IVA. El control abarca el dígito verificador de GTIN de 8, 12 y 13 cifras, unidades por envase, cantidades, bonificaciones, IVA y subtotales. Usá `adjustment` para una nota de ajuste exclusivo de IVA vinculada a una factura. Para informar el uso de un CAEA confirmado, pasá la fecha y hora local de generación del mismo día a `report` o `report_adjustment`. Verificá aparte la inscripción, las unidades permitidas, el punto, el titular del CAEA y su historial. Antes de probar con ARCA, revisá las [diferencias del contrato MTXCA](https://github.com/yhibo/arca-rs/blob/main/docs/sources.md#contract-differences).
 - **[WSFEXv1 3.1.1](https://www.arca.gob.ar/ws/documentacion/manuales/WSFEX-Manualparaeldesarrollador_V3.1.1_ARCA.pdf)**. Reservá el identificador de solicitud y el número del comprobante. Usá `specialized::export::prepare` con fechas `AAAAMMDD` para una factura E (19) o una nota (20 o 21) vinculada a una sola factura aprobada en la misma moneda. Ejecutá `check_destinations` con un catálogo de países vigente. Verificá por separado la inscripción como exportador, los permisos, las condiciones de venta y las cotizaciones oficiales. Las unidades especiales, los opcionales sectoriales y los remitos requieren el contrato directo.
-- **[WSCT 1.6.4](https://www.arca.gob.ar/ws/documentacion/manuales/Manual_Desarrollador_WSCT_v1.6.4.pdf)**. Usá `specialized::tourism::prepare` para una factura T (195) con fechas `AAAA-MM-DD`. Aportá la habilitación verificada del prestador para la relación 1 o 5, el catálogo de países vigente y las condiciones admitidas para turistas no residentes. El reintegro negativo incluye solo el IVA del alojamiento con códigos 1 y 2. El excedente con código 5 queda afuera. Verificá aparte los comprobantes de pago. El flujo excluye los instrumentos de pago, las notas T y las operaciones entre agencias.
+- **[WSCT 1.6.4](https://www.arca.gob.ar/ws/documentacion/manuales/Manual_Desarrollador_WSCT_v1.6.4.pdf)**. Usá `specialized::tourism::prepare` para una factura T (195) con fechas `AAAA-MM-DD`. Aportá la habilitación verificada del prestador para la relación 1 o 5, el catálogo de países vigente y las condiciones admitidas para turistas no residentes. El reintegro negativo incluye solo el IVA del alojamiento con códigos 1 y 2. El excedente con código 5 queda afuera. Verificá aparte los comprobantes de pago. El flujo excluye los instrumentos de pago y las operaciones entre agencias.
+
+Para una nota T (196/197), pasá el borrador sin asociados a `tourism::prepare_note` junto con el plan de la factura original, su consulta autorizada y el catálogo de tipos. Se agrega el vínculo tras cotejar el turista, las fechas, el país y la moneda. Una nota solo por excedentes puede omitir el reintegro. El flujo local deriva a revisión los créditos mayores al original. La regla 807 de [WSCT](https://www.arca.gob.ar/ws/documentacion/manuales/Manual_Desarrollador_WSCT_v1.6.4.pdf#page=44) es una observación. Verificá aparte los ajustes previos.
 
 `specialized::line_total` acepta hasta 12 enteros y 6 decimales por cantidad, precio y bonificación en importe. Redondea al centavo más cercano después de restar la bonificación y elige el par en caso de empate. Los flujos exigen importes exactos al centavo aun cuando el servicio acepte tolerancias.
 

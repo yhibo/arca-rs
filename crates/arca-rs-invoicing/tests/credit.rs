@@ -513,6 +513,50 @@ fn recovering_the_authorized_wsfe_invoice_requires_an_exact_business_match() {
             }),
         }),
     };
+    use arca_rs_invoicing::Decision;
+    assert_eq!(p.recovery_status(&reply), Decision::Approved);
+    let mut response = fe::FeCaeSolicitarResponse {
+        fe_cae_solicitar_result: Some(fe::FeCaeResponse {
+            fe_cab_resp: Some(fe::FeCaeCabResponse {
+                cuit: OWNER,
+                pto_vta: 8,
+                cbte_tipo: 201,
+                cant_reg: 1,
+                resultado: Some("A".into()),
+                reproceso: None,
+                fch_proceso: None,
+            }),
+            fe_det_resp: Some(fe::ArrayOfFecaeDetResponse {
+                fe_cae_det_response: vec![
+                    fe::FeCaeDetResponse {
+                        concepto: row.concepto,
+                        doc_tipo: row.doc_tipo,
+                        doc_nro: row.doc_nro,
+                        cbte_desde: 42,
+                        cbte_hasta: 42,
+                        cbte_fch: Some(DATE.replace('-', "")),
+                        resultado: Some("A".into()),
+                        observaciones: None,
+                        cae: Some(AUTH.to_string()),
+                        cae_fch_vto: Some("20261220".into()),
+                    }
+                    .into(),
+                ],
+            }),
+            errors: None,
+            events: None,
+        }),
+    };
+    assert_eq!(p.decision(&response), Decision::Approved);
+    response
+        .fe_cae_solicitar_result
+        .as_mut()
+        .unwrap()
+        .fe_cab_resp
+        .as_mut()
+        .unwrap()
+        .cbte_tipo = 1;
+    assert_eq!(p.decision(&response), Decision::Pending);
     assert_eq!(p.recover(&reply).unwrap().cbte_tipo, 201);
     reply
         .fe_comp_consultar_result
@@ -522,6 +566,7 @@ fn recovering_the_authorized_wsfe_invoice_requires_an_exact_business_match() {
         .as_mut()
         .unwrap()
         .opcionales = None;
+    assert_eq!(p.recovery_status(&reply), Decision::Conflict);
     assert!(p.recover(&reply).is_err());
 }
 

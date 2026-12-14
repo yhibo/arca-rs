@@ -1,8 +1,9 @@
 //! Synthetic offline fixtures for catalog, CAE and CAEA coordination.
 use arca_rs::{Cuit, Environment, Nillable, invoice::Buyer, services::wsfev1 as fe};
 use arca_rs_invoicing::{
-    BuyerShare, Concept, Currency, Draft, Line, OptionalField, Recipient, ServicePeriod, Tax,
-    Treatment, VatRate, VatStatus, Voucher,
+    Associated, BuyerShare, Concept, Currency, Decision, Draft, Landlord, Line, OptionalField,
+    Recipient, Reference, RentalBilling, ServicePeriod, SuretyPoint, SuretyPolicy, Tax, Treatment,
+    VatRate, VatStatus, Voucher,
     batch::{Batch, Limit, Outcome},
     caea::{Period, Reporting, Status},
     catalog::{Coverage, Lookup, Scope, Snapshot},
@@ -490,6 +491,20 @@ fn buyers_require_exact_shares_and_the_main_recipient() {
     };
     let prepare = || f.draft().validate().unwrap();
     let owners = [share(6001, &a), share(3999, &b)];
+    prepare()
+        .with_registered_buyers(&owners, |_| Some(VatStatus::Registered))
+        .unwrap();
+    assert!(
+        prepare()
+            .with_registered_buyers(&owners, |person| (person.document_type() == 80)
+                .then_some(VatStatus::Registered))
+            .is_err()
+    );
+    assert!(
+        prepare()
+            .with_registered_buyers(&owners, |_| Some(VatStatus::Exempt))
+            .is_err()
+    );
     let request = prepare()
         .with_buyers(&owners)
         .unwrap()
@@ -1197,4 +1212,626 @@ fn export_only_points_before_between_and_after_wsfe_rows_keep_numeric_order() {
             F::OnlyInExport
         ]
     );
+}
+
+fn consultation(row: fe::FeCaeDetRequest) -> fe::FeCompConsultarResponse {
+    fe::FeCompConsultarResponse {
+        fe_comp_consultar_result: Some(fe::FeCompConsultaResponse {
+            events: None,
+            errors: None,
+            result_get: Some(fe::FeCompConsResponse {
+                concepto: row.concepto,
+                doc_tipo: row.doc_tipo,
+                doc_nro: row.doc_nro,
+                cbte_desde: row.cbte_desde,
+                cbte_hasta: row.cbte_hasta,
+                cbte_fch: row.cbte_fch,
+                imp_total: row.imp_total,
+                imp_tot_conc: row.imp_tot_conc,
+                imp_neto: row.imp_neto,
+                imp_op_ex: row.imp_op_ex,
+                imp_trib: row.imp_trib,
+                imp_iva: row.imp_iva,
+                fch_serv_desde: row.fch_serv_desde,
+                fch_serv_hasta: row.fch_serv_hasta,
+                fch_vto_pago: row.fch_vto_pago,
+                mon_id: row.mon_id,
+                mon_cotiz: row.mon_cotiz,
+                can_mis_mon_ext: row.can_mis_mon_ext,
+                condicion_iva_receptor_id: row.condicion_iva_receptor_id,
+                cbtes_asoc: row.cbtes_asoc,
+                tributos: row.tributos,
+                iva: row.iva,
+                opcionales: row.opcionales,
+                compradores: row.compradores,
+                periodo_asoc: row.periodo_asoc,
+                actividades: row.actividades,
+                resultado: Some("A".into()),
+                cod_autorizacion: Some(GRANT.into()),
+                emision_tipo: Some("CAE".into()),
+                fch_vto: Some("20261220".into()),
+                fch_proceso: None,
+                observaciones: None,
+                pto_vta: 8,
+                cbte_tipo: 1,
+            }),
+        }),
+    }
+}
+
+fn options(ids: &[u16]) -> fe::FeParamGetTiposOpcionalResponse {
+    fe::FeParamGetTiposOpcionalResponse {
+        fe_param_get_tipos_opcional_result: Some(fe::OpcionalTipoResponse {
+            errors: None,
+            events: None,
+            result_get: Some(fe::ArrayOfOpcionalTipo {
+                opcional_tipo: ids
+                    .iter()
+                    .map(|id| {
+                        fe::OpcionalTipo {
+                            id: Some(id.to_string()),
+                            desc: None,
+                            fch_desde: Some(DATE.into()),
+                            fch_hasta: None,
+                        }
+                        .into()
+                    })
+                    .collect(),
+            }),
+        }),
+    }
+}
+fn options_of(d: arca_rs_invoicing::Validated<'_>) -> Vec<(String, String)> {
+    let row = value(
+        d.request(1, DATE)
+            .unwrap()
+            .fe_cae_req
+            .unwrap()
+            .fe_det_req
+            .unwrap()
+            .fe_cae_det_request
+            .remove(0),
+    );
+    row.opcionales
+        .unwrap()
+        .opcional
+        .into_iter()
+        .map(value)
+        .map(|v| (v.id.unwrap(), v.valor.unwrap()))
+        .collect()
+}
+
+#[test]
+fn residential_options_are_complete_and_cannot_be_replaced_accidentally() {
+    let f = Fixture::new();
+    let buyer = Buyer::dni(12_345_678).unwrap();
+    let prepare = || {
+        Draft {
+            voucher: Voucher::InvoiceB,
+            recipient: Recipient::Consumer(&buyer),
+            concept: Concept::Services(ServicePeriod {
+                start: DATE,
+                end: DATE,
+                payment_due: DATE,
+            }),
+            ..f.draft()
+        }
+        .validate()
+        .unwrap()
+    };
+    let catalog = options(&[17, 1801, 1802]);
+    let owner = Landlord {
+        cuit: &f.customer,
+        name: "Persona de prueba",
+    };
+    let second_id = "20123456786".parse().unwrap();
+    let second = Landlord {
+        cuit: &second_id,
+        name: "Otra persona",
+    };
+    let apply = |rows: &[Landlord<'_>]| {
+        prepare().with_residential_rental(&catalog, RentalBilling::Intermediary, rows)
+    };
+    let emitted = options_of(apply(&[owner, second]).unwrap());
+    assert_eq!(
+        emitted.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(),
+        ["17", "1801", "1802", "1801", "1802"]
+    );
+    assert_eq!(emitted[0].1, "1");
+    assert_eq!(emitted[4].1, second.name);
+    let direct = prepare()
+        .with_residential_rental(&options(&[17]), RentalBilling::Direct, &[])
+        .unwrap();
+    assert_eq!(options_of(direct), [("17".into(), "2".into())]);
+    assert!(apply(&[]).is_err());
+    assert!(apply(&[owner, owner]).is_err());
+    assert!(
+        apply(&[Landlord {
+            cuit: &f.scope.issuer,
+            ..owner
+        }])
+        .is_err()
+    );
+    assert!(
+        apply(&[Landlord {
+            name: &"a".repeat(101),
+            ..owner
+        }])
+        .is_err()
+    );
+    assert!(
+        apply(&[Landlord {
+            name: "X\nY",
+            ..owner
+        }])
+        .is_err()
+    );
+    assert!(
+        prepare()
+            .with_residential_rental(&options(&[17, 1801]), RentalBilling::Direct, &[owner])
+            .is_err()
+    );
+    assert!(
+        f.draft()
+            .validate()
+            .unwrap()
+            .with_residential_rental(&catalog, RentalBilling::Direct, &[])
+            .is_err()
+    );
+    assert!(
+        apply(&[owner])
+            .unwrap()
+            .with_optional_fields(
+                &[2],
+                &[OptionalField {
+                    id: 2,
+                    value: "00000001"
+                }]
+            )
+            .is_err()
+    );
+    assert!(!format!("{owner:?}").contains(owner.name));
+}
+
+#[test]
+fn surety_options_bind_the_issuer_and_preserve_paired_leading_zeros() {
+    let f = Fixture::new();
+    let point = SuretyPoint {
+        issuer: &f.scope.issuer,
+        number: 8,
+    };
+    let entry = SuretyPolicy {
+        policy: "0001",
+        endorsement: "0002",
+    };
+    let catalog = options(&[2901, 2902]);
+    let apply = |point, rows: &[SuretyPolicy<'_>]| {
+        f.draft()
+            .validate()
+            .unwrap()
+            .with_surety(&catalog, point, rows)
+    };
+    let emitted = options_of(apply(point, &[entry, entry]).unwrap());
+    assert_eq!(emitted[0], ("2901".into(), "0001".into()));
+    assert_eq!(emitted[3], ("2902".into(), "0002".into()));
+    assert!(apply(point, &[]).is_err());
+    assert!(
+        apply(
+            SuretyPoint {
+                issuer: &f.customer,
+                ..point
+            },
+            &[entry]
+        )
+        .is_err()
+    );
+    assert!(apply(SuretyPoint { number: 9, ..point }, &[entry]).is_err());
+    for value in ["", &"0".repeat(31), "E/4"] {
+        assert!(
+            apply(
+                point,
+                &[SuretyPolicy {
+                    endorsement: value,
+                    ..entry
+                }]
+            )
+            .is_err()
+        );
+    }
+    assert!(apply(point, &[entry; 3000]).is_ok());
+    assert!(apply(point, &[entry; 3001]).is_err());
+    assert!(
+        f.draft()
+            .validate()
+            .unwrap()
+            .with_surety(&options(&[2901]), point, &[entry])
+            .is_err()
+    );
+}
+
+fn type_catalog(ids: &[i32]) -> fe::FeParamGetTiposCbteResponse {
+    fe::FeParamGetTiposCbteResponse {
+        fe_param_get_tipos_cbte_result: Some(fe::CbteTipoResponse {
+            errors: None,
+            events: None,
+            result_get: Some(fe::ArrayOfCbteTipo {
+                cbte_tipo: ids
+                    .iter()
+                    .map(|id| {
+                        fe::CbteTipo {
+                            id: *id,
+                            desc: Some("Test".into()),
+                            fch_desde: Some("20251201".into()),
+                            fch_hasta: None,
+                        }
+                        .into()
+                    })
+                    .collect(),
+            }),
+        }),
+    }
+}
+
+#[test]
+fn wsfe_note_links_require_the_whole_original_and_an_active_regime() {
+    use arca_rs_invoicing::regimes::Regime;
+    let f = Fixture::new();
+    let invoice = f.draft().validate().unwrap();
+    let original = consultation(value(
+        invoice
+            .request(7, DATE)
+            .unwrap()
+            .fe_cae_req
+            .unwrap()
+            .fe_det_req
+            .unwrap()
+            .fe_cae_det_request
+            .remove(0),
+    ));
+    let references = [Reference {
+        issuer: &f.scope.issuer,
+        voucher: Voucher::InvoiceA,
+        point_of_sale: 8,
+        number: 7,
+        issue_date: DATE,
+        currency: "PES",
+    }];
+    let note = Draft {
+        voucher: Voucher::CreditA,
+        associated: Some(Associated::Vouchers(&references)),
+        ..f.draft()
+    }
+    .validate()
+    .unwrap();
+    note.check_originals(&f.scope, std::slice::from_ref(&original))
+        .unwrap();
+    assert!(note.check_originals(&f.scope, &[]).is_err());
+    let mut bad = original.clone();
+    bad.fe_comp_consultar_result
+        .as_mut()
+        .unwrap()
+        .result_get
+        .as_mut()
+        .unwrap()
+        .doc_nro += 1;
+    assert!(
+        note.check_originals(&f.scope, std::slice::from_ref(&bad))
+            .is_err()
+    );
+    let request = note.request(4, DATE).unwrap();
+    let catalog = type_catalog(&[1, 3, 51, 53, 60, 63]);
+    Regime::DeclaredAccountA
+        .check_note(
+            &f.scope,
+            &catalog,
+            &request,
+            std::slice::from_ref(&original),
+        )
+        .unwrap();
+    assert!(
+        Regime::OrdinaryA
+            .check_note(&f.scope, &catalog, &request, std::slice::from_ref(&bad))
+            .is_err()
+    );
+    assert!(
+        Regime::WithholdingA
+            .check_note(
+                &f.scope,
+                &catalog,
+                &request,
+                std::slice::from_ref(&original)
+            )
+            .is_err()
+    );
+    let second = consultation(value(
+        invoice
+            .request(8, DATE)
+            .unwrap()
+            .fe_cae_req
+            .unwrap()
+            .fe_det_req
+            .unwrap()
+            .fe_cae_det_request
+            .remove(0),
+    ));
+    let links = [
+        references[0],
+        Reference {
+            number: 8,
+            ..references[0]
+        },
+    ];
+    let multi = Draft {
+        voucher: Voucher::CreditA,
+        associated: Some(Associated::Vouchers(&links)),
+        ..f.draft()
+    }
+    .validate()
+    .unwrap();
+    let mut multi_request = multi.request(4, DATE).unwrap();
+    let mut reads = [original.clone(), second];
+    multi.check_originals(&f.scope, &reads).unwrap();
+    Regime::OrdinaryA
+        .check_note(&f.scope, &catalog, &multi_request, &reads)
+        .unwrap();
+    reads.reverse();
+    assert!(
+        Regime::OrdinaryA
+            .check_note(&f.scope, &catalog, &multi_request, &reads)
+            .is_err()
+    );
+    let Nillable::Value(row) = &mut multi_request
+        .fe_cae_req
+        .as_mut()
+        .unwrap()
+        .fe_det_req
+        .as_mut()
+        .unwrap()
+        .fe_cae_det_request[0]
+    else {
+        unreachable!()
+    };
+    let links = &mut row.cbtes_asoc.as_mut().unwrap().cbte_asoc;
+    links[1] = links[0].clone();
+    reads[0] = original.clone();
+    assert!(
+        Regime::OrdinaryA
+            .check_note(&f.scope, &catalog, &multi_request, &reads)
+            .is_err()
+    );
+    for (regime, source, code) in [
+        (Regime::WithholdingA, 51, 53),
+        (Regime::OrdinaryA, 60, 3),
+        (Regime::OrdinaryA, 63, 3),
+    ] {
+        let mut request = request.clone();
+        let req = request.fe_cae_req.as_mut().unwrap();
+        req.fe_cab_req.as_mut().unwrap().cbte_tipo = code;
+        let Nillable::Value(row) = &mut req.fe_det_req.as_mut().unwrap().fe_cae_det_request[0]
+        else {
+            unreachable!()
+        };
+        let Nillable::Value(link) = &mut row.cbtes_asoc.as_mut().unwrap().cbte_asoc[0] else {
+            unreachable!()
+        };
+        link.tipo = source;
+        let mut read = original.clone();
+        read.fe_comp_consultar_result
+            .as_mut()
+            .unwrap()
+            .result_get
+            .as_mut()
+            .unwrap()
+            .cbte_tipo = source;
+        regime
+            .check_note(&f.scope, &catalog, &request, std::slice::from_ref(&read))
+            .unwrap();
+        assert!(
+            regime
+                .check_note(
+                    &f.scope,
+                    &type_catalog(&[code]),
+                    &request,
+                    std::slice::from_ref(&read)
+                )
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn batch_distinguishes_approval_observation_rejection_pending_and_lookup_conflict() {
+    let f = Fixture::new();
+    let invoice = f.draft().validate().unwrap();
+    let batch = Batch::plan(
+        &f.scope,
+        limit(3).unwrap(),
+        DATE,
+        [(7, &invoice), (8, &invoice), (9, &invoice)],
+    )
+    .unwrap()
+    .remove(0);
+    let notes = fe::ArrayOfObs {
+        obs: vec![
+            fe::Obs {
+                code: 1,
+                msg: Some("Test".into()),
+            }
+            .into(),
+        ],
+    };
+    let mut row = response_row(7, true);
+    row.observaciones = Some(notes.clone());
+    let response = reply(vec![row, response_row(8, false), response_row(9, false)]);
+    let decisions = batch
+        .review(&f.scope, &response)
+        .into_iter()
+        .map(Outcome::decision)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        decisions,
+        [Decision::Observed, Decision::Rejected, Decision::Pending]
+    );
+    assert_eq!(
+        batch
+            .lookup(&f.scope, 9)
+            .unwrap()
+            .fe_comp_cons_req
+            .unwrap()
+            .cbte_nro,
+        9
+    );
+    assert!(batch.lookup(&f.scope, 6).is_err());
+    assert!(batch.lookup(&f.scope, 10).is_err());
+    let mut read = consultation(value(
+        invoice
+            .request(9, DATE)
+            .unwrap()
+            .fe_cae_req
+            .unwrap()
+            .fe_det_req
+            .unwrap()
+            .fe_cae_det_request
+            .remove(0),
+    ));
+    assert_eq!(
+        batch.recovery_status(&f.scope, 9, &read),
+        Decision::Approved
+    );
+    assert_eq!(batch.recovery_status(&f.scope, 8, &read), Decision::Pending);
+    assert_eq!(
+        batch.recovery_status(
+            &Scope {
+                revision: 8,
+                ..f.scope.clone()
+            },
+            9,
+            &read
+        ),
+        Decision::Pending
+    );
+    read.fe_comp_consultar_result
+        .as_mut()
+        .unwrap()
+        .result_get
+        .as_mut()
+        .unwrap()
+        .observaciones = Some(notes);
+    assert_eq!(
+        batch.recovery_status(&f.scope, 9, &read),
+        Decision::Observed
+    );
+    assert_eq!(
+        batch
+            .recover(&f.scope, 9, &read)
+            .unwrap()
+            .cod_autorizacion
+            .as_deref(),
+        Some(GRANT)
+    );
+    read.fe_comp_consultar_result
+        .as_mut()
+        .unwrap()
+        .result_get
+        .as_mut()
+        .unwrap()
+        .imp_total = 999.into();
+    assert_eq!(
+        batch.recovery_status(&f.scope, 9, &read),
+        Decision::Conflict
+    );
+    assert!(batch.recover(&f.scope, 9, &read).is_err());
+    read.fe_comp_consultar_result.as_mut().unwrap().errors = Some(rejection());
+    assert_eq!(batch.recovery_status(&f.scope, 9, &read), Decision::Pending);
+}
+
+#[test]
+fn contingency_reconciles_exactly_one_grant_and_payload_without_reissuing() {
+    let f = Fixture::new();
+    let invoice = f.draft().validate().unwrap();
+    let grant = Period::new(202612, 1)
+        .unwrap()
+        .grant(&f.scope, &grant_reply())
+        .unwrap();
+    let mut journal = grant.journal(8).unwrap();
+    journal
+        .prepare_usage(&f.scope, &invoice, 1, "20261210123456", "20261223")
+        .unwrap();
+    assert!(journal.usage_lookup(&f.scope, Voucher::InvoiceA, 1).is_ok());
+    assert!(
+        journal
+            .usage_lookup(&f.scope, Voucher::InvoiceA, 2)
+            .is_err()
+    );
+    assert_eq!(
+        journal.usage_decision(&f.scope, &usage_reply()),
+        Decision::Approved
+    );
+    let mut ack = usage_reply();
+    let data = ack.fe_caea_reg_informativo_result.as_mut().unwrap();
+    data.fe_cab_resp.as_mut().unwrap().resultado = Some("R".into());
+    let Nillable::Value(row) = &mut data.fe_det_resp.as_mut().unwrap().fe_caea_det_response[0]
+    else {
+        unreachable!()
+    };
+    row.resultado = Some("R".into());
+    assert_eq!(journal.usage_decision(&f.scope, &ack), Decision::Rejected);
+    assert!(journal.confirm_usage(&f.scope, &ack).is_err());
+    let mut read = consultation(value(
+        invoice
+            .request(1, DATE)
+            .unwrap()
+            .fe_cae_req
+            .unwrap()
+            .fe_det_req
+            .unwrap()
+            .fe_cae_det_request
+            .remove(0),
+    ));
+    assert_eq!(
+        journal.recover_usage(&f.scope, Voucher::InvoiceA, 1, &read),
+        Decision::Pending
+    );
+    read.fe_comp_consultar_result
+        .as_mut()
+        .unwrap()
+        .result_get
+        .as_mut()
+        .unwrap()
+        .emision_tipo = Some("CAEA".into());
+    assert_eq!(
+        journal.recover_usage(&f.scope, Voucher::InvoiceA, 1, &read),
+        Decision::Conflict
+    );
+    let row = read
+        .fe_comp_consultar_result
+        .as_mut()
+        .unwrap()
+        .result_get
+        .as_mut()
+        .unwrap();
+    row.fch_vto = Some("20261215".into());
+    row.imp_total = 999.into();
+    assert_eq!(
+        journal.recover_usage(&f.scope, Voucher::InvoiceA, 1, &read),
+        Decision::Conflict
+    );
+    assert_eq!(journal.pending(), 1);
+    let row = read
+        .fe_comp_consultar_result
+        .as_mut()
+        .unwrap()
+        .result_get
+        .as_mut()
+        .unwrap();
+    row.imp_total = "121.00".parse().unwrap();
+    row.observaciones = Some(fe::ArrayOfObs {
+        obs: vec![fe::Obs { code: 1, msg: None }.into()],
+    });
+    assert_eq!(
+        journal.recover_usage(&f.scope, Voucher::InvoiceA, 1, &read),
+        Decision::Observed
+    );
+    assert_eq!(journal.pending(), 0);
+    assert_eq!(journal.usage_decision(&f.scope, &ack), Decision::Pending);
 }

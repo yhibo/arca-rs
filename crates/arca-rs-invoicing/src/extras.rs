@@ -1,10 +1,10 @@
 use std::{collections::BTreeSet, time::Instant};
 
 use crate::{
-    Amount, Concept, Error, Validated,
+    Amount, Class, Concept, Error, Validated, VatStatus,
     catalog::{Lookup, Scope, Snapshot},
 };
-use arca_rs::{Nillable, invoice::Buyer, services::wsfev1 as fe};
+use arca_rs::{Cuit, Nillable, invoice::Buyer, services::wsfev1 as fe};
 
 const TAX_ID_TYPES: [i32; 3] = [80, 86, 87]; // CUIT, CUIL, CDI, rules 10136–10137.
 const TOTAL_SHARES: u32 = 10_000;
@@ -12,7 +12,13 @@ const MAX_OPTIONAL_ID: u16 = 9999;
 const MAX_OPTIONAL_LENGTH: usize = 250;
 const PROMOTION_PROJECT: u16 = 2;
 // These regimes use linked fields with additional, issuer-specific constraints.
-const SPECIAL_OPTIONALS: [u16; 5] = [17, 1801, 1802, 2901, 2902];
+const RENTAL: u16 = 17;
+const OWNER_ID: u16 = 1801;
+const OWNER_NAME: u16 = 1802;
+const POLICY: u16 = 2901;
+const ENDORSEMENT: u16 = 2902;
+const MAX_POLICIES: usize = 3000; // 10280 allows up to 6000 fields.
+const SPECIAL_OPTIONALS: [u16; 5] = [RENTAL, OWNER_ID, OWNER_NAME, POLICY, ENDORSEMENT];
 // Rule 10169 reserves the annulment flag, channel, CBU and alias for FCE.
 const CREDIT_OPTIONALS: [u16; 4] = [22, 27, 2101, 2102];
 
@@ -96,7 +102,7 @@ impl Validated<'_> {
 
     /// Attach ordinary optional fields. Supply the currently permitted IDs
     /// after checking the issuer, regime and catalog. Value-specific business
-    /// rules remain with the caller. Replaces the previous optional fields.
+    /// rules remain with the caller. Replaces previous ordinary fields, never a linked group.
     ///
     /// # Errors
     /// Rejects empty input, duplicate or unauthorized IDs, malformed text,
@@ -106,7 +112,10 @@ impl Validated<'_> {
         allowed: &[u16],
         fields: &[OptionalField<'_>],
     ) -> Result<Self, Error> {
-        if fields.is_empty() || fields.len() > usize::from(MAX_OPTIONAL_ID) {
+        if self.has_linked_fields()
+            || fields.is_empty()
+            || fields.len() > usize::from(MAX_OPTIONAL_ID)
+        {
             return Err(Error::new(
                 "Opcionales",
                 "10052 requires a nonempty set of ordinary fields",
@@ -170,6 +179,15 @@ impl Validated<'_> {
         fields: &[OptionalField<'_>],
     ) -> Result<Self, Error> {
         let invoice = self.with_optional_fields(allowed, fields)?;
+        invoice.check_catalog(catalog, fields.iter().map(|f| f.id).collect())?;
+        Ok(invoice)
+    }
+
+    fn check_catalog(
+        &self,
+        catalog: &fe::FeParamGetTiposOpcionalResponse,
+        required: BTreeSet<u16>,
+    ) -> Result<(), Error> {
         let invalid = Error::new("Opcional.Id", "expected a unique active optional code");
         let rows = catalog
             .fe_param_get_tipos_opcional_result
@@ -177,7 +195,6 @@ impl Validated<'_> {
             .filter(|v| v.errors.as_ref().is_none_or(|e| e.err.is_empty()))
             .and_then(|v| v.result_get.as_ref())
             .ok_or(invalid)?;
-        let required: BTreeSet<_> = fields.iter().map(|f| f.id).collect();
         let mut matched = BTreeSet::new();
         for row in &rows.opcional_tipo {
             let Nillable::Value(row) = row else { continue };
@@ -197,12 +214,53 @@ impl Validated<'_> {
                 crate::validation::active(
                     row.fch_desde.as_deref(),
                     row.fch_hasta.as_deref(),
-                    invoice.date,
+                    self.date,
                 )?;
             }
         }
         if required != matched {
             return Err(invalid);
+        }
+        Ok(())
+    }
+
+    /// Verify every owner against the caller's current registry evidence.
+    /// Return the active VAT status or None when inactive or unknown. Supply
+    /// a local lookup over trusted evidence for the issue date and issuer.
+    ///
+    /// # Errors
+    /// Also enforces [share checks](Self::with_buyers), active registration of
+    /// every buyer and a registered VAT or Monotributo buyer in class A
+    /// (10148–10149). Evidence for the named recipient must match the draft.
+    pub fn with_registered_buyers(
+        self,
+        shares: &[BuyerShare<'_>],
+        mut active: impl FnMut(&Buyer) -> Option<VatStatus>,
+    ) -> Result<Self, Error> {
+        let invoice = self.with_buyers(shares)?;
+        let mut eligible = false;
+        for share in shares {
+            let Some(status) = active(share.buyer) else {
+                return Err(Error::new(
+                    "Comprador.DocNro",
+                    "10148 requires active buyers",
+                ));
+            };
+            if share.buyer.document_number() == invoice.buyer.document_number()
+                && status != invoice.status
+            {
+                return Err(Error::new(
+                    "CondicionIVAReceptorId",
+                    "recipient status does not match registry evidence",
+                ));
+            }
+            eligible |= matches!(status, VatStatus::Registered | VatStatus::Monotributo);
+        }
+        if invoice.draft.voucher.class() == Class::A && !eligible {
+            return Err(Error::new(
+                "Comprador.DocNro",
+                "10149 requires at least one VAT or Monotributo registration",
+            ));
         }
         Ok(invoice)
     }
@@ -243,5 +301,157 @@ impl Validated<'_> {
         }
         self.activities = Some(fe::ArrayOfActividad { actividad: entries });
         Ok(self)
+    }
+}
+
+fn option(id: u16, value: &str) -> Nillable<fe::Opcional> {
+    Nillable::Value(fe::Opcional {
+        id: Some(id.to_string()),
+        valor: Some(value.into()),
+    })
+}
+
+/// Residential rental billing mode under RG 4004-E.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RentalBilling {
+    /// The issuer bills on behalf of one or more owners.
+    Intermediary,
+    /// The issuer is an owner and may name additional owners.
+    Direct,
+}
+
+/// One independently verified landlord for a residential rental.
+#[derive(Clone, Copy)]
+pub struct Landlord<'a> {
+    /// Current registered owner CUIT.
+    pub cuit: &'a Cuit,
+    /// Corresponding registered name.
+    pub name: &'a str,
+}
+
+/// A point verified by the caller for a registered surety insurance issuer.
+#[derive(Clone, Copy)]
+pub struct SuretyPoint<'a> {
+    /// Registered issuer.
+    pub issuer: &'a Cuit,
+    /// Its current SEGWS point.
+    pub number: u32,
+}
+
+/// A complete policy and endorsement pair under RG 4291.
+#[derive(Clone, Copy)]
+pub struct SuretyPolicy<'a> {
+    /// Policy number, preserving leading zeros.
+    pub policy: &'a str,
+    /// Endorsement corresponding to this policy.
+    pub endorsement: &'a str,
+}
+
+impl Validated<'_> {
+    /// Attach the complete RG 4004-E group for an eligible residential rental.
+    /// Check the owners in the registry first. Only include additional owners
+    /// for direct billing. The issuer must never appear in the owner list.
+    ///
+    /// # Errors
+    /// Enforces B/C classes, a single optional group, active catalog IDs and
+    /// matching, distinct owner pairs (WSFE rules 10123–10132).
+    pub fn with_residential_rental(
+        mut self,
+        catalog: &fe::FeParamGetTiposOpcionalResponse,
+        billing: RentalBilling,
+        owners: &[Landlord<'_>],
+    ) -> Result<Self, Error> {
+        if self.options.is_some()
+            || self.draft.voucher.class() == Class::A
+            || (billing == RentalBilling::Intermediary && owners.is_empty())
+        {
+            return Err(Error::new(
+                "Opcionales",
+                "10123–10129 require an isolated B/C rental group and owners for intermediary billing",
+            ));
+        }
+        let mut ids = BTreeSet::from([RENTAL]);
+        if !owners.is_empty() {
+            ids.extend([OWNER_ID, OWNER_NAME]);
+        }
+        self.check_catalog(catalog, ids)?;
+        let mut seen = BTreeSet::new();
+        let mut fields = vec![option(
+            RENTAL,
+            match billing {
+                RentalBilling::Intermediary => "1",
+                RentalBilling::Direct => "2",
+            },
+        )];
+        for owner in owners {
+            if owner.cuit == self.draft.issuer
+                || !seen.insert(owner.cuit.as_str())
+                || owner.name.trim().is_empty()
+                || owner.name.chars().count() > 100
+                || owner
+                    .name
+                    .chars()
+                    .any(|c| c.is_control() || matches!(c, '\u{fffe}' | '\u{ffff}'))
+            {
+                return Err(Error::new(
+                    "Opcionales",
+                    "10125–10131 require distinct additional landlords and names of up to 100 characters",
+                ));
+            }
+            fields.push(option(OWNER_ID, owner.cuit.as_str()));
+            fields.push(option(OWNER_NAME, owner.name));
+        }
+        self.options = Some(fe::ArrayOfOpcional { opcional: fields });
+        Ok(self)
+    }
+
+    /// Attach the complete surety policy list to an A/B CAE request. Confirm
+    /// current issuer registration and SEGWS point type independently. The
+    /// ordinary WSFE point list cannot establish these two facts.
+    ///
+    /// # Errors
+    /// Rejects a different point or issuer, class C, other optional groups,
+    /// inactive codes, missing pairs, more than 3,000 pairs or codes outside
+    /// this workflow's alphanumeric subset (10273–10282).
+    pub fn with_surety(
+        mut self,
+        catalog: &fe::FeParamGetTiposOpcionalResponse,
+        point: SuretyPoint<'_>,
+        policies: &[SuretyPolicy<'_>],
+    ) -> Result<Self, Error> {
+        if self.options.is_some()
+            || self.draft.voucher.class() == Class::C
+            || point.issuer != self.draft.issuer
+            || point.number != self.draft.point_of_sale
+            || !(1..=MAX_POLICIES).contains(&policies.len())
+        {
+            return Err(Error::new(
+                "Opcionales",
+                "10273–10282 require the issuer's SEGWS point, class A/B and 1–3000 pairs",
+            ));
+        }
+        self.check_catalog(catalog, BTreeSet::from([POLICY, ENDORSEMENT]))?;
+        let mut fields = Vec::with_capacity(2 * policies.len());
+        for pair in policies {
+            for (id, value) in [(POLICY, pair.policy), (ENDORSEMENT, pair.endorsement)] {
+                if !(1..=30).contains(&value.len())
+                    || !value.bytes().all(|b| b.is_ascii_alphanumeric())
+                {
+                    return Err(Error::new(
+                        "Opcional.Valor",
+                        "10274 and 10276 require alphanumeric values up to 30 characters",
+                    ));
+                }
+                fields.push(option(id, value));
+            }
+        }
+        self.options = Some(fe::ArrayOfOpcional { opcional: fields });
+        Ok(self)
+    }
+
+    pub(super) fn has_linked_fields(&self) -> bool {
+        self.options.as_ref().is_some_and(|o| o.opcional.iter().any(|row| {
+            matches!(row, Nillable::Value(v) if v.id.as_deref().and_then(|id| id.parse().ok()).is_some_and(|id| SPECIAL_OPTIONALS.contains(&id)))
+        }))
     }
 }

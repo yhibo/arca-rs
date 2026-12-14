@@ -53,7 +53,9 @@ pub mod regimes;
 pub use exchange::QuotePlan;
 #[cfg(feature = "specialized")]
 pub mod specialized;
-pub use extras::{BuyerShare, OptionalField};
+pub use extras::{BuyerShare, Landlord, OptionalField, RentalBilling, SuretyPoint, SuretyPolicy};
+mod recovery;
+pub use recovery::Decision;
 mod request;
 mod validation;
 
@@ -323,6 +325,9 @@ macro_rules! redacted {
 
 redacted!(
     BuyerShare<'_>,
+    Landlord<'_>,
+    SuretyPoint<'_>,
+    SuretyPolicy<'_>,
     OptionalField<'_>,
     Amount,
     Line,

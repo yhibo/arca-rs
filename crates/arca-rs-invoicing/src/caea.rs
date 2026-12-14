@@ -2,7 +2,7 @@
 //! Build requests only. The caller verifies eligibility, authorizes the
 //! specific point of sale and persists the complete journal across restarts.
 
-use crate::{Currency, Error, Validated, catalog::Scope, request, validation::date};
+use crate::{Currency, Decision, Error, Validated, catalog::Scope, request, validation::date};
 use arca_rs::{Nillable, services::wsfev1 as fe};
 use std::{collections::BTreeMap, fmt};
 use time::{Date, Duration, PrimitiveDateTime, macros::format_description};
@@ -215,10 +215,8 @@ pub enum Reporting {
 }
 
 struct Entry {
-    concept: i32,
-    document_type: i32,
-    document_number: i64,
-    date: Option<String>,
+    // The complete original row is needed for a safe CAEA read-back.
+    original: Box<fe::FeCaeDetRequest>,
     state: Status,
 }
 
@@ -357,6 +355,12 @@ impl Journal<'_> {
                 "point, issuer or journal state conflicts with usage",
             ));
         }
+        if invoice.has_linked_fields() {
+            return Err(Error::new(
+                "Opcionales",
+                "linked CAE fields need separate CAEA eligibility checks",
+            ));
+        }
         if !self.grant.covers(draft.issue_date)? || invoice.date > today {
             return Err(Error::new(
                 "CbteFch",
@@ -393,10 +397,7 @@ impl Journal<'_> {
         // without applying the ordinary CAE send-date limit to a later report.
         let item = request::detail(invoice, number, draft.issue_date)?;
         let row = Entry {
-            concept: item.concepto,
-            document_type: item.doc_tipo,
-            document_number: item.doc_nro,
-            date: item.cbte_fch.clone(),
+            original: Box::new(item.clone()),
             state: Status::Pending,
         };
         let detail = fe::FeCaeaDetRequest {
@@ -444,16 +445,11 @@ impl Journal<'_> {
         })
     }
 
-    /// Mark an exact one-row usage response as confirmed. Inspect observations
-    /// on the original response separately, including for approved reports.
-    ///
-    /// # Errors
-    /// Rejected, malformed or unmatched results leave local state unchanged.
-    pub fn confirm_usage(
-        &mut self,
+    fn inspect_usage(
+        &self,
         scope: &Scope,
         response: &fe::FeCaeaRegInformativoResponse,
-    ) -> Result<(), Error> {
+    ) -> Result<((i32, i64), Decision), Error> {
         let invalid = Error::new("FECAEARegInformativo", "unconfirmed usage report");
         let result = response
             .fe_caea_reg_informativo_result
@@ -470,26 +466,140 @@ impl Journal<'_> {
         };
         let entry = self
             .usage
-            .get_mut(&(head.cbte_tipo, item.cbte_desde))
+            .get(&(head.cbte_tipo, item.cbte_desde))
             .ok_or(invalid)?;
         if scope != &self.grant.scope
             || result.errors.as_ref().is_some_and(|e| !e.err.is_empty())
             || scope.issuer.as_str().parse::<i64>().ok() != Some(head.cuit)
             || head.pto_vta != self.point
             || head.cant_reg != 1
-            || head.resultado.as_deref() != Some("A")
-            || item.resultado.as_deref() != Some("A")
+            || head.resultado != item.resultado
             || item.caea.as_deref() != Some(&self.grant.code)
             || item.cbte_desde != item.cbte_hasta
-            || item.concepto != entry.concept
-            || item.doc_tipo != entry.document_type
-            || item.doc_nro != entry.document_number
-            || item.cbte_fch != entry.date
+            || item.concepto != entry.original.concepto
+            || item.doc_tipo != entry.original.doc_tipo
+            || item.doc_nro != entry.original.doc_nro
+            || item.cbte_fch != entry.original.cbte_fch
         {
             return Err(invalid);
         }
-        entry.state = Status::Confirmed;
+        let status = match item.resultado.as_deref() {
+            Some("A") => Decision::authorized(
+                item.observaciones
+                    .as_ref()
+                    .is_some_and(|v| !v.obs.is_empty()),
+            ),
+            Some("R") if entry.state == Status::Pending => Decision::Rejected,
+            _ => return Err(invalid),
+        };
+        Ok(((head.cbte_tipo, item.cbte_desde), status))
+    }
+
+    /// Classify one correlated report without changing the journal. Rejection
+    /// of the report does not cancel the voucher already issued in contingency.
+    pub fn usage_decision(
+        &self,
+        scope: &Scope,
+        response: &fe::FeCaeaRegInformativoResponse,
+    ) -> Decision {
+        self.inspect_usage(scope, response)
+            .map_or(Decision::Pending, |(_, decision)| decision)
+    }
+
+    /// Mark an exact one-row usage response as confirmed. Inspect observations
+    /// on the original response separately, including for approved reports.
+    ///
+    /// # Errors
+    /// Rejected, malformed or unmatched results leave local state unchanged.
+    pub fn confirm_usage(
+        &mut self,
+        scope: &Scope,
+        response: &fe::FeCaeaRegInformativoResponse,
+    ) -> Result<(), Error> {
+        let (key, decision) = self.inspect_usage(scope, response)?;
+        let invalid = Error::new("FECAEARegInformativo", "unconfirmed usage report");
+        if !matches!(decision, Decision::Approved | Decision::Observed) {
+            return Err(invalid);
+        }
+        self.usage.get_mut(&key).ok_or(invalid)?.state = Status::Confirmed;
         Ok(())
+    }
+
+    /// Prepare a read-only consultation for an already tracked CAEA report.
+    /// Pair its reply with the original issuer, grant and voucher number.
+    ///
+    /// # Errors
+    /// Rejects a changed authorization scope or an unknown voucher.
+    pub fn usage_lookup(
+        &self,
+        scope: &Scope,
+        voucher: crate::Voucher,
+        number: u32,
+    ) -> Result<fe::FeCompConsultar, Error> {
+        if scope != &self.grant.scope || self.status(voucher, number).is_none() {
+            return Err(Error::new(
+                "CAEA",
+                "unknown report or changed authorization",
+            ));
+        }
+        Ok(fe::FeCompConsultar {
+            fe_comp_cons_req: Some(fe::FeCompConsultaReq {
+                pto_vta: self.point,
+                cbte_tipo: voucher as i32,
+                cbte_nro: number.into(),
+            }),
+        })
+    }
+
+    /// Match a CAEA lookup to the complete business row and the grant's
+    /// validity end. Mark only exact approvals as confirmed. FECompConsultar
+    /// does not return the local generation timestamp. Preserve it separately.
+    pub fn recover_usage(
+        &mut self,
+        scope: &Scope,
+        voucher: crate::Voucher,
+        number: u32,
+        reply: &fe::FeCompConsultarResponse,
+    ) -> Decision {
+        let key = (voucher as i32, i64::from(number));
+        let Some(entry) = self.usage.get_mut(&key) else {
+            return Decision::Pending;
+        };
+        let Some(result) = reply
+            .fe_comp_consultar_result
+            .as_ref()
+            .filter(|r| r.errors.is_none())
+        else {
+            return Decision::Pending;
+        };
+        let Some(v) = result.result_get.as_ref() else {
+            return Decision::Pending;
+        };
+        if scope != &self.grant.scope
+            || v.resultado.as_deref() != Some("A")
+            || v.emision_tipo.as_deref() != Some("CAEA")
+            || (v.cbte_tipo, v.cbte_desde) != key
+            || v.pto_vta != self.point
+            || v.cbte_hasta != key.1
+            || !crate::recovery::valid_cae(
+                v.cod_autorizacion.as_deref(),
+                v.cbte_fch.as_deref(),
+                v.fch_vto.as_deref(),
+            )
+        {
+            return Decision::Pending;
+        }
+        if v.cod_autorizacion.as_deref() != Some(&self.grant.code)
+            || date(v.fch_vto.as_deref().unwrap_or_default(), "FchVto").ok()
+                != Some(self.grant.period.end)
+        {
+            return Decision::Conflict;
+        }
+        let decision = crate::recovery::compare(&entry.original, v);
+        if matches!(decision, Decision::Approved | Decision::Observed) {
+            entry.state = Status::Confirmed;
+        }
+        decision
     }
 
     /// Prepare a no-activity report only after independently verifying the

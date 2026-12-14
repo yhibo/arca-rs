@@ -87,6 +87,22 @@ fn check_codes<'a>(
     }
 }
 
+const CONFLICT: Error = Error::new(
+    "comprobante",
+    "authorized record at the same key has different data",
+);
+
+fn lookup_decision<T>(
+    result: Result<T, Error>,
+    observed: impl FnOnce(T) -> bool,
+) -> crate::Decision {
+    match result {
+        Ok(row) => crate::Decision::authorized(observed(row)),
+        Err(CONFLICT) => crate::Decision::Conflict,
+        Err(_) => crate::Decision::Pending,
+    }
+}
+
 fn series(point: i32, number: i64) -> Result<(), Error> {
     if !(1..=MAX_POINT).contains(&point) || !(1..=MAX_NUMBER).contains(&number) {
         return Err(Error::new("voucher", "invalid point of sale or number"));
