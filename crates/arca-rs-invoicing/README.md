@@ -59,7 +59,16 @@ Inspect `Error.field` and `Error.rule` if validation fails. The values exclude c
 
 Use a client representing the same issuer. Check the last authorized date and number, reserve the next number under a lock for the environment, issuer, point of sale and voucher type, and save the intended request before sending. Reconcile an uncertain outcome before considering any resubmission. This package never sends a request, retries a write or confirms approval.
 
-For batches, anonymous buyers, special regimes, multiple buyers, optional fields, activities, fixed taxes or CAEA, use the [WSFEv1 contract](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/). Local checks cover a subset of ARCA's business rules.
+## Coordinate local workflows
+
+- **Catalogs.** Build a `catalog::Snapshot` from authorized point-of-sale or activity responses with a monotonic timestamp, lifetime and explicit coverage. A `Scope` includes the environment, issuer, principal and grant revision. Recheck authorization before lookup. A partial list, different scope, expired or invalidated snapshot cannot establish that an item is absent. Inspect the point's mode, blocked flag and deactivation date.
+- **Additional fields.** `Validated::with_buyers` checks tax IDs, a largest share for the recipient and an exact 100% sum for goods. `with_optional_fields` accepts ordinary non-repeating fields from the caller's allowlist. Check regime-specific values separately. `with_activities` requires current issuer assignments. Use only one ordinary activity group. The catalog does not identify sector-specific waybill requirements.
+- **Batches.** Obtain `batch::Limit` from the latest `FECompTotXRequest` result. `Batch::plan` takes the current scope, limit, submission date and an ordered sequence of reserved numbers paired with validated drafts. It splits at the limit or a series change. `review` preserves matching approvals and distinguishes an explicit rejection from unresolved positions. Keep the full response and reconcile uncertain positions individually with `FECompConsultar`.
+- **CAEA contingency.** `caea::Period` prepares a lookup or request for one half-month. Bind the returned grant to the originating scope. Use a single `Journal` under an application lock for each dedicated point, issuer and period. Pass the actual same-day generation timestamp. Reports are accepted locally from the second day through the earlier of the returned deadline and eight days after the period ends. Only declare an unused point after closure and after independently checking its complete history.
+
+The journal is in memory. It prevents conflicting usage and no-activity reports within the same instance. Persist every operation externally and rebuild the history before resuming after a restart. The library cannot see activity through another process or guarantee delivery. A pending entry requires reconciliation.
+
+For anonymous buyers, sector-specific waybills, linked rental or insurance options, fixed taxes and other special regimes, use the [WSFEv1 contract](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/). Local checks cover a subset of ARCA's business rules. See [RG 5782/2025, articles 4–6](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5782%7Co%3A9%7Ca%3A2025%7Cf%3A28%2F10%2F2025) for CAEA timing and dedicated points.
 
 ## Verification
 

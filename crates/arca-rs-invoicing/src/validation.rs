@@ -13,6 +13,8 @@ use crate::{
 const MAX_POINT: u32 = 99_998; // WSFEv1 rules 10004 and 10058.
 const REFERENCE_LIMIT: u32 = 99_999_999; // Strict upper bound in 10059.
 const FIRST_PERIOD_BOUNDARY: Date = date!(2006 - 01 - 01); // Rule 10206, exclusive.
+const UNCATEGORIZED_ID: i64 = 23_000_000_000; // WSFEv1 rule 10067, special placeholder.
+const UNCATEGORIZED_PERCEPTION: u8 = 13;
 const CURRENCY_LENGTH: usize = 3;
 const QUOTE_WIDTH: usize = 4;
 const QUOTE_SCALE: usize = 6;
@@ -215,6 +217,20 @@ pub(super) fn validate(draft: Draft<'_>) -> Result<Validated<'_>, Error> {
     let quote = quote(draft.currency)?;
     references(draft, issued)?;
     let totals = amounts::calculate(draft)?;
+    if buyer.document_number() == UNCATEGORIZED_ID
+        && (draft.voucher.class() != Class::B
+            || status != VatStatus::Uncategorized
+            || (totals.net.cents() > 0
+                && !draft
+                    .taxes
+                    .iter()
+                    .any(|tax| tax.id == UNCATEGORIZED_PERCEPTION)))
+    {
+        return Err(Error::new(
+            "DocNro",
+            "10067 requires the class B uncategorized status and applicable perception",
+        ));
+    }
     Ok(Validated {
         draft,
         date: issued,
@@ -222,5 +238,8 @@ pub(super) fn validate(draft: Draft<'_>) -> Result<Validated<'_>, Error> {
         status,
         quote,
         totals,
+        buyers: None,
+        options: None,
+        activities: None,
     })
 }

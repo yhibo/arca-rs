@@ -79,11 +79,11 @@ fn references(
     }
 }
 
-pub(super) fn build(
+pub(super) fn detail(
     invoice: &Validated<'_>,
     number: u32,
     submission_date: &str,
-) -> Result<fe::FeCaeSolicitar, Error> {
+) -> Result<fe::FeCaeDetRequest, Error> {
     if !(1..=MAX_NUMBER).contains(&number) {
         return Err(Error::new(
             "CbteDesde",
@@ -131,11 +131,21 @@ pub(super) fn build(
         cbtes_asoc,
         tributos: taxes(invoice)?,
         iva: vat(invoice)?,
-        opcionales: None,
-        compradores: None,
+        opcionales: invoice.options.clone(),
+        compradores: invoice.buyers.clone(),
         periodo_asoc,
-        actividades: None,
+        actividades: invoice.activities.clone(),
     };
+    Ok(item)
+}
+
+pub(super) fn build(
+    invoice: &Validated<'_>,
+    number: u32,
+    submission_date: &str,
+) -> Result<fe::FeCaeSolicitar, Error> {
+    let draft = invoice.draft;
+    let item = detail(invoice, number, submission_date)?;
     Ok(fe::FeCaeSolicitar {
         fe_cae_req: Some(fe::FeCaeRequest {
             fe_cab_req: Some(fe::FeCaeCabRequest {

@@ -42,6 +42,11 @@ use arca_rs::{Cuit, Decimal, invoice::Buyer, services::wsfev1 as fe};
 use time::Date;
 
 mod amounts;
+pub mod batch;
+pub mod caea;
+pub mod catalog;
+mod extras;
+pub use extras::{BuyerShare, OptionalField};
 mod request;
 mod validation;
 
@@ -263,6 +268,9 @@ pub struct Validated<'a> {
     status: VatStatus,
     quote: Option<Decimal>,
     totals: Totals,
+    buyers: Option<fe::ArrayOfComprador>,
+    options: Option<fe::ArrayOfOpcional>,
+    activities: Option<fe::ArrayOfActividad>,
 }
 
 impl<'a> Draft<'a> {
@@ -306,6 +314,8 @@ macro_rules! redacted {
 }
 
 redacted!(
+    BuyerShare<'_>,
+    OptionalField<'_>,
     Amount,
     Line,
     Tax<'_>,
