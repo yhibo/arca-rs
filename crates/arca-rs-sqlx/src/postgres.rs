@@ -22,6 +22,7 @@ fn isolated(program: impl AsRef<std::ffi::OsStr>) -> Command {
     process
 }
 
+mod contention;
 mod failover;
 mod processes;
 mod tls;

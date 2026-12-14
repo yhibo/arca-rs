@@ -33,3 +33,5 @@ cargo test --locked -p arca-rs-sqlx --lib -- --ignored --test-threads=1
 ```
 
 The last command requires Unix, an unprivileged user, OpenSSL 3 or newer and matching `postgres`, `pg_ctl`, `initdb` and `pg_basebackup` on PATH. Tests use private temporary directories, synthetic records and a loopback TLS connection. They exercise permissions, rotation, process races, certificates, lock contention and replica recovery after a missing commit acknowledgement. No fiscal credentials are required.
+
+The contention test uses four pooled connections and 100 attempts to create the same record. Exactly one must win. It also cancels a queued request and revokes access while connections are open. This checks adapter consistency. Measure capacity and latency separately with your own network, proxy, pool limits and replication policy.

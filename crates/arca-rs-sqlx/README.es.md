@@ -33,3 +33,5 @@ cargo test --locked -p arca-rs-sqlx --lib -- --ignored --test-threads=1
 ```
 
 La última orden requiere Unix, un usuario sin privilegios administrativos, OpenSSL 3 o posterior y `postgres`, `pg_ctl`, `initdb` y `pg_basebackup` de la misma versión en el PATH. Usa directorios privados temporales, datos sintéticos y una conexión TLS en loopback. Verifica permisos, rotación, carreras entre procesos, certificados, bloqueo y recuperación en una réplica tras perder la confirmación de una escritura. No requiere credenciales fiscales.
+
+La prueba de contención usa un pool limitado a cuatro conexiones y 100 intentos de creación del mismo registro. Debe haber un único ganador. También se cancela una solicitud que espera conexión y se revocan permisos con conexiones ya abiertas. Esto comprueba la consistencia del adaptador. Para medir capacidad y tiempos, repetí la carga esperada con tu red, proxy, tamaño del pool y política de replicación.
