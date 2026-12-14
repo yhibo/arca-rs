@@ -111,21 +111,23 @@ Compartí clones del cliente solo si coinciden el ambiente, la CUIT representada
 
 **En desarrollo.** Los siguientes paquetes y las features `documents` y `resilience` están en el código fuente. El comando `cargo add arca-rs` instala la versión 0.1.0 publicada, anterior a estos cambios. Consultá la [guía de integración local](docs/workspace.es.md).
 
+¿Qué necesitás instalar? <a href="https://arca.yhibo.dev/#setup">Armá tu Cargo.toml</a> para la versión publicada o <a href="https://arca.yhibo.dev/#operations/wsfev1/FECAESolicitar">explorá la recuperación de una factura</a> antes de integrar el workspace.
+
 | Paquete | Uso |
 |---|---|
-| [`arca-rs-invoicing`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.es.md) | Borradores A/B/C y notas, IVA por alícuota, lotes, CAEA y cálculos exactos. Preparación opcional de MTXCA, E, T y crédito MiPyME con `specialized`. |
+| [`arca-rs-invoicing`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.es.md) | Borradores A/B/C, compradores, notas, lotes, CAEA y conciliación por número. Con `specialized`, MTXCA, E, T y crédito MiPyME. |
 | [`arca-rs-registry`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-registry/README.es.md) | Búsqueda por documento y padrón, respuestas parciales e inferencia de IVA con evidencia. |
 | [`arca-rs-checks`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.es.md) | Constatación de CAE, CAEA y CAI en pesos. Importe original optativo en divisas para CAE y CAEA, probado localmente. |
 | [`arca-rs-documents`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.es.md) | Datos de autorización y QR v1 de ARCA, codificación y lectura sin conexión. |
 | [`arca-rs-pdf`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/README.es.md) | PDF A4 y tickets térmicos de 58 y 80 mm con copias y control de totales. |
 | [`arca-rs-postgres`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.es.md) | Tickets cifrados de WSAA entre réplicas, permisos y escrituras condicionales. |
 | [`arca-rs-sqlx`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-sqlx/README.es.md) | Compartí tickets WSAA con un `PgPool` de SQLx. Requiere Rust 1.94 o superior. |
-| [`arca-rs-workflows`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-workflows/README.es.md) | Consultas de recuperación para agro, SIRE, bonos y caución con controles locales por régimen. |
-| [`arca-rs-cli`](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md) | Selección de features, evidencia por operación y diagnóstico de certificados. |
+| [`arca-rs-workflows`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-workflows/README.es.md) | Carta de porte, granos, remitos, SIRE, declaraciones y percepciones. Cotejo de bonos y caución. |
+| [`arca-rs-cli`](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md) | Selección de features, diagnóstico de certificados y recuperación por operación. Validación local de lotes para WSCDC con `checks`. |
 
 ```sh
 cargo run --locked -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13
-cargo run --locked -p arca-rs-cli -- status wsfev1 FECAESolicitar
+cargo run --locked -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar
 cargo run --locked --quiet -p arca-rs-pdf --example receipt -- 80 > sample.pdf
 ```
 

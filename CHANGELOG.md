@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Compare individual WSFE batch entries after a lost reply, rebuild a CAEA journal from original requests and evidence, check CAEA usage, validate special buyer and rental fields, and prepare linked tourism notes. Extend print profiles for special documents.
+- Add scoped waybill and grain checks, tax filing and perception review, and reconciliation of both bond versions and surety insurance.
+- Add CLI recovery guidance for every operation with potential side effects, retirement hints for historical VEP names and optional local WSCDC batch preparation via `checks`.
+- Add a bilingual Cargo feature selector and deep links to operation-specific evidence, with local browser checks before deploying the guide.
 - Keep the root package and existing default features. Add optional `documents` conversion from both approval and recovery of a Factura C.
 - Add explicit original-currency CAE and CAEA checks while keeping the default in pesos. Add offline service and delegation plans, document templates and local reprint checks.
 - Add optional recovery queries for transport, grain and settlement records, local C2005 checks, and scoped reconciliation for uncertain outcomes.

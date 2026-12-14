@@ -92,6 +92,10 @@ Usá un `arca_rs::seti::Client` independiente. Obtené un JWT firmado por el cir
 | `GET /api/v2/veps` | `lookup_batch` | Recupera un volante consolidado para conciliar sus integrantes. |
 | `POST /api/v2/veps` | `create_batch` | Envía un lote con un identificador de transacción propio e identificadores individuales distintos. |
 
+### Migrar desde WSCREATEVEP
+
+El [catálogo de ARCA](https://www.arca.gob.ar/ws/documentacion/catalogo.asp) identifica SETI como reemplazo. El comando `arca preflight homologation wscreatevep findMyVEPByTransactionId` permite revisar el cambio sin invocar el servicio. Para el identificador de la transacción usá `owner-cuit` con `owner-transaction-id` en `GET /api/v1/veps`. Para el número usá `owner-cuit` con `nro-vep`. `GET /dummy` solo comprueba disponibilidad. Antes de considerar `POST /api/v1/veps`, conciliá cualquier pedido pendiente y verificá el convenio, WSAUTH y la versión del contrato.
+
 ### Consultá el pre-VEP antes de generar el volante
 
 El OpenAPI de homologación agrega pre-VEP, JWKS y v2 al manual de v1. Declara ambos documentos como cadenas JSON sin un esquema de campos. Acordá primero los grupos permitidos y la versión del contenido. La función asincrónica realiza una consulta autenticada **solo cuando se invoca**. La segunda función trabaja en local.

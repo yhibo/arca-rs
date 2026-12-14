@@ -92,6 +92,10 @@ Use a separate `arca_rs::seti::Client`. Obtain a signed JWT through the authoriz
 | `GET /api/v2/veps` | `lookup_batch` | Retrieve a consolidated order and reconcile its members. |
 | `POST /api/v2/veps` | `create_batch` | Sends a batch with its own transaction ID and distinct member IDs. |
 
+### Migrate from WSCREATEVEP
+
+[ARCA’s catalog](https://www.arca.gob.ar/ws/documentacion/catalogo.asp) lists SETI as its replacement. Inspect the change offline with `arca preflight homologation wscreatevep findMyVEPByTransactionId`. For the transaction ID use `owner-cuit` with `owner-transaction-id` on `GET /api/v1/veps`. For the VEP number use `owner-cuit` with `nro-vep`. `GET /dummy` checks availability only. Before considering `POST /api/v1/veps`, reconcile any pending request and verify the agreement, WSAUTH and contract version.
+
 ### Read a pre-VEP before creating an order
 
 The sandbox OpenAPI adds pre-VEPs, JWKS and v2 to the v1 manual. It labels both document responses as JSON strings without a field-level schema. Agree on the allowed groups and payload version first. The async function below makes an authenticated read **only when called**. The second function runs locally.

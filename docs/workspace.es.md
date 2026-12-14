@@ -23,6 +23,19 @@ El SDK incluye WSAA y WSFEv1 aun con los valores predeterminados desactivados. `
 
 [arca-rs-workflows](../crates/arca-rs-workflows/README.es.md) prepara consultas tipadas y verifica datos de una operación previa. Activá `agriculture`, `tax` o `invoicing` según el servicio. Sin features, `Change` controla el ámbito y la revisión de una operación pendiente en memoria. Persistí el estado en tu aplicación antes del envío. Ante una respuesta ausente, corroborá por consulta o dejá el caso pendiente.
 
+## Si se pierde la respuesta
+
+1. Guardá el pedido original con ambiente, emisor, punto, tipo y número. Bloqueá el reenvío mientras el resultado sea incierto.
+2. Corré `cargo run --locked -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar` en esta copia. La [CLI](../tools/arca-rs-cli/README.es.md) usa un catálogo local y devuelve `recovery.read_candidates`. Para esta factura propone `FECompConsultar`. Verificá los permisos y el alcance antes de consultar.
+3. En un lote, prepará la lectura con `Batch::lookup` por cada número y compará la respuesta con `Batch::recovery_status`. Conservá las observaciones. Un conflicto necesita revisión, y una consulta vacía deja el envío pendiente. Para CAEA distinguí el uso informado de la vigencia del código.
+4. Las 234 operaciones con posibles efectos tienen orientación de recuperación. En 168 hay lecturas candidatas y en 66 corresponde revisión manual. El catálogo nunca repite el envío. Los perfiles sectoriales tienen sus propios estados y condiciones.
+
+### Reconstrucción de CAEA tras reiniciar
+
+Guardá la intención y el pedido tipado antes de transmitir. Conservá por separado el emisor, el ambiente, el punto, la autorización, la revisión del permiso y el total esperado de registros. Para recuperar una quincena, devolvé esos datos a [`Grant::restore`](../crates/arca-rs-invoicing/src/caea/replay.rs) bajo el mismo bloqueo exclusivo. Cada `Record` usa el borrador revalidado y el pedido original o una declaración sin movimiento. Un traspaso cuenta como un registro adicional.
+
+El SDK contrasta las solicitudes completas. Las confirmaciones requieren respuesta o lectura coincidente. Si falta la confirmación, la operación sigue pendiente. Si falta un registro, cambia el permiso o difiere el contenido, investigá la discrepancia sin crear un diario vacío. La aplicación conserva el archivo y debe garantizar su integridad y vigencia. [Casos de reinicio](../crates/arca-rs-invoicing/tests/workflows/replay.rs).
+
 ## De la venta al comprobante
 
 1. **Identificá al receptor.** [Padrón](../crates/arca-rs-registry/README.es.md) distingue coincidencias, registros ausentes y resultados parciales. Si hay candidatos múltiples o evidencia de IVA insuficiente, pedí una decisión al sistema que conoce al cliente.
@@ -40,6 +53,9 @@ Desde la raíz del repositorio, guardá el PDF de ejemplo en una carpeta tempora
 cargo fetch --locked
 cargo run --frozen -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13
 cargo run --frozen -p arca-rs-cli -- status wsfev1 FECAESolicitar
+cargo run --frozen -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar
+cargo test --frozen -p arca-rs-cli --features checks --test commands
+cargo test --frozen -p arca-rs-workflows --all-features
 out=$(mktemp -d)
 cargo run --frozen --quiet -p arca-rs-pdf --example receipt -- 80 > "$out/ejemplo.pdf"
 cargo test --frozen -p arca-rs --no-default-features --features documents --lib invoice::

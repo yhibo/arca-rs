@@ -23,6 +23,19 @@ The SDK includes WSAA and WSFEv1 with defaults disabled. `documents` exposes `Re
 
 [arca-rs-workflows](../crates/arca-rs-workflows/README.md) prepares typed reads and compares a previous operation. Enable `agriculture`, `tax` or `invoicing` by service. Without features, `Change` checks the scope and revision of one pending operation in memory. Persist state in your application before sending. After a lost response, reconcile by query or leave the case pending.
 
+## If the response is lost
+
+1. Save the original request, environment, issuer, outlet, voucher type and number. Block resubmission while the outcome is uncertain.
+2. Run `cargo run --locked -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar` in this checkout. The [CLI](../tools/arca-rs-cli/README.md) reads a local catalog and returns `recovery.read_candidates`. Here it suggests `FECompConsultar`. Check permissions and scope before reading.
+3. For a batch, prepare a read per number with `Batch::lookup` and compare the reply using `Batch::recovery_status`. Keep observations. Review any conflicting data and leave an empty lookup pending. Track reported CAEA usage separately from code validity.
+4. Recovery guidance covers all 234 operations with possible side effects. There are candidate reads for 168 and manual review for 66. The catalog never retries a submission. Sector workflows have their own state and scope requirements.
+
+### Reconstruct CAEA state after restart
+
+Save the intent and typed request before transmission. Keep an independent manifest with the issuer, environment, point, grant, permission revision and expected record count. To restore a half-month, pass the archived data to [`Grant::restore`](../crates/arca-rs-invoicing/src/caea/replay.rs) under the same exclusive lock. Each `Record` carries the revalidated draft and original request or the no-activity declaration. A handoff counts as one additional entry.
+
+The SDK compares full requests. Confirmed entries require a matching response or lookup. Missing confirmations leave entries pending. If a record is missing, a grant changes or content differs, investigate before proceeding. Never replace a failed restore with an empty journal. Your application stores the archive and guarantees integrity and freshness. [Restart tests](../crates/arca-rs-invoicing/tests/workflows/replay.rs).
+
 ## From sale to receipt
 
 1. **Identify the recipient.** The [registry adapter](../crates/arca-rs-registry/README.md) reports matches, missing records and partial responses. Leave ambiguous identities or insufficient VAT evidence for the application that knows the customer to resolve.
@@ -40,6 +53,9 @@ Run the following from the repository root to save a sample receipt to a tempora
 cargo fetch --locked
 cargo run --frozen -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13
 cargo run --frozen -p arca-rs-cli -- status wsfev1 FECAESolicitar
+cargo run --frozen -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar
+cargo test --frozen -p arca-rs-cli --features checks --test commands
+cargo test --frozen -p arca-rs-workflows --all-features
 out=$(mktemp -d)
 cargo run --frozen --quiet -p arca-rs-pdf --example receipt -- 80 > "$out/sample.pdf"
 cargo test --frozen -p arca-rs --no-default-features --features documents --lib invoice::
