@@ -541,3 +541,49 @@ fn optional_fields_are_nonempty_bounded_and_unique() -> Result<(), Error> {
     );
     Ok(())
 }
+
+#[test]
+fn foreign_amounts_are_explicit_exact_and_never_compared_to_a_peso_threshold() {
+    for authorization in [Authorization::Cae(CODE), Authorization::Caea(CODE)] {
+        let data = DocumentData {
+            currency: "DOL",
+            exchange_rate: "65",
+            ..electronic(authorization)
+        };
+        let doc = Document::new(data).unwrap();
+        assert!(matches!(
+            Check::from_document(&doc),
+            Err(Error::Invalid("currency"))
+        ));
+        let check = Check::from_original_currency(&doc).unwrap();
+        let req = check.request().cmp_req.as_ref().unwrap();
+        assert_eq!(req.imp_total.as_str(), "300.80");
+        let mut response = reply();
+        response.cmp_resp = Some(req.clone());
+        assert_eq!(
+            resolve(&check, response.clone()).unwrap().outcome(),
+            Outcome::Authorized
+        );
+        response.cmp_resp.as_mut().unwrap().imp_total = "19552".parse().unwrap();
+        assert_ne!(
+            resolve(&check, response).unwrap().outcome(),
+            Outcome::Authorized
+        );
+        let unidentified = Document::new(DocumentData {
+            recipient: None,
+            ..data
+        })
+        .unwrap();
+        assert!(matches!(
+            Check::from_original_currency(&unidentified),
+            Err(Error::Invalid("DocTipoReceptor"))
+        ));
+    }
+    assert!(matches!(
+        Check::cai(Voucher {
+            currency: "DOL",
+            ..manual()
+        }),
+        Err(Error::Invalid("currency"))
+    ));
+}

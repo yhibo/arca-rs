@@ -70,6 +70,23 @@ impl Check {
     /// Rejects non-PES amounts and fields outside the narrower WSCDC rules.
     /// The original currency and rate are never silently converted.
     pub fn from_document(document: &Document) -> Result<Self, Error> {
+        if document.data().currency != "PES" {
+            return Err(Error::Invalid("currency"));
+        }
+        Self::from_original_currency(document)
+    }
+
+    /// Prepare a CAE or CAEA check using the original printed total.
+    ///
+    /// ARCA's public CAE and CAEA forms request the original currency amount.
+    /// WSCDC has no currency or exchange-rate field. No conversion is applied.
+    /// The non-PES interpretation has only been checked locally. Verify service
+    /// acceptance independently before relying on this path.
+    ///
+    /// # Errors
+    /// Applies the same limits as [`Self::from_document`]. For classes with
+    /// a peso threshold a non-PES document requires an identified recipient.
+    pub fn from_original_currency(document: &Document) -> Result<Self, Error> {
         let data = document.data();
         let mode = match data.authorization {
             Authorization::Cae(_) => "CAE",
@@ -97,6 +114,9 @@ impl Check {
     /// Rejects invalid identifiers, dates, amounts, authorization or recipient
     /// fields. Live catalog eligibility remains a service decision.
     pub fn cai(voucher: Voucher<'_>) -> Result<Self, Error> {
+        if voucher.currency != "PES" {
+            return Err(Error::Invalid("currency"));
+        }
         let issuer = voucher.issuer_cuit;
         if issuer.starts_with('0') || issuer.parse::<Cuit>().is_err() {
             return Err(Error::Invalid("CuitEmisor"));
@@ -133,15 +153,16 @@ impl Check {
     }
 
     fn prepare(mode: &str, data: Voucher<'_>) -> Result<Self, Error> {
-        if data.currency != "PES" {
-            return Err(Error::Invalid("currency"));
-        }
         if !(1..=MAX_POINT).contains(&data.point_of_sale) {
             return Err(Error::Invalid("PtoVta"));
         }
         let date = compact_date(data.issue_date)?;
         let cents = amount::parse(data.amount)?;
-        validate_recipient(data.voucher_type, cents, data.recipient)?;
+        validate_recipient(
+            data.voucher_type,
+            (data.currency == "PES").then_some(cents),
+            data.recipient,
+        )?;
         let cmp_req = wscdc::CmpDatos {
             cbte_modo: Some(mode.into()),
             cuit_emisor: data
@@ -236,7 +257,11 @@ fn compact_date(raw: &str) -> Result<String, Error> {
     Ok(compact)
 }
 
-fn validate_recipient(kind: u16, cents: u64, recipient: Option<Recipient>) -> Result<(), Error> {
+fn validate_recipient(
+    kind: u16,
+    pesos: Option<u64>,
+    recipient: Option<Recipient>,
+) -> Result<(), Error> {
     if recipient.is_some_and(|r| r.document_number > MAX_RECIPIENT_NUMBER) {
         return Err(Error::Invalid("DocNroReceptor"));
     }
@@ -244,7 +269,8 @@ fn validate_recipient(kind: u16, cents: u64, recipient: Option<Recipient>) -> Re
     let valid = if CUIT_REQUIRED.contains(&kind) {
         document == Some(CUIT)
     } else if THRESHOLD_APPLIES.contains(&kind) {
-        cents <= RECIPIENT_THRESHOLD_CENTS || !matches!(document, None | Some(UNIDENTIFIED))
+        pesos.is_some_and(|cents| cents <= RECIPIENT_THRESHOLD_CENTS)
+            || !matches!(document, None | Some(UNIDENTIFIED))
     } else if TOURISM.contains(&kind) {
         document.is_none_or(|code| TOURISM_IDS.contains(&code))
     } else {
