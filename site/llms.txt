@@ -37,6 +37,7 @@ The default environment is homologación. Production requires the production fea
 ## Development checkout
 
 - [Alta y permisos](https://github.com/yhibo/arca-rs/blob/main/docs/enrollment.es.md) and [enrollment and delegation](https://github.com/yhibo/arca-rs/blob/main/docs/enrollment.md) explain local certificate checks, issuer setup and the access required for each environment.
+- [Regímenes especiales](https://github.com/yhibo/arca-rs/blob/main/docs/regimes.es.md) and [special regimes](https://github.com/yhibo/arca-rs/blob/main/docs/regimes.md) cover historical reprints and voucher codes.
 - [Agro](https://github.com/yhibo/arca-rs/blob/main/docs/agriculture.es.md) and [agriculture](https://github.com/yhibo/arca-rs/blob/main/docs/agriculture.md)
 - [Aduana](https://github.com/yhibo/arca-rs/blob/main/docs/customs.es.md) and [customs](https://github.com/yhibo/arca-rs/blob/main/docs/customs.md)
 - [Impuestos y SETI](https://github.com/yhibo/arca-rs/blob/main/docs/tax.es.md) and [tax and SETI](https://github.com/yhibo/arca-rs/blob/main/docs/tax.md)
