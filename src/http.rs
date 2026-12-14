@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod local_tls;
 mod mtom;
 
 use std::time::Duration;
@@ -42,9 +44,32 @@ fn transport(error: reqwest::Error) -> Error {
 
 // Cargo can unify reqwest features with those of the consuming application.
 // Select the transport explicitly and keep wire-size accounting predictable.
-pub(crate) fn transport_builder() -> reqwest::ClientBuilder {
-    reqwest::Client::builder()
-        .tls_backend_native()
+pub(crate) fn transport_builder() -> Result<reqwest::ClientBuilder, Error> {
+    transport_with_roots(rustls::RootCertStore::from_iter(
+        webpki_roots::TLS_SERVER_ROOTS.iter().cloned(),
+    ))
+}
+
+// Kept private so only the loopback fixture can substitute a synthetic trust anchor.
+fn transport_with_roots(roots: rustls::RootCertStore) -> Result<reqwest::ClientBuilder, Error> {
+    let builder = reqwest::Client::builder();
+    let builder = {
+        // Specify both trust roots and algorithms per client. No process-wide
+        // provider, environment switches or application TLS choices are changed.
+        #[cfg(feature = "openssl")]
+        let provider = rustls_openssl::default_provider();
+        #[cfg(all(not(feature = "openssl"), feature = "aws-lc-rs"))]
+        let provider = rustls::crypto::aws_lc_rs::default_provider();
+        #[cfg(not(any(feature = "openssl", feature = "aws-lc-rs")))]
+        let provider = rustls_pq_rustcrypto::provider_with(rustls_pq_rustcrypto::Standby::OFF);
+        let config = rustls::ClientConfig::builder_with_provider(provider.into())
+            .with_safe_default_protocol_versions()
+            .map_err(|_| Error::Configuration("TLS protocol configuration failed"))?
+            .with_root_certificates(roots)
+            .with_no_client_auth();
+        builder.tls_backend_preconfigured(config)
+    };
+    Ok(builder
         .http1_only()
         .no_gzip()
         .no_brotli()
@@ -53,12 +78,12 @@ pub(crate) fn transport_builder() -> reqwest::ClientBuilder {
         .https_only(!cfg!(test))
         .redirect(reqwest::redirect::Policy::none())
         .retry(reqwest::retry::never())
-        .no_proxy()
+        .no_proxy())
 }
 
 impl Http {
     pub(crate) fn new(connect: Duration, timeout: Duration, limit: usize) -> Result<Self, Error> {
-        let client = transport_builder()
+        let client = transport_builder()?
             .connect_timeout(connect)
             .timeout(timeout)
             .build()

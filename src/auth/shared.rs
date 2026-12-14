@@ -4,7 +4,7 @@
 //! Every use remains conditional on a separate representation check.
 use std::{fmt, future::Future, pin::Pin, sync::Arc, time::Duration};
 
-use openssl::hash::MessageDigest;
+use sha2::{Digest, Sha256};
 use time::OffsetDateTime;
 use zeroize::Zeroizing;
 
@@ -64,15 +64,16 @@ impl TicketScope {
     /// Opaque, stable row identifier for the signing certificate, environment
     /// and service. Distinct representations of this signer must coordinate.
     pub fn storage_key(&self) -> [u8; 32] {
-        let mut hash = openssl::sha::Sha256::new();
+        let mut hash = Sha256::new();
         hash.update(b"arca-rs/wsaa/");
-        hash.update(match self.environment {
+        let env: &[u8] = match self.environment {
             Environment::Homologation => b"homologation/",
             Environment::Production => b"production/",
-        });
-        hash.update(&self.certificate);
+        };
+        hash.update(env);
+        hash.update(self.certificate);
         hash.update(self.service.as_bytes());
-        hash.finish()
+        hash.finalize().into()
     }
 }
 
@@ -155,23 +156,12 @@ pub(super) struct Binding {
 }
 
 impl Binding {
-    pub(super) fn new(
-        shared: Shared,
-        represented: &Cuit,
-        credentials: &Credentials,
-    ) -> Result<Self, AuthError> {
-        let digest = credentials
-            .certificate
-            .digest(MessageDigest::sha256())
-            .map_err(|_| AuthError::InvalidCertificate)?;
-        Ok(Self {
+    pub(super) fn new(shared: Shared, represented: &Cuit, credentials: &Credentials) -> Self {
+        Self {
             shared: Arc::new(shared),
             represented: represented.clone(),
-            certificate: digest
-                .as_ref()
-                .try_into()
-                .map_err(|_| AuthError::InvalidCertificate)?,
-        })
+            certificate: *credentials.certificate_sha256(),
+        }
     }
 
     pub(super) async fn authorized(

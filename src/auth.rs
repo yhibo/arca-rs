@@ -8,20 +8,13 @@ use std::{
 };
 
 use base64::{Engine, engine::general_purpose::STANDARD};
-use openssl::{
-    asn1::{Asn1Time, Asn1TimeRef},
-    cms::{CMSOptions, CmsContentInfo},
-    error::ErrorStack,
-    pkey::{Id, PKey, Private},
-    rand,
-    x509::X509,
-};
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use tokio::{sync::Mutex, time::Instant};
 use zeroize::Zeroizing;
 
 use crate::{Environment, Error, Http};
 
+mod credentials;
 mod response;
 mod shared;
 pub(crate) use shared::Shared;
@@ -105,10 +98,15 @@ pub enum AuthError {
 /// Supply the leaf certificate first. Local validation checks the key type, pairing
 /// and dates. WSAA checks the issuing authority, environment and permissions.
 /// Keep the source buffers private and erase them after construction.
+///
+/// The RSA signer is selected at build time. The `openssl` feature takes
+/// precedence over `aws-lc-rs`. With neither enabled the SDK uses RustCrypto.
+/// Both optional providers use the same PEM validation and CMS encoding.
 pub struct Credentials {
     environment: Environment,
-    certificate: X509,
-    key: PKey<Private>,
+    certificate: Box<x509_cert::Certificate>,
+    fingerprint: [u8; 32],
+    key: credentials::Signer,
     not_before: SystemTime,
     expires_at: SystemTime,
 }
@@ -122,7 +120,7 @@ impl fmt::Debug for Credentials {
 }
 
 impl Credentials {
-    /// Loads a PEM X.509 certificate and its unencrypted RSA private key.
+    /// Loads a PEM X.509 certificate and its unencrypted PKCS#1 or PKCS#8 RSA key.
     ///
     /// # Errors
     ///
@@ -136,7 +134,13 @@ impl Credentials {
         Self::load(environment, certificate, key, None)
     }
 
-    /// Loads an encrypted PEM private key using a nonempty in-memory passphrase.
+    /// Loads an encrypted PKCS#8 PEM private key with a nonempty in-memory passphrase.
+    ///
+    /// Use PBES2 with AES and PBKDF2 or scrypt. Traditional encrypted OpenSSL
+    /// PEM files with `Proc-Type` headers must first be converted to PKCS#8.
+    /// The loader bounds PBKDF2 to 10 million iterations and scrypt to a
+    /// 256 MiB work budget (128 × N × r × p). Load trusted local material
+    /// outside request handlers. Deriving a key can be expensive.
     ///
     /// # Errors
     ///
@@ -158,45 +162,29 @@ impl Credentials {
         environment: Environment,
         certificate: &[u8],
         key: &[u8],
-        mut passphrase: Option<&[u8]>,
+        passphrase: Option<&[u8]>,
     ) -> Result<Self, AuthError> {
-        // OpenSSL's memory BIO uses a signed int for the input length.
-        if certificate.len() > i32::MAX as usize {
-            return Err(AuthError::InvalidCertificate);
-        }
-        if key.len() > i32::MAX as usize {
-            return Err(AuthError::InvalidPrivateKey);
-        }
-        let certificate = X509::from_pem(certificate).map_err(|_| AuthError::InvalidCertificate)?;
-        // The default OpenSSL callback may prompt on stdin. Refuse to prompt,
-        // truncate long passphrases or turn arbitrary input into a C string.
-        let key = PKey::private_key_from_pem_callback(key, |dst| {
-            let secret = passphrase.take().ok_or_else(ErrorStack::get)?;
-            dst.get_mut(..secret.len())
-                .ok_or_else(ErrorStack::get)?
-                .copy_from_slice(secret);
-            Ok(secret.len())
-        })
-        .map_err(|_| AuthError::InvalidPrivateKey)?;
-        // OpenSSL skips the callback for plaintext keys. An unused passphrase
-        // therefore signals a mode mismatch without a second PEM parse.
-        if passphrase.is_some() {
-            return Err(AuthError::InvalidPrivateKey);
-        }
-        if key.id() != Id::RSA || key.bits() < MIN_RSA_BITS {
-            return Err(AuthError::UnsupportedKey);
-        }
-        let public = certificate
-            .public_key()
-            .map_err(|_| AuthError::InvalidCertificate)?;
-        if !key.public_eq(&public) {
-            return Err(AuthError::KeyMismatch);
-        }
+        let certificate = x509_cert::Certificate::load_pem_chain(certificate)
+            .map_err(|_| AuthError::InvalidCertificate)?
+            .into_iter()
+            .next()
+            .ok_or(AuthError::InvalidCertificate)?;
+        let key = credentials::Signer::load(&certificate, key, passphrase)?;
+        use sha2::{Digest, Sha256};
+        use x509_cert::der::Encode;
+        let fingerprint = Sha256::digest(
+            certificate
+                .to_der()
+                .map_err(|_| AuthError::InvalidCertificate)?,
+        )
+        .into();
+        let validity = certificate.tbs_certificate().validity();
         let credentials = Self {
             environment,
-            not_before: system_time(certificate.not_before())?,
-            expires_at: system_time(certificate.not_after())?,
-            certificate,
+            not_before: validity.not_before.to_system_time(),
+            expires_at: validity.not_after.to_system_time(),
+            certificate: Box::new(certificate),
+            fingerprint,
             key,
         };
         credentials.validate_time(SystemTime::now())?;
@@ -219,6 +207,21 @@ impl Credentials {
         self.environment
     }
 
+    /// SHA-256 of the validated leaf certificate in DER format.
+    ///
+    /// Use it to restrict a ticket store to the same signing identity as the
+    /// client. Treat the fingerprint as private and keep it out of logs.
+    #[must_use]
+    pub fn certificate_sha256(&self) -> &[u8; 32] {
+        &self.fingerprint
+    }
+
+    /// Returns the beginning of the certificate's validity period.
+    #[must_use]
+    pub fn not_before(&self) -> SystemTime {
+        self.not_before
+    }
+
     /// Returns the certificate's expiration instant for renewal monitoring.
     #[must_use]
     pub fn expires_at(&self) -> SystemTime {
@@ -230,15 +233,7 @@ impl Credentials {
         self.validate_time(now)?;
         let tra = ticket_request(service, now.into())?;
         // Attached SignedData includes both the original XML bytes and certificate.
-        let cms = CmsContentInfo::sign(
-            Some(&self.certificate),
-            Some(&self.key),
-            None,
-            Some(tra.as_bytes()),
-            CMSOptions::BINARY | CMSOptions::NOSMIMECAP,
-        )
-        .and_then(|cms| cms.to_der())
-        .map_err(|_| AuthError::Signing)?;
+        let cms = self.key.sign(&self.certificate, tra.as_bytes(), now)?;
         let mut xml = Zeroizing::new(format!(
             r#"<s:Envelope xmlns:s="{SOAP}"><s:Body><loginCms xmlns="{NS}"><in0>"#
         ));
@@ -251,20 +246,6 @@ impl Credentials {
     }
 }
 
-fn system_time(value: &Asn1TimeRef) -> Result<SystemTime, AuthError> {
-    let delta = Asn1Time::from_unix(0)
-        .and_then(|epoch| epoch.diff(value))
-        .map_err(|_| AuthError::InvalidCertificate)?;
-    let secs = time::Duration::days(i64::from(delta.days)).whole_seconds() + i64::from(delta.secs);
-    let duration = Duration::from_secs(secs.unsigned_abs());
-    if secs < 0 {
-        SystemTime::UNIX_EPOCH.checked_sub(duration)
-    } else {
-        SystemTime::UNIX_EPOCH.checked_add(duration)
-    }
-    .ok_or(AuthError::InvalidCertificate)
-}
-
 fn ticket_request(service: &str, now: OffsetDateTime) -> Result<String, AuthError> {
     if !SERVICE_NAME_BYTES.contains(&service.len())
         || !service.as_bytes()[0].is_ascii_alphabetic()
@@ -275,7 +256,7 @@ fn ticket_request(service: &str, now: OffsetDateTime) -> Result<String, AuthErro
         return Err(AuthError::InvalidService);
     }
     let mut bytes = [0; size_of::<u32>()];
-    rand::rand_bytes(&mut bytes).map_err(|_| AuthError::Signing)?;
+    getrandom::fill(&mut bytes).map_err(|_| AuthError::Signing)?;
     let id = u32::from_be_bytes(bytes);
     // The TRA covers the exchange only. WSAA sets the actual ticket lifetime.
     let generated = (now - CLOCK_SKEW)
@@ -356,17 +337,9 @@ impl Auth {
         }
     }
 
-    pub(crate) fn with_shared(
-        mut self,
-        shared: Shared,
-        represented: &crate::Cuit,
-    ) -> Result<Self, Error> {
-        self.binding = Some(shared::Binding::new(
-            shared,
-            represented,
-            &self.credentials,
-        )?);
-        Ok(self)
+    pub(crate) fn with_shared(mut self, shared: Shared, represented: &crate::Cuit) -> Self {
+        self.binding = Some(shared::Binding::new(shared, represented, &self.credentials));
+        self
     }
 
     pub(crate) async fn ticket(

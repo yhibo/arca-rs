@@ -15,6 +15,17 @@ include-dev = true
 allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
 confidence-threshold = 0.95
 exceptions = [
+    # License combinations are scoped to each reviewed release, including optional providers.
+    { crate = "aws-lc-rs:=1.20.0", allow = ["ISC"] },
+    { crate = "aws-lc-sys:=0.48.0", allow = ["ISC", "BSD-3-Clause"] },
+    { crate = "curve25519-dalek:=5.1.0", allow = ["BSD-3-Clause"] },
+    { crate = "ed25519-dalek:=3.0.0", allow = ["BSD-3-Clause"] },
+    { crate = "rustls-webpki:=0.103.17", allow = ["ISC"] },
+    { crate = "subtle:=2.6.1", allow = ["BSD-3-Clause"] },
+    { crate = "untrusted:=0.9.0", allow = ["ISC"] },
+    { crate = "webpki-root-certs:=1.0.12", allow = ["CDLA-Permissive-2.0"] },
+    { crate = "webpki-roots:=1.0.12", allow = ["CDLA-Permissive-2.0"] },
+    { crate = "x25519-dalek:=3.0.0", allow = ["BSD-3-Clause"] },
     { crate = "foldhash:=0.2.0", allow = ["Zlib"] }, # SQLx via hashlink
 ]
 
@@ -25,6 +36,7 @@ wildcards = "deny"
 # The cross-target graph contains both incompatible WASI generations.
 # mio uses Preview 1, whoami -> wasite uses Preview 2. Recheck on updates.
 skip = [
+    { crate = "syn:=2.0.119", reason = "curve25519-dalek-derive still requires syn 2 on x86-64, other macros use syn 3" },
     { crate = "hashbrown:=0.16.1", reason = "SQLx and hashlink require 0.16 while indexmap requires 0.17" },
     { crate = "base64:=0.22.1", reason = "SQLx core 0.9 requires 0.22 while arca-rs and reqwest require 0.23" },
     { crate = "wasi:=0.14.7", reason = "WASI Preview 2 bindings for wasite, absent on native targets" },

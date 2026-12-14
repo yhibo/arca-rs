@@ -115,7 +115,7 @@ async fn one_login_across_processes() {
     }
 
     let mut suffix = [0; 16];
-    openssl::rand::rand_bytes(&mut suffix).unwrap();
+    getrandom::fill(&mut suffix).unwrap();
     let dir = env::temp_dir().join(format!("arca-rs-{:x}", u128::from_ne_bytes(suffix)));
     fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
     let scratch = Scratch(dir);
@@ -129,7 +129,7 @@ async fn one_login_across_processes() {
         .write_all(&[0; 2])
         .unwrap();
     let mut key = Zeroizing::new([0; TICKET_KEY_BYTES]);
-    openssl::rand::rand_bytes(key.as_mut()).unwrap();
+    getrandom::fill(key.as_mut()).unwrap();
     let mut children = Vec::new();
     for _ in 0..WORKERS {
         let mut child = Command::new(env::current_exe().unwrap())

@@ -70,12 +70,10 @@ impl TicketStore for TestStore {
 }
 
 fn replica(store: &Arc<TestStore>, cuit: &str) -> Auth {
-    Auth::new(test_credentials())
-        .with_shared(
-            Shared::new(store.clone(), &SIGNER_KEY),
-            &cuit.parse().unwrap(),
-        )
-        .unwrap()
+    Auth::new(test_credentials()).with_shared(
+        Shared::new(store.clone(), &SIGNER_KEY),
+        &cuit.parse().unwrap(),
+    )
 }
 
 fn scope() -> TicketScope {

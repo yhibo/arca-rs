@@ -37,6 +37,23 @@
 //! Clones share connections and cached tickets. Use separate clients per
 //! environment, credential and represented CUIT.
 
+/// Name of the provider compiled for TLS and WSAA signing.
+///
+/// The default, including minimal builds, is `rustcrypto`. Cargo unifies additive
+/// features across a dependency graph. If both alternatives are enabled,
+/// `openssl` takes precedence over `aws-lc-rs`. Inspect this value at startup
+/// when a deployment requires a particular provider. There is no runtime fallback.
+#[must_use]
+pub const fn crypto_backend() -> &'static str {
+    if cfg!(feature = "openssl") {
+        "openssl"
+    } else if cfg!(feature = "aws-lc-rs") {
+        "aws-lc-rs"
+    } else {
+        "rustcrypto"
+    }
+}
+
 mod domain;
 mod fixed_decimal;
 pub use fixed_decimal::FixedDecimal;

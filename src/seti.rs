@@ -300,7 +300,7 @@ impl Client {
         if environment == Environment::Production && !cfg!(feature = "production") {
             return Err(Error::Configuration("enable the production feature first"));
         }
-        let pool = crate::http::transport_builder()
+        let pool = crate::http::transport_builder()?
             .connect_timeout(DEFAULT_CONNECT_TIMEOUT)
             .timeout(DEFAULT_EXCHANGE_TIMEOUT)
             .build()

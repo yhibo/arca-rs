@@ -141,7 +141,7 @@ impl ClientBuilder {
             (Some((id, credentials)), shared) => {
                 let mut auth = Auth::new(credentials);
                 if let Some(store) = shared {
-                    auth = auth.with_shared(store, &id)?;
+                    auth = auth.with_shared(store, &id);
                 }
                 Some((id, auth))
             }

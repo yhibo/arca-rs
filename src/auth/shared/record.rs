@@ -1,9 +1,6 @@
 //! Internal authenticated format. Only the random nonce, tag and ciphertext
 //! leave this module. Format changes must preserve the row key to avoid races.
-use openssl::{
-    rand::rand_bytes,
-    symm::{Cipher, Crypter, Mode, encrypt_aead},
-};
+use aes_gcm::{Aes256Gcm, KeyInit, aead::AeadInOut};
 use time::OffsetDateTime;
 use tokio::time::Instant;
 use zeroize::Zeroizing;
@@ -63,18 +60,11 @@ impl Record<&Ticket> {
             return Err(InvalidRecord);
         }
         let mut nonce = [0; NONCE_BYTES];
-        let mut tag = [0; TAG_BYTES];
-        rand_bytes(&mut nonce).map_err(|_| StoreError::Unavailable)?;
-        let ciphertext = encrypt_aead(
-            Cipher::aes_256_gcm(),
-            key,
-            Some(&nonce),
-            scope,
-            &plain,
-            &mut tag,
-        )
-        .map_err(|_| StoreError::Unavailable)?;
-        Ok([nonce.as_slice(), &tag, &ciphertext].concat())
+        getrandom::fill(&mut nonce).map_err(|_| StoreError::Unavailable)?;
+        let tag = Aes256Gcm::new(key.into())
+            .encrypt_inout_detached((&nonce).into(), scope, plain.as_mut_slice().into())
+            .map_err(|_| StoreError::Unavailable)?;
+        Ok([nonce.as_slice(), tag.as_slice(), plain.as_slice()].concat())
     }
 }
 
@@ -89,20 +79,17 @@ impl Record {
         }
         let (nonce, body) = bytes.split_at(NONCE_BYTES);
         let (tag, encrypted) = body.split_at(TAG_BYTES);
-        let cipher = Cipher::aes_256_gcm();
         // Own and erase the output buffer even when authentication fails.
-        let mut plain = Zeroizing::new(vec![0; encrypted.len() + cipher.block_size()]);
-        let mut decrypt =
-            Crypter::new(cipher, Mode::Decrypt, key, Some(nonce)).map_err(|_| InvalidRecord)?;
-        decrypt.aad_update(scope).map_err(|_| InvalidRecord)?;
-        decrypt.set_tag(tag).map_err(|_| InvalidRecord)?;
-        let n = decrypt
-            .update(encrypted, &mut plain)
+        let mut plain = Zeroizing::new(encrypted.to_vec());
+        Aes256Gcm::new(key.into())
+            .decrypt_inout_detached(
+                nonce.try_into().map_err(|_| InvalidRecord)?,
+                scope,
+                plain.as_mut_slice().into(),
+                tag.try_into().map_err(|_| InvalidRecord)?,
+            )
             .map_err(|_| InvalidRecord)?;
-        let tail = decrypt
-            .finalize(&mut plain[n..])
-            .map_err(|_| InvalidRecord)?;
-        Self::decode(&plain[..n + tail])
+        Self::decode(&plain)
     }
 
     fn decode(bytes: &[u8]) -> Result<Self, StoreError> {
@@ -144,4 +131,37 @@ impl Record {
 fn timestamp(bytes: &[u8]) -> Result<OffsetDateTime, StoreError> {
     let nanos = i128::from_be_bytes(bytes.try_into().map_err(|_| InvalidRecord)?);
     OffsetDateTime::from_unix_timestamp_nanos(nanos).map_err(|_| InvalidRecord)
+}
+
+#[cfg(all(test, feature = "openssl"))]
+#[test]
+fn openssl_and_rustcrypto_share_the_same_record_format() {
+    use openssl::symm::{Cipher, decrypt_aead, encrypt_aead};
+
+    let key = [7; TICKET_KEY_BYTES];
+    let scope = [3; 32];
+    let sealed = Record::Pending.seal(&key, &scope).unwrap();
+    let (nonce, body) = sealed.split_at(NONCE_BYTES);
+    let (tag, ciphertext) = body.split_at(TAG_BYTES);
+    let cipher = Cipher::aes_256_gcm();
+    let plain = decrypt_aead(cipher, &key, Some(nonce), &scope, ciphertext, tag).unwrap();
+    assert_eq!(plain, [VERSION, PENDING]);
+
+    let mut other_nonce = [0; NONCE_BYTES];
+    getrandom::fill(&mut other_nonce).unwrap();
+    let mut tag = [0; TAG_BYTES];
+    let ciphertext = encrypt_aead(
+        cipher,
+        &key,
+        Some(&other_nonce),
+        &scope,
+        &[VERSION, BLOCKED],
+        &mut tag,
+    )
+    .unwrap();
+    let legacy = [other_nonce.as_slice(), &tag, &ciphertext].concat();
+    assert!(matches!(
+        Record::open(&legacy, &key, &scope),
+        Ok(Record::Blocked)
+    ));
 }

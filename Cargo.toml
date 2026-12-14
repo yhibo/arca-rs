@@ -42,6 +42,9 @@ customs = []
 tax = []
 seti = ["dep:serde", "dep:serde_json"]
 production = []
+# The portable provider is the baseline even with service defaults disabled.
+openssl = ["dep:openssl", "dep:rustls-openssl"]
+aws-lc-rs = ["dep:aws-lc-rs", "rustls/aws_lc_rs"]
 
 [lints.rust]
 unsafe_code = "forbid"
@@ -57,8 +60,20 @@ arca-rs-documents = { version = "0.1", path = "crates/arca-rs-documents", option
 base64 = { version = "0.23.1", default-features = false, features = ["alloc"] }
 bytes = { version = "1.12.2", default-features = false }
 memchr = "2"
-openssl = "0.10.82"
-reqwest = { version = "0.13.5", default-features = false, features = ["native-tls-no-alpn"] }
+openssl = { version = "0.10.82", optional = true }
+rustls-openssl = { version = "0.4.2", optional = true, default-features = false, features = ["tls12"] }
+aws-lc-rs = { version = "1.18", optional = true, default-features = false, features = ["aws-lc-sys"] }
+rsa = { version = "0.10.0", features = ["pkcs1v15", "pkcs5"] }
+x509-cert = "0.3.1"
+cms = { version = "=0.3.0-rc.2", default-features = false }
+pkcs8 = { version = "0.11.0", features = ["pem", "encryption"] }
+sha2 = { version = "0.11.3", features = ["oid"] }
+aes-gcm = { version = "0.11.1", default-features = false, features = ["aes", "zeroize"] }
+getrandom = "0.4.4"
+rustls = { version = "0.23.49", default-features = false, features = ["std", "tls12"] }
+rustls-pq-rustcrypto = "0.1.11"
+webpki-roots = "1"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider"] }
 roxmltree = "0.21.3"
 thiserror = "2"
 time = { version = "0.3.47", features = ["formatting", "parsing", "macros"] }
@@ -72,5 +87,6 @@ serde_json = { version = "1.0.157", optional = true, features = ["arbitrary_prec
 debug = 0
 
 [dev-dependencies]
+x509-cert = { version = "0.3.1", features = ["builder"] }
 proptest = { version = "1", default-features = false, features = ["std"] }
 tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "test-util", "net", "io-util"] }
