@@ -1,4 +1,6 @@
 //! Validate one ordinary A, B or C invoice or linked note before WSFEv1.
+//! Enable `specialized` for selected MTXCA, export E and tourism T requests
+//! and for offline correlation of approval and lookup responses.
 //!
 //! [`Draft::validate`] works without a client, credentials or an assigned number.
 //! [`Validated::request`] constructs the typed request using a caller-reserved
@@ -46,6 +48,8 @@ pub mod batch;
 pub mod caea;
 pub mod catalog;
 mod extras;
+#[cfg(feature = "specialized")]
+pub mod specialized;
 pub use extras::{BuyerShare, OptionalField};
 mod request;
 mod validation;

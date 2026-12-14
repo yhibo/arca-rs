@@ -6,7 +6,7 @@ Validá un borrador, revisá los totales exactos y prepará una solicitud tipada
 
 ## Instalación desde el workspace
 
-Usá Rust 1.90 o posterior y los [requisitos de compilación del SDK](https://github.com/yhibo/arca-rs/blob/main/CONTRIBUTING.md#prepare-a-checkout), incluido OpenSSL. Apuntá ambas dependencias a la misma copia del repositorio para que coincidan los tipos de Rust. Este paquete no tiene features de Cargo.
+Usá Rust 1.90 o posterior y los [requisitos de compilación del SDK](https://github.com/yhibo/arca-rs/blob/main/CONTRIBUTING.md#prepare-a-checkout), incluido OpenSSL. Apuntá ambas dependencias a la misma copia del repositorio para que coincidan los tipos de Rust. Por defecto se incluye WSFEv1. Agregá `features = ["specialized"]` a la dependencia de facturación para habilitar la familia `invoicing` del SDK.
 
 ```toml
 [dependencies]
@@ -70,9 +70,21 @@ El registro reside en memoria. Evita informes de uso y de falta de movimiento co
 
 Para receptores sin identificar, remitos sectoriales, opcionales vinculados de alquileres o seguros, tributos fijos y otros regímenes especiales, usá el [contrato de WSFEv1](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/). Los controles locales cubren una parte de las reglas de ARCA. Consultá los [artículos 4 a 6 de la RG 5782/2025](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5782%7Co%3A9%7Ca%3A2025%7Cf%3A28%2F10%2F2025) para los plazos y puntos específicos de CAEA.
 
+## Facturas con detalle, de exportación y de turismo
+
+Activá `specialized` para validar los registros tipados de cada servicio en forma local. Pasá la fecha real de presentación en Argentina y un `catalog::Scope` vigente. Los [ejemplos con datos ficticios](tests/specialized.rs) incluyen solicitudes y respuestas completas para cada flujo.
+
+- **[MTXCA 0.25.9](https://www.arca.gob.ar/fe/ayuda/documentos/wsmtxca-RG-2904.pdf)**. Usá `specialized::mtxca::prepare` para una factura A o B con renglones gravados y fechas `AAAA-MM-DD`. En A, ingresá precios unitarios sin IVA. En B, incluí el IVA. El control abarca el dígito verificador de GTIN de 8, 12 y 13 cifras, unidades por envase, cantidades, bonificaciones, IVA y subtotales. Usá `adjustment` para una nota de ajuste exclusivo de IVA vinculada a una factura. Para informar el uso de un CAEA confirmado, pasá la fecha y hora local de generación del mismo día a `report` o `report_adjustment`. Verificá aparte la inscripción, las unidades permitidas, el punto, el titular del CAEA y su historial. Antes de probar con ARCA, revisá las [diferencias del contrato MTXCA](https://github.com/yhibo/arca-rs/blob/main/docs/sources.md#contract-differences).
+- **[WSFEXv1 3.1.1](https://www.arca.gob.ar/ws/documentacion/manuales/WSFEX-Manualparaeldesarrollador_V3.1.1_ARCA.pdf)**. Reservá el identificador de solicitud y el número del comprobante. Usá `specialized::export::prepare` con fechas `AAAAMMDD` para una factura E (19) o una nota (20 o 21) vinculada a una sola factura aprobada en la misma moneda. Ejecutá `check_destinations` con un catálogo de países vigente. Verificá por separado la inscripción como exportador, los permisos, las condiciones de venta y las cotizaciones oficiales. Las unidades especiales, los opcionales sectoriales y los remitos requieren el contrato directo.
+- **[WSCT 1.6.4](https://www.arca.gob.ar/ws/documentacion/manuales/Manual_Desarrollador_WSCT_v1.6.4.pdf)**. Usá `specialized::tourism::prepare` para una factura T (195) con fechas `AAAA-MM-DD`. Aportá la habilitación verificada del prestador para la relación 1 o 5, el catálogo de países vigente y las condiciones admitidas para turistas no residentes. El reintegro negativo incluye solo el IVA del alojamiento con códigos 1 y 2. El excedente con código 5 queda afuera. Verificá aparte los comprobantes de pago. El flujo excluye los instrumentos de pago, las notas T y las operaciones entre agencias.
+
+`specialized::line_total` acepta hasta 12 enteros y 6 decimales por cantidad, precio y bonificación en importe. Redondea al centavo más cercano después de restar la bonificación y elige el par en caso de empate. Los flujos exigen importes exactos al centavo aun cuando el servicio acepte tolerancias.
+
+Accedé a la solicitud con `prepared.request(&scope)`. Resguardá la solicitud y la respuesta completa con las observaciones. Comprobá el resultado directo con `approval` o la recepción del informe de CAEA con `acknowledgment`. Ante una duda, usá `lookup` para preparar la consulta del comprobante original. Pasá la respuesta obtenida por separado a `recover`. Un campo ausente o distinto, incluso un cambio en la representación decimal de un ítem, puede dejar el resultado sin resolver. Conciliá esos casos manualmente. Esta biblioteca no envía ni reintenta solicitudes.
+
 ## Verificación
 
-Ejecutá `cargo test --locked -p arca-rs-invoicing` desde la raíz del workspace. Las pruebas cubren campos tipados, el cálculo público con varias alícuotas, empates de redondeo, desbordamientos, márgenes de fechas y asociaciones inválidas. Usan únicamente datos públicos o ficticios.
+Ejecutá `cargo test --locked -p arca-rs-invoicing --all-features` desde la raíz del workspace. Las pruebas cubren campos tipados, el cálculo público con varias alícuotas, empates de redondeo, desbordamientos, márgenes de fechas y asociaciones inválidas. Usan únicamente datos públicos o ficticios.
 
 Fuentes consultadas el 14 de diciembre de 2026. El [manual de WSFEv1 v4.8](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf) detalla las reglas de solicitud, el redondeo y las condiciones de IVA por clase. La [tabla de códigos de IVA](https://www.arca.gob.ar/iva/documentos/Libro-IVA-Digital-Tablas-del-Sistema.pdf) de ARCA enumera las alícuotas.
 

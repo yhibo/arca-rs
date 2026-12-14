@@ -3,7 +3,7 @@ name = "arca-rs-invoicing"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.90"
-description = "Offline drafts, exact tax totals and typed WSFEv1 invoice requests for Argentina's ARCA"
+description = "Offline drafts, exact tax totals and typed WSFEv1, MTXCA, export and tourism requests for Argentina's ARCA"
 license = "MIT OR Apache-2.0"
 readme = "README.md"
 homepage = "https://arca.yhibo.dev/"
@@ -17,6 +17,9 @@ include = [
     "/LICENSE-MIT", "/LICENSE-APACHE",
 ]
 
+[package.metadata.docs.rs]
+all-features = true
+
 [lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"
@@ -25,6 +28,9 @@ missing_docs = "warn"
 dbg_macro = "deny"
 todo = "deny"
 unimplemented = "deny"
+
+[features]
+specialized = ["arca-rs/invoicing"]
 
 [dependencies]
 arca-rs = { version = "0.1.0", path = "../..", default-features = false }

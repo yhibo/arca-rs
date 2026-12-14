@@ -64,7 +64,7 @@ impl Amount {
         Self::from_cents(cents)
     }
 
-    fn add(self, other: Self) -> Result<Self, Error> {
+    pub(super) fn add(self, other: Self) -> Result<Self, Error> {
         // Both operands are bounded by MAX_CENTS, well under u64::MAX / 2.
         Self::from_cents(self.0 + other.0)
     }

@@ -6,7 +6,7 @@ Check a draft, review the exact totals, then prepare one typed `FECAESolicitar` 
 
 ## Install from the workspace
 
-Use Rust 1.90 or newer and the [SDK build requirements](https://github.com/yhibo/arca-rs/blob/main/CONTRIBUTING.md#prepare-a-checkout), including OpenSSL. Point both dependencies at the same checkout so their Rust types match. This package has no feature flags.
+Use Rust 1.90 or newer and the [SDK build requirements](https://github.com/yhibo/arca-rs/blob/main/CONTRIBUTING.md#prepare-a-checkout), including OpenSSL. Point both dependencies at the same checkout so their Rust types match. The default build covers WSFEv1. Add `features = ["specialized"]` to the invoicing dependency to enable the SDK's `invoicing` family.
 
 ```toml
 [dependencies]
@@ -70,9 +70,21 @@ The journal is in memory. It prevents conflicting usage and no-activity reports 
 
 For anonymous buyers, sector-specific waybills, linked rental or insurance options, fixed taxes and other special regimes, use the [WSFEv1 contract](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/). Local checks cover a subset of ARCA's business rules. See [RG 5782/2025, articles 4–6](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5782%7Co%3A9%7Ca%3A2025%7Cf%3A28%2F10%2F2025) for CAEA timing and dedicated points.
 
+## Itemized, export and tourism invoices
+
+Enable `specialized` to check the original typed service records locally. Pass the actual submission date in Argentina and a current `catalog::Scope`. The [synthetic examples](tests/specialized.rs) include complete inputs and matching responses for each workflow.
+
+- **[MTXCA 0.25.9](https://www.arca.gob.ar/fe/ayuda/documentos/wsmtxca-RG-2904.pdf)**. Use `specialized::mtxca::prepare` with an ordinary taxable A or B invoice and `YYYY-MM-DD` dates. A unit prices exclude VAT. B prices include VAT. Checks cover GTIN-8, -12 and -13 digits, pack quantities, discounts, tax and subtotals. Use `adjustment` for a VAT-only note against one invoice. Use `report` or `report_adjustment` for a confirmed CAEA grant and a same-day local generation timestamp. Verify registration, units, point of sale, grant ownership and history independently. Review the [MTXCA contract differences](https://github.com/yhibo/arca-rs/blob/main/docs/sources.md#contract-differences) before testing with ARCA.
+- **[WSFEXv1 3.1.1](https://www.arca.gob.ar/ws/documentacion/manuales/WSFEX-Manualparaeldesarrollador_V3.1.1_ARCA.pdf)**. Reserve the request ID and voucher number first. Use `specialized::export::prepare` with `YYYYMMDD` dates for an E invoice (19) or a note (20 or 21) against a single approved invoice in the same currency. Run `check_destinations` with a current country snapshot. Check exporter status, permits, sale terms and official exchange quotes separately. Special units, sector options and waybills need the raw contract.
+- **[WSCT 1.6.4](https://www.arca.gob.ar/ws/documentacion/manuales/Manual_Desarrollador_WSCT_v1.6.4.pdf)**. Use `specialized::tourism::prepare` for a T invoice (195) with `YYYY-MM-DD` dates. Supply verified provider eligibility for relationship 1 or 5, a current country snapshot and allowed nonresident customer statuses. Only lodging items 1 and 2 count toward the negative refund. Item 5 stays outside it. Verify payment evidence externally. This workflow excludes payment instruments, T notes and agency-to-agency sales.
+
+`specialized::line_total` accepts up to 12 integer and 6 fractional digits per quantity, price and absolute discount. It rounds half to even after subtracting the discount. These workflows require exact cents even when the service permits a tolerance.
+
+Read the typed payload with `prepared.request(&scope)`. Keep it and the full response private, including observations. Check a direct result with `approval` or a CAEA report with `acknowledgment`. If uncertain, use `lookup` to prepare a query for the original voucher. Pass the separately obtained response to `recover`. A missing or mismatched field, even a changed decimal representation in an item, can leave the outcome unresolved. Reconcile such cases manually. This crate does not send or retry a request.
+
 ## Verification
 
-Run `cargo test --locked -p arca-rs-invoicing` from the workspace root. Tests exercise the typed fields, public multi-rate arithmetic, half-even ties, overflows, date windows and invalid associations. All fixtures use public or synthetic data.
+Run `cargo test --locked -p arca-rs-invoicing --all-features` from the workspace root. Tests exercise the typed fields, public multi-rate arithmetic, half-even ties, overflows, date windows and invalid associations. All fixtures use public or synthetic data.
 
 Consulted on 14 December 2026. The [WSFEv1 v4.8 manual](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf) covers request rules, rounding and VAT status by class. ARCA's [VAT code table](https://www.arca.gob.ar/iva/documentos/Libro-IVA-Digital-Tablas-del-Sistema.pdf) lists the rates.
 
