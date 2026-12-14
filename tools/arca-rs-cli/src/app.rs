@@ -5,6 +5,7 @@ mod desktop;
 mod health;
 mod home;
 mod invoice;
+mod monotributo;
 mod network;
 mod present;
 use home::{Home, Profile, label};
@@ -19,7 +20,7 @@ type Error = String;
 type Result<T> = std::result::Result<T, Error>;
 const USAGE: &str = "Comando o argumento incorrecto. Consultá arca help.";
 const CONFIG: &str = "Usá arca init --demo o arca init --help.";
-const COMMANDS: &str = "init profiles login logout summary ui desktop health points activities rates services operations invoice taxpayer contacts templates export backup restore logs sandbox mcp completions manifest status preflight service doctor keygen csr rotation relationship qr preview verify help";
+const COMMANDS: &str = "monotributo init profiles login logout summary ui desktop health points activities rates services operations invoice taxpayer contacts templates export backup restore logs sandbox mcp completions manifest status preflight service doctor keygen csr rotation relationship qr preview verify help";
 
 struct Options<'a>(BTreeMap<&'a str, &'a str>);
 impl<'a> Options<'a> {
@@ -348,6 +349,7 @@ fn catalog(args: &[&str]) -> Result<Value> {
 }
 fn dispatch(args: &[&str], profile: Option<String>) -> Result<Value> {
     match args {
+        ["monotributo", rest @ ..] => return monotributo::run(rest),
         ["services" | "operations", ..] => return catalog(args),
         ["health", rest @ ..] => return health::check(rest),
         ["desktop", "create", path] => return desktop::create(path),
