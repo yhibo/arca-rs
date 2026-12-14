@@ -322,3 +322,316 @@ fn margins_and_long_discounts_reflow_without_splitting_the_final_amounts() {
         }
     }
 }
+
+#[test]
+fn class_a_notes_receipts_and_settlements_keep_their_authorized_legend() {
+    use arca_rs_pdf::Legend::{DeclaredAccount, Ordinary, Withholding};
+    let sale = document(60);
+    let withheld = document(51);
+    for (code, form, expected) in [
+        (
+            4,
+            Form::Receipt {
+                legend: DeclaredAccount,
+            },
+            "PAGO EN CBU",
+        ),
+        (9, Form::Receipt { legend: Ordinary }, "RECIBO B"),
+        (15, Form::Receipt { legend: Ordinary }, "RECIBO C"),
+        (
+            54,
+            Form::Receipt {
+                legend: Withholding,
+            },
+            "RECIBO A",
+        ),
+        (
+            60,
+            Form::Settlement {
+                legend: Ordinary,
+                reference: "TEST",
+            },
+            "Referencia TEST",
+        ),
+        (
+            61,
+            Form::Settlement {
+                legend: Ordinary,
+                reference: "TEST",
+            },
+            "Referencia TEST",
+        ),
+        (
+            63,
+            Form::Settlement {
+                legend: DeclaredAccount,
+                reference: "TEST",
+            },
+            "PAGO EN CBU",
+        ),
+        (
+            64,
+            Form::Settlement {
+                legend: Ordinary,
+                reference: "TEST",
+            },
+            "Referencia TEST",
+        ),
+        (
+            2,
+            Form::ClassANote {
+                legend: DeclaredAccount,
+                original: &sale,
+            },
+            "PAGO EN CBU",
+        ),
+        (
+            3,
+            Form::ClassANote {
+                legend: Ordinary,
+                original: &sale,
+            },
+            "Asociado 060",
+        ),
+        (
+            52,
+            Form::ClassANote {
+                legend: Withholding,
+                original: &withheld,
+            },
+            "Asociado 051",
+        ),
+        (
+            53,
+            Form::ClassANote {
+                legend: Withholding,
+                original: &withheld,
+            },
+            "SUJETA A",
+        ),
+    ] {
+        let pdf = Print::from_approval(&document(code), details(form))
+            .render(Paper::A4)
+            .unwrap();
+        // pdf-writer uses hex strings for WinAnsi rows with accented letters.
+        use std::fmt::Write;
+        let hex = expected.bytes().fold(String::new(), |mut encoded, byte| {
+            write!(encoded, "{byte:02X}").unwrap();
+            encoded
+        });
+        assert_eq!(
+            count(&pdf, expected.as_bytes()) + count(&pdf, hex.as_bytes()),
+            1,
+            "code {code}"
+        );
+        assert_eq!(count(&pdf, b"/QR Do"), 1);
+    }
+    let old = Document::new(DocumentData {
+        issue_date: "20251130",
+        ..withheld.data()
+    })
+    .unwrap();
+    for (code, form) in [
+        (54, Form::Receipt { legend: Ordinary }),
+        (
+            61,
+            Form::Settlement {
+                legend: DeclaredAccount,
+                reference: "X",
+            },
+        ),
+        (
+            60,
+            Form::Settlement {
+                legend: Ordinary,
+                reference: " ",
+            },
+        ),
+        (
+            53,
+            Form::ClassANote {
+                legend: Withholding,
+                original: &old,
+            },
+        ),
+        (
+            53,
+            Form::ClassANote {
+                legend: Withholding,
+                original: &sale,
+            },
+        ),
+        (
+            3,
+            Form::ClassANote {
+                legend: DeclaredAccount,
+                original: &withheld,
+            },
+        ),
+    ] {
+        assert!(
+            Print::from_approval(&document(code), details(form))
+                .render(Paper::A4)
+                .is_err()
+        );
+    }
+    let note = document(3);
+    assert!(
+        Print::from_approval(&note, details(Form::Note { original: &note }))
+            .render(Paper::A4)
+            .is_err()
+    );
+}
+
+#[test]
+fn e_and_t_notes_include_their_commercial_identity_and_verified_link() {
+    let export = document(19);
+    let tourism = document(195);
+    for (code, form, label) in [
+        (
+            20,
+            Form::ExportNote {
+                original: &export,
+                destination: "Example",
+                customer_id: "TEST",
+            },
+            "Destino Example",
+        ),
+        (
+            21,
+            Form::ExportNote {
+                original: &export,
+                destination: "Example",
+                customer_id: "TEST",
+            },
+            "ID del cliente TEST",
+        ),
+        (
+            196,
+            Form::TourismNote {
+                original: &tourism,
+                residence: "Example",
+                travel_document: "TEST",
+                refund_index: Some(1),
+            },
+            "REINTEGRO IVA",
+        ),
+        (
+            197,
+            Form::TourismNote {
+                original: &tourism,
+                residence: "Example",
+                travel_document: "TEST",
+                refund_index: None,
+            },
+            "Residencia Example",
+        ),
+    ] {
+        for paper in MEDIA {
+            let excess = [Item {
+                description: "Excedente",
+                hundredths: 10000,
+            }];
+            let mut details = details(form);
+            if code == 197 {
+                details.items = &excess;
+            }
+            let pdf = Print::from_approval(&document(code), details)
+                .render(paper)
+                .unwrap();
+            assert_eq!(count(&pdf, label.as_bytes()), 1);
+            assert_eq!(count(&pdf, b"Asociado"), 1);
+            assert_eq!(count(&pdf, b"REINTEGRO IVA"), usize::from(code == 196));
+        }
+    }
+    let invalid = Form::TourismNote {
+        original: &tourism,
+        residence: "Example",
+        travel_document: "TEST",
+        refund_index: Some(3),
+    };
+    assert!(
+        Print::from_approval(&document(196), details(invalid))
+            .render(Paper::A4)
+            .is_err()
+    );
+}
+
+#[test]
+fn payment_checks_preserve_leading_zeros_and_fail_before_writing() {
+    let d = document(201);
+    let bank = Account::Cbu("0000001700000000000017");
+    let bytes = Print::from_approval(&d, details(credit(bank)))
+        .render(Paper::A4)
+        .unwrap();
+    assert_eq!(count(&bytes, b"0000001700000000000017"), 1);
+    for invalid in [
+        Account::Cbu("0000001600000000000017"),
+        Account::Cbu("0000001700000000000016"),
+        Account::Cbu("0000000000000000000000"),
+        Account::Alias("SHORT"),
+        Account::Alias("DEMO ALIAS"),
+        Account::Alias("...................."),
+        Account::Alias("TOO.LONG.TO.USE.THIS.ALIAS"),
+    ] {
+        let mut out = Vec::new();
+        assert!(
+            Print::from_approval(&d, details(credit(invalid)))
+                .write_to(Paper::A4, &mut out)
+                .is_err()
+        );
+        assert!(out.is_empty());
+    }
+    let buyer_missing = Document::new(DocumentData {
+        recipient: None,
+        ..d.data()
+    })
+    .unwrap();
+    let credit_note = Document::new(DocumentData {
+        recipient: None,
+        ..document(203).data()
+    })
+    .unwrap();
+    assert!(
+        Print::from_approval(
+            &credit_note,
+            details(Form::Note {
+                original: &buyer_missing
+            })
+        )
+        .render(Paper::A4)
+        .is_err()
+    );
+}
+
+#[test]
+fn credit_invoice_adjustments_distinguish_ordinary_notes_from_full_annulment() {
+    use arca_rs_pdf::Adjustment;
+    for (source, debit, credit) in [(201, 202, 203), (206, 207, 208), (211, 212, 213)] {
+        let original = document(source);
+        let form = |adjustment| Form::CreditInvoiceNote {
+            original: &original,
+            adjustment,
+        };
+        let partial = Document::new(DocumentData {
+            amount: "50",
+            ..document(credit).data()
+        })
+        .unwrap();
+        let annulment = details(form(Adjustment::FullAnnulment));
+        let pdf = Print::from_approval(&document(credit), annulment)
+            .render(Paper::A4)
+            .unwrap();
+        assert_eq!(count(&pdf, b"Asociado"), 1);
+        let pdf = Print::from_approval(&document(debit), details(form(Adjustment::Ordinary)))
+            .render(Paper::A4)
+            .unwrap();
+        assert_eq!(count(&pdf, b"Ajuste ordinario"), 1);
+        for wrong in [document(debit), partial] {
+            assert_eq!(
+                Print::from_approval(&wrong, annulment).render(Paper::A4),
+                Err(Error::Field("full annulment"))
+            );
+        }
+    }
+}

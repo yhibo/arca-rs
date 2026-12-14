@@ -61,10 +61,36 @@ The renderer checks names, a nonempty item list, the exact total and an authoriz
 | `DeclaredAccount`, `Withholding` | 1, 51 | [Class A headings](https://github.com/yhibo/arca-rs/blob/main/docs/regimes.md) from 2025-12-01. Code 1 alone cannot determine the heading. |
 | `Export` | 19 | Destination and customer ID |
 | `Tourism` | 195 | Residence, travel document and index of a negative VAT refund item |
-| `CreditInvoice` | 201, 206, 211 | Recipient type 80, place, due date, amount in words and a nonzero 22-digit CBU or alias. Verify account ownership, checksum and [legal wording](https://biblioteca.arca.gob.ar/dcp/LEY_C_027440_2018_05_09) separately. |
-| `Note` | 2–3, 7–8, 12–13, 20–21, 202–203, 207–208, 212–213 | One original invoice with the matching class, issuer, recipient data, currency and an issue date no later than the note |
+| `CreditInvoice` | 201, 206, 211 | Recipient type 80, place, due date, amount in words and a 22-digit CBU with both check digits validated or an alias. Verify account ownership and [legal wording](https://biblioteca.arca.gob.ar/dcp/LEY_C_027440_2018_05_09) separately. |
+| `Receipt` | 4, 9, 15, 54 | A, B or C receipt with authorized wording for class A |
+| `Settlement` | 60, 61, 63, 64 | A/B sales account or settlement with the underlying transaction reference |
+| `ClassANote` | 2, 3, 52, 53 | Class and wording consistent with the code. Requires an electronic original from December 2025 onward |
+| `ExportNote` | 20, 21 | Original E invoice, destination and customer reference |
+| `TourismNote` | 196, 197 | Original T invoice, residence and travel document. Omit the refund index only for excess-only adjustments |
+| `CreditInvoiceNote` | 202, 203, 207, 208, 212, 213 | MiPyME invoice, recipient CUIT and adjustment from optional 22. This template allows full annulment only on a credit note for the original amount |
+| `Note` | 2–3, 7–8, 12–13, 20–21, 202–203, 207–208, 212–213 | One original with the matching class, issuer, recipient data, currency and an issue date no later than the note |
 
 For [exports](https://www.arca.gob.ar/ws/documentacion/manuales/WSFEX-Manualparaeldesarrollador_V3.1.1_ARCA.pdf) and [tourism](https://www.arca.gob.ar/ws/documentacion/manuales/Manual_Desarrollador_WSCT_v1.6.4.pdf), correlate the response with the saved request before constructing a `Document`. Copy the confirmed CAE and its expiry from the matched reply. Keep the original currency, rate, amounts and customer from that transaction. The application maps these values explicitly. Stop on missing or inconsistent evidence.
+
+Use the specific profile for each regime to preserve its disclosures. Supply `Legend::Ordinary`, `Legend::DeclaredAccount` or `Legend::Withholding` according to the authorization for receipts, settlements and A notes. These new profiles start on 2025-12-01. The WSFE workflow excludes 058 and 059. See the [RG 5764 classes](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5764%7Co%3A9%7Ca%3A2025%7Cf%3A24%2F09%2F2025) and [WSFEv1](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf) rules 10040, 10154 and 10167. Verify the balance, buyer's decision, foreign identity and additional sector disclosures separately.
+
+[CBU checks](https://www.bcra.gob.ar/archivos/Pdfs/comytexord/A8303.pdf#page=4) preserve leading zeros and catch errors in either block. The profile restricts the [alias](https://www.bcra.gob.ar/alias-cbu-2/) to 6–20 ASCII letters, digits, periods and hyphens. Verify current registration and ownership before printing.
+
+This example links an approved note to its T invoice. The refund index starts at zero.
+
+```rust
+use arca_rs_documents::Document;
+use arca_rs_pdf::Form;
+
+fn tourism_note(original: &Document) -> Form<'_> {
+    Form::TourismNote {
+        original,
+        residence: "Example",
+        travel_document: "TEST",
+        refund_index: Some(1),
+    }
+}
+```
 
 ## Reprint and verify
 

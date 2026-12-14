@@ -61,10 +61,36 @@ Se validan los nombres, el detalle no vacío, el total exacto y que la autorizac
 | `DeclaredAccount`, `Withholding` | 1, 51 | [Leyendas de A](https://github.com/yhibo/arca-rs/blob/main/docs/regimes.es.md) desde el 01/12/2025. El código 1 por sí solo no permite elegir la leyenda. |
 | `Export` | 19 | Destino e identificador del cliente |
 | `Tourism` | 195 | Residencia, documento de viaje e índice de un ítem negativo de reintegro de IVA |
-| `CreditInvoice` | 201, 206, 211 | Receptor tipo 80, lugar, vencimiento, importe en letras y una CBU de 22 dígitos distinta de cero o alias. Verificá aparte la titularidad, los dígitos de control y el [texto legal](https://biblioteca.arca.gob.ar/dcp/LEY_C_027440_2018_05_09). |
-| `Note` | 2–3, 7–8, 12–13, 20–21, 202–203, 207–208, 212–213 | Una factura original con clase, emisor, datos de receptor y moneda coincidentes y fecha anterior o igual a la nota |
+| `CreditInvoice` | 201, 206, 211 | Receptor tipo 80, lugar, vencimiento, importe en letras y una CBU de 22 dígitos con ambos verificadores válidos o alias. Verificá aparte la titularidad y el [texto legal](https://biblioteca.arca.gob.ar/dcp/LEY_C_027440_2018_05_09). |
+| `Receipt` | 4, 9, 15, 54 | Recibo A, B o C y leyenda de A si corresponde |
+| `Settlement` | 60, 61, 63, 64 | Cuenta de venta y líquido producto o liquidación A/B, con referencia a la operación |
+| `ClassANote` | 2, 3, 52, 53 | Clase y leyenda compatibles con el código. Requiere una referencia electrónica desde diciembre de 2025 |
+| `ExportNote` | 20, 21 | Factura E original, destino y referencia del cliente |
+| `TourismNote` | 196, 197 | Factura T original, residencia y documento de viaje. Omití el índice del reintegro solo cuando corresponda un ajuste de excedentes |
+| `CreditInvoiceNote` | 202, 203, 207, 208, 212, 213 | Factura MiPyME, CUIT del receptor y ajuste según el opcional 22. Esta plantilla admite anulación total solo con una nota de crédito por el mismo importe |
+| `Note` | 2–3, 7–8, 12–13, 20–21, 202–203, 207–208, 212–213 | Un original con clase, emisor, datos de receptor y moneda coincidentes y fecha anterior o igual a la nota |
 
 Para [exportación](https://www.arca.gob.ar/ws/documentacion/manuales/WSFEX-Manualparaeldesarrollador_V3.1.1_ARCA.pdf) y [turismo](https://www.arca.gob.ar/ws/documentacion/manuales/Manual_Desarrollador_WSCT_v1.6.4.pdf), cotejá la respuesta con la solicitud guardada antes de armar el `Document`. Copiá el CAE y su vencimiento de la respuesta confirmada. Conservá la moneda, la cotización, los importes y el cliente originales de la operación. Tu aplicación debe trasladar esos campos de forma explícita. Frená ante datos faltantes o inconsistentes.
+
+Usá la plantilla específica de cada régimen para conservar sus datos. Para los perfiles de recibo, liquidación y nota A, indicá `Legend::Ordinary`, `Legend::DeclaredAccount` o `Legend::Withholding` según la autorización. Los perfiles nuevos de esta familia comienzan el 01/12/2025. No se incluyen 058 ni 059 en el flujo WSFE. Revisá las [clases de la RG 5764](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5764%7Co%3A9%7Ca%3A2025%7Cf%3A24%2F09%2F2025) y las reglas 10040, 10154 y 10167 de [WSFEv1](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf). Confirmá por separado el saldo, la decisión del comprador, la identidad extranjera y los datos sectoriales que deban imprimirse.
+
+Los [controles de CBU](https://www.bcra.gob.ar/archivos/Pdfs/comytexord/A8303.pdf#page=4) preservan ceros iniciales y detectan errores en ambos bloques. La plantilla limita el [alias](https://www.bcra.gob.ar/alias-cbu-2/) a 6–20 caracteres ASCII entre letras, números, puntos y guiones. Verificá el registro y la titularidad vigentes antes de imprimir.
+
+El siguiente ejemplo vincula una nota autorizada a su factura T. El índice del reintegro se cuenta desde cero.
+
+```rust
+use arca_rs_documents::Document;
+use arca_rs_pdf::Form;
+
+fn tourism_note(original: &Document) -> Form<'_> {
+    Form::TourismNote {
+        original,
+        residence: "Example",
+        travel_document: "TEST",
+        refund_index: Some(1),
+    }
+}
+```
 
 ## Reimprimir y verificar
 

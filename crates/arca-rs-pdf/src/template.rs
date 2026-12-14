@@ -5,7 +5,6 @@ use std::{fmt, io};
 
 const CLASS_A_TRANSITION: &str = "2025-12-01"; // RG 5762, article 32.
 const CUIT: u16 = 80;
-const CBU_DIGITS: usize = 22;
 const FIELD_LIMIT: usize = 4096;
 
 /// Payment information independently verified for a MiPyME credit invoice.
@@ -15,6 +14,26 @@ pub enum Account<'a> {
     Cbu(&'a str),
     /// Bank alias supplied by the issuer.
     Alias(&'a str),
+}
+
+/// Class A authorization variant. The host checks the current issuer profile.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Legend {
+    /// No additional class A wording. Also used on B and C.
+    Ordinary,
+    /// A with payment to a declared account.
+    DeclaredAccount,
+    /// A subject to withholding from December 2025.
+    Withholding,
+}
+
+/// Meaning of the original MiPyME optional field 22, verified by the issuer.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Adjustment {
+    /// N, ordinary debit or credit.
+    Ordinary,
+    /// S, full credit against a buyer-rejected invoice in this workflow.
+    FullAnnulment,
 }
 
 /// Display profile selected by the caller using the original authorization.
@@ -55,6 +74,54 @@ pub enum Form<'a> {
         account: Account<'a>,
         /// Original amount in words.
         amount_in_words: &'a str,
+    },
+    /// Receipt 004, 009, 015 or 054 with authorized class A wording.
+    Receipt {
+        /// Original class wording. Only A permits a special legend.
+        legend: Legend,
+    },
+    /// Sales account 060/061 or settlement 063/064. The host provides
+    /// sector-specific data and determines the applicable disclosure rules.
+    Settlement {
+        /// Only ordinary and declared-account A or ordinary B are supported.
+        legend: Legend,
+        /// Reference identifying the underlying operation.
+        reference: &'a str,
+    },
+    /// Current A note (002/003 or 052/053) against an approved original.
+    ClassANote {
+        /// Verified original in the same class and regime.
+        original: &'a Document,
+        /// Current authorized class wording.
+        legend: Legend,
+    },
+    /// E note with the original commercial references.
+    ExportNote {
+        /// Verified original E invoice.
+        original: &'a Document,
+        /// Destination from the original sale.
+        destination: &'a str,
+        /// Verified foreign customer identifier.
+        customer_id: &'a str,
+    },
+    /// T note against one T invoice with the verified tourist identity.
+    TourismNote {
+        /// Verified original T invoice.
+        original: &'a Document,
+        /// Country of residence from the original sale.
+        residence: &'a str,
+        /// Travel document of the same tourist.
+        travel_document: &'a str,
+        /// Index of the negative refund row. Omit for excess-only adjustments.
+        refund_index: Option<usize>,
+    },
+    /// MiPyME adjustment to a single credit invoice. The calling application
+    /// verifies the buyer response, remaining balance and original optional 22.
+    CreditInvoiceNote {
+        /// Original confirmed MiPyME invoice.
+        original: &'a Document,
+        /// Disposition on the approved note.
+        adjustment: Adjustment,
     },
     /// A single debit or credit note on an A, B, C, E or MiPyME invoice.
     /// Use the actual approved original, including for export.
@@ -104,23 +171,41 @@ fn date_on_or_after(doc: &Document, day: &str, field: &'static str) -> Result<()
     Ok(())
 }
 
-fn note_title(doc: &Document, original: &Document) -> Result<&'static str, Error> {
+fn check_original(doc: &Document, original: &Document) -> Result<(), Error> {
     let d = doc.data();
     let source = original.data();
     if d.issuer_cuit != source.issuer_cuit
         || d.recipient != source.recipient
         || d.currency != source.currency
         || d.issue_date < source.issue_date
+        || (d.voucher_type, d.point_of_sale, d.voucher_number)
+            == (
+                source.voucher_type,
+                source.point_of_sale,
+                source.voucher_number,
+            )
     {
         return Err(Error::Field("original"));
     }
+    Ok(())
+}
+
+fn note_title(doc: &Document, original: &Document) -> Result<&'static str, Error> {
+    check_original(doc, original)?;
+    let d = doc.data();
+    let source = original.data();
+    if matches!(d.voucher_type, 202 | 203 | 207 | 208 | 212 | 213)
+        && d.recipient.is_none_or(|r| r.document_type != CUIT)
+    {
+        return Err(Error::Field("recipient CUIT"));
+    }
     match (d.voucher_type, source.voucher_type) {
-        (2, 1) => Ok("NOTA DE DÉBITO A"),
-        (3, 1) => Ok("NOTA DE CRÉDITO A"),
-        (7, 6) => Ok("NOTA DE DÉBITO B"),
-        (8, 6) => Ok("NOTA DE CRÉDITO B"),
-        (12, 11) => Ok("NOTA DE DÉBITO C"),
-        (13, 11) => Ok("NOTA DE CRÉDITO C"),
+        (2, 1..=4 | 60 | 63) => Ok("NOTA DE DÉBITO A"),
+        (3, 1..=4 | 60 | 63) => Ok("NOTA DE CRÉDITO A"),
+        (7, 6..=9 | 61 | 64) => Ok("NOTA DE DÉBITO B"),
+        (8, 6..=9 | 61 | 64) => Ok("NOTA DE CRÉDITO B"),
+        (12, 11..=13 | 15) => Ok("NOTA DE DÉBITO C"),
+        (13, 11..=13 | 15) => Ok("NOTA DE CRÉDITO C"),
         (20, 19) => Ok("NOTA DE DÉBITO E"),
         (21, 19) => Ok("NOTA DE CRÉDITO E"),
         (202, 201) => Ok("NOTA DE DÉBITO MiPyME A"),
@@ -131,6 +216,38 @@ fn note_title(doc: &Document, original: &Document) -> Result<&'static str, Error
         (213, 211) => Ok("NOTA DE CRÉDITO MiPyME C"),
         _ => Err(Error::Field("original type")),
     }
+}
+
+// BCRA Communication A 8303, section 1.1. The two blocks are independent.
+fn valid_cbu(value: &str) -> bool {
+    const BANK: usize = 8;
+    const ACCOUNT: usize = 14;
+    const RIGHT_WEIGHTS: [u16; 4] = [3, 1, 7, 9];
+    let digits = value.as_bytes();
+    if digits.len() != BANK + ACCOUNT
+        || !digits.iter().all(u8::is_ascii_digit)
+        || digits.iter().all(|b| *b == b'0')
+    {
+        return false;
+    }
+    let (bank, account) = digits.split_at(BANK);
+    [bank, account].into_iter().all(|block| {
+        let weights = std::iter::once(1).chain(RIGHT_WEIGHTS.into_iter().cycle());
+        block
+            .iter()
+            .rev()
+            .zip(weights)
+            .map(|(d, w)| u16::from(*d - b'0') * w)
+            .sum::<u16>()
+            .is_multiple_of(10)
+    })
+}
+
+fn check_refund(items: &[Item<'_>], index: usize) -> Result<(), Error> {
+    if items.get(index).is_none_or(|row| row.hundredths >= 0) {
+        return Err(Error::Field("VAT refund"));
+    }
+    Ok(())
 }
 
 impl Details<'_> {
@@ -169,12 +286,7 @@ impl Details<'_> {
             ) => {
                 required(residence, "residence")?;
                 required(travel_document, "travel document")?;
-                if items
-                    .get(refund_index)
-                    .is_none_or(|row| row.hundredths >= 0)
-                {
-                    return Err(Error::Field("VAT refund"));
-                }
+                check_refund(items, refund_index)?;
                 Ok("FACTURA T")
             }
             (
@@ -193,11 +305,14 @@ impl Details<'_> {
                     return Err(Error::Field("recipient CUIT"));
                 }
                 match account {
-                    Account::Alias(value) => required(value, "alias")?,
-                    Account::Cbu(value)
-                        if value.len() == CBU_DIGITS
-                            && value.bytes().all(|b| b.is_ascii_digit())
-                            && value.bytes().any(|b| b != b'0') => {}
+                    Account::Alias(value)
+                        if (6..=20).contains(&value.len())
+                            && value
+                                .bytes()
+                                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-'))
+                            && value.bytes().any(|b| b.is_ascii_alphanumeric()) => {}
+                    Account::Alias(_) => return Err(Error::Field("alias")),
+                    Account::Cbu(value) if valid_cbu(value) => {}
                     Account::Cbu(_) => return Err(Error::Field("CBU")),
                 }
                 Ok(match d.voucher_type {
@@ -205,6 +320,101 @@ impl Details<'_> {
                     206 => "FACTURA DE CRÉDITO ELECTRÓNICA MiPyME B",
                     _ => "FACTURA DE CRÉDITO ELECTRÓNICA MiPyME C",
                 })
+            }
+            (Form::Receipt { legend }, kind) if current => match (kind, legend) {
+                (4, Legend::Ordinary) => Ok("RECIBO A"),
+                (4, Legend::DeclaredAccount) => Ok("RECIBO A - PAGO EN CBU INFORMADA"),
+                (54, Legend::Withholding) => Ok("RECIBO A - OPERACIÓN SUJETA A RETENCIÓN"),
+                (9, Legend::Ordinary) => Ok("RECIBO B"),
+                (15, Legend::Ordinary) => Ok("RECIBO C"),
+                _ => Err(Error::Field("form")),
+            },
+            (Form::Settlement { legend, reference }, kind) if current => {
+                required(reference, "reference")?;
+                match (kind, legend) {
+                    (60, Legend::Ordinary) => Ok("CUENTA DE VENTA Y LÍQUIDO PRODUCTO A"),
+                    (60, Legend::DeclaredAccount) => {
+                        Ok("CUENTA DE VENTA Y LÍQUIDO PRODUCTO A - PAGO EN CBU INFORMADA")
+                    }
+                    (61, Legend::Ordinary) => Ok("CUENTA DE VENTA Y LÍQUIDO PRODUCTO B"),
+                    (63, Legend::Ordinary) => Ok("LIQUIDACIÓN A"),
+                    (63, Legend::DeclaredAccount) => Ok("LIQUIDACIÓN A - PAGO EN CBU INFORMADA"),
+                    (64, Legend::Ordinary) => Ok("LIQUIDACIÓN B"),
+                    _ => Err(Error::Field("form")),
+                }
+            }
+            (Form::ClassANote { legend, original }, kind)
+                if current && original.data().issue_date >= CLASS_A_TRANSITION =>
+            {
+                check_original(doc, original)?;
+                match (kind, legend, original.data().voucher_type) {
+                    (2 | 3, Legend::Ordinary, _) => note_title(doc, original),
+                    (2, Legend::DeclaredAccount, 1..=4 | 60 | 63) => {
+                        Ok("NOTA DE DÉBITO A - PAGO EN CBU INFORMADA")
+                    }
+                    (3, Legend::DeclaredAccount, 1..=4 | 60 | 63) => {
+                        Ok("NOTA DE CRÉDITO A - PAGO EN CBU INFORMADA")
+                    }
+                    (52, Legend::Withholding, 51..=54) => {
+                        Ok("NOTA DE DÉBITO A - OPERACIÓN SUJETA A RETENCIÓN")
+                    }
+                    (53, Legend::Withholding, 51..=54) => {
+                        Ok("NOTA DE CRÉDITO A - OPERACIÓN SUJETA A RETENCIÓN")
+                    }
+                    _ => Err(Error::Field("original type")),
+                }
+            }
+            (
+                Form::ExportNote {
+                    original,
+                    destination,
+                    customer_id,
+                },
+                20 | 21,
+            ) => {
+                required(destination, "destination")?;
+                required(customer_id, "customer ID")?;
+                note_title(doc, original)
+            }
+            (
+                Form::TourismNote {
+                    original,
+                    residence,
+                    travel_document,
+                    refund_index,
+                },
+                196 | 197,
+            ) => {
+                check_original(doc, original)?;
+                if original.data().voucher_type != 195 {
+                    return Err(Error::Field("original type"));
+                }
+                required(residence, "residence")?;
+                required(travel_document, "travel document")?;
+                if let Some(index) = refund_index {
+                    check_refund(items, index)?;
+                }
+                Ok(if d.voucher_type == 196 {
+                    "NOTA DE DÉBITO T"
+                } else {
+                    "NOTA DE CRÉDITO T"
+                })
+            }
+            (
+                Form::CreditInvoiceNote {
+                    original,
+                    adjustment,
+                },
+                202 | 203 | 207 | 208 | 212 | 213,
+            ) => {
+                let title = note_title(doc, original)?;
+                if adjustment == Adjustment::FullAnnulment
+                    && (!matches!(d.voucher_type, 203 | 208 | 213)
+                        || d.amount != original.data().amount)
+                {
+                    return Err(Error::Field("full annulment"));
+                }
+                Ok(title)
             }
             (Form::Note { original }, _) => note_title(doc, original),
             _ => Err(Error::Field("form")),
@@ -218,14 +428,24 @@ impl Details<'_> {
         line(&format!("Cliente {}", self.customer))?;
         line(&format!("Vencimiento de autorización {}", self.expires))?;
         match self.form {
-            Form::Export {
+            Form::ExportNote {
+                destination,
+                customer_id,
+                ..
+            }
+            | Form::Export {
                 destination,
                 customer_id,
             } => {
                 line(&format!("Destino {destination}"))?;
                 line(&format!("ID del cliente {customer_id}"))?;
             }
-            Form::Tourism {
+            Form::TourismNote {
+                residence,
+                travel_document,
+                ..
+            }
+            | Form::Tourism {
                 residence,
                 travel_document,
                 ..
@@ -247,15 +467,25 @@ impl Details<'_> {
                 }
                 line(&format!("Son {amount_in_words}"))?;
             }
-            Form::Note { original } => {
-                let source = original.data();
-                line(&format!(
-                    "Asociado {:03} {:05}-{:08}",
-                    source.voucher_type, source.point_of_sale, source.voucher_number
-                ))?;
-                line(&format!("Fecha original {}", source.issue_date))?;
-            }
-            Form::Domestic | Form::DeclaredAccount | Form::Withholding => {}
+            Form::CreditInvoiceNote { adjustment, .. } => line(match adjustment {
+                Adjustment::Ordinary => "MiPyME - Ajuste ordinario",
+                Adjustment::FullAnnulment => "MiPyME - Anulación total",
+            })?,
+            Form::Settlement { reference, .. } => line(&format!("Referencia {reference}"))?,
+            _ => {}
+        }
+        if let Form::Note { original }
+        | Form::CreditInvoiceNote { original, .. }
+        | Form::ClassANote { original, .. }
+        | Form::ExportNote { original, .. }
+        | Form::TourismNote { original, .. } = self.form
+        {
+            let source = original.data();
+            line(&format!(
+                "Asociado {:03} {:05}-{:08}",
+                source.voucher_type, source.point_of_sale, source.voucher_number
+            ))?;
+            line(&format!("Fecha original {}", source.issue_date))?;
         }
         Ok(())
     }

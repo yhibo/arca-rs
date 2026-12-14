@@ -22,7 +22,7 @@ use arca_rs_documents::Document;
 mod layout;
 mod render;
 mod template;
-pub use template::{Account, ArchivedPdf, Details, Form};
+pub use template::{Account, Adjustment, ArchivedPdf, Details, Form, Legend};
 
 /// Physical media. Thermal media reserve space for the printer's margins.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

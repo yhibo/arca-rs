@@ -176,7 +176,7 @@ impl Print<'_> {
                 return Err(Error::Text);
             }
             sum += i128::from(item.hundredths);
-            if matches!(self.details.map(|d| d.form), Some(Form::Tourism { refund_index, .. }) if refund_index == index)
+            if matches!(self.details.map(|d| d.form), Some(Form::Tourism { refund_index, .. }|Form::TourismNote{refund_index:Some(refund_index),..}) if refund_index == index)
             {
                 out.push("REINTEGRO IVA", true)?;
             }
