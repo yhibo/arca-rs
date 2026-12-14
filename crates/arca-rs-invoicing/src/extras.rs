@@ -22,6 +22,24 @@ const SPECIAL_OPTIONALS: [u16; 5] = [RENTAL, OWNER_ID, OWNER_NAME, POLICY, ENDOR
 // Rule 10169 reserves the annulment flag, channel, CBU and alias for FCE.
 const CREDIT_OPTIONALS: [u16; 4] = [22, 27, 2101, 2102];
 
+// Preserve the group validated by the builder. The SOAP array alone does not
+// distinguish a complete linked group from ordinary optional codes.
+pub(super) enum OptionalGroup {
+    Ordinary(fe::ArrayOfOpcional),
+    ResidentialRental(fe::ArrayOfOpcional),
+    Surety(fe::ArrayOfOpcional),
+}
+
+impl OptionalGroup {
+    pub(super) fn fields(&self) -> &fe::ArrayOfOpcional {
+        match self {
+            Self::Ordinary(fields) | Self::ResidentialRental(fields) | Self::Surety(fields) => {
+                fields
+            }
+        }
+    }
+}
+
 /// Ownership in a jointly purchased good. A share of 5,250 means 52.50%.
 #[derive(Clone, Copy)]
 pub struct BuyerShare<'a> {
@@ -41,7 +59,8 @@ pub struct OptionalField<'a> {
 }
 
 impl Validated<'_> {
-    /// Attach all co-owners in one step. Confirm registry status separately.
+    /// Attach all co-owners for CAE in one step. Confirm registry status separately.
+    /// CAEA usage reports reject the entire buyer array under rule 1432.
     ///
     /// # Errors
     /// Rules 10133–10150 require goods, at least two distinct tax identifiers,
@@ -112,7 +131,7 @@ impl Validated<'_> {
         allowed: &[u16],
         fields: &[OptionalField<'_>],
     ) -> Result<Self, Error> {
-        if self.has_linked_fields()
+        if !matches!(self.options, None | Some(OptionalGroup::Ordinary(_)))
             || fields.is_empty()
             || fields.len() > usize::from(MAX_OPTIONAL_ID)
         {
@@ -162,7 +181,9 @@ impl Validated<'_> {
                 valor: Some(v.to_owned()),
             }));
         }
-        self.options = Some(fe::ArrayOfOpcional { opcional: entries });
+        self.options = Some(OptionalGroup::Ordinary(fe::ArrayOfOpcional {
+            opcional: entries,
+        }));
         Ok(self)
     }
 
@@ -224,7 +245,8 @@ impl Validated<'_> {
         Ok(())
     }
 
-    /// Verify every owner against the caller's current registry evidence.
+    /// Verify every owner against the caller's current registry evidence for CAE.
+    /// Even registered co-owners cannot be reported by CAEA (1432).
     /// Return the active VAT status or None when inactive or unknown. Supply
     /// a local lookup over trusted evidence for the issue date and issuer.
     ///
@@ -351,6 +373,9 @@ impl Validated<'_> {
     /// Attach the complete RG 4004-E group for an eligible residential rental.
     /// Check the owners in the registry first. Only include additional owners
     /// for direct billing. The issuer must never appear in the owner list.
+    /// CAE supports B/C. CAEA usage reports support only B (1426, 1517–1526).
+    /// Check acceptance of repeated pairs separately. The general CAEA table
+    /// (1100–1101) conflicts with the specific rental rules.
     ///
     /// # Errors
     /// Enforces B/C classes, a single optional group, active catalog IDs and
@@ -401,7 +426,9 @@ impl Validated<'_> {
             fields.push(option(OWNER_ID, owner.cuit.as_str()));
             fields.push(option(OWNER_NAME, owner.name));
         }
-        self.options = Some(fe::ArrayOfOpcional { opcional: fields });
+        self.options = Some(OptionalGroup::ResidentialRental(fe::ArrayOfOpcional {
+            opcional: fields,
+        }));
         Ok(self)
     }
 
@@ -445,13 +472,40 @@ impl Validated<'_> {
                 fields.push(option(id, value));
             }
         }
-        self.options = Some(fe::ArrayOfOpcional { opcional: fields });
+        self.options = Some(OptionalGroup::Surety(fe::ArrayOfOpcional {
+            opcional: fields,
+        }));
         Ok(self)
     }
 
-    pub(super) fn has_linked_fields(&self) -> bool {
-        self.options.as_ref().is_some_and(|o| o.opcional.iter().any(|row| {
-            matches!(row, Nillable::Value(v) if v.id.as_deref().and_then(|id| id.parse().ok()).is_some_and(|id| SPECIAL_OPTIONALS.contains(&id)))
-        }))
+    pub(super) fn check_caea_extras(&self) -> Result<(), Error> {
+        if self.buyers.is_some() {
+            return Err(Error::new(
+                "Compradores",
+                "1432 prohibits buyer arrays in CAEA usage reports",
+            ));
+        }
+        let Some(group) = &self.options else {
+            return Ok(());
+        };
+        // Rule 1426 excludes ordinary C vouchers (11–13) from optional fields.
+        // FCE codes have different rules and cannot be constructed by Draft.
+        match (self.draft.voucher.class(), group) {
+            (Class::C, _) => Err(Error::new(
+                "Opcionales",
+                "1426 excludes optional fields on ordinary class C CAEA vouchers",
+            )),
+            (_, OptionalGroup::Surety(_)) => Err(Error::new(
+                "Opcionales",
+                "1444 and 10279 require different points for CAEA and SEGWS surety",
+            )),
+            (Class::A, OptionalGroup::ResidentialRental(_)) => Err(Error::new(
+                "Opcionales",
+                "1517 covers class B residential rentals in CAEA reports",
+            )),
+            (Class::B, OptionalGroup::ResidentialRental(_)) | (_, OptionalGroup::Ordinary(_)) => {
+                Ok(())
+            }
+        }
     }
 }

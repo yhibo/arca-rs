@@ -140,7 +140,7 @@ pub(super) fn detail(
         cbtes_asoc,
         tributos: taxes(invoice)?,
         iva: vat(invoice)?,
-        opcionales: invoice.options.clone(),
+        opcionales: invoice.options.as_ref().map(|group| group.fields().clone()),
         compradores: invoice.buyers.clone(),
         periodo_asoc,
         actividades: invoice.activities.clone(),

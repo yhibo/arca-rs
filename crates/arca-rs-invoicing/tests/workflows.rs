@@ -10,6 +10,11 @@ use arca_rs_invoicing::{
 };
 use std::time::{Duration, Instant};
 
+#[path = "workflows/caea_extras.rs"]
+mod caea_extras;
+#[path = "workflows/replay.rs"]
+mod replay;
+
 const DATE: &str = "20261210";
 const GRANT: &str = "12345678901234";
 const TTL: Duration = Duration::from_secs(60);

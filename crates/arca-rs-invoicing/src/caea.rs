@@ -2,6 +2,7 @@
 //! Build requests only. The caller verifies eligibility, authorizes the
 //! specific point of sale and persists the complete journal across restarts.
 
+pub mod replay;
 use crate::{Currency, Decision, Error, Validated, catalog::Scope, request, validation::date};
 use arca_rs::{Nillable, services::wsfev1 as fe};
 use std::{collections::BTreeMap, fmt};
@@ -328,12 +329,16 @@ impl Journal<'_> {
 
     /// Prepare one use report for a voucher already issued in contingency.
     /// Supply its local generation timestamp as `YYYYMMDDhhmmss`. Keep the
-    /// returned request intact and save it before submitting.
+    /// returned request intact and save it before submitting. For class B
+    /// rentals, use [`Validated::with_residential_rental`] and independently
+    /// verify landlord registrations and point eligibility.
     ///
     /// # Errors
     /// Rejects mismatched scope or point, expired grants, inconsistent dates,
-    /// duplicate vouchers or an existing no-activity declaration. This workflow
-    /// requires same-day generation and a known quote for foreign notes.
+    /// duplicate vouchers or an existing no-activity declaration. Also rejects
+    /// buyer arrays (1432), ordinary C optional fields (1426) and SEGWS surety
+    /// groups (1444, 10279). This workflow requires same-day generation and a
+    /// known quote for foreign notes.
     pub fn prepare_usage(
         &mut self,
         scope: &Scope,
@@ -355,12 +360,7 @@ impl Journal<'_> {
                 "point, issuer or journal state conflicts with usage",
             ));
         }
-        if invoice.has_linked_fields() {
-            return Err(Error::new(
-                "Opcionales",
-                "linked CAE fields need separate CAEA eligibility checks",
-            ));
-        }
+        invoice.check_caea_extras()?;
         if !self.grant.covers(draft.issue_date)? || invoice.date > today {
             return Err(Error::new(
                 "CbteFch",

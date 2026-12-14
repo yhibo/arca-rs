@@ -85,7 +85,15 @@ Usá `with_catalog_options` para cruzar los opcionales permitidos con los vigent
 
 Para alquiler de vivienda B/C, `with_residential_rental` vincula cada CUIT con el nombre del locador. La facturación por intermediario exige al menos un propietario. En la directa, indicá solo a los copropietarios distintos del emisor. Para seguros de caución A/B, `with_surety` acepta entre 1 y 3000 pares de póliza y endoso de hasta 30 caracteres alfanuméricos ASCII. Acreditá la inscripción del emisor y la habilitación SEGWS de su punto por separado.
 
-Ambos controles requieren una respuesta vigente de `FEParamGetTiposOpcional`. Se usan por separado para CAE. Si necesitás mezclar regímenes o presentar estos opcionales por CAEA, revisá la normativa aplicable. Consultá las reglas 10054, 10123–10150 y 10273–10282 de [WSFEv1](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf) y los [ejemplos sintéticos](tests/workflows.rs).
+Cada grupo requiere una respuesta vigente de `FEParamGetTiposOpcional` y se usa por separado. Para CAE consultá las reglas 10054, 10123–10150 y 10273–10282 de [WSFEv1 4.8](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=58) y los [ejemplos sintéticos](tests/workflows.rs).
+
+### Alcance de CAEA
+
+Para facturas y notas B de alquiler de vivienda, pasá el borrador validado con `with_residential_rental` a `Journal::prepare_usage`. El informe conserva el modo (17) y cada par de CUIT y nombre (1801/1802) en orden. Verificá en el padrón a cada locador y comprobá que el punto esté habilitado para CAEA. Usá una sola resolución por comprobante (813).
+
+El diario rechaza el grupo `Compradores` incluso con inscripciones verificadas (1432), cualquier opcional en comprobantes comunes C (1426) y la caución de puntos SEGWS (1444 y 10279). El rechazo deja el diario intacto. El receptor individual sigue identificado. Revisá [los controles de modalidad](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=145) y [las pruebas locales](tests/workflows/caea_extras.rs).
+
+**Límite del manual.** El SDK sigue las [reglas específicas de alquiler B 1517–1526](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=154), incorporadas en la versión 4.3. La [tabla general 1100–1101](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=164) todavía indica un único ID 2 sin repetición. Confirmá la aceptación del régimen en homologación, especialmente con varios locadores. Los ensayos locales verifican la preparación y el cotejo de la solicitud.
 
 ## Resolver respuestas inciertas
 
@@ -157,3 +165,7 @@ Ejecutá `cargo test --locked -p arca-rs-invoicing --all-features` desde la raí
 Fuentes consultadas el 14 de diciembre de 2026. El [manual de WSFEv1 v4.8](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf) detalla las reglas de solicitud, el redondeo y las condiciones de IVA por clase. La [tabla de códigos de IVA](https://www.arca.gob.ar/iva/documentos/Libro-IVA-Digital-Tablas-del-Sistema.pdf) de ARCA enumera las alícuotas.
 
 Podés elegir entre las licencias [MIT](LICENSE-MIT) y [Apache-2.0](LICENSE-APACHE).
+
+## Recuperar el diario de CAEA
+
+[`Grant::restore`](src/caea/replay.rs) reconstruye un diario completo sin transmitir nada. Mantené el archivo original y su recuento independiente bajo bloqueo exclusivo. No crees un diario nuevo al fallar la recuperación. Los [ejemplos de reinicio](tests/workflows/replay.rs) distinguen respuesta directa, consulta, falta de confirmación y traspaso de quincena.

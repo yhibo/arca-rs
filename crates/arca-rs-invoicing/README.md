@@ -85,7 +85,15 @@ Use `with_registered_buyers` to check shares against current VAT evidence for ea
 
 For residential rental B/C, `with_residential_rental` pairs each landlord's CUIT with their name. Intermediaries must supply at least one owner. Direct billing lists only additional owners. For surety insurance A/B, `with_surety` accepts 1 to 3,000 policy and endorsement pairs of up to 30 ASCII alphanumeric characters each. Independently verify the issuer's registration and authorization for the SEGWS point.
 
-Each group requires a current `FEParamGetTiposOpcional` reply. Use one group alone on a CAE request. Check the applicable rules separately for combinations or CAEA reports. See [WSFEv1](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf) rules 10054, 10123–10150 and 10273–10282 and the [synthetic examples](tests/workflows.rs).
+Each group requires a current `FEParamGetTiposOpcional` reply. Use one group at a time. For CAE see [WSFEv1 4.8](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=58) rules 10054, 10123–10150 and 10273–10282 and the [synthetic examples](tests/workflows.rs).
+
+### CAEA eligibility
+
+For class B residential rental invoices and notes, pass the validated draft built with `with_residential_rental` to `Journal::prepare_usage`. The report preserves the billing mode (17) and each ordered landlord CUIT and name pair (1801/1802). Check each landlord in the registry and verify that the point is authorized for CAEA. Use optional codes from a single resolution per voucher (813).
+
+The journal rejects the `Compradores` array even for registered buyers (1432), all optional fields on ordinary class C vouchers (1426), and surety groups for SEGWS points (1444 and 10279). Rejection leaves the journal unchanged. The individual recipient remains identified. See the [CAEA controls](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=145) and [local tests](tests/workflows/caea_extras.rs).
+
+**Manual discrepancy.** The SDK follows the [specific class B rental rules 1517–1526](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=154) added in version 4.3. The [general table 1100–1101](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=164) still lists only ID 2 without repetition. Confirm acceptance in homologación, especially for multiple landlords. Local tests verify request preparation and reconciliation.
 
 ## Resolve uncertain submissions
 
@@ -157,3 +165,7 @@ Run `cargo test --locked -p arca-rs-invoicing --all-features` from the workspace
 Consulted on 14 December 2026. The [WSFEv1 v4.8 manual](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf) covers request rules, rounding and VAT status by class. ARCA's [VAT code table](https://www.arca.gob.ar/iva/documentos/Libro-IVA-Digital-Tablas-del-Sistema.pdf) lists the rates.
 
 Licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+
+## Restore the CAEA journal
+
+[`Grant::restore`](src/caea/replay.rs) rebuilds a complete journal without transmitting anything. Keep the original archive and an independent count under an exclusive lock. A failed restore requires investigation before continuing. The [restart examples](tests/workflows/replay.rs) cover direct replies, independent reads, missing confirmations and the handoff to the next period.

@@ -279,7 +279,7 @@ pub struct Validated<'a> {
     quote_cutoff: Option<Date>,
     totals: Totals,
     buyers: Option<fe::ArrayOfComprador>,
-    options: Option<fe::ArrayOfOpcional>,
+    options: Option<extras::OptionalGroup>,
     activities: Option<fe::ArrayOfActividad>,
 }
 
