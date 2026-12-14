@@ -23,6 +23,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "arca-rs-cli"
+version = "0.1.0"
+dependencies = [
+ "arca-rs",
+ "arca-rs-documents",
+ "arca-rs-pdf",
+ "openssl",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "zeroize",
+]
+
+[[package]]
 name = "arca-rs-documents"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,176 @@
+//! Black-box tests. All keys and certificate material are temporary and synthetic.
+use openssl::{
+    asn1::{Asn1Integer, Asn1Time},
+    bn::BigNum,
+    hash::MessageDigest,
+    nid::Nid,
+    pkcs12::Pkcs12,
+    pkey::PKey,
+    rsa::Rsa,
+    symm::Cipher,
+    x509::{X509, X509Name, X509Req},
+};
+use serde_json::Value;
+use std::{
+    fs,
+    io::Write,
+    process::{Command, Output, Stdio},
+};
+
+fn run(args: &[&str], data: &[u8]) -> Output {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_arca"))
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    if !data.is_empty() {
+        child.stdin.take().unwrap().write_all(data).unwrap();
+    }
+    child.wait_with_output().unwrap()
+}
+
+#[test]
+fn exact_catalog_and_minimal_installation() {
+    let out = run(&["manifest", "wscpe", "wsct", "wsaa", "wscpe"], b"");
+    assert!(out.status.success());
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap(),
+        "arca-rs = { version = \"0.1.0\", default-features = false, features = [\"agriculture\", \"invoicing\"] }\n"
+    );
+    let out = run(&["manifest", "wsfev1"], b"");
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap(),
+        "arca-rs = { version = \"0.1.0\", default-features = false }\n"
+    );
+    let out = run(&["status", "wsfev1", "FECAESolicitar"], b"");
+    let result: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(result["homologation"], "No");
+    assert!(result["local"].as_str().unwrap().ends_with("write"));
+    let unsupported = run(&["status", "wsfecredagente", "obtenerCuitsEmisores"], b"");
+    assert_eq!(
+        serde_json::from_slice::<Value>(&unsupported.stdout).unwrap()["implementation"],
+        "No"
+    );
+    assert_eq!(run(&["manifest", "production"], b"").status.code(), Some(1));
+    assert_eq!(run(&["unknown"], b"").status.code(), Some(2));
+}
+
+#[test]
+fn batch_validates_every_row_before_output() {
+    let data=br#"{"ver":1,"fecha":"2020-10-13","cuit":30000000007,"ptoVta":10,"tipoCmp":1,"nroCmp":94,"importe":12100,"moneda":"DOL","ctz":65,"tipoDocRec":80,"nroDocRec":20000000001,"tipoCodAut":"E","codAut":70417054367476}"#;
+    let out = run(&["qr", "encode"], data);
+    assert!(out.stdout.starts_with(b"https://www.arca.gob.ar/fe/qr/?p="));
+    let decoded = run(&["qr", "decode"], &out.stdout);
+    assert_eq!(decoded.stdout, [data.as_slice(), b"\n"].concat());
+    let mixed = run(
+        &["qr", "check"],
+        &[out.stdout.as_slice(), data, b"\n"].concat(),
+    );
+    assert_eq!(mixed.stdout, b"{\"valid_structure\":true}\n".repeat(2));
+    let bad = run(
+        &["qr", "decode"],
+        &[out.stdout.as_slice(), b"PRIVATE_INPUT\n"].concat(),
+    );
+    assert_eq!(bad.status.code(), Some(1));
+    assert!(bad.stdout.is_empty());
+    assert_eq!(bad.stderr, b"Invalid or unavailable input\n");
+    for medium in ["a4", "58", "80"] {
+        let out = run(&["preview", medium], data);
+        assert!(out.stdout.starts_with(b"%PDF-"));
+    }
+}
+
+#[test]
+fn local_credentials_and_csr_without_fiscal_access() -> Result<(), Box<dyn std::error::Error>> {
+    let tmp = tempfile::tempdir()?;
+    let path = |name: &str| tmp.path().join(name).to_str().unwrap().to_owned();
+    let key = PKey::from_rsa(Rsa::generate(2048)?)?;
+    let mut name = X509Name::builder()?;
+    name.append_entry_by_nid(Nid::COMMONNAME, "offline.example")?;
+    let name = name.build();
+    let mut cert = X509::builder()?;
+    let serial = BigNum::from_u32(1)?;
+    cert.set_serial_number(Asn1Integer::from_bn(&serial)?.as_ref())?;
+    cert.set_version(2)?;
+    cert.set_issuer_name(&name)?;
+    cert.set_subject_name(&name)?;
+    cert.set_pubkey(&key)?;
+    cert.set_not_before(Asn1Time::days_from_now(0)?.as_ref())?;
+    cert.set_not_after(Asn1Time::days_from_now(10)?.as_ref())?;
+    cert.sign(&key, MessageDigest::sha256())?;
+    let cert = cert.build();
+    let pass = "test-only";
+    let certfile = path("crt");
+    let encrypted = path("encrypted");
+    let plain = path("plain");
+    let bundle = path("pfx");
+    fs::write(&certfile, cert.to_pem()?)?;
+    fs::write(
+        &encrypted,
+        key.private_key_to_pem_pkcs8_passphrase(Cipher::aes_256_cbc(), pass.as_bytes())?,
+    )?;
+    fs::write(&plain, key.private_key_to_pem_pkcs8()?)?;
+    fs::write(
+        &bundle,
+        Pkcs12::builder()
+            .pkey(&key)
+            .cert(&cert)
+            .build2(pass)?
+            .to_der()?,
+    )?;
+    for out in [
+        run(&["doctor", "pem", &certfile, &plain], b""),
+        run(
+            &["doctor", "encrypted", &certfile, &encrypted],
+            b"test-only\r\n",
+        ),
+        run(&["doctor", "pfx", &bundle], pass.as_bytes()),
+    ] {
+        assert!(out.status.success());
+        let json: Value = serde_json::from_slice(&out.stdout)?;
+        assert_eq!(json["pair_valid"], true);
+        assert_eq!(json["within_30_days"], true);
+        assert_eq!(json["authority_checked"], false);
+        assert!(!String::from_utf8(out.stdout)?.contains("offline.example"));
+    }
+    for out in [
+        run(&["doctor", "encrypted", &certfile, &plain], pass.as_bytes()),
+        run(&["doctor", "pfx", &bundle], b"invalid\0pass"),
+        run(&["doctor", "encrypted", &certfile, &encrypted], b""),
+        run(
+            &["doctor", "encrypted", &certfile, &encrypted],
+            b"incorrect",
+        ),
+    ] {
+        assert!(!out.status.success());
+        assert!(out.stdout.is_empty());
+        assert!(!String::from_utf8(out.stderr)?.contains(pass));
+    }
+    let subject = path("subject");
+    fs::write(
+        &subject,
+        br#"{"organization":"Example","common_name":"test","cuit":"30000000007"}"#,
+    )?;
+    let out = run(&["csr", &subject, &encrypted], pass.as_bytes());
+    assert!(out.status.success(), "CSR generation failed");
+    let req = X509Req::from_pem(&out.stdout)?;
+    assert_eq!(req.version(), 0);
+    assert!(req.verify(&key)?);
+    assert_eq!(
+        req.subject_name()
+            .entries_by_nid(Nid::SERIALNUMBER)
+            .next()
+            .unwrap()
+            .data()
+            .as_slice(),
+        b"CUIT 30000000007"
+    );
+    assert!(
+        !run(&["csr", &subject, &plain], pass.as_bytes())
+            .status
+            .success()
+    );
+    Ok(())
+}

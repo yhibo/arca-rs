@@ -28,7 +28,7 @@ all-features = true
 
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+members = ["crates/*", "tools/arca-rs-cli"]
 default-members = ["."]
 
 [features]

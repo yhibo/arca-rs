@@ -1,0 +1,32 @@
+[package]
+name = "arca-rs-cli"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+description = "Offline ARCA diagnostics, service selection and document utilities"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[[bin]]
+name = "arca"
+path = "src/main.rs"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[dependencies]
+arca-rs = { path = "../..", default-features = false }
+arca-rs-documents = { path = "../../crates/arca-rs-documents" }
+arca-rs-pdf = { path = "../../crates/arca-rs-pdf" }
+openssl = "0.10.82"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.157"
+zeroize = "1"
+
+[dev-dependencies]
+tempfile = "3"
