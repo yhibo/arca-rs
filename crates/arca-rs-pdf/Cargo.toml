@@ -1,0 +1,32 @@
+[package]
+name = "arca-rs-pdf"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+description = "Offline A4 and thermal PDF receipts for ARCA documents with a verifiable QR code"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+homepage = "https://arca.yhibo.dev/"
+repository = "https://github.com/yhibo/arca-rs"
+keywords = ["arca", "afip", "argentina", "pdf", "qr"]
+categories = ["finance", "rendering"]
+publish = ["crates-io"]
+include = [
+    "/src/**/*.rs", "/examples/**/*.rs", "/tests/**/*.rs", "/README*.md",
+    "/LICENSE-MIT", "/LICENSE-APACHE",
+]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[dependencies]
+arca-rs-documents = { version = "0.1", path = "../arca-rs-documents" }
+pdf-writer = "0.15"
+qrcode = { version = "0.15", default-features = false }
+thiserror = "2"

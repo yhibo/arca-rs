@@ -1,0 +1,196 @@
+use arca_rs_documents::Authorization;
+
+use crate::{Copies, Error, Paper, Print};
+
+const MM: f32 = 72.0 / 25.4;
+const MAX_LINES: usize = 4_096;
+const MAX_INPUT_BYTES: usize = 128 * 1024;
+const MAX_LOGO: u16 = 1_024;
+pub(crate) const LOGO_HEIGHT: f32 = 32.0;
+
+pub(crate) struct Layout {
+    pub width: f32,
+    pub margin: f32,
+    pub size: f32,
+    pub leading: f32,
+    pub qr: f32,
+    pub capacity: usize,
+    pub cols: usize,
+}
+
+impl Layout {
+    pub fn for_paper(paper: Paper) -> Self {
+        // Courier and Courier-Bold use a fixed advance of 600 units per em.
+        let (width, margin, size, qr, capacity) = match paper {
+            Paper::A4 => (210., 16., 11., 42., 32),
+            Paper::Roll58 => (58., 5., 8., 42., 48),
+            Paper::Roll80 => (80., 4., 9., 46., 48),
+        };
+        Self {
+            width: width * MM,
+            margin: margin * MM,
+            size,
+            qr: qr * MM,
+            leading: size * 1.45,
+            capacity,
+            cols: (((width - 2. * margin) * MM) / (size * 0.6)).floor() as usize,
+        }
+    }
+
+    pub fn height(&self, paper: Paper, rows: usize, logo: bool, qr: bool) -> f32 {
+        if paper == Paper::A4 {
+            return 297. * MM;
+        }
+        self.margin * 2.
+            + self.leading * (rows + 3) as f32
+            + if logo { LOGO_HEIGHT } else { 0. }
+            + if qr { self.qr } else { 0. }
+    }
+}
+
+pub(crate) struct Row {
+    pub bytes: Vec<u8>,
+    pub bold: bool,
+}
+
+struct Rows {
+    cols: usize,
+    remaining: usize,
+    rows: Vec<Row>,
+}
+
+impl Rows {
+    fn push(&mut self, text: &str, bold: bool) -> Result<(), Error> {
+        self.remaining = self.remaining.checked_sub(text.len()).ok_or(Error::Limit)?;
+        if self.rows.len() >= MAX_LINES {
+            return Err(Error::Limit);
+        }
+        if text.is_empty() {
+            return Err(Error::Text);
+        }
+        let encoded = text
+            .chars()
+            .map(|c| match c {
+                ' '..='~' | '\u{a0}'..='\u{ff}' => Ok(c as u8),
+                _ => Err(Error::Text),
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut rest = encoded.as_slice();
+        while !rest.is_empty() {
+            if self.rows.len() >= MAX_LINES {
+                return Err(Error::Limit);
+            }
+            let mut end = rest.len().min(self.cols);
+            if end < rest.len()
+                && rest[end] != b' '
+                && let Some(i) = rest[..end].iter().rposition(|&c| c == b' ')
+                && i > 0
+            {
+                end = i;
+            }
+            self.rows.push(Row {
+                bytes: rest[..end].to_vec(),
+                bold,
+            });
+            rest = &rest[end..];
+            if rest.first() == Some(&b' ') {
+                rest = &rest[1..];
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Print<'_> {
+    pub(crate) fn labels(&self) -> &'static [&'static str] {
+        if self.document.is_none() {
+            return &["BORRADOR - SIN VALIDEZ"];
+        }
+        match self.copies {
+            Copies::Original => &["ORIGINAL"],
+            Copies::Duplicate => &["ORIGINAL", "DUPLICADO"],
+            Copies::Triplicate => &["ORIGINAL", "DUPLICADO", "TRIPLICADO"],
+        }
+    }
+
+    pub(crate) fn rows(&self, cols: usize) -> Result<Vec<Row>, Error> {
+        if let Some(logo) = self.logo
+            && (!(1..=MAX_LOGO).contains(&logo.width)
+                || !(1..=MAX_LOGO).contains(&logo.height)
+                || logo.pixels.len() != usize::from(logo.width) * usize::from(logo.height))
+        {
+            return Err(Error::Logo);
+        }
+        if self.lines.len() > MAX_LINES || self.items.len() > MAX_LINES {
+            return Err(Error::Limit);
+        }
+        let mut out = Rows {
+            cols,
+            remaining: MAX_INPUT_BYTES,
+            rows: Vec::new(),
+        };
+        if self.issuer.trim().is_empty() {
+            return Err(Error::Text);
+        }
+        out.push(self.issuer, true)?;
+        if let Some(doc) = self.document {
+            let d = doc.data();
+            out.push(&format!("CUIT {}", d.issuer_cuit), false)?;
+            out.push(
+                &format!(
+                    "Tipo {:03}  {:05}-{:08}",
+                    d.voucher_type, d.point_of_sale, d.voucher_number
+                ),
+                true,
+            )?;
+            out.push(&format!("Fecha {}", d.issue_date), false)?;
+            if let Some(r) = d.recipient {
+                out.push(
+                    &format!("Receptor {} / {}", r.document_type, r.document_number),
+                    false,
+                )?;
+            }
+        }
+        for line in self.lines {
+            out.push(line, false)?;
+        }
+        let mut sum = 0_i128;
+        for item in self.items {
+            if item.description.trim().is_empty() {
+                return Err(Error::Text);
+            }
+            sum += i128::from(item.hundredths);
+            out.push(item.description, false)?;
+            let n = item.hundredths.unsigned_abs();
+            let sign = if item.hundredths < 0 { "-" } else { "" };
+            let price = format!("{sign}{}.{:02}", n / 100, n % 100);
+            // Keep the amount with the description whenever the final row has space.
+            if let Some(row) = out.rows.last_mut()
+                && row.bytes.len() + 2 + price.len() <= cols
+            {
+                row.bytes.resize(cols - price.len(), b' ');
+                row.bytes.extend_from_slice(price.as_bytes());
+            } else {
+                out.push(&format!("{price:>cols$}"), false)?;
+            }
+        }
+        if let Some(doc) = self.document {
+            let d = doc.data();
+            if !self.items.is_empty() && d.amount.replace('.', "").parse::<i128>().ok() != Some(sum)
+            {
+                return Err(Error::Total);
+            }
+            out.push(&format!("TOTAL {} {}", d.currency, d.amount), true)?;
+            out.push(&format!("Cotización {}", d.exchange_rate), false)?;
+            let auth = match d.authorization {
+                Authorization::Cae(code) => format!("CAE {code}"),
+                Authorization::Caea(code) => format!("CAEA {code}"),
+            };
+            out.push(&auth, true)?;
+        }
+        if !self.footer.is_empty() {
+            out.push(self.footer, false)?;
+        }
+        Ok(out.rows)
+    }
+}
