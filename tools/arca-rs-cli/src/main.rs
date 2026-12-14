@@ -17,6 +17,7 @@ use zeroize::Zeroizing;
 
 const HELP: &str = "arca · offline tools / herramientas locales
   arca manifest SERVICE...               Cargo declaration for the published SDK
+  arca service SERVICE                   inspect support, gaps and retired names
   arca preflight ENV SERVICE OPERATION   inspect routing, access and possible effects
   arca relationship certificates|portal STAGE
   arca relationship delegate STAGE SERVICE READ_OPERATION
@@ -235,6 +236,9 @@ fn run(args: &[String]) -> Result<()> {
     match args.as_slice() {
         ["--help" | "-h"] => writeln!(output, "{HELP}").map_err(|_| Failure::Output),
         ["manifest", _, ..] => write(output, manifest(&args[1..])?),
+        ["service", name] => {
+            writeln!(output, "{}", preflight::service_info(name)?).map_err(|_| Failure::Output)
+        }
         ["preflight", env, service, op] => write(output, preflight::inspect(env, service, op)?),
         ["relationship", rest @ ..] => write(output, relationship::guide(rest)?),
         ["status", service, op] => write(output, status(service, op)?),

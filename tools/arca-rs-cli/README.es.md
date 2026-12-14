@@ -7,6 +7,7 @@ Compilá con `cargo build --locked -p arca-rs-cli` y probá `target/debug/arca -
 | Comando | Entrada y salida |
 |---|---|
 | `arca manifest wsaa wsfev1 wscpe` | Genera la dependencia del SDK publicado con las features mínimas de Cargo. Nunca habilita producción. |
+| `arca service ws_sr_padron_a5` | Busca en los 73 nombres del catálogo, incluidos cinco retirados. Indica el reemplazo para revisión sin redirección automática. El valor `null` en `named_operations` significa inventario desconocido. |
 | `arca preflight homologation wsfev1 FEParamGetPtosVenta` | Muestra el protocolo, la autenticación, la audiencia de WSAA y los posibles efectos. Con `production` señala rutas deshabilitadas o pendientes de revisión. No consulta el servicio ni confirma permisos. |
 | `arca relationship delegate accepted wsfev1 FEParamGetTiposMonedas` | Muestra el paso manual siguiente para una designación de producción. Ver [etapas y roles](../../docs/enrollment.es.md). |
 | `arca status wsfev1 FECAESolicitar` | Muestra en JSON la evidencia de la versión en desarrollo para el método exacto. Incluye faltantes conocidos. |

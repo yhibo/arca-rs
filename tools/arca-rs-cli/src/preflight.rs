@@ -9,6 +9,60 @@ const MATRIX: &str = include_str!("../../../docs/coverage.md");
 const SOURCES: &str = include_str!("../../../docs/sources.md");
 const DISPATCH: &str = include_str!("../../../tests/fixtures/dispatch.tsv");
 
+fn source_row(service: &str) -> Option<Vec<&'static str>> {
+    SOURCES
+        .lines()
+        .filter(|line| line.starts_with("| ") && !line.starts_with("| Service |"))
+        .filter(|line| line.split('|').nth(1).map(str::trim) == Some(service))
+        .map(|line| line.split('|').map(str::trim).collect::<Vec<_>>())
+        .find(|fields| fields.len() == 11 && fields[1] == service)
+}
+
+/// Use the source inventory, including names that have no operation bindings.
+/// Do not treat a catalog replacement as a compatible endpoint or grant.
+pub(super) fn service_info(service: &str) -> Result<serde_json::Value> {
+    let row = source_row(service).ok_or(Failure::Input)?;
+    let mut typed = 0;
+    let mut unavailable = 0;
+    for line in MATRIX.lines() {
+        let mut fields = line.split('|').skip(1).map(str::trim);
+        if fields.next() != Some(service) {
+            continue;
+        }
+        match fields.nth(1) {
+            Some("Typed") => typed += 1,
+            Some("No") => unavailable += 1,
+            _ => return Err(Failure::Input),
+        }
+    }
+    let named = if row[4] == "Unknown" {
+        None
+    } else {
+        Some(row[4].parse::<usize>().map_err(|_| Failure::Input)?)
+    };
+    if named.unwrap_or_default() != typed + unavailable {
+        return Err(Failure::Input);
+    }
+    let replacement = row[9].strip_prefix("Replaced by ");
+    let condition = match (row[3], service) {
+        ("deprecated", _) if replacement.is_some() => "review_replacement",
+        ("deprecated", _) => return Err(Failure::Input),
+        (_, "ape") => "institutional_specification_required",
+        (_, "sud_contrataciones") => "service_specific_contract_required",
+        (_, "wsauth") => "external_token_issuance",
+        _ if unavailable > 0 => "review_operation_gaps",
+        _ if typed > 0 => "check_operation",
+        _ => return Err(Failure::Input),
+    };
+    Ok(serde_json::json!({
+        "service":service, "catalog_access":row[3], "named_operations":named,
+        "typed_operations":typed, "unbound_operations":unavailable,
+        "feature":(typed > 0).then_some(row[5]),
+        "next_step":condition, "review_service":replacement,
+        "automatic_redirect":false, "grant":"unchecked", "submitted":false
+    }))
+}
+
 pub(super) fn inspect(env: &str, service: &str, op: &str) -> Result<String> {
     Ok(format!("{}\n", plan(env, service, op)?))
 }
@@ -28,11 +82,7 @@ pub(super) fn plan(env: &str, service: &str, op: &str) -> Result<serde_json::Val
         .map(|line| line.split('|').map(str::trim).collect::<Vec<_>>())
         .find(|f| f.len() == 9 && f[1] == service && f[2] == op && matches!(f[3], "Typed" | "No"))
         .ok_or(Failure::Input)?;
-    let source = SOURCES
-        .lines()
-        .filter(|line| line.split('|').nth(1).map(str::trim) == Some(service))
-        .map(|line| line.split('|').map(str::trim).collect::<Vec<_>>())
-        .find(|f| f.len() >= 10 && f[1] == service);
+    let source = source_row(service);
     let (protocol, authentication, effect) = match (row[3], service, op) {
         ("No", _, _) => ("unavailable", "unknown", "unknown"),
         (_, "wsaa", "loginCms") => ("CMS", "certificate", "login"),
@@ -181,6 +231,39 @@ mod tests {
             }
         }
         assert_eq!(counts, (168, 66));
+    }
+
+    #[test]
+    fn every_catalog_service_distinguishes_unknown_inventory_from_missing_bindings() {
+        let mut counts = (0, 0, 0, 0, 0);
+        for line in SOURCES
+            .lines()
+            .filter(|line| line.starts_with("| ") && !line.starts_with("| Service |"))
+        {
+            let name = line.split('|').nth(1).unwrap().trim();
+            let info = service_info(name).unwrap_or_else(|e| panic!("{name} {e:?}"));
+            counts.0 += 1;
+            counts.1 += info["typed_operations"].as_u64().unwrap();
+            counts.2 += info["unbound_operations"].as_u64().unwrap();
+            counts.3 += usize::from(info["named_operations"].is_null());
+            if let Some(replacement) = info["review_service"].as_str() {
+                counts.4 += 1;
+                assert!(
+                    service_info(replacement).unwrap()["typed_operations"]
+                        .as_u64()
+                        .unwrap()
+                        > 0
+                );
+                assert_eq!(info["automatic_redirect"], false);
+            }
+        }
+        assert_eq!(counts, (73, 805, 6, 7, 5));
+        assert_eq!(
+            service_info("wsauth").unwrap()["next_step"],
+            "external_token_issuance"
+        );
+        assert_eq!(service_info("Service"), Err(Failure::Input));
+        assert_eq!(service_info("unlisted"), Err(Failure::Input));
     }
 
     #[test]
