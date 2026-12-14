@@ -1,0 +1,35 @@
+[package]
+name = "arca-rs-invoicing"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+description = "Offline drafts, exact tax totals and typed WSFEv1 invoice requests for Argentina's ARCA"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+homepage = "https://arca.yhibo.dev/"
+documentation = "https://docs.rs/arca-rs-invoicing"
+keywords = ["arca", "afip", "argentina", "facturacion", "wsfe"]
+categories = ["api-bindings", "finance"]
+repository = "https://github.com/yhibo/arca-rs"
+publish = ["crates-io"]
+include = [
+    "/src/**/*.rs", "/tests/**/*.rs", "/README*.md",
+    "/LICENSE-MIT", "/LICENSE-APACHE",
+]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[dependencies]
+arca-rs = { version = "0.1.0", path = "../..", default-features = false }
+thiserror = "2"
+time = { version = "0.3.47", default-features = false, features = ["parsing", "macros"] }
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
