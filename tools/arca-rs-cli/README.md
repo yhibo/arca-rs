@@ -6,15 +6,25 @@ Build from the checkout with `cargo build --locked -p arca-rs-cli`. Run `target/
 
 | Command | Input and output |
 |---|---|
-| `arca manifest wsaa wsfev1 wscpe` | Deduplicate the required Cargo features using the service catalog. Never enables production. |
-| `arca status wsfev1 FECAESolicitar` | Read the recorded evidence for the exact operation as JSON, including known gaps. No live probe. |
+| `arca manifest wsaa wsfev1 wscpe` | Print a dependency on the published SDK with the minimum Cargo features. Never enables production. |
+| `arca status wsfev1 FECAESolicitar` | Read the development checkout's recorded evidence for the exact operation as JSON, including known gaps. No live probe. |
 | `arca qr check` | Read one QR JSON object or verification URL per line on stdin. Print only a structural check per record. |
 | `arca qr encode` or `arca qr decode` | Convert the same input to normalized ARCA URLs or JSON per line. The output contains sensitive invoice data. |
-| `arca preview 58` | Read one URL or QR object and write a labelled sample PDF to stdout. Also supports 80 and a4. |
+| `arca preview 58` | Read one URL or QR object and write a single draft PDF to stdout. Also supports 80 and a4. |
 | `arca doctor pem CERT KEY` | Check a local certificate and plaintext PEM key. |
 | `arca doctor encrypted CERT KEY` | Check a certificate and encrypted PEM key using a passphrase from a pipe. |
 | `arca doctor pfx BUNDLE` | Check a password-protected PKCS#12 key and leaf certificate locally. |
 | `arca csr SUBJECT_JSON ENCRYPTED_KEY` | Use an existing encrypted RSA key to sign a PKCS#10 request. Redirect stdout to a private file. No upload. |
+
+## Match the evidence to the version
+
+`manifest` recommends the Cargo requirement `0.1.0` for the published SDK. Cargo can resolve a compatible patch. The CLI has an independent version. In `status`, `cli_version` identifies the tool, `manifest_sdk_requirement` gives the Cargo requirement and `catalog_source` is `workspace`. The operation metadata comes from the [matrix](../../docs/coverage.md) embedded when the tool was built. Rebuild to pick up changes.
+
+For example, `arca status wsrgiva consultarConstanciaPorLote_v2` reports a possible write because the consultation may notify the taxpayer. SDK 0.1.0 treated that method and ten customs detail queries as reads. On that release, a lost reply may lack `Error::Uncertain` for these methods. Reconcile the result before considering another request.
+
+## Preview a draft
+
+`preview` prints only the voucher type, issue date and total with currency under `BORRADOR - SIN VALIDEZ`. It omits the original-copy label, QR, authorization, voucher number and party identifiers. The draft still contains sensitive data. For a QR printing test, run the [receipt example](../../crates/arca-rs-pdf/examples/receipt.rs) with its fixed public vector.
 
 ## Protect the data
 

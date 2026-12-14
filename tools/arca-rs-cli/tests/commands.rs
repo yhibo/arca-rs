@@ -46,6 +46,9 @@ fn exact_catalog_and_minimal_installation() {
     );
     let out = run(&["status", "wsfev1", "FECAESolicitar"], b"");
     let result: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(result["catalog_source"], "workspace");
+    assert_eq!(result["cli_version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(result["manifest_sdk_requirement"], "0.1.0");
     assert_eq!(result["homologation"], "No");
     assert!(result["local"].as_str().unwrap().ends_with("write"));
     let unsupported = run(&["status", "wsfecredagente", "obtenerCuitsEmisores"], b"");
@@ -71,13 +74,16 @@ fn digital_notices_and_consuming_pending_items_are_not_plain_reads() {
     }
 }
 
+// Public test vector from the ARCA QR v1 specification.
+const EXAMPLE: &[u8] = br#"{"ver":1,"fecha":"2020-10-13","cuit":30000000007,"ptoVta":10,"tipoCmp":1,"nroCmp":94,"importe":12100,"moneda":"DOL","ctz":65,"tipoDocRec":80,"nroDocRec":20000000001,"tipoCodAut":"E","codAut":70417054367476}"#;
+
 #[test]
 fn batch_validates_every_row_before_output() {
-    let data=br#"{"ver":1,"fecha":"2020-10-13","cuit":30000000007,"ptoVta":10,"tipoCmp":1,"nroCmp":94,"importe":12100,"moneda":"DOL","ctz":65,"tipoDocRec":80,"nroDocRec":20000000001,"tipoCodAut":"E","codAut":70417054367476}"#;
+    let data = EXAMPLE;
     let out = run(&["qr", "encode"], data);
     assert!(out.stdout.starts_with(b"https://www.arca.gob.ar/fe/qr/?p="));
     let decoded = run(&["qr", "decode"], &out.stdout);
-    assert_eq!(decoded.stdout, [data.as_slice(), b"\n"].concat());
+    assert_eq!(decoded.stdout, [data, b"\n"].concat());
     let mixed = run(
         &["qr", "check"],
         &[out.stdout.as_slice(), data, b"\n"].concat(),
@@ -90,10 +96,47 @@ fn batch_validates_every_row_before_output() {
     assert_eq!(bad.status.code(), Some(1));
     assert!(bad.stdout.is_empty());
     assert_eq!(bad.stderr, b"Invalid or unavailable input\n");
+}
+
+#[test]
+fn preview_is_a_draft_even_for_a_structurally_valid_qr() {
+    let url = run(&["qr", "encode"], EXAMPLE);
+    assert!(url.status.success());
     for medium in ["a4", "58", "80"] {
-        let out = run(&["preview", medium], data);
+        let out = run(&["preview", medium], EXAMPLE);
+        assert!(out.status.success());
         assert!(out.stdout.starts_with(b"%PDF-"));
+        let from_url = run(&["preview", medium], &url.stdout);
+        assert!(from_url.status.success());
+        assert_eq!(from_url.stdout, out.stdout);
+        let content = String::from_utf8_lossy(&out.stdout);
+        for label in [
+            "BORRADOR - SIN VALIDEZ",
+            "VISTA PREVIA",
+            "Tipo 001",
+            "Fecha 2020-10-13",
+            "TOTAL DOL 12100.00",
+        ] {
+            assert!(content.contains(label), "missing {label} on {medium}");
+        }
+        for omitted in [
+            "ORIGINAL",
+            "DUPLICADO",
+            "/QR",
+            "/Image",
+            "CAE",
+            "70417054367476",
+            "30000000007",
+            "20000000001",
+            "00010-00000094",
+        ] {
+            assert!(!content.contains(omitted), "unexpected field on {medium}");
+        }
     }
+    let invalid = run(&["preview", "a4"], b"PRIVATE_INPUT");
+    assert_eq!(invalid.status.code(), Some(1));
+    assert!(invalid.stdout.is_empty());
+    assert_eq!(invalid.stderr, b"Invalid or unavailable input\n");
 }
 
 #[test]

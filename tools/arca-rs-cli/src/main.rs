@@ -13,10 +13,10 @@ use std::{
 use zeroize::Zeroizing;
 
 const HELP: &str = "arca · offline tools / herramientas locales
-  arca manifest SERVICE...               minimal Cargo declaration
-  arca status SERVICE OPERATION          evidence for an exact operation
+  arca manifest SERVICE...               Cargo declaration for the published SDK
+  arca status SERVICE OPERATION          evidence from this development checkout
   arca qr check|encode|decode            JSON or URL per line on stdin
-  arca preview a4|58|80                  one JSON or QR URL on stdin, sample PDF on stdout
+  arca preview a4|58|80                  one JSON or QR URL on stdin, draft PDF without QR
   arca doctor pem CERT KEY               inspect matching, unencrypted PEM files
   arca doctor encrypted CERT KEY         read passphrase from a pipe
   arca doctor pfx BUNDLE                 inspect local PKCS#12, passphrase from a pipe
@@ -25,6 +25,9 @@ Usage errors exit 2. Invalid input or I/O exits 1. No network calls.";
 const MAX_FILE: u64 = 1024 * 1024;
 const MAX_BATCH: u64 = 8 * MAX_FILE;
 const MAX_ROWS: usize = 10_000;
+// The local CLI and the SDK are versioned independently. Update only when
+// a compatible SDK release has been verified on crates.io.
+const SDK_REQUIREMENT: &str = "0.1.0";
 
 #[derive(Debug, PartialEq)]
 enum Failure {
@@ -97,8 +100,7 @@ fn manifest(names: &[&str]) -> Result<String> {
         )
     };
     Ok(format!(
-        "arca-rs = {{ version = \"{}\", default-features = false{flags} }}\n",
-        env!("CARGO_PKG_VERSION")
+        "arca-rs = {{ version = \"{SDK_REQUIREMENT}\", default-features = false{flags} }}\n"
     ))
 }
 
@@ -109,7 +111,16 @@ fn status(service: &str, operation: &str) -> Result<String> {
     {
         let fields: Vec<_> = line.split('|').map(str::trim).collect();
         if fields.len() == 9 && fields[1] == service && fields[2] == operation {
-            let output = serde_json::json!({"service":service,"operation":operation,"implementation":fields[3],"local":fields[4],"homologation":fields[5]});
+            let output = serde_json::json!({
+                "catalog_source": "workspace",
+                "cli_version": env!("CARGO_PKG_VERSION"),
+                "manifest_sdk_requirement": SDK_REQUIREMENT,
+                "service": service,
+                "operation": operation,
+                "implementation": fields[3],
+                "local": fields[4],
+                "homologation": fields[5],
+            });
             return Ok(format!("{output}\n"));
         }
     }
@@ -123,6 +134,19 @@ fn document(line: &str) -> Result<Document> {
         Document::from_qr_url(line)
     }
     .map_err(|_| Failure::Input)
+}
+
+fn preview(document: &Document, paper: Paper) -> Result<Vec<u8>> {
+    // A scanned QR supplies unverified data. Keep it out of the renderer's
+    // confirmed-document path, including its copy labels and authorization.
+    let data = document.data();
+    let kind = format!("Tipo {:03}", data.voucher_type);
+    let date = format!("Fecha {}", data.issue_date);
+    let total = format!("TOTAL {} {}", data.currency, data.amount);
+    Print::draft("VISTA PREVIA")
+        .lines(&[&kind, &date, &total])
+        .render(paper)
+        .map_err(|_| Failure::Input)
 }
 
 fn batch(mode: &str, input: &str) -> Result<String> {
@@ -174,11 +198,7 @@ fn run(args: &[String]) -> Result<()> {
             let line = std::str::from_utf8(&input)
                 .map_err(|_| Failure::Input)?
                 .trim_end_matches(['\r', '\n']);
-            let doc = document(line)?;
-            let bytes = Print::new(&doc, "VISTA PREVIA - SIN VALIDEZ")
-                .render(paper)
-                .map_err(|_| Failure::Input)?;
-            write(output, bytes)
+            write(output, preview(&document(line)?, paper)?)
         }
         ["doctor", rest @ ..] => write(output, identity::doctor(rest)?),
         ["csr", subject, key] => {
