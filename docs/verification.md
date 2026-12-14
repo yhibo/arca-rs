@@ -156,7 +156,7 @@ Each WSFE catalog run covered 11 distinct WSFE operations in 12 exchanges. Addin
 
 ### Issuer configuration
 
-The separate `issuer_configuration` test reads only the authorized issuer’s WSFE setup in homologación. Both `FEParamGetActividades` and `FEParamGetPtosVenta` returned decodable replies. Neither met the requirement for a nonempty list of complete entries without business errors. The matrix records **No usable list** for both. This result does not establish whether an issuer lacks a registration or a service is unavailable.
+The separate `issuer_configuration` test reads only the authorized issuer’s WSFE setup in homologación. Both `FEParamGetActividades` and `FEParamGetPtosVenta` returned decodable replies. Neither met the requirement for a nonempty list of complete entries without business errors. The matrix records **No usable list** for both. A later read-only CLI check successfully authenticated and received [WSFE business code 602](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf#page=21) on both calls. A single 602 with no rows maps to `no_results` and leaves readiness unconfirmed. It does not establish the production registration. In the same session, the nine general tables, exchange rate, numbering and registration reads succeeded. Only aggregate outcomes were retained.
 
 To repeat this check, first follow the [private directory setup](security.md#run-the-read-only-checks) and respect the WSAA login interval after the catalog test. The test reports only which checks passed and discards the returned lists.
 

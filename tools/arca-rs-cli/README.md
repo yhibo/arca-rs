@@ -1,11 +1,12 @@
-# arca · Test invoicing from the terminal
+# arca · Electronic invoicing from the terminal
 
 English · [Español](README.es.md) · [Voucher format](docs/invoices.md)
 
-Build a class C invoice, check its total and save a PDF with synthetic data. The CLI is all you need for practice. If you have a test certificate and service grants, move on to [homologation](#homologation). **Production issuance is disabled.** Vouchers and PDFs from this tool have no fiscal validity.
+Use a production profile for each issuer and point of sale. Review invoices, request authorization and save the PDF. Practice with the [homologation tutorial](#homologation) or an offline simulator without credentials.
 
 | Goal | Start here | Where the data lives |
 |---|---|---|
+| Set up production | [Getting started](#production) or `arca guide` | ARCA and local journal |
 | Practice with the keyboard | `arca init --demo` then `arca` | Persistent local profile |
 | Integrate an application | [HTTP simulator](#http-simulator) | Process memory |
 | Explore the SDK from an assistant | [MCP](#mcp) | No profile access |
@@ -25,6 +26,37 @@ arca help invoice
 TLS and WSAA signing use pure Rust by default, without requiring OpenSSL or a C compiler. To switch **both**, append `--features openssl` or `--features aws-lc-rs` to the install command. These options have native prerequisites. OpenSSL takes precedence if both are enabled. Check `crypto_backend` with `arca --version`. The default `checks` feature enables `qr wscdc` and `verify`.
 
 To build without installing, run `cargo build --locked -p arca-rs-cli` followed by `target/debug/arca --help`. The examples below assume `arca` is on your `PATH`.
+
+## Production
+
+Run `arca` and choose **Configurar producción** or run `arca guide` for the command sequence. Put the represented CUIT in a private `emisor.txt` file, replace `PUNTO` with a point of sale enabled for Web Services and choose the applicable class. These steps end at a draft review.
+
+```sh
+arca init --profile Negocio --issuer-file emisor.txt --point PUNTO --class C --env production
+arca --profile Negocio login --cert cert.pem --key clave.pem
+arca --profile Negocio readiness
+arca --profile Negocio invoice last
+arca --profile Negocio invoice create factura.json
+```
+
+- For an encrypted key, add `--encrypted` to `login`. The full-screen assistant asks for a hidden passphrase. In scripts, pipe it from your password manager on each operation that uses the key.
+- After [homologation](#homologation), you can replace the first command with `arca --profile Pruebas promote --profile Negocio --point PUNTO`. This creates a new active profile with the same issuer and class. Credentials, vouchers, contacts, templates and test numbering stay separate.
+- The active profile is used when you open `arca`. Pin scripts with `--profile`. Installation alone never selects production. Unscoped `health` always checks homologation. Use `arca --profile Negocio health --all` for live endpoints.
+- **Issuing may create a real tax record.** Review all fields before appending `--submit --confirm ID --approve TOKEN` to the create command. Copy `id` and `confirmation` from the preview. Editing the request or changing the profile invalidates the code. This local review is independent of ARCA authorization.
+- Append `--pdf factura.pdf` to save the voucher before printing. For an output failure use `invoice get ID` and recover the PDF with `invoice pdf ID --output otra.pdf`. For an uncertain decision use `invoice reconcile ID`. Avoid resubmission.
+- **Evidence** · Production behavior was tested locally with synthetic data. Live tests used [read-only homologation checks](../../docs/verification.md). Review the [supported scenarios](docs/invoices.md) and coordinate numbering with any other systems using your series.
+
+### Daily checks and tools
+
+| Task | Command and result |
+|---|---|
+| Check the issuer | `readiness` checks WSAA, active point of sale, activities and numbering. Investigate `ready: false`. It does not reserve numbers. |
+| WSFE 602 | `points list` and `activities list` return `status: no_results`, `code: 602` and `rows: []` when WSFE [finds no records](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf#page=21). Review the issuer, environment and Web Services registration. A test result cannot establish the production registration. |
+| History and tables | `invoice recent 11 5` looks up up to five class C invoices, with a maximum of 50 per series. See `tables currencies` and `help tables` for available catalogs. |
+| Registration and FCE | `taxpayer lookup self` reports VAT evidence for review. `fce threshold CUIT AAAAMMDD` retrieves the dated credit invoice threshold. Avoid identifiers in shared shell history. |
+| Verification | `verify ARCHIVO_QR` or `verify --manual datos.json` to check CAI, CAE or CAEA in pesos. Run `help verify` for the fields. |
+| Monotributo | `monotributo categories` and `monotributo simulate -` compare local inputs with a [dated table](docs/monotributo.md). |
+| Local data | `data status` and `data backups` show storage and daily backups. `completions install zsh DIRECTORIO` writes completions without editing shell settings. Bash and Fish are also supported. |
 
 ## Your first PDF
 
@@ -56,13 +88,13 @@ Confirming the same simulated request again returns the existing entry with `reu
 
 ## Interactive assistant
 
-Open `arca` or `arca ui` in a terminal. The Spanish-language assistant saves local simulations. Network operations require separate shell commands.
+Open `arca` or `arca ui` in a terminal. Choose `N` for production, `H` for the tutorial or `D` for offline practice. With an active profile use `L` for queries, `J` to review a JSON file and `M` for monotributo.
 
 | Screen | Keys |
 |---|---|
 | Home | `F` invoice, `C` vouchers, `A` contacts, `P` templates, `E` export, `V` activity, `S` services, `G` settings |
 | Form | `Tab` and `Shift+Tab` move between fields. `F2` opens contacts when entering a recipient and `F3` picks a template when adding a line. `F5` validates. |
-| Review | Check the customer, items and total. `S` saves the simulation. |
+| Review | Check the customer, items and total. In sandbox, `S` saves a simulation. For ARCA, `E` opens manual confirmation. |
 | Lists | `/` filters and `Enter` opens a row. From the detail view you can generate a PDF or prepare a note. |
 | Help and exit | `F1` shows the guide, `Esc` goes back and `Ctrl+C` exits. |
 
@@ -94,10 +126,12 @@ arca export json historial.json
 ```
 
 - `contacts` takes a name, CUIT or DNI and a VAT status code. `0 5` means an unidentified final consumer and is limited to class C product invoices. `templates` takes a name, description and amount. Both support `list`, `get NAME`, `update` with the same arguments as `add` and `remove NAME --confirm`. Removing an entry preserves existing vouchers.
-- For a single line use `arca invoice new --description Muestra --amount 100.00`. Classes A and B require `--customer`. You can supply `--date YYYYMMDD`, `--number N` and `--vat 21` where applicable. In sandbox, append `--confirm` to save.
+- For a single line use `arca invoice new --description Muestra --amount 100.00`. Classes A and B require `--customer` or `--name`, `--document-type`, `--document` and `--vat-status`. You can supply `--date YYYYMMDD`, `--number N` and `--vat 21` where applicable. In sandbox, append `--confirm` to save.
 - For multiple lines, notes, receipts, MiPyME credit invoices or service exports, see the [JSON schema and limits by type](docs/invoices.md). `arca invoice example` generates `A`, `B`, `C`, `E` or `FCE` examples. Supply amounts as decimal strings such as `"100.00"`. `invoice create` accepts a file of up to 1 MiB or `-` for standard input.
 - To generate a debit or credit note, use its numeric code, for example `arca invoice example 21`. Debit/credit pairs are 20/21 for E and 202/203, 207/208 or 212/213 for MiPyME classes A, B or C. Consult the [voucher guide](docs/invoices.md) for original document references and limits by regime.
-- `arca invoice batch lote.json` validates a JSON array of 1 to 100 vouchers, up to 8 MiB, numbered consecutively per type. Only sandbox accepts `--confirm` on batches. `export` saves profile summaries. For a full voucher, read the `invoice` field of `arca --json invoice get ID`.
+- `arca invoice batch lote.json` validates a JSON array of 1 to 100 vouchers, up to 8 MiB, numbered consecutively per type. In sandbox, `--confirm` saves locally. For ARCA review [sequential submission and recovery](docs/invoices.md#queries-recovery-and-pdf). `export` saves profile summaries. For a full voucher, read the `invoice` field of `arca --json invoice get ID`.
+
+The shortcuts `fa fb fc`, `ra rb rc`, `nca ncb ncc` and `nda ndb ndc` select invoices, receipts, credit notes and debit notes by class. They use the `invoice new` review. For services use `--service-start`, `--service-end` and `--due` in YYYYMMDD. For a simple adjustment add `--original ID --original-date YYYYMMDD`. See `invoice example B-foreign`, `invoice example E-goods` and `invoice example E-other` for foreign currency and export examples.
 
 ## HTTP simulator
 
@@ -201,7 +235,7 @@ arca --json logs --limit 10
 | `0` | Command completed. Check the service or voucher status when applicable. |
 | `1` | Validation, I/O or service access failed. |
 | `2` | Usage error or incomplete initial setup. |
-| `3` | A public health check failed or a voucher needs attention. Voucher result is `rejected`, `pending` or `conflict`. Read the result on stdout before deciding what to do. |
+| `3` | Service unavailable, `ready: false`, `pdf_saved: false`, batch stopped or a voucher needs attention. Voucher result is `rejected`, `pending` or `conflict`. Read the result on stdout before deciding what to do. |
 
 Single-user state lives in **unencrypted** JSON in `~/.arca` or the absolute path `ARCA_HOME`. The limit is 64 MiB. On Unix use mode `700` on the directory and `600` or `400` on private keys. If another command holds the lock, wait and check the state. The lock does not coordinate with other machines or directories.
 

@@ -136,13 +136,16 @@ Choose the right package for your application. <a href="https://arca.yhibo.dev/e
 | [`arca-rs-postgres`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.md) | Encrypted WSAA tickets shared across replicas with grants and conditional writes. |
 | [`arca-rs-sqlx`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-sqlx/README.md) | Share WSAA tickets using a SQLx `PgPool`. Requires Rust 1.94 or later. |
 | [`arca-rs-workflows`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-workflows/README.md) | Waybills, grain settlements, delivery notes, SIRE, filings and perceptions. Reconcile bonds and surety insurance. |
-| [`arca-rs-cli`](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md) | Interactive invoicing, PDF, HTTP sandbox, read-only MCP, certificate diagnostics and recovery. Local WSCDC batch validation with `checks` enabled by default. |
+| [`arca-rs-cli`](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md) | Production and test profiles, interactive invoicing, PDF, HTTP sandbox, read-only MCP and recovery. Local WSCDC batch validation with `checks` enabled by default. |
 
 ```sh
+cargo run --locked -p arca-rs-cli -- guide
 cargo run --locked -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13
 cargo run --locked -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar
 cargo run --locked --quiet -p arca-rs-pdf --example receipt -- 80 > sample.pdf
 ```
+
+The development CLI supports production through an explicit profile. `arca guide` walks through direct setup or a transition from homologation. See the [issuance guide](tools/arca-rs-cli/docs/invoices.md) for review and recovery of uncertain outcomes. The published SDK retains its defaults.
 
 ### Sector guides
 
@@ -198,7 +201,7 @@ SETI exposes all 83 properties across the 12 published object schemas. Use `Rece
 
 ## Handle an invoice safely
 
-The [Factura C workflow](src/invoice.rs) covers one domestic sale of goods in pesos to a final consumer with a DNI, CUIT, CUIL or CDI. Use `InvoiceC::products_for` with a validated `Buyer`. Only homologación accepts `Buyer::unidentified()` (99/0) in this workflow. Your application decides when identification is required. Use `Pesos::from_centavos` for the total and `YYYYMMDD` for the issue date. For other regimes, use the [WSFEv1 contract](src/services/wsfev1.rs) and apply the relevant business rules.
+The [Factura C workflow](src/invoice.rs) covers one domestic sale of goods in pesos to a final consumer with a DNI, CUIT, CUIL or CDI. Use `InvoiceC::products_for` with a validated `Buyer`. Only homologación accepts `Buyer::unidentified()` (99/0) in this workflow. The development build adds `Buyer::unidentified_for` with the `production` feature for one date and total. Your application must verify when identification is required. Use `Pesos::from_centavos` for the total and `YYYYMMDD` for the issue date. For other regimes, use the [WSFEv1 contract](src/services/wsfev1.rs) and apply the relevant business rules.
 
 1. Serialize number allocation by environment, issuer, point of sale and invoice type. The last authorized number query reserves nothing. Persist the intended invoice before sending.
 2. For DNI, you can also use `InvoiceC::products`. Then call `authorize` once. Record an approval and its CAE securely. Inspect notices on both approval and rejection.

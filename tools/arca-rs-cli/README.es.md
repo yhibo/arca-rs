@@ -1,11 +1,12 @@
-# arca · Facturación de prueba desde la terminal
+# arca · Facturación electrónica desde la terminal
 
 [English](README.md) · Español · [Formato de los comprobantes](docs/invoices.es.md)
 
-Armá una factura C, revisá el total y guardá un PDF con datos ficticios. Para practicar alcanza con la CLI. Si ya tenés certificado y permisos de prueba, podés pasar a [homologación](#homologación). **La emisión en producción está deshabilitada.** Los comprobantes y PDF de esta herramienta carecen de validez fiscal.
+Trabajá con un perfil de producción por emisor y punto de venta. Revisá cada factura, pedí autorización y guardá el PDF. Para practicar podés seguir el [tutorial de homologación](#homologación) o usar el simulador sin credenciales.
 
 | Quiero… | Por dónde empezar | Dónde quedan los datos |
 |---|---|---|
+| Configurar producción | [Guía de alta](#producción) o `arca guide` | ARCA y registro local |
 | Practicar con el teclado | `arca init --demo` y luego `arca` | Perfil local persistente |
 | Integrar mi aplicación | [Simulador HTTP](#simulador-http) | Memoria del proceso |
 | Explorar el SDK desde un asistente | [MCP](#mcp) | Sin acceso a perfiles |
@@ -25,6 +26,37 @@ arca help invoice
 Por defecto TLS y la firma de WSAA usan Rust puro, sin requerir OpenSSL ni un compilador de C. Para cambiar **ambos**, agregá `--features openssl` o `--features aws-lc-rs` al comando de instalación. Estas variantes requieren dependencias nativas. Si habilitás las dos, tiene prioridad OpenSSL. Verificá `crypto_backend` con `arca --version`. La feature `checks` viene activada y habilita `qr wscdc` y `verify`.
 
 Para compilar sin instalar usá `cargo build --locked -p arca-rs-cli` y ejecutá `target/debug/arca --help`. Los ejemplos siguientes suponen que `arca` está en el `PATH`.
+
+## Producción
+
+Abrí `arca` y elegí **Configurar producción**. Si preferís comandos, `arca guide` te muestra el recorrido. Prepará un archivo privado `emisor.txt` con la CUIT representada, reemplazá `PUNTO` por el número habilitado para Web Services y elegí la clase que corresponda. Estos pasos llegan hasta la revisión del borrador.
+
+```sh
+arca init --profile Negocio --issuer-file emisor.txt --point PUNTO --class C --env production
+arca --profile Negocio login --cert cert.pem --key clave.pem
+arca --profile Negocio readiness
+arca --profile Negocio invoice last
+arca --profile Negocio invoice create factura.json
+```
+
+- Para una clave cifrada agregá `--encrypted` a `login`. En la consola de pantalla completa se pide la contraseña sin eco. En scripts, pasala desde tu gestor por entrada estándar en cada operación que use la clave.
+- Si ya probaste [homologación](#homologación), reemplazá el primer comando por `arca --profile Pruebas promote --profile Negocio --point PUNTO`. Se crea un perfil activo nuevo con el mismo emisor y clase. Los certificados, comprobantes, contactos, plantillas y numeración de prueba quedan separados.
+- Una vez activo, el perfil se usa al abrir `arca`. En scripts fijalo con `--profile`. La instalación por sí sola no selecciona producción. `health` sin perfil siempre consulta homologación. Para el ambiente real usá `arca --profile Negocio health --all`.
+- **Emitir puede generar un comprobante fiscal real.** Revisá los datos completos. Solo después agregá `--submit --confirm ID --approve TOKEN` al comando de creación. Usá `id` y `confirmation` del borrador. El código cambia si modificás la operación o el perfil. Es una comprobación de revisión local, independiente de la autorización de ARCA.
+- Con `--pdf factura.pdf` al final, la CLI guarda el comprobante antes de imprimir. Ante un error de salida, verificá `invoice get ID` y recuperá el PDF con `invoice pdf ID --output otra.pdf`. Si el resultado fiscal quedó pendiente, usá `invoice reconcile ID`. Evitá reenviar.
+- **Evidencia** · El circuito de producción se verificó localmente con datos ficticios. Las pruebas en línea se limitaron a [lecturas en homologación](../../docs/verification.md). Antes de operar, revisá las [condiciones de cada tipo](docs/invoices.es.md) y asegurá la coordinación de la numeración si hay otros emisores.
+
+### Diagnóstico y trabajo diario
+
+| Necesidad | Comando y resultado |
+|---|---|
+| Configuración del emisor | `readiness` revisa WSAA, punto activo, actividades y serie. `ready: false` requiere revisión. No reserva números. |
+| WSFE 602 | `points list` y `activities list` devuelven `status: no_results`, `code: 602` y `rows: []` si el servicio [no encontró registros](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf#page=21). Revisá el emisor, el ambiente y el alta para Web Services. Un resultado de prueba no describe producción. |
+| Historial y tablas | `invoice recent 11 5` consulta hasta cinco facturas C, con un máximo de 50 por serie. `tables currencies` y `help tables` muestran las consultas de catálogos disponibles. |
+| Constancia y FCE | `taxpayer lookup self` informa la evidencia para inferir IVA sin decidirlo por vos. `fce threshold CUIT AAAAMMDD` consulta el umbral de recepción de crédito electrónico. Evitá identificadores en historiales compartidos. |
+| Verificación | `verify ARCHIVO_QR` o `verify --manual datos.json` para comprobar CAI, CAE o CAEA en pesos. Consultá `help verify` para ver los campos. |
+| Monotributo | `monotributo categories` y `monotributo simulate -` comparan parámetros locales con una [tabla fechada](docs/monotributo.es.md). |
+| Datos locales | `data status` y `data backups` muestran tamaño y copias diarias. `completions install zsh DIRECTORIO` escribe el completado sin editar tu shell. También admite Bash y Fish. |
 
 ## Tu primer PDF
 
@@ -56,13 +88,13 @@ Si repetís la confirmación de la misma solicitud ya simulada, la CLI devuelve 
 
 ## Asistente interactivo
 
-Abrí `arca` o `arca ui` en una terminal. El asistente guarda simulaciones locales. Las operaciones de red se piden por separado desde la línea de comandos.
+Abrí `arca` o `arca ui` en una terminal. Elegí `N` para producción, `H` para el tutorial o `D` para practicar sin conexión. Con perfil activo, `L` abre las consultas, `J` importa un archivo JSON para revisión y `M` abre monotributo.
 
 | En la pantalla… | Teclas |
 |---|---|
 | Inicio | `F` facturar, `C` comprobantes, `A` agenda, `P` plantillas, `E` exportar, `V` actividad, `S` servicios, `G` configuración |
 | Formulario | `Tab` y `Mayús+Tab` cambian de campo. `F2` abre la agenda al ingresar el receptor y `F3` elige una plantilla al cargar un concepto. `F5` valida. |
-| Revisión | Verificá cliente, líneas y total. `S` guarda la simulación. |
+| Revisión | Verificá cliente, líneas y total. En sandbox, `S` guarda una simulación. En ARCA, `E` abre la confirmación manual. |
 | Listas | `/` filtra y `Enter` abre la fila. Desde el detalle podés generar un PDF o preparar una nota. |
 | Ayuda y salida | `F1` muestra la guía, `Esc` vuelve y `Ctrl+C` sale. |
 
@@ -94,10 +126,12 @@ arca export json historial.json
 ```
 
 - `contacts` recibe nombre, CUIT o DNI y código de condición de IVA. `0 5` significa consumidor final sin identificar y solo aplica a la factura C de productos. `templates` recibe nombre, descripción e importe. Ambos admiten `list`, `get NOMBRE`, `update` con los mismos argumentos que `add` y `remove NOMBRE --confirm`. Borrar un registro conserva los comprobantes.
-- Para una sola línea usá `arca invoice new --description Muestra --amount 100.00`. A y B requieren `--customer`. Podés indicar `--date AAAAMMDD`, `--number N` y `--vat 21` cuando corresponda. En sandbox agregá `--confirm` al final para guardar.
+- Para una sola línea usá `arca invoice new --description Muestra --amount 100.00`. A y B requieren `--customer` o `--name`, `--document-type`, `--document` y `--vat-status`. Podés indicar `--date AAAAMMDD`, `--number N` y `--vat 21` cuando corresponda. En sandbox agregá `--confirm` al final para guardar.
 - Para varias líneas, notas, recibos, FCE MiPyME o exportación de servicios consultá el [esquema JSON y los límites por tipo](docs/invoices.es.md). `arca invoice example` genera `A`, `B`, `C`, `E` o `FCE`. Pasá importes como cadenas decimales, por ejemplo `"100.00"`. `invoice create` lee un archivo de hasta 1 MiB o `-` para entrada estándar.
 - Para generar un ejemplo de nota de débito o crédito usá el código numérico, por ejemplo `arca invoice example 21`. Los pares débito/crédito son 20/21 para E y 202/203, 207/208 o 212/213 para FCE MiPyME A, B o C. Revisá la [guía de comprobantes](docs/invoices.es.md) para vincular el original y verificar los límites de cada régimen.
-- `arca invoice batch lote.json` valida un arreglo de 1 a 100 comprobantes, hasta 8 MiB y con numeración consecutiva por tipo. Solo sandbox admite `--confirm` en lotes. `export` guarda resúmenes del perfil. Para el JSON completo de un comprobante usá el campo `invoice` de `arca --json invoice get ID`.
+- `arca invoice batch lote.json` valida un arreglo de 1 a 100 comprobantes, hasta 8 MiB y con numeración consecutiva por tipo. En sandbox, `--confirm` guarda todo localmente. Para ARCA revisá [el envío secuencial y la recuperación](docs/invoices.es.md#consultas-conciliación-y-pdf). `export` guarda resúmenes del perfil. Para el JSON completo de un comprobante usá el campo `invoice` de `arca --json invoice get ID`.
+
+Los atajos `fa fb fc`, `ra rb rc`, `nca ncb ncc` y `nda ndb ndc` seleccionan factura, recibo, nota de crédito o nota de débito por clase. Comparten la revisión de `invoice new`. Para servicios usá `--service-start`, `--service-end` y `--due` en AAAAMMDD. Para una nota simple agregá `--original ID --original-date AAAAMMDD`. Para un comprobante en moneda extranjera o una exportación consultá `invoice example B-foreign`, `invoice example E-goods` e `invoice example E-other`.
 
 ## Simulador HTTP
 
@@ -201,7 +235,7 @@ arca --json logs --limit 10
 | `0` | El comando terminó. Revisá el estado del servicio o del comprobante cuando corresponda. |
 | `1` | Falló una validación, una operación de entrada o salida o el acceso al servicio. |
 | `2` | Error de uso o configuración inicial incompleta. |
-| `3` | Estado público sin confirmar o resolución de comprobante pendiente de revisión. Resultado de comprobante `rejected`, `pending` o `conflict`. Leé el resultado en stdout antes de decidir. |
+| `3` | Servicio sin confirmar, `ready: false`, `pdf_saved: false`, lote detenido o comprobante pendiente de revisión. Resultado de comprobante `rejected`, `pending` o `conflict`. Leé el resultado en stdout antes de decidir. |
 
 El estado de uso individual se guarda como JSON **sin cifrar** en `~/.arca` o en la ruta absoluta `ARCA_HOME`. El límite es 64 MiB. En Unix reservá modo `700` para el directorio y `600` o `400` para claves privadas. Si otra ejecución mantiene el bloqueo, esperá y consultá el estado. El bloqueo no coordina otras máquinas ni otros directorios.
 

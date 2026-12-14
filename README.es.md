@@ -136,13 +136,16 @@ Compartí clones del cliente solo si coinciden el ambiente, la CUIT representada
 | [`arca-rs-postgres`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.es.md) | Tickets cifrados de WSAA entre réplicas, permisos y escrituras condicionales. |
 | [`arca-rs-sqlx`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-sqlx/README.es.md) | Compartí tickets WSAA con un `PgPool` de SQLx. Requiere Rust 1.94 o superior. |
 | [`arca-rs-workflows`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-workflows/README.es.md) | Carta de porte, granos, remitos, SIRE, declaraciones y percepciones. Cotejo de bonos y caución. |
-| [`arca-rs-cli`](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md) | Facturación interactiva, PDF, simulador HTTP, MCP de solo lectura, diagnóstico de certificados y recuperación. Validación local de lotes WSCDC con `checks` activada por defecto. |
+| [`arca-rs-cli`](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md) | Perfiles de producción y homologación, facturación interactiva, PDF, simulador HTTP, MCP de solo lectura y recuperación. Validación local de lotes WSCDC con `checks` activada por defecto. |
 
 ```sh
+cargo run --locked -p arca-rs-cli -- guide
 cargo run --locked -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13
 cargo run --locked -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar
 cargo run --locked --quiet -p arca-rs-pdf --example receipt -- 80 > sample.pdf
 ```
+
+La CLI en desarrollo ofrece producción al crear un perfil explícito. `arca guide` acompaña el alta directa o el paso desde homologación. La [guía de emisión](tools/arca-rs-cli/docs/invoices.es.md) explica cómo revisar cada operación y recuperar resultados inciertos. El SDK publicado conserva sus valores predeterminados.
 
 ### Guías por sector
 
@@ -198,7 +201,7 @@ SETI expone las 83 propiedades de los 12 esquemas de objetos publicados. Usá `R
 
 ## Emití una factura de forma segura
 
-El [flujo de factura C](src/invoice.rs) cubre una venta de bienes en el mercado interno, en pesos, a un consumidor final con DNI, CUIT, CUIL o CDI. Usá `InvoiceC::products_for` con un `Buyer` validado. Este flujo solo admite `Buyer::unidentified()` (99/0) en homologación. Tu aplicación decide cuándo exigir identificación. Indicá el importe total con `Pesos::from_centavos` y la fecha de emisión en formato `YYYYMMDD`. Para otros regímenes, usá el [contrato de WSFEv1](src/services/wsfev1.rs) y aplicá las reglas de negocio que correspondan.
+El [flujo de factura C](src/invoice.rs) cubre una venta de bienes en el mercado interno, en pesos, a un consumidor final con DNI, CUIT, CUIL o CDI. Usá `InvoiceC::products_for` con un `Buyer` validado. Este flujo solo admite `Buyer::unidentified()` (99/0) en homologación. La versión en desarrollo agrega `Buyer::unidentified_for` con la opción `production` para una fecha y un total específicos. Tu aplicación debe comprobar si corresponde identificar al comprador. Indicá el importe total con `Pesos::from_centavos` y la fecha de emisión en formato `YYYYMMDD`. Para otros regímenes, usá el [contrato de WSFEv1](src/services/wsfev1.rs) y aplicá las reglas de negocio que correspondan.
 
 1. Asigná los números de comprobante de a uno por cada combinación de ambiente, emisor, punto de venta y tipo de comprobante. Consultar el último número autorizado no reserva el siguiente. Guardá los datos de la factura antes de enviarla.
 2. Para DNI, también podés usar `InvoiceC::products`. Luego llamá a `authorize` una sola vez. Si ARCA la aprueba, guardá la autorización y el CAE de forma segura. Revisá los avisos tanto si la aprueba como si la rechaza.
