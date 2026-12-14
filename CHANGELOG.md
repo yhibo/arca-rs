@@ -2,17 +2,22 @@
 
 ## Unreleased
 
+- Make RustCrypto and rustls the default for signing and HTTPS. Use bundled trust roots and select an explicit client provider without changing global state. New features `aws-lc-rs` and `openssl` opt into native providers. OpenSSL takes precedence when both features are enabled. See [migration notes](docs/dependencies.md#choosing-a-cryptographic-provider) before changing the TLS or key-file configuration.
+- Support encrypted PKCS#8 PEM keys with PBES2. Convert legacy encrypted RSA PEM files before upgrading. Preserve encrypted WSAA store compatibility and expose the validated leaf digest through `Credentials::certificate_sha256`.
+- Add `Client::authenticate` for ticket acquisition without invoking a business operation.
+- Add a standalone `arca` terminal workspace with a keyboard and line-oriented assistant, local simulation, protected submission and reconciliation in homologation, a loopback sandbox and read-only MCP tools. The bilingual guide now includes a runnable example from draft to PDF.
+
 - Compare individual WSFE batch entries after a lost reply, rebuild a CAEA journal from original requests and evidence, check CAEA usage, validate special buyer and rental fields, and prepare linked tourism notes. Extend print profiles for special documents.
 - Add scoped waybill and grain checks, tax filing and perception review, and reconciliation of both bond versions and surety insurance.
 - Add CLI recovery guidance for every operation with potential side effects, retirement hints for historical VEP names and optional local WSCDC batch preparation via `checks`.
 - Add a bilingual Cargo feature selector and deep links to operation-specific evidence, with local browser checks before deploying the guide.
-- Keep the root package and existing default features. Add optional `documents` conversion from both approval and recovery of a Factura C.
+- Keep the root package and existing default service features. Add optional `documents` conversion from both approval and recovery of a Factura C.
 - Add explicit original-currency CAE and CAEA checks while keeping the default in pesos. Add offline service and delegation plans, document templates and local reprint checks.
 - Add optional recovery queries for transport, grain and settlement records, local C2005 checks, and scoped reconciliation for uncertain outcomes.
-- Report ticket source and acquisition time in opt-in read telemetry. Extend the offline CLI with explicit trust roots and certificate rollover checks.
+- Report ticket source and acquisition time in opt-in read telemetry. Extend the local diagnostics with explicit trust roots and certificate rollover checks.
 - Add a separate SQLx PostgreSQL adapter with verified network transport, the shared WSAA migration and a dedicated Rust 1.94 compatibility check.
 - Add separate workspace packages for QR payloads, print layouts, WSFE drafts and batches, optional MTXCA, export, tourism and MiPyME credit workflows, registry lookups, WSCDC checks and PostgreSQL ticket sharing. See [the workspace guide](docs/workspace.md).
-- Add an offline CLI for service selection, QR batches from JSON, URLs or a bounded local CSV profile, and certificate preflight. The bilingual site can search the operation matrix by method, effect and evidence.
+- Add local tools for service selection, QR batches from JSON, URLs or a bounded local CSV profile, and certificate preflight. The bilingual site can search the operation matrix by method, effect and evidence.
 - Add opt-in `resilience` for time-bounded SOAP reads, restricted backoff and per-attempt metadata. Writes are rejected before WSAA.
 - Treat the WSRGIVA batch lookup as a potential write because it may notify the taxpayer. Treat ten WUTI detail methods as possible writes because they can consume pending items. The WSFECREDSCA accepted invoice query can also change invoice state. Limit automatic retries to reviewed WSFEv1 reads.
 - No change to the historical live verification counts or default environment.

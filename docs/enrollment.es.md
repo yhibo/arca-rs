@@ -6,14 +6,14 @@ Acordá con el titular el ambiente, el firmante, el contribuyente representado y
 
 ## Preparar el certificado
 
-Seguí la [guía de claves y cadenas de confianza](security.md#enroll-a-dedicated-identity) en un directorio privado fuera del repositorio. Usá una clave RSA cifrada distinta por ambiente. Pasá la contraseña desde un gestor de secretos por entrada estándar. Ejecutá cada comando por separado y reemplazá los nombres de archivo localmente.
+Seguí la [guía de claves y cadenas de confianza](security.md#enroll-a-dedicated-identity) en un directorio privado fuera del repositorio. Usá una clave RSA cifrada en PKCS#8 distinta por ambiente. Pasá la contraseña desde un gestor de secretos por entrada estándar. Ejecutá cada comando por separado y reemplazá los nombres de archivo localmente.
 
 | Momento | Comando local | Control |
 |---|---|---|
 | Antes del alta | `arca csr SUBJECT_JSON ENCRYPTED_KEY > request.csr` | Usá una ruta de salida nueva. Si el comando terminó bien, enviá a ARCA solo el CSR. |
 | Después de la descarga | `arca doctor encrypted CERT ENCRYPTED_KEY` | Tipo de clave, vigencia y coincidencia del par. Verificá aparte la [cadena del ambiente](https://www.arca.gob.ar/ws/documentacion/certificados.asp) y los permisos. |
 
-Podés usar `arca doctor --trust ENV ROOTS encrypted CERT ENCRYPTED_KEY` para comprobar la cadena local contra raíces de confianza provistas por el operador y `arca rotation ENV ROOTS CURRENT NEXT` para revisar el solapamiento. Confirmá la fuente de las raíces, la revocación y los permisos por separado. Ver la [guía de la CLI](../tools/arca-rs-cli/README.es.md).
+En esta versión de desarrollo, compilá la CLI con la feature `openssl` para revisar cadenas, rotación o archivos PKCS#12. Podés usar `arca doctor --trust ENV ROOTS encrypted CERT ENCRYPTED_KEY` para comprobar la cadena local contra raíces de confianza provistas por el operador y `arca rotation ENV ROOTS CURRENT NEXT` para revisar el solapamiento. Confirmá la fuente de las raíces, la revocación y los permisos por separado. Ver la [guía de la CLI](../tools/arca-rs-cli/README.es.md).
 
 ### Homologación
 

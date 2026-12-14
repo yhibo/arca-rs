@@ -1,8 +1,217 @@
-# arca · herramientas locales
+# arca · Facturación de prueba desde la terminal
 
-[English](README.md) | Español
+[English](README.md) · Español · [Formato de los comprobantes](docs/invoices.es.md)
 
-Compilá con `cargo build --locked -p arca-rs-cli` y probá `target/debug/arca --help`. También podés instalarlo localmente con `cargo install --locked --path tools/arca-rs-cli`. Esta herramienta de desarrollo no envía solicitudes a ARCA.
+Armá una factura C, revisá el total y guardá un PDF con datos ficticios. Para practicar alcanza con la CLI. Si ya tenés certificado y permisos de prueba, podés pasar a [homologación](#homologación). **La emisión en producción está deshabilitada.** Los comprobantes y PDF de esta herramienta carecen de validez fiscal.
+
+| Quiero… | Por dónde empezar | Dónde quedan los datos |
+|---|---|---|
+| Practicar con el teclado | `arca init --demo` y luego `arca` | Perfil local persistente |
+| Integrar mi aplicación | [Simulador HTTP](#simulador-http) | Memoria del proceso |
+| Explorar el SDK desde un asistente | [MCP](#mcp) | Sin acceso a perfiles |
+| Consultar ARCA de prueba | [Homologación](#homologación) | Servicios de prueba y registro local |
+| Revisar un QR o certificado | [Diagnósticos locales](#diagnósticos-locales) | Archivos y entrada estándar |
+
+## Instalación
+
+Esta guía corresponde al código en desarrollo. La CLI se instala desde la raíz del repositorio. El paquete `arca-rs` 0.1.0 publicado en crates.io es la biblioteca y no incluye este binario. Usá Rust 1.90 o posterior, Cargo y el enlazador del sistema.
+
+```sh
+cargo install --locked --path tools/arca-rs-cli
+arca --version
+arca help invoice
+```
+
+Por defecto TLS y la firma de WSAA usan Rust puro, sin requerir OpenSSL ni un compilador de C. Para cambiar **ambos**, agregá `--features openssl` o `--features aws-lc-rs` al comando de instalación. Estas variantes requieren dependencias nativas. Si habilitás las dos, tiene prioridad OpenSSL. Verificá `crypto_backend` con `arca --version`. La feature `checks` viene activada y habilita `qr wscdc` y `verify`.
+
+Para compilar sin instalar usá `cargo build --locked -p arca-rs-cli` y ejecutá `target/debug/arca --help`. Los ejemplos siguientes suponen que `arca` está en el `PATH`.
+
+## Tu primer PDF
+
+En una terminal tipo Unix, abrí un directorio temporal privado. Así los archivos y el historial de prueba quedan separados de tus otros perfiles y de Git.
+
+```sh
+umask 077
+cd "$(mktemp -d)"
+export ARCA_HOME="$PWD/state"
+arca init --demo
+arca invoice example C > factura.json
+arca invoice create factura.json
+```
+
+Revisá el borrador de `Taller Demo`. El ejemplo usa la fecha de Argentina, el punto de venta 1 y una unidad de `Muestra` por **100.00 PES**. Hasta acá, `state` es `draft` y `submitted` es `false`. Todavía no se reservó ningún número. Para guardar la simulación en este perfil, ejecutá lo siguiente.
+
+```sh
+arca invoice create factura.json --confirm
+arca invoice list
+arca --json invoice get 0001-00000001
+arca invoice pdf 0001-00000001 --output prueba.pdf
+```
+
+Buscá `Simulación local guardada. Sin validez fiscal.` y `state` igual a `simulated`. `prueba.pdf` es un borrador A4 sin CAE ni QR. Para papel térmico agregá `--paper 58` o `--paper 80` y elegí un nombre nuevo. `invoice pdf`, `export` y `backup` rechazan destinos existentes. Las redirecciones de la terminal con `>` sí pueden sobrescribir archivos.
+
+El ejemplo siempre propone el número 1. `init --demo` vuelve a seleccionar el perfil existente y conserva su historial. Para seguir, usá `arca invoice last 11` o dejá que `invoice new` tome el siguiente número local. En otros perfiles copiá el ID devuelto por la CLI, por ejemplo `0001-00000001` para la factura de la clase del perfil o `013-0001-00000001` para una nota de crédito C.
+
+Si repetís la confirmación de la misma solicitud ya simulada, la CLI devuelve el registro con `reused: true` y `submitted: false`. Si cambiás los datos y mantenés el mismo ID, rechaza la operación.
+
+## Asistente interactivo
+
+Abrí `arca` o `arca ui` en una terminal. El asistente guarda simulaciones locales. Las operaciones de red se piden por separado desde la línea de comandos.
+
+| En la pantalla… | Teclas |
+|---|---|
+| Inicio | `F` facturar, `C` comprobantes, `A` agenda, `P` plantillas, `E` exportar, `V` actividad, `S` servicios, `G` configuración |
+| Formulario | `Tab` y `Mayús+Tab` cambian de campo. `F2` abre la agenda al ingresar el receptor y `F3` elige una plantilla al cargar un concepto. `F5` valida. |
+| Revisión | Verificá cliente, líneas y total. `S` guarda la simulación. |
+| Listas | `/` filtra y `Enter` abre la fila. Desde el detalle podés generar un PDF o preparar una nota. |
+| Ayuda y salida | `F1` muestra la guía, `Esc` vuelve y `Ctrl+C` sale. |
+
+Para lectura lineal probá `ARCA_CONSOLE=plain arca` y escribí `:ayuda`. `NO_COLOR=1 arca` desactiva el color. Si la entrada o la salida están redirigidas, `arca` sin argumentos muestra la ayuda.
+
+### Acceso directo al asistente
+
+Para abrir la consola desde el escritorio, ejecutá este comando una vez en una carpeta privada fuera de Git. Elegí un nombre nuevo para el directorio.
+
+```sh
+arca desktop create "Arca"
+```
+
+Abrí `Arca.command` en macOS, `arca.desktop` en Linux o `Arca.cmd` en Windows dentro de la carpeta creada. En Linux se usa el icono de terminal del sistema y el escritorio puede pedirte que autorices el lanzador. El comando solo crea el archivo local. No abre programas ni cambia preferencias o menús.
+
+El acceso ejecuta `arca ui` con la ruta absoluta del binario actual. Sin instalación global, podés usar la ruta del ejecutable en lugar de `arca`. Conservá el binario en una ubicación estable de confianza. Usá una ruta sencilla, sin caracteres de expansión del intérprete. En Windows se requiere una unidad local y una ruta ASCII al ejecutable. El acceso no guarda credenciales, perfil ni `ARCA_HOME`. Al abrirlo se usa el entorno del escritorio, que puede diferir del de la terminal. Si movés el binario, generá otro acceso. Para quitarlo basta con eliminar el archivo.
+
+## De una plantilla a un lote
+
+El perfil de práctica ya tiene cliente y plantilla. Probá el primer comando para calcular el siguiente comprobante sin guardarlo. Los demás crean dos registros de ejemplo, preparan otro borrador y exportan el historial guardado.
+
+```sh
+arca invoice new --template Muestra --customer "Cliente de prueba"
+arca contacts add Mostrador 0 5
+arca templates add Caja "Caja de muestra" 125.50
+arca invoice new --template Caja --customer Mostrador
+arca export csv historial.csv
+arca export json historial.json
+```
+
+- `contacts` recibe nombre, CUIT o DNI y código de condición de IVA. `0 5` significa consumidor final sin identificar y solo aplica a la factura C de productos. `templates` recibe nombre, descripción e importe. Ambos admiten `list`, `get NOMBRE`, `update` con los mismos argumentos que `add` y `remove NOMBRE --confirm`. Borrar un registro conserva los comprobantes.
+- Para una sola línea usá `arca invoice new --description Muestra --amount 100.00`. A y B requieren `--customer`. Podés indicar `--date AAAAMMDD`, `--number N` y `--vat 21` cuando corresponda. En sandbox agregá `--confirm` al final para guardar.
+- Para varias líneas, notas, recibos, FCE MiPyME o exportación de servicios consultá el [esquema JSON y los límites por tipo](docs/invoices.es.md). `arca invoice example` genera `A`, `B`, `C`, `E` o `FCE`. Pasá importes como cadenas decimales, por ejemplo `"100.00"`. `invoice create` lee un archivo de hasta 1 MiB o `-` para entrada estándar.
+- Para generar un ejemplo de nota de débito o crédito usá el código numérico, por ejemplo `arca invoice example 21`. Los pares débito/crédito son 20/21 para E y 202/203, 207/208 o 212/213 para FCE MiPyME A, B o C. Revisá la [guía de comprobantes](docs/invoices.es.md) para vincular el original y verificar los límites de cada régimen.
+- `arca invoice batch lote.json` valida un arreglo de 1 a 100 comprobantes, hasta 8 MiB y con numeración consecutiva por tipo. Solo sandbox admite `--confirm` en lotes. `export` guarda resúmenes del perfil. Para el JSON completo de un comprobante usá el campo `invoice` de `arca --json invoice get ID`.
+
+## Simulador HTTP
+
+Probá tu cliente con datos ficticios. El servidor usa un emisor de muestra y un registro en memoria independiente de `ARCA_HOME`. Se pierde al detenerlo con `Ctrl+C`. Cualquier proceso local podría consultarlo. No lo expongas a otras máquinas.
+
+En una terminal arrancá `arca sandbox start --port 8765`. Si omitís el puerto o elegís `--port 0`, asigná a `base` la URL que imprime el servidor. `--once` termina tras la primera conexión, incluso si solo consultás el estado. Para probar las tres llamadas, iniciá el servidor sin `--once` y abrí otra terminal.
+
+```sh
+base=http://127.0.0.1:8765
+curl -q --noproxy '*' -i "$base/health"
+arca invoice example C | curl -q --noproxy '*' -i \
+  -H 'Content-Type: application/json' --data-binary @- "$base/v1/invoices"
+curl -q --noproxy '*' -i "$base/v1/invoices/0001-00000001"
+```
+
+Usá `127.0.0.1` y el puerto exacto. Se rechazan `Origin`, `Authorization` y `Cookie`. `GET /health` comprueba el simulador. **`arca health` se conecta al WSFE de homologación**, incluso sin perfil.
+
+| Resultado | Significado |
+|---|---|
+| `201` / `200` en POST | Nuevo comprobante / mismo ID y contenido. En ambos casos `submitted` sigue en `false`. |
+| `409` / `404` | Se reutilizó un ID con otros datos / el ID consultado no existe. |
+| `400` / `415` / `422` | JSON incompatible / falta `application/json` / comprobante inválido. |
+| `413` / `507` | Cuerpo ilegible o mayor a 128 KiB / se alcanzaron los 256 registros. |
+
+Este simulador valida el contenido y detecta conflictos por ID. No reproduce la autorización fiscal ni la asignación secuencial del perfil local.
+
+## MCP
+
+En un cliente MCP configurá el ejecutable `arca` con argumentos `["mcp","serve"]` y transporte `stdio`. Solo admite consultas locales y validación con emisor ficticio. No abre perfiles, archivos del usuario ni conexiones con ARCA. Usá datos sintéticos también en el cliente. Para explorar las herramientas sin instalar otro programa, probá la siguiente sesión.
+
+```sh
+arca mcp serve <<'JSON'
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"demo","version":"1"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/list"}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"services","arguments":{"query":"wsfe"}}}
+JSON
+```
+
+Enviá un mensaje JSON-RPC por línea, hasta 128 KiB por mensaje. `preflight` recibe `service` y `operation` para inspeccionar homologación. `validate_invoice` recibe `invoice` como objeto JSON y devuelve total, moneda, servicio y `submitted: false`. Leé `result.isError` antes de interpretar `result.content`.
+
+## Homologación
+
+Probá primero `arca health --all`. Consulta en paralelo los cinco servicios públicos de estado de homologación sin abrir el perfil. Para revisar uno solo usá, por ejemplo, `arca health wsfexv1`. El estado es `ok` cuando aplicación, base de datos y autenticación responden OK. Una falla de red devuelve `unavailable`, un campo faltante `incomplete` y un componente con problemas `degraded`. Si algún servicio falla, el proceso devuelve 3 y conserva el detalle en stdout. El estado público no acredita permisos.
+
+Para esta sección abrí **otra terminal** y elegí un directorio privado persistente. El espacio predeterminado es `~/.arca`. Podés cambiarlo con `ARCA_HOME` antes de crear el perfil. Usá exclusivamente la identidad, los certificados y los permisos destinados a pruebas. Las consultas pueden revelar datos del emisor y el envío registra una operación en los servicios de prueba de ARCA.
+
+1. Verificá el [alta y las asociaciones por servicio](../../docs/enrollment.es.md). Si necesitás una clave, `arca keygen clave.pem` crea un archivo PKCS#8 cifrado. Para solicitar el certificado usá `arca csr sujeto.json clave.pem > solicitud.csr`. Ambos leen la contraseña por una tubería. Consultá [Datos privados](#datos-privados) antes de generar archivos.
+2. Creá el perfil con `arca init --profile Pruebas --issuer-file emisor.txt --point PUNTO --class C --env homologation`. Sustituí el punto y la clase por los asignados. Elegí una sola opción. Con `--issuer-file ARCHIVO` usá un archivo privado UTF-8 de hasta 64 bytes con la CUIT de prueba de 11 dígitos. La alternativa `--issuer CUIT` deja el identificador en los argumentos del proceso y puede quedar en el historial. Verificá `arca summary`. Cada combinación de ambiente, emisor y punto de venta tiene un único historial en ese espacio.
+3. Validá el par y vinculá las rutas. En los ejemplos, `leer-secreto` representa **el comando de tu gestor** que entrega una sola línea por salida estándar. Reemplazalo en cada línea. Nunca escribas la contraseña como argumento.
+
+```sh
+leer-secreto | arca doctor encrypted cert.pem clave.pem
+leer-secreto | arca --profile Pruebas login --cert cert.pem --key clave.pem --encrypted --service wsfev1
+leer-secreto | arca --profile Pruebas points list
+leer-secreto | arca --profile Pruebas invoice last 11
+```
+
+`login` obtiene o reutiliza un ticket WSAA. `business_access: "unchecked"` indica que aún falta confirmar acceso en el servicio. Para otra audiencia usá `login --service SERVICIO` con las rutas ya vinculadas. Con clave cifrada, **cada comando autenticado** requiere la tubería, incluso con ticket vigente. Usá archivos para los comprobantes que vayas a enviar porque la contraseña ocupa la entrada estándar.
+
+| Comando dentro del perfil de prueba | Servicio y alcance |
+|---|---|
+| `points list`, `rates DOL [AAAAMMDD]` | `wsfev1` para puntos de venta y cotización |
+| `arca activities list` | Consultá las actividades del emisor en `wsfev1` con código, orden y descripción. Una lista vacía o incompleta devuelve un error. |
+| `arca taxpayer lookup self` | Consultá la constancia v2 del emisor del perfil con `ws_sr_constancia_inscripcion`. Para otra CUIT de prueba autorizada usá `taxpayer lookup CUIT`. |
+| `verify ARCHIVO_QR` | `wscdc` para un QR en pesos, JSON o URL. Requiere `checks`. |
+| `invoice last 19` | `wsfexv1` para el último número y `last_export_id` |
+| Factura de crédito MiPyME | Requiere `wsfecred` para consultar la obligación y `wsfev1` para pedir autorización. |
+
+### Enviar una vez y conciliar
+
+Prepará un archivo propio de homologación según la [guía de comprobantes](docs/invoices.es.md). `arca --profile Pruebas invoice create pedido.json` valida localmente. Revisá el ID, el receptor, el total, la fecha y la numeración. `invoice last` consulta el último número y no reserva el siguiente. Coordiná los demás sistemas que usen la serie.
+
+Solo si querés transmitir, el comando con clave cifrada es `leer-secreto | arca --profile Pruebas invoice create pedido.json --submit --confirm ID`. Reemplazá `ID` por el valor exacto del borrador. La CLI registra `pending` antes del pedido de autorización. Ante un corte, conservá tanto el original como el historial y evitá reintentar.
+
+| Estado | Siguiente paso |
+|---|---|
+| `approved` o `observed` | Revisá los códigos y observaciones con `invoice get ID`. Podés generar el PDF de homologación. |
+| `rejected` | Revisá el rechazo explícito. Consultá los códigos con `invoice get ID` antes de preparar una corrección. |
+| `pending` o `conflict` | Ejecutá `leer-secreto \| arca --profile Pruebas invoice reconcile ID`. La consulta compara la respuesta con el registro local. Un resultado vacío sigue sin resolver el caso. |
+
+`invoice get ID` lee el historial local. `invoice lookup ID` consulta ARCA sin modificarlo. `invoice reconcile ID` actualiza el registro sin reenviar el pedido. Una operación pendiente o en conflicto frena nuevos envíos del mismo tipo en ese perfil. En exportación se bloquean los envíos E del mismo emisor y ambiente en todos los puntos de venta de ese espacio.
+
+**Solo ante un rechazo explícito en homologación**, verificá con `invoice last TIPO` que el número siga disponible y validá el archivo corregido sin enviar. Para solicitar una autorización con el mismo ID usá `leer-secreto | arca --profile Pruebas invoice create corregido.json --correct-rejected --submit --confirm ID`. Los datos fiscales deben diferir de los intentos rechazados. Los códigos anteriores se conservan en `rejected_attempts`. Revisá la [guía de correcciones](docs/invoices.es.md#cómo-corregir-un-rechazo) antes de confirmar.
+
+## Perfiles, automatización y respaldo
+
+`arca profiles list` muestra el perfil activo. Cambialo para el asistente con `arca profiles use "Taller Demo"` o usá `--profile` antes del comando para una sola ejecución. Para explorar comandos usá `arca help`, `arca help invoice` y `arca completions bash`, `zsh` o `fish`. El completado se escribe en la salida estándar.
+
+```sh
+arca --json --profile "Taller Demo" summary
+arca --json services wsfe
+arca --json operations FECAE
+arca --json logs --limit 10
+```
+
+`--json` permite procesar los resultados sin analizar tablas. `arca --json logs --follow` emite un evento JSON por línea hasta `Ctrl+C`. El historial conserva hasta 2.000 eventos del espacio completo con secuencia, hora Unix, acción y resultado. El diagnóstico `arca --json health` requiere leer `healthy`. Para `verify` revisá `outcome`.
+
+| Salida | Interpretación |
+|---|---|
+| `0` | El comando terminó. Revisá el estado del servicio o del comprobante cuando corresponda. |
+| `1` | Falló una validación, una operación de entrada o salida o el acceso al servicio. |
+| `2` | Error de uso o configuración inicial incompleta. |
+| `3` | Estado público sin confirmar o resolución de comprobante pendiente de revisión. Resultado de comprobante `rejected`, `pending` o `conflict`. Leé el resultado en stdout antes de decidir. |
+
+El estado de uso individual se guarda como JSON **sin cifrar** en `~/.arca` o en la ruta absoluta `ARCA_HOME`. El límite es 64 MiB. En Unix reservá modo `700` para el directorio y `600` o `400` para claves privadas. Si otra ejecución mantiene el bloqueo, esperá y consultá el estado. El bloqueo no coordina otras máquinas ni otros directorios.
+
+- `arca backup copia.json` guarda todos los perfiles, rutas vinculadas, eventos y comprobantes. La copia diaria en `backups/` conserva el estado previo al primer cambio del día sobre un archivo existente. Protegé ambas copias como el original. No incluyen el contenido de las claves ni los tickets.
+- `arca restore copia.json` requiere un `ARCA_HOME` nuevo y vacío. Usá solo copias propias de confianza. La restauración desvincula las credenciales. Volvé a asociarlas y contrastá la numeración y los pendientes con ARCA antes de continuar.
+- Los tickets cifrados quedan en `tickets/`. La clave se genera en `.arca-session-keys` junto al directorio de datos o en la ruta absoluta privada `ARCA_KEY_HOME`. Podés indicar una clave binaria propia de 32 bytes con `login --ticket-key ARCHIVO` junto con `--cert` y `--key`. Mantenela separada de los datos. `arca logout` desvincula rutas del perfil, conserva los archivos y no revoca permisos ni tickets.
+
+## Diagnósticos locales
+
+Estos comandos funcionan sin perfil ni red y conservan su formato de salida específico, incluso con `--json`. `doctor pfx`, `doctor --trust` y `rotation` requieren compilar con `--features openssl`.
 
 | Comando | Entrada y salida |
 |---|---|
@@ -34,10 +243,10 @@ Usá el encabezado exacto, UTF-8 sin BOM, una fila por línea, punto decimal y e
 
 ## Preparar una constatación WSCDC
 
-Con la feature opcional `checks`, la CLI puede validar que cada QR del lote permita armar la solicitud de WSCDC. Guardá el CSV anterior en una carpeta temporal y reemplazá `muestra.csv` por su ruta.
+Con la feature `checks`, activada de forma predeterminada, la CLI puede validar que cada QR del lote permita armar la solicitud de WSCDC. Guardá el CSV anterior en una carpeta temporal y reemplazá `muestra.csv` por su ruta.
 
 ```sh
-cargo run --locked -p arca-rs-cli --features checks -- qr wscdc --original-currency --csv --input muestra.csv
+arca qr wscdc --original-currency --csv --input muestra.csv
 ```
 
 El ejemplo está en dólares. Sin `--original-currency` se aceptan únicamente importes en pesos. Con la opción se conserva el importe original, sin conversión. El resultado de cada fila válida es `{"valid_request":true,"submitted":false,"authorization":"unchecked"}`. Si falla una fila, el lote no emite resultados. El contenido queda en el equipo. La aceptación de divisas por el servicio sigue pendiente de confirmación. Para comprobar la respuesta posterior o preparar una consulta de CAI, usá [arca-rs-checks](../../crates/arca-rs-checks/README.es.md).
@@ -54,15 +263,15 @@ Por ejemplo, `arca status wsrgiva consultarConstanciaPorLote_v2` informa una pos
 
 ## Datos privados
 
-Guardá los archivos fuera de Git, con permisos restrictivos, por ejemplo con `umask 077`. Separá las claves por ambiente. En los modos cifrados pasá la contraseña directamente desde un gestor por una tubería. Nunca la incluyas en argumentos ni en el historial. Se admite una línea de hasta 4096 bytes incluyendo el salto de línea opcional. PFX requiere UTF-8. Cada archivo de entrada admite hasta 1 MiB.
+Tratá los resultados JSON, el historial, los PDF y las exportaciones como datos privados. Evitá registrar argumentos con identificadores o redirigir datos a logs compartidos. Guardá los archivos fuera de Git, con permisos restrictivos, por ejemplo con `umask 077`. Separá las claves por ambiente. En los modos cifrados pasá la contraseña directamente desde un gestor por una tubería. Nunca la incluyas en argumentos ni en el historial. Se admite una línea de hasta 4096 bytes incluyendo el salto de línea opcional. PFX requiere UTF-8. Cada archivo de certificado, clave, paquete o sujeto admite hasta 1 MiB.
 
 Doctor verifica vigencia, tipo y coincidencia del par. Informa días completos restantes y alerta a 30 días. El trámite de [certificación y asociación](https://www.arca.gob.ar/ws/documentacion/wsaa.asp), la confianza en la autoridad, el ambiente y los permisos se verifican aparte. Para la solicitud usá un objeto JSON con tres cadenas, `organization`, `common_name` y `cuit`. Se requiere una clave RSA cifrada de al menos 2048 bits. Se usa el [formato oficial](https://www.arca.gob.ar/ws/WSASS/html/generarcsr.html) y se comprueba la firma SHA-256 antes de escribir. El CSR contiene datos del titular.
 
-El lote admite hasta 10.000 líneas y 8 MiB. Si hay datos inválidos se rechaza antes de escribir. Descartá archivos parciales si falla la escritura. Un QR válido no demuestra autorización. Código de salida 0 para operación local completa, 1 para datos inválidos o fallo de entrada o salida y 2 para uso incorrecto.
+Los lotes de `qr` admiten hasta 10.000 líneas y 8 MiB. Si hay datos inválidos se rechaza antes de escribir. Descartá archivos parciales si falla la escritura. Un QR válido no demuestra autorización. Estos diagnósticos locales usan los códigos de salida 0, 1 y 2.
 
 ## Preparar una rotación
 
-Usá `homologation` o `production` como ENV. El ambiente solo identifica el conjunto de raíces que elegiste. Verificá su procedencia por separado. ROOTS contiene anclas de confianza explícitas. En los archivos CURRENT y NEXT poné primero la hoja y después los intermediarios. En PKCS#12 los certificados adicionales se tratan como intermediarios. El comando comprueba la cadena y la hora local sin consultar listas de revocación ni servicios externos.
+Compilá con `--features openssl`. Usá `homologation` o `production` como ENV. El ambiente solo identifica el conjunto de raíces que elegiste. Verificá su procedencia por separado. ROOTS contiene anclas de confianza explícitas. En los archivos CURRENT y NEXT poné primero la hoja y después los intermediarios. En PKCS#12 los certificados adicionales se tratan como intermediarios. El comando comprueba la cadena y la hora local sin consultar listas de revocación ni servicios externos.
 
 Durante el solapamiento, exigí el mismo titular en el campo serialNumber con formato `CUIT …`, una clave pública nueva y un vencimiento posterior. Validá el par nuevo con `doctor --trust` y verificá aparte las asociaciones por servicio. Identificá el nuevo alcance por certificado, separá las generaciones del almacén y mantené el anterior hasta conciliar las operaciones en curso. El informe nunca autoriza la activación.
 
@@ -70,7 +279,7 @@ Durante el solapamiento, exigí el mismo titular en el campo serialNumber con fo
 
 Ejecutá `arca preflight homologation wsfev1 FECAESolicitar` sin datos fiscales. En las 234 operaciones que podrían cambiar datos, el JSON incluye `recovery`. Para este ejemplo devuelve `compare_original` y sugiere `FECompConsultar` en `read_candidates`. Conservá la solicitud y cotejá emisor, ambiente, punto, tipo, número, importes y resultado de cada comprobante. Una coincidencia parcial o una lista vacía deja el caso pendiente.
 
-En 168 casos hay una o más consultas del mismo servicio para evaluar con los permisos correspondientes. Elegí la que corresponda al documento original. Para los otros 66, `manual_review` indica que hay que consultar al responsable con la referencia original. `automatic_retry` siempre es `false`. La herramienta se limita a leer el catálogo local y no determina la aceptación de una operación.
+En 168 casos hay una o más consultas del mismo servicio para evaluar con los permisos correspondientes. Elegí la que corresponda al documento original. Para los otros 66, `manual_review` indica que hay que consultar al responsable con la referencia original. `automatic_retry` siempre es `false`. `preflight` se limita a leer el catálogo local y no determina la aceptación de una operación.
 
 ## Migrar un nombre retirado
 

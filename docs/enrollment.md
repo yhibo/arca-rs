@@ -6,14 +6,14 @@ Agree on the environment, signer, represented taxpayer and exact service with th
 
 ## Prepare the certificate
 
-Follow the [key and trust chain instructions](security.md#enroll-a-dedicated-identity) in a private directory outside the checkout. Use separate encrypted RSA keys per environment. The CLI takes the passphrase on standard input from a secret manager. Run each command separately, replacing file placeholders locally.
+Follow the [key and trust chain instructions](security.md#enroll-a-dedicated-identity) in a private directory outside the checkout. Use separate encrypted PKCS#8 RSA keys per environment. The CLI takes the passphrase on standard input from a secret manager. Run each command separately, replacing file placeholders locally.
 
 | When | Offline command | What to check |
 |---|---|---|
 | Before enrollment | `arca csr SUBJECT_JSON ENCRYPTED_KEY > request.csr` | Use a new output path. Submit only the successful CSR to ARCA. |
 | After download | `arca doctor encrypted CERT ENCRYPTED_KEY` | Key type, certificate dates and matching pair. Check the [environment’s chain](https://www.arca.gob.ar/ws/documentacion/certificados.asp) and permissions separately. |
 
-Use `arca doctor --trust ENV ROOTS encrypted CERT ENCRYPTED_KEY` to check the chain against operator-supplied trust roots and `arca rotation ENV ROOTS CURRENT NEXT` to check rollover overlap. Confirm anchor provenance, revocation and service grants independently. See the [CLI guide](../tools/arca-rs-cli/README.md).
+In this checkout, build the CLI with the `openssl` feature for chain checks, rotation or PKCS#12. Use `arca doctor --trust ENV ROOTS encrypted CERT ENCRYPTED_KEY` to check the chain against operator-supplied trust roots and `arca rotation ENV ROOTS CURRENT NEXT` to check rollover overlap. Confirm anchor provenance, revocation and service grants independently. See the [CLI guide](../tools/arca-rs-cli/README.md).
 
 ### Homologación
 

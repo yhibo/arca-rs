@@ -4,17 +4,38 @@ The default test suite needs **no ARCA account, certificates, or network access 
 
 ## Prepare a checkout
 
-Use stable Rust for development. The SDK requires Rust 1.90.0. The optional SQLx package and full workspace builds require 1.94.0. Install a C toolchain, OpenSSL development headers and pkg-config. On Debian or Ubuntu, the packages are `build-essential`, `libssl-dev` and `pkg-config`.
+Use stable Rust for development. The SDK and [CLI](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md) require Rust 1.90.0 or newer, Cargo and the platform linker. Their default builds use RustCrypto with rustls for TLS and RustCrypto for WSAA signing. Neither a C compiler nor OpenSSL is required for these defaults. The optional SQLx package and full workspace builds require Rust 1.94.0 or newer.
+
+### Pick a provider
+
+The following switches apply to the development checkout. The [published SDK 0.1.0](https://github.com/yhibo/arca-rs/blob/v0.1.0/Cargo.toml) uses native TLS and OpenSSL and predates these switches and the CLI.
+
+| Build | TLS provider and WSAA signer | Additional prerequisites |
+|---|---|---|
+| Default or `--no-default-features` | RustCrypto | None for the provider |
+| `--features aws-lc-rs` | AWS-LC | Native C toolchain and the build tools for the target |
+| `--features openssl` | OpenSSL | OpenSSL development headers, libraries and package discovery |
+| Both or `--all-features` | OpenSSL takes precedence | Install both sets of native prerequisites |
+
+For native builds on Debian or Ubuntu, start with `build-essential`, `cmake`, `libssl-dev` and `pkg-config`. On macOS, use the Xcode command line tools, `cmake`, `openssl@3` and `pkg-config`. The workflow below includes all-feature checks. If you only need the default SDK and CLI, start with the first two test commands below.
+
+Cargo combines features across dependencies. Confirm the effective provider with `arca_rs::crypto_backend()` or `arca --version`. To exercise the providers separately, follow the [signing checks](docs/dependencies.md#choosing-a-cryptographic-provider). An all-feature pass alone exercises the OpenSSL choice. For TLS migration, review the [bundled trust roots](docs/dependencies.md#using-reqwest-in-the-same-application).
+
+### Fetch and test
 
 ```sh
 rustup toolchain install stable --profile minimal --component rustfmt,clippy
-rustup toolchain install 1.90.0 1.94.0 --profile minimal
 cargo +stable fetch --locked
+cargo +stable test --frozen -p arca-rs
+cargo +stable test --frozen -p arca-rs-cli
 ```
 
-The fetch step needs network access on a fresh machine. With dependencies and toolchains installed, run these checks from the repository root. `--frozen` keeps Cargo offline and preserves the checked-in lockfile.
+Run the commands from the repository root. The fetch step needs network access on a fresh machine. After fetching, `--frozen` keeps Cargo offline and preserves the checked-in lockfile. To try a local invoice, follow the [CLI demo](README.md#try-a-local-invoice-without-credentials).
+
+For the full checks, install the native prerequisites and the two minimum toolchains used by CI.
 
 ```sh
+rustup toolchain install 1.90.0 1.94.0 --profile minimal
 cargo +stable fmt --all -- --check
 cargo +stable check --frozen --workspace --all-targets
 cargo +stable clippy --frozen --workspace --all-targets --all-features -- -D warnings
@@ -28,7 +49,7 @@ cargo +1.90.0 check --frozen --workspace --exclude arca-rs-sqlx --all-targets --
 cargo +1.94.0 check --frozen -p arca-rs-sqlx --all-targets
 ```
 
-[CI](.github/workflows/ci.yml) also tests each feature in isolation. To reproduce one of these builds, substitute the feature you changed for `seti`.
+[CI](.github/workflows/ci.yml) also tests individual service features in isolation. To reproduce one of these builds, substitute the feature you changed for `seti`.
 
 ```sh
 cargo +stable test --frozen -p arca-rs --no-default-features --features seti
@@ -65,7 +86,7 @@ Use a disposable checkout for the next step. Run `cargo +stable generate-lockfil
 - Only crates.io is allowed for third-party packages. Review maintainers, provenance, release history, unsafe code, build scripts, native links, minimum Rust version and transitive cost. Prefer the smallest feature set consistent with safe, correct behavior. Review the impact on binary size and build time for changes to the HTTP, TLS or signing stack.
 - The license check covers the SDK and all dependencies, including development packages. It accepts expressions satisfiable with MIT, Apache-2.0 and Unicode-3.0. CI verifies that every dependency has a crates.io source. Review the [third-party notices and native-library terms](docs/third-party.md) separately before distribution.
 - CI rejects duplicate versions across all targets and features, including development dependencies, except for the [two WASI binding generations](docs/dependencies.md#workspace-changes). Keep this check enabled when updating the lockfile. Verify reports from cargo-machete against generated bindings and feature-gated uses before removing a dependency.
-- Check the actual linked OpenSSL version, distribution patch level and [upstream advisories](https://openssl-library.org/news/vulnerabilities/) independently of Cargo. CI refreshes Ubuntu packages before compilation and records installed versions. Runtime deployments need their own patch verification, including the platform certificate store.
+- For native providers, check the [resolved and linked versions](docs/dependencies.md#native-patch-verification), distribution patch level and upstream advisories. CI refreshes Ubuntu OpenSSL packages for native builds. Review the deployed artifacts separately. For every provider, update bundled trust roots and rebuild the application when those roots change.
 
 ## Review coverage
 
@@ -109,6 +130,6 @@ Keep each commit focused. Check `git diff --cached` for unrelated files and sens
 
 The root remains the default package. Run `cargo test -p arca-rs` for a consumer using defaults and `cargo test -p arca-rs --no-default-features` for WSAA and WSFEv1. A full workspace build can unify features requested by different members. Run `python3 .github/scripts/check_features.py` after fetching the locked graph. Only the root package selects the production environment, explicitly at runtime and gated by its Cargo feature. Workspace tests use anonymous local fixtures or throwaway local database instances.
 
-The standalone document crate precedes the SDK and PDF crate in release order. Any downstream adapter must use compatible published versions. The CLI stays private to the workspace. Run `cargo package --locked --workspace --exclude arca-rs-cli --all-features` to verify packaging as a group. Check package contents, signatures, docs, MSRV and all release checks before creating a release. Use a signed annotated `vX.Y.Z` tag for the root and `arca-rs-PACKAGE-vX.Y.Z` for an allowed sibling. Confirm ownership and configure Trusted Publishing separately for each new crate after its initial release. Release workflows use explicit package selection and never publish the entire workspace. No production call is part of a release.
+The standalone document crate precedes the SDK and PDF crate in release order. Any downstream adapter must use compatible published versions. Install the CLI from source with `cargo install --locked --path tools/arca-rs-cli`. It is excluded from registry publication. Run `cargo package --locked --workspace --exclude arca-rs-cli --all-features` to verify packaging as a group. Check package contents, signatures, docs, MSRV and all release checks before creating a release. Use a signed annotated `vX.Y.Z` tag for the root and `arca-rs-PACKAGE-vX.Y.Z` for an allowed sibling. Confirm ownership and configure Trusted Publishing separately for each new crate after its initial release. Release workflows use explicit package selection and never publish the entire workspace. No production call is part of a release.
 
 For the site, run `python3 .github/scripts/operation_index.py` in a staging copy of the checkout and prepare its final URL as in the Pages workflow. The index is generated solely from the public operation matrix. Do not put local captures or account data under `site/`.

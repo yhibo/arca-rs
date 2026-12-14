@@ -17,7 +17,7 @@ arca-rs-invoicing = { path = "../arca-rs/crates/arca-rs-invoicing" }
 arca-rs-pdf = { path = "../arca-rs/crates/arca-rs-pdf" }
 ```
 
-El SDK incluye WSAA y WSFEv1 aun con los valores predeterminados desactivados. `documents` agrega `Receipt::document`. Si solo imprimís desde autorizaciones de otro sistema, podés usar `arca-rs-documents` y `arca-rs-pdf` sin el SDK, TLS ni una base de datos. Cargo [unifica las features](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification) de las dependencias compartidas. Revisá el resultado con `cargo tree -e features -i arca-rs`.
+El SDK incluye WSAA y WSFEv1 aun con los valores predeterminados desactivados. `documents` agrega `Receipt::document`. Si solo imprimís desde autorizaciones de otro sistema, podés usar `arca-rs-documents` y `arca-rs-pdf` sin el SDK, TLS ni una base de datos. Cargo [unifica las features](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification) de las dependencias compartidas. Revisá el resultado con `cargo tree -e features -i arca-rs`. Esta versión de desarrollo usa RustCrypto por defecto. En la [selección del proveedor](dependencies.md#choosing-a-cryptographic-provider) para TLS y firma de WSAA, `openssl` tiene prioridad sobre `aws-lc-rs`.
 
 ## Recuperar una operación sectorial
 
@@ -63,7 +63,7 @@ cargo test --frozen -p arca-rs-invoicing --features specialized
 cargo test --frozen -p arca-rs-checks -p arca-rs-registry
 ```
 
-La [CLI](../tools/arca-rs-cli/README.es.md) también revisa PEM y PFX, genera solicitudes de certificado y procesa lotes de QR. Mantené las claves, los resultados y los comprobantes fuera del repositorio. Evitá grabar el contenido del QR en logs. El QR puede identificar a las partes y no distingue ambientes.
+La [CLI](../tools/arca-rs-cli/README.es.md) también revisa archivos PEM, genera solicitudes de certificado y procesa lotes de QR. Con la feature `openssl` se habilitan archivos PFX, verificación de cadenas y rotación. Mantené las claves, los resultados y los comprobantes fuera del repositorio. Evitá grabar el contenido del QR en logs. El QR puede identificar a las partes y no distingue ambientes.
 
 ## Qué prueba cada resultado
 

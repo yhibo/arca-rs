@@ -17,7 +17,7 @@ arca-rs-invoicing = { path = "../arca-rs/crates/arca-rs-invoicing" }
 arca-rs-pdf = { path = "../arca-rs/crates/arca-rs-pdf" }
 ```
 
-The SDK includes WSAA and WSFEv1 with defaults disabled. `documents` exposes `Receipt::document`. To print authorizations from another system, use `arca-rs-documents` and `arca-rs-pdf` on their own. They require neither the SDK nor TLS or a database. Cargo [unifies features](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification) of shared dependencies. Inspect the graph with `cargo tree -e features -i arca-rs`.
+The SDK includes WSAA and WSFEv1 with defaults disabled. `documents` exposes `Receipt::document`. To print authorizations from another system, use `arca-rs-documents` and `arca-rs-pdf` on their own. They require neither the SDK nor TLS or a database. Cargo [unifies features](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification) of shared dependencies. Inspect the graph with `cargo tree -e features -i arca-rs`. This checkout uses RustCrypto by default. The [provider selection](dependencies.md#choosing-a-cryptographic-provider) for TLS and WSAA signing gives `openssl` precedence over `aws-lc-rs`.
 
 ## Recover a sector operation
 
@@ -63,7 +63,7 @@ cargo test --frozen -p arca-rs-invoicing --features specialized
 cargo test --frozen -p arca-rs-checks -p arca-rs-registry
 ```
 
-The [CLI](../tools/arca-rs-cli/README.md) also checks PEM and PFX files, generates certificate requests and processes QR batches. Keep keys, output and receipts outside the repository. Avoid logging QR contents. They can identify the parties and omit the environment.
+The [CLI](../tools/arca-rs-cli/README.md) also checks PEM files, generates certificate requests and processes QR batches. Its `openssl` feature enables PFX, chain checks and rotation. Keep keys, output and receipts outside the repository. Avoid logging QR contents. They can identify the parties and omit the environment.
 
 ## What the evidence establishes
 

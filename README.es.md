@@ -17,7 +17,7 @@
 
 <div align="center">
 
-[English](README.md) | Español &nbsp; · &nbsp; <a href="https://arca.yhibo.dev/">Explorador de servicios</a> · [API](https://docs.rs/arca-rs/latest/arca_rs/) · [Operaciones](docs/coverage.md) · [Certificados](docs/security.md) · [Verificación](docs/verification.md) · [Fuentes](docs/sources.md)
+[English](README.md) | Español &nbsp; · &nbsp; <a href="https://arca.yhibo.dev/">Explorador de servicios</a> · [API](https://docs.rs/arca-rs/latest/arca_rs/) · [CLI](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md) · [Operaciones](docs/coverage.md) · [Certificados](docs/security.md) · [Verificación](docs/verification.md) · [Fuentes](docs/sources.md)
 
 </div>
 
@@ -27,10 +27,27 @@ El cliente se inicia en homologación, el ambiente de pruebas de ARCA. Las prueb
 
 ## Primeros pasos
 
-Necesitás Rust **1.90** o posterior, herramientas de compilación de C, las cabeceras de OpenSSL y `pkg-config`. Antes de compilar, verificá los [parches de seguridad de las bibliotecas nativas](docs/dependencies.md#native-patch-verification).
+Usá Rust **1.90** o posterior, Cargo y el enlazador de tu plataforma. Elegí la versión según lo que necesites.
 
-- **macOS** · Instalá las herramientas de línea de comandos de Xcode, `openssl@3` y `pkg-config`.
-- **Linux** · Consultá los [paquetes necesarios para Debian y Ubuntu](CONTRIBUTING.md#prepare-a-checkout).
+| Versión | Qué incluye | Requisitos |
+|---|---|---|
+| Código en desarrollo | SDK, CLI interactiva y paquetes del workspace | El SDK y la CLI usan RustCrypto con rustls por defecto. No requieren compilador de C ni OpenSSL. |
+| SDK publicado **0.1.0** | Biblioteca de Rust en crates.io | TLS nativo y OpenSSL. Consultá los [requisitos de compilación](CONTRIBUTING.md#prepare-a-checkout) y los [parches de las bibliotecas nativas](docs/dependencies.md#native-patch-verification). |
+
+### Probá una factura local sin credenciales
+
+Cloná el repositorio, instalá la CLI y calculá una factura C con el cliente y la plantilla de ejemplo. Una vez instalada, la demo funciona sin conexión.
+
+```sh
+git clone https://github.com/yhibo/arca-rs.git
+cd arca-rs
+cargo install --locked --path tools/arca-rs-cli
+arca --version
+arca init --demo
+arca invoice new --template Muestra --customer "Cliente de prueba"
+```
+
+El total debería ser **100.00 PES**. Verificá que `state` sea `draft` y `submitted` sea `false`. La demo selecciona el perfil local `Taller Demo`. El borrador deja libre el número. Ejecutá `arca` para abrir el asistente en castellano, presioná `F` para facturar o `F1` para ver la ayuda. La [guía de la CLI](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md) te muestra cómo guardar una simulación, imprimir un PDF de borrador y probar tu aplicación contra el servidor HTTP local. Los comprobantes de la demo no tienen validez fiscal.
 
 ### Agregá el SDK a tu aplicación
 
@@ -49,17 +66,13 @@ arca-rs = "0.1.0"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
-Si tu aplicación también usa reqwest con Rustls, [elegí explícitamente el motor TLS](docs/dependencies.md#using-reqwest-in-the-same-application) porque Cargo combina las opciones de ambas dependencias.
-
 ### Ejecutá los ejemplos desde el repositorio
 
-Cloná el repositorio para probar el SDK desde el código fuente o ejecutar los ejemplos incluidos. Las pruebas locales se ejecutan sin credenciales.
+Desde la raíz del repositorio, ejecutá `cargo test --locked` para probar el SDK con las opciones predeterminadas y sin credenciales. Para usar este código en tu aplicación, consultá la [integración local](docs/workspace.es.md).
 
-```sh
-git clone https://github.com/yhibo/arca-rs.git
-cd arca-rs
-cargo test --locked
-```
+**En desarrollo, TLS y la firma de WSAA** comparten una opción de compilación. Podés usar RustCrypto con rustls por defecto o agregar `--features aws-lc-rs` o `--features openssl` al compilar o instalar la CLI. Ambas opciones suman dependencias nativas. Si Cargo habilita las dos, tiene prioridad OpenSSL. Consultá `arca_rs::crypto_backend()` o `arca --version` para verificar la selección. La versión publicada 0.1.0 es anterior a estas opciones.
+
+Antes de migrar, revisá la [configuración de los proveedores](docs/dependencies.md#choosing-a-cryptographic-provider) y las [raíces de confianza](docs/dependencies.md#using-reqwest-in-the-same-application). El código en desarrollo incluye sus propias raíces, por lo que una raíz privada instalada solo en el sistema operativo no alcanza para establecer confianza.
 
 ### Consultá el estado de WSFE sin credenciales
 
@@ -123,7 +136,7 @@ Compartí clones del cliente solo si coinciden el ambiente, la CUIT representada
 | [`arca-rs-postgres`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.es.md) | Tickets cifrados de WSAA entre réplicas, permisos y escrituras condicionales. |
 | [`arca-rs-sqlx`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-sqlx/README.es.md) | Compartí tickets WSAA con un `PgPool` de SQLx. Requiere Rust 1.94 o superior. |
 | [`arca-rs-workflows`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-workflows/README.es.md) | Carta de porte, granos, remitos, SIRE, declaraciones y percepciones. Cotejo de bonos y caución. |
-| [`arca-rs-cli`](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md) | Selección de features, diagnóstico de certificados y recuperación por operación. Validación local de lotes para WSCDC con `checks`. |
+| [`arca-rs-cli`](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md) | Facturación interactiva, PDF, simulador HTTP, MCP de solo lectura, diagnóstico de certificados y recuperación. Validación local de lotes WSCDC con `checks` activada por defecto. |
 
 ```sh
 cargo run --locked -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13
@@ -154,6 +167,8 @@ En el [registro de fuentes](docs/sources.md) podés consultar la opción de Carg
 | `seti` | [Generación y consulta de VEP](https://docs.rs/arca-rs/latest/arca_rs/seti/struct.Client.html) con un JWT externo de WSAUTH, y consulta pública de estado sin credenciales | No |
 | `resilience` | Límites de tiempo y eventos en consultas SOAP. Solo las lecturas revisadas de WSFEv1 admiten reintentos automáticos | No |
 | `documents` | Datos QR de la factura C aprobada o conciliada, desde el workspace | No |
+| `aws-lc-rs` | AWS-LC para TLS y la firma de WSAA en el código en desarrollo | No |
+| `openssl` | OpenSSL para TLS y la firma de WSAA en el código en desarrollo. Tiene prioridad sobre AWS-LC | No |
 | `production` | Permite seleccionar explícitamente el ambiente de producción | No |
 
 Para usar solo WSAA y WSFEv1, configurá `default-features = false`. Activá las demás opciones según lo que necesites.
@@ -218,7 +233,7 @@ Validá por separado las reglas, los límites y los requisitos de acceso de cada
 
 ### Repetí las pruebas
 
-Ejecutá los comandos desde la raíz del repositorio. El workspace completo requiere Rust 1.94 por SQLx. Si usás Rust 1.90 a 1.93, agregá `--exclude arca-rs-sqlx` a los dos comandos con `--workspace`.
+Ejecutá los comandos desde la raíz del repositorio. El workspace completo requiere Rust 1.94 por SQLx. Para compilar con `--all-features` también necesitás las [herramientas nativas](CONTRIBUTING.md#prepare-a-checkout). Si usás Rust 1.90 a 1.93, agregá `--exclude arca-rs-sqlx` a los dos comandos con `--workspace`.
 
 ```sh
 cargo test --workspace --all-features
