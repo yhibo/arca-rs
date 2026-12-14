@@ -56,6 +56,7 @@
       <a class="brand" href="./"><img src="../assets/logo.svg" alt="" width="38" height="38">arca-rs</a>
       <a class="release" href="https://github.com/yhibo/arca-rs/releases/tag/v0.1.0">v0.1.0</a>
       <nav aria-label="Main navigation">
+        <a class="wide" href="#cli">CLI</a>
         <a class="wide" href="#services">Services</a>
         <a class="wide" href="#operations">Operations</a>
         <a class="wide" href="#workspace">Workspace</a>
@@ -113,6 +114,76 @@ tokio = { version = <span class="str">"1"</span>, features = [
       </div>
       <div class="horizon" aria-hidden="true"></div>
     </div>
+  <section class="inner cli-tour" id="cli" aria-labelledby="cli-title">
+    <div class="cli-index">
+      <h2 id="cli-title">From terminal to PDF</h2>
+      <p>Prepare a class C invoice with the arca-rs CLI. This demo uses fictional data. The browser runs no commands and sends nothing to ARCA.</p>
+      <div id="cli-steps" hidden aria-label="Demo steps">
+        <button type="button" id="cli-tab-1" aria-controls="cli-step-1"><span aria-hidden="true">01</span><span class="cli-wide">Install the CLI</span><span class="cli-short">Setup</span></button>
+        <button type="button" id="cli-tab-2" aria-controls="cli-step-2"><span aria-hidden="true">02</span><span class="cli-wide">Review the draft</span><span class="cli-short">Draft</span></button>
+        <button type="button" id="cli-tab-3" aria-controls="cli-step-3"><span aria-hidden="true">03</span><span class="cli-wide">Save in the sandbox</span><span class="cli-short">Save</span></button>
+        <button type="button" id="cli-tab-4" aria-controls="cli-step-4"><span aria-hidden="true">04</span><span class="cli-wide">Create the PDF</span><span class="cli-short">PDF</span></button>
+      </div>
+      <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md">CLI guide ↗</a>
+    </div>
+    <div class="cli-window">
+      <div class="cli-bar"><span aria-hidden="true">›_</span> arca <span> / sandbox</span><strong>Local simulation</strong></div>
+      <div class="cli-screen">
+        <div class="cli-step" id="cli-step-1">
+          <h3>Install the CLI</h3>
+          <div class="cli-command"><span aria-hidden="true">$</span><code>cargo install --locked --path tools/arca-rs-cli</code><button type="button" hidden aria-label="Copy cargo install --locked --path tools/arca-rs-cli">Copy</button></div>
+          <div class="cli-command"><span aria-hidden="true">$</span><code>arca init --demo</code><button type="button" hidden aria-label="Copy arca init --demo">Copy</button></div>
+          <div class="cli-command"><span aria-hidden="true">$</span><code>arca</code><button type="button" hidden aria-label="Copy arca">Copy</button></div>
+          <div class="cli-ready"><span>Active profile</span><strong>Taller Demo</strong><span>PV 0001 / Class C</span></div>
+          <p>Install the CLI from the repository root and create the practice profile. Run <code>arca</code> to open the assistant or continue with the commands.</p>
+        </div>
+        <div class="cli-step" id="cli-step-2">
+          <h3>Review the draft</h3>
+          <div class="cli-command"><span aria-hidden="true">$</span><code>arca invoice example C &gt; factura.json</code><button type="button" hidden aria-label="Copy arca invoice example C &gt; factura.json">Copy</button></div>
+          <div class="cli-command"><span aria-hidden="true">$</span><code>arca invoice create factura.json</code><button type="button" hidden aria-label="Copy arca invoice create factura.json">Copy</button></div>
+          <div class="cli-result"><strong>Invoice C</strong><span>Draft</span><span>1 × Muestra</span><span>100.00 PES</span><span>Total</span><strong>100.00 PES</strong></div>
+          <p>Use a private directory with no existing <code>factura.json</code>. The first command writes the sample and the second calculates its total.</p>
+        </div>
+        <div class="cli-step" id="cli-step-3">
+          <h3>Save in the sandbox</h3>
+          <div class="cli-command"><span aria-hidden="true">$</span><code>arca invoice create factura.json --confirm</code></div>
+          <div class="cli-command"><span aria-hidden="true">$</span><code>arca invoice list</code><button type="button" hidden aria-label="Copy arca invoice list">Copy</button></div>
+          <div class="cli-result"><strong>0001-00000001</strong><span>Simulation</span><span>Cliente de prueba</span><span>100.00 PES</span></div>
+          <p>Check that <strong>Taller Demo</strong> is active in the sandbox. Confirm once, then find the local reference in the list.</p>
+        </div>
+        <div class="cli-step" id="cli-step-4">
+          <h3>Create the PDF</h3>
+          <div class="cli-command"><span aria-hidden="true">$</span><code>arca invoice pdf 0001-00000001 --output prueba.pdf</code><button type="button" hidden aria-label="Copy arca invoice pdf 0001-00000001 --output prueba.pdf">Copy</button></div>
+          <div class="cli-paper"><div><strong>Invoice C</strong><span>0001-00000001</span></div><div><span>1 × Muestra</span><strong>100.00 PES</strong></div><div>No fiscal validity</div></div>
+          <p>Use the reference from the previous step. In a fresh profile, the first document in this example uses the number shown above.</p>
+        </div>
+      </div>
+      <div class="cli-actions" hidden>
+        <span id="cli-progress" role="status"></span>
+        <button type="button" id="cli-back" aria-label="Previous step">←</button>
+        <button type="button" id="cli-next">Next →</button>
+      </div>
+    </div>
+    <div class="cli-info">
+      <div class="cli-build">
+        <p><strong>Development version.</strong> The default SDK and CLI builds from <a href="https://github.com/yhibo/arca-rs">source</a> use the Rust toolchain and system linker without OpenSSL or a C compiler. The <a href="#guide">published 0.1.0 release</a> has different requirements.</p>
+        <p>The development SDK uses pure Rust for TLS and WSAA by default. Select <code>openssl</code> or <code>aws-lc-rs</code> with Cargo. When both features are enabled, <code>openssl</code> takes precedence.</p>
+      </div>
+      <details>
+        <summary>More commands <span aria-hidden="true">+</span></summary>
+        <dl>
+        <div><dt><code>arca logs --follow</code></dt><dd>Follow activity in the terminal.</dd></div>
+        <div><dt><code>arca sandbox start</code></dt><dd>Start the local simulator.</dd></div>
+        <div><dt><code>arca health</code></dt><dd>Check WSFE in homologation.</dd></div>
+        <div><dt><code>arca health --all</code></dt><dd>Check all five services in parallel.</dd></div>
+        <div><dt><code>arca taxpayer lookup self</code></dt><dd>Look up your own registration in homologation.</dd></div>
+        <div><dt><code>arca mcp serve</code></dt><dd>Connect an assistant to the local catalog and validator without account access.</dd></div>
+        <div><dt><code>arca desktop create Arca</code></dt><dd>Create a shortcut to the terminal assistant in a new folder.</dd></div>
+        <div><dt><code>arca services</code></dt><dd>Explore the service catalog.</dd></div>
+        </dl>
+      </details>
+    </div>
+  </section>
   <section class="inner directory" id="services" aria-labelledby="directory-title">
     <div class="section-head">
       <h2 id="directory-title">Explore all 65 services</h2>
@@ -316,7 +387,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
     <div class="inner questions">
       <div>
         <h2 id="guide-title">Integration guide</h2>
-        <p>Install Rust 1.90 or later, a C compiler, OpenSSL headers and <code>pkg-config</code>. Use <code>arca-rs</code> in Cargo and <code>arca_rs</code> in your Rust code.</p>
+        <p>The 0.1.0 release on crates.io requires Rust 1.90 or later, a C compiler, OpenSSL headers and <code>pkg-config</code>. Use <code>arca-rs</code> in Cargo and <code>arca_rs</code> in your Rust code.</p>
         <a href="https://docs.rs/arca-rs/0.1.0/arca_rs/">API reference <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
       </div>
       <div class="answers">

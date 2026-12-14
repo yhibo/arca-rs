@@ -2,7 +2,7 @@
 
 > Independent async Rust SDK for Argentina's ARCA web services (formerly AFIP). The Cargo package is arca-rs and the Rust import is arca_rs.
 
-Version 0.1.0 supports Rust 1.90+ and is licensed under MIT OR Apache-2.0. Install with cargo add arca-rs. The examples use Tokio. A C toolchain, OpenSSL headers and pkg-config are required.
+Version 0.1.0 supports Rust 1.90+ and is licensed under MIT OR Apache-2.0. Install with cargo add arca-rs. The examples use Tokio. The 0.1.0 release on crates.io requires a C toolchain, OpenSSL headers and pkg-config.
 
 ## Guía y API
 
@@ -37,6 +37,9 @@ The default environment is homologación. Production requires the production fea
 - [Workspace en desarrollo](__BASE_URL__/#workspace) and [development packages](__BASE_URL__/en/#workspace) describe tools outside the published 0.1.0 release.
 
 ## Development checkout
+
+- Development SDK TLS and WSAA use pure Rust by default. Optional Cargo features select `openssl` or `aws-lc-rs`. If both are enabled, `openssl` takes precedence.
+- [CLI en español](__BASE_URL__/#cli) and [English CLI guide](__BASE_URL__/en/#cli) walk through a fictional invoice and local PDF. Default SDK and CLI builds from the development checkout require the Rust toolchain and system linker without OpenSSL or a C compiler. Run `cargo install --locked --path tools/arca-rs-cli` from the repository root. Use `arca init --demo` and then `arca` for local simulation. This CLI is separate from the published SDK 0.1.0. The web demo never runs commands or submits invoices.
 
 - [Alta y permisos](https://github.com/yhibo/arca-rs/blob/main/docs/enrollment.es.md) and [enrollment and delegation](https://github.com/yhibo/arca-rs/blob/main/docs/enrollment.md) explain local certificate checks, issuer setup and the access required for each environment.
 - [Regímenes especiales](https://github.com/yhibo/arca-rs/blob/main/docs/regimes.es.md) and [special regimes](https://github.com/yhibo/arca-rs/blob/main/docs/regimes.md) cover historical reprints and voucher codes.

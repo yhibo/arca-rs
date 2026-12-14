@@ -6,6 +6,26 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 
+CLI_COMMANDS = [
+    "cargo install --locked --path tools/arca-rs-cli",
+    "arca init --demo",
+    "arca",
+    "arca invoice example C > factura.json",
+    "arca invoice create factura.json",
+    "arca invoice create factura.json --confirm",
+    "arca invoice list",
+    "arca invoice pdf 0001-00000001 --output prueba.pdf",
+    "arca logs --follow",
+    "arca sandbox start",
+    "arca health",
+    "arca health --all",
+    "arca taxpayer lookup self",
+    "arca mcp serve",
+    "arca desktop create Arca",
+    "arca services",
+]
+
+
 def check(actual, expected, field):
     if actual != expected:
         raise SystemExit(f"{field} expected {expected!r}, got {actual!r}")
@@ -32,13 +52,40 @@ class Guide(HTMLParser):
         self.remaining = services.copy()
         self.links = []
         self.in_catalog = False
+        self.in_cli = False
+        self.cli_steps = []
+        self.cli_targets = []
+        self.cli_commands = []
+        self.command_parent = False
+        self.in_command = False
+        self.cli_text = []
         self.row = None
         self.feed(path.read_text())
         self.close()
         check(sorted(self.remaining), [], f"{path} missing services")
+        steps = [f"cli-step-{number}" for number in range(1, 5)]
+        check(self.cli_steps, steps, f"{path} static CLI steps")
+        check(self.cli_targets, steps, f"{path} CLI controls")
+        check(self.cli_commands, CLI_COMMANDS, f"{path} CLI command sequence")
+        for term in ("Rust", "TLS", "WSAA", "openssl", "aws-lc-rs", "0.1.0", "100.00 PES"):
+            check(term in "".join(self.cli_text), True, f"{path} CLI context {term}")
 
     def handle_starttag(self, tag, attrs):
         attr = dict(attrs)
+        if tag == "section":
+            self.in_cli = attr.get("id") == "cli"
+        if self.in_cli:
+            if attr.get("class") == "cli-step":
+                check("hidden" in attr, False, f"{self.path} CLI fallback")
+                self.cli_steps.append(attr["id"])
+            if tag == "button" and "aria-controls" in attr:
+                self.cli_targets.append(attr["aria-controls"])
+            if attr.get("class") == "cli-command" or tag == "dt":
+                self.command_parent = True
+            if self.command_parent and tag == "code":
+                self.command_parent = False
+                self.in_command = True
+                self.cli_commands.append("")
         if tag == "link" and attr.get("rel") in ("canonical", "alternate"):
             self.links.append((attr["rel"], attr.get("hreflang", ""), attr["href"]))
         if tag == "table":
@@ -52,10 +99,18 @@ class Guide(HTMLParser):
             self.row.append("")
 
     def handle_data(self, data):
+        if self.in_cli:
+            self.cli_text.append(data)
+            if self.in_command:
+                self.cli_commands[-1] += data
         if self.row and data.strip():
             self.row[-1] += data.strip()
 
     def handle_endtag(self, tag):
+        if tag == "section":
+            self.in_cli = False
+        if tag == "code":
+            self.in_command = False
         if tag == "table":
             self.in_catalog = False
         if tag == "tr" and self.row is not None:

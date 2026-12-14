@@ -62,10 +62,38 @@ frame.onload = async () => {
       check(demos[0].querySelector("code").textContent.includes("--locked"), "command");
     }
     await doc.fonts.ready;
+    const steps = [...doc.querySelectorAll("#cli-steps [role=tab]")];
+    check(steps.length === 4, "CLI selector");
+    const selected = i => {
+      const panels = doc.querySelectorAll(".cli-step:not([hidden])");
+      check(panels.length === 1 && steps[i].getAttribute("aria-controls") === panels[0].id, "CLI panel");
+      check(panels[0].getAttribute("aria-labelledby") === steps[i].id, "CLI label");
+      check(steps.every((tab, j) => tab.tabIndex === (i === j ? 0 : -1)
+        && tab.getAttribute("aria-selected") === String(i === j)), "CLI tab stops");
+    };
+    selected(0);
+    steps[0].focus();
+    for (const [key, index] of [["ArrowRight",1],["End",3],["ArrowDown",0],["ArrowLeft",3],["Home",0]]) {
+      doc.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key, bubbles:true}));
+      selected(index);
+      check(doc.activeElement === steps[index], "CLI keyboard focus");
+    }
+    find("#cli-next").click();
+    selected(1);
+    find("#cli-back").click();
+    selected(0);
+    check(find("#cli-back").disabled, "CLI start");
+    steps[3].click();
+    find("#cli-next").click();
+    selected(0);
     for (const width of [320,390,768,960,1280]) {
       frame.width = width;
       await tick();
-      check(doc.documentElement.scrollWidth === doc.documentElement.clientWidth, "overflow " + width);
+      for (const [i, step] of steps.entries()) {
+        step.click();
+        selected(i);
+        check(doc.documentElement.scrollWidth === doc.documentElement.clientWidth, "overflow " + width);
+      }
     }
     document.body.textContent = "guide-ok";
   } catch (error) {
@@ -97,7 +125,7 @@ def main():
                             f"--user-data-dir={root / 'profile'}", "--virtual-time-budget=8000",
                             "--dump-dom", f"http://127.0.0.1:{server.server_port}/probe.html?{lang}",
                         ],
-                        capture_output=True, timeout=60, check=True, text=True,
+                        capture_output=True, timeout=105, check=True, text=True,
                     )
                     if "<body>guide-ok</body>" not in result.stdout:
                         raise SystemExit(f"Browser checks failed for {lang}: {result.stdout[:300]}")

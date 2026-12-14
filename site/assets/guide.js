@@ -189,7 +189,7 @@ function showOperations(index) {
   const size = 5;
   let start = 0;
   const language = document.querySelector("a.language");
-  const otherLanguage = language.getAttribute("href");
+  const otherLanguage = language.getAttribute("href").split("#")[0];
   const clear = byId("op-clear");
   const route = (service, method) => "#operations/" + service + "/" + encodeURIComponent(method);
   let exact;
@@ -325,3 +325,64 @@ if ("IntersectionObserver" in window && !location.hash.startsWith("#operations/"
 } else {
   loadOperations();
 }
+
+// Local walkthrough. Every command and illustration is readable without JS.
+function terminalTour() {
+  const selector = byId("cli-steps");
+  const steps = [...selector.querySelectorAll("button")];
+  const panes = steps.map((button) => byId(button.getAttribute("aria-controls")));
+  const previous = byId("cli-back");
+  const next = byId("cli-next");
+  const language = document.querySelector("a.language");
+  let selected = 0;
+  function show(index) {
+    selected = (index + steps.length) % steps.length;
+    for (const [i, tab] of steps.entries()) {
+      tab.setAttribute("aria-selected", String(i === selected));
+      tab.tabIndex = i === selected ? 0 : -1;
+      panes[i].hidden = i !== selected;
+    }
+    previous.disabled = selected === 0;
+    next.textContent = selected === steps.length - 1
+      ? (es ? "Reiniciar ↺" : "Restart ↺") : (es ? "Siguiente →" : "Next →");
+    byId("cli-progress").textContent = es
+      ? `Paso ${selected + 1} de ${steps.length}` : `Step ${selected + 1} of ${steps.length}`;
+  }
+  selector.setAttribute("role", "tablist");
+  const direction = matchMedia("(max-width: 920px)");
+  const orient = () => selector.setAttribute("aria-orientation", direction.matches ? "horizontal" : "vertical");
+  orient();
+  direction.addEventListener("change", orient);
+  for (const [i, button] of steps.entries()) {
+    button.setAttribute("role", "tab");
+    panes[i].setAttribute("role", "tabpanel");
+    panes[i].setAttribute("aria-labelledby", button.id);
+    panes[i].tabIndex = 0;
+    button.addEventListener("click", () => show(i));
+    button.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const targets = {ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: steps.length - 1};
+      if (!Object.hasOwn(targets, event.key)) return;
+      event.preventDefault();
+      show(targets[event.key]);
+      steps[selected].focus();
+    });
+  }
+  for (const button of document.querySelectorAll(".cli-command button")) {
+    enableCopy(button, () => button.previousElementSibling, true);
+  }
+  previous.addEventListener("click", () => {
+    show(selected - 1);
+    if (previous.disabled) next.focus({preventScroll: true});
+  });
+  next.addEventListener("click", () => show(selected + 1));
+  function follow() {
+    if (location.hash === "#cli") language.hash = "#cli";
+    else if (language.hash === "#cli") language.hash = "";
+  }
+  window.addEventListener("hashchange", follow);
+  follow();
+  show(0);
+  selector.hidden = previous.parentElement.hidden = false;
+}
+terminalTour();
