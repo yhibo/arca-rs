@@ -492,6 +492,9 @@ fn execute(args: &[&str], machine: bool) -> Result<()> {
         ),
         ["--help" | "-h" | "help"] => present::help("", machine),
         ["help", name] | [name, "-h" | "--help"] => present::help(name, machine),
+        ["completions", "install", shell, dir] => {
+            present::output(completion::install(shell, dir)?, machine)
+        }
         ["completions", shell] => present::completions(shell),
         ["logs", tail @ ..] => present::logs(tail, machine),
         ["sandbox", "start", opts @ ..] => bridge::serve(opts, machine),
