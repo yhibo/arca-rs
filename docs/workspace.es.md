@@ -19,6 +19,10 @@ arca-rs-pdf = { path = "../arca-rs/crates/arca-rs-pdf" }
 
 El SDK incluye WSAA y WSFEv1 aun con los valores predeterminados desactivados. `documents` agrega `Receipt::document`. Si solo imprimís desde autorizaciones de otro sistema, podés usar `arca-rs-documents` y `arca-rs-pdf` sin el SDK, TLS ni una base de datos. Cargo [unifica las features](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification) de las dependencias compartidas. Revisá el resultado con `cargo tree -e features -i arca-rs`.
 
+## Recuperar una operación sectorial
+
+[arca-rs-workflows](../crates/arca-rs-workflows/README.es.md) prepara consultas tipadas y verifica datos de una operación previa. Activá `agriculture`, `tax` o `invoicing` según el servicio. Sin features, `Change` controla el ámbito y la revisión de una operación pendiente en memoria. Persistí el estado en tu aplicación antes del envío. Ante una respuesta ausente, corroborá por consulta o dejá el caso pendiente.
+
 ## De la venta al comprobante
 
 1. **Identificá al receptor.** [Padrón](../crates/arca-rs-registry/README.es.md) distingue coincidencias, registros ausentes y resultados parciales. Si hay candidatos múltiples o evidencia de IVA insuficiente, pedí una decisión al sistema que conoce al cliente.
@@ -26,7 +30,7 @@ El SDK incluye WSAA y WSFEv1 aun con los valores predeterminados desactivados. `
 3. **Reservá y guardá.** Serializá la numeración por ambiente, emisor, punto de venta y tipo. Persistí una clave de operación, el número y la solicitud antes del envío. Consultar el último comprobante por sí solo deja abierta una carrera entre procesos. El [adaptador PostgreSQL](../crates/arca-rs-postgres/README.es.md) comparte tickets de WSAA. La reserva de numeración pertenece al sistema de ventas.
 4. **Conciliá.** Ante una desconexión posterior al envío, conservá el estado incierto y consultá el número reservado. Compará los datos originales. Un conflicto requiere revisión. Para `InvoiceC` guardá el recibo aprobado o conciliado antes de llamar a `receipt.document()?`.
 5. **Imprimí o reimprimí.** El [documento](../crates/arca-rs-documents/README.es.md) conserva los datos necesarios para el QR. El [generador de PDF](../crates/arca-rs-pdf/README.es.md) acepta datos adicionales de presentación. Guardá por separado el ambiente, la versión de la plantilla y los datos comerciales. Si falla el archivo, repetí solo la generación del archivo.
-6. **Constatá cuando corresponda.** [WSCDC](../crates/arca-rs-checks/README.es.md) permite preparar una consulta en pesos desde un documento con CAE o CAEA, o ingresar datos de CAI. La lectura local del QR comprueba la estructura. Para consultar el servicio se requiere una llamada explícita y permisos. Una respuesta cuyo contenido difiere del pedido queda sin confirmar.
+6. **Constatá cuando corresponda.** [WSCDC](../crates/arca-rs-checks/README.es.md) permite preparar una consulta en pesos desde un documento con CAE o CAEA, o ingresar datos de CAI. La lectura local del QR comprueba la estructura. Para consultar el servicio se requiere una llamada explícita y permisos. Una respuesta cuyo contenido difiere del pedido queda sin confirmar. Para CAE y CAEA en divisas hay un constructor optativo con verificación local del importe original. Falta corroborar el criterio en homologación.
 
 ## Recorrido reproducible
 

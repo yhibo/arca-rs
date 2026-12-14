@@ -115,11 +115,12 @@ Compartí clones del cliente solo si coinciden el ambiente, la CUIT representada
 |---|---|
 | [`arca-rs-invoicing`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.es.md) | Borradores A/B/C y notas, IVA por alícuota, lotes, CAEA y cálculos exactos. Preparación opcional de MTXCA, E, T y crédito MiPyME con `specialized`. |
 | [`arca-rs-registry`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-registry/README.es.md) | Búsqueda por documento y padrón, respuestas parciales e inferencia de IVA con evidencia. |
-| [`arca-rs-checks`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.es.md) | Constatación en pesos de CAE, CAEA y CAI con validación de la respuesta WSCDC. |
+| [`arca-rs-checks`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.es.md) | Constatación de CAE, CAEA y CAI en pesos. Importe original optativo en divisas para CAE y CAEA, probado localmente. |
 | [`arca-rs-documents`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.es.md) | Datos de autorización y QR v1 de ARCA, codificación y lectura sin conexión. |
 | [`arca-rs-pdf`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/README.es.md) | PDF A4 y tickets térmicos de 58 y 80 mm con copias y control de totales. |
 | [`arca-rs-postgres`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.es.md) | Tickets cifrados de WSAA entre réplicas, permisos y escrituras condicionales. |
 | [`arca-rs-sqlx`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-sqlx/README.es.md) | Compartí tickets WSAA con un `PgPool` de SQLx. Requiere Rust 1.94 o superior. |
+| [`arca-rs-workflows`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-workflows/README.es.md) | Consultas de recuperación para agro, SIRE, bonos y caución con controles locales por régimen. |
 | [`arca-rs-cli`](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md) | Selección de features, evidencia por operación y diagnóstico de certificados. |
 
 ```sh

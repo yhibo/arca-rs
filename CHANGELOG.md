@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Keep the root package and existing default features. Add optional `documents` conversion from both approval and recovery of a Factura C.
+- Add explicit original-currency CAE and CAEA checks while keeping the default in pesos. Add offline service and delegation plans, document templates and local reprint checks.
+- Add optional recovery queries for transport, grain and settlement records, local C2005 checks, and scoped reconciliation for uncertain outcomes.
+- Report ticket source and acquisition time in opt-in read telemetry. Extend the offline CLI with explicit trust roots and certificate rollover checks.
 - Add a separate SQLx PostgreSQL adapter with verified network transport, the shared WSAA migration and a dedicated Rust 1.94 compatibility check.
 - Add separate workspace packages for QR payloads, print layouts, WSFE drafts and batches, optional MTXCA, export, tourism and MiPyME credit workflows, registry lookups, WSCDC checks and PostgreSQL ticket sharing. See [the workspace guide](docs/workspace.md).
 - Add an offline CLI for service selection, QR batches from JSON, URLs or a bounded local CSV profile, and certificate preflight. The bilingual site can search the operation matrix by method, effect and evidence.

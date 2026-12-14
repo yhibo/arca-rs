@@ -19,6 +19,10 @@ arca-rs-pdf = { path = "../arca-rs/crates/arca-rs-pdf" }
 
 The SDK includes WSAA and WSFEv1 with defaults disabled. `documents` exposes `Receipt::document`. To print authorizations from another system, use `arca-rs-documents` and `arca-rs-pdf` on their own. They require neither the SDK nor TLS or a database. Cargo [unifies features](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification) of shared dependencies. Inspect the graph with `cargo tree -e features -i arca-rs`.
 
+## Recover a sector operation
+
+[arca-rs-workflows](../crates/arca-rs-workflows/README.md) prepares typed reads and compares a previous operation. Enable `agriculture`, `tax` or `invoicing` by service. Without features, `Change` checks the scope and revision of one pending operation in memory. Persist state in your application before sending. After a lost response, reconcile by query or leave the case pending.
+
 ## From sale to receipt
 
 1. **Identify the recipient.** The [registry adapter](../crates/arca-rs-registry/README.md) reports matches, missing records and partial responses. Leave ambiguous identities or insufficient VAT evidence for the application that knows the customer to resolve.
@@ -26,7 +30,7 @@ The SDK includes WSAA and WSFEv1 with defaults disabled. `documents` exposes `Re
 3. **Reserve and persist.** Serialize numbering by environment, issuer, point of sale and voucher type. Persist an operation key, the number and the request before sending it. Reading the latest number alone exposes a race between processes. The [PostgreSQL adapter](../crates/arca-rs-postgres/README.md) shares WSAA tickets. The sales system owns number reservations.
 4. **Reconcile.** If the connection drops after submission, retain the uncertain state and query the reserved number. Compare the original fields. A conflict needs review. With `InvoiceC`, persist the approved or reconciled receipt before calling `receipt.document()?`.
 5. **Print or reprint.** The [document](../crates/arca-rs-documents/README.md) holds the QR data. The [PDF renderer](../crates/arca-rs-pdf/README.md) accepts additional presentation data. Save the environment, template version and commercial data separately. On file generation failure, retry only the rendering step.
-6. **Check a voucher where appropriate.** [WSCDC](../crates/arca-rs-checks/README.md) accepts a check in pesos prepared from a CAE or CAEA document or manual CAI data. Local QR decoding verifies structure. Querying the service requires an explicit call and permissions. Replies that disagree with the request remain unconfirmed.
+6. **Check a voucher where appropriate.** [WSCDC](../crates/arca-rs-checks/README.md) accepts a check in pesos prepared from a CAE or CAEA document or manual CAI data. Local QR decoding verifies structure. Querying the service requires an explicit call and permissions. Replies that disagree with the request remain unconfirmed. CAE and CAEA in foreign currencies have an opt-in constructor with local checks of the original amount. Sandbox acceptance remains unconfirmed.
 
 ## Reproducible walkthrough
 

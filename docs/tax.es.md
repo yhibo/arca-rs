@@ -9,6 +9,8 @@ Activá **`tax`** para los 13 servicios SOAP de esta guía, **`seti`** para los 
 arca-rs = { version = "0.1", default-features = false, features = ["tax", "seti", "invoicing"] }
 ```
 
+Para preparar consultas de recuperación desde registros originales usá [arca-rs-workflows](../crates/arca-rs-workflows/README.es.md) con la feature `tax`.
+
 ## Qué se probó
 
 | Alcance | Contratos locales | Evidencia de homologación de la versión 0.1.0 |

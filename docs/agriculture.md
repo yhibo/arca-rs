@@ -9,6 +9,8 @@ Choose a waybill, settlement, tobacco or delivery note query and open its XML ex
 arca-rs = { version = "0.1", default-features = false, features = ["agriculture"] }
 ```
 
+To prepare recovery queries from original records, use [arca-rs-workflows](../crates/arca-rs-workflows/README.md) with the feature `agriculture`.
+
 ## What was verified
 
 | Environment | Evidence in the [0.1.0 verification report](verification.md) |

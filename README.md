@@ -115,11 +115,12 @@ Share a client by cloning it within one environment, represented CUIT and identi
 |---|---|
 | [`arca-rs-invoicing`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.md) | A/B/C drafts and notes, VAT by rate, batches, CAEA and exact arithmetic. Optional MTXCA, E, T and MiPyME credit preparation via `specialized`. |
 | [`arca-rs-registry`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-registry/README.md) | Document and registry lookup, partial responses and evidence-based VAT inference. |
-| [`arca-rs-checks`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.md) | CAE, CAEA and CAI checks in pesos with WSCDC response matching. |
+| [`arca-rs-checks`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.md) | WSCDC checks in pesos for CAE, CAEA and CAI. Optional original foreign amounts for CAE and CAEA, tested locally. |
 | [`arca-rs-documents`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.md) | Offline authorization data and ARCA QR v1 encoding and decoding. |
 | [`arca-rs-pdf`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/README.md) | A4 PDFs and 58 or 80 mm receipts with labelled copies and total checks. |
 | [`arca-rs-postgres`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.md) | Encrypted WSAA tickets shared across replicas with grants and conditional writes. |
 | [`arca-rs-sqlx`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-sqlx/README.md) | Share WSAA tickets using a SQLx `PgPool`. Requires Rust 1.94 or later. |
+| [`arca-rs-workflows`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-workflows/README.md) | Local checks and recovery queries for agriculture, SIRE, fiscal bonds and surety insurance. |
 | [`arca-rs-cli`](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md) | Feature selection, evidence by operation and certificate preflight. |
 
 ```sh

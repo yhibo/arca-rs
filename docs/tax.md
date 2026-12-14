@@ -9,6 +9,8 @@ Use **`tax`** for the 13 SOAP services in this guide, **`seti`** for REST paymen
 arca-rs = { version = "0.1", default-features = false, features = ["tax", "seti", "invoicing"] }
 ```
 
+To prepare recovery queries from original records, use [arca-rs-workflows](../crates/arca-rs-workflows/README.md) with the feature `tax`.
+
 ## What has been tested
 
 | Scope | Local contracts | Homologación evidence for 0.1.0 |

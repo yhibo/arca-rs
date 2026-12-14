@@ -9,6 +9,8 @@ Elegí una consulta de carta de porte, liquidación, tabaco o remito y abrí su 
 arca-rs = { version = "0.1", default-features = false, features = ["agriculture"] }
 ```
 
+Para preparar consultas de recuperación desde registros originales usá [arca-rs-workflows](../crates/arca-rs-workflows/README.es.md) con la feature `agriculture`.
+
 ## Qué se verificó
 
 | Entorno | Evidencia del [informe de la versión 0.1.0](verification.md) |
