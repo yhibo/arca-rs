@@ -20,9 +20,9 @@ todo = "deny"
 unimplemented = "deny"
 
 [dependencies]
-arca-rs = { path = "../..", default-features = false }
-arca-rs-documents = { path = "../../crates/arca-rs-documents" }
-arca-rs-pdf = { path = "../../crates/arca-rs-pdf" }
+arca-rs = { version = "0.1", path = "../..", default-features = false }
+arca-rs-documents = { version = "0.1", path = "../../crates/arca-rs-documents" }
+arca-rs-pdf = { version = "0.1", path = "../../crates/arca-rs-pdf" }
 openssl = "0.10.82"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0.157"
