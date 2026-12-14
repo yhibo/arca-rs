@@ -374,7 +374,7 @@ impl Home {
             .map(|p| p.invoices.len())
             .sum::<usize>();
         Ok(
-            json!({"title":"Almacenamiento local","profiles":self.state.profiles.len(),"invoices":count,
+            json!({"title":"Almacenamiento local","profiles":self.state.profiles.len(),"invoice_count":count,
             "workspace_bytes":bytes,"workspace_limit":LIMIT,"backups":backups.len(),"backup_bytes":saved,
             "message":"ARCA_HOME o ~/.arca. Las copias y los datos del espacio son privados. La clave de tickets se guarda por separado."}),
         )

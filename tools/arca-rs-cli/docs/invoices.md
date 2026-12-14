@@ -87,7 +87,7 @@ The B example yields a net of 200.00, VAT of 42.00 and a total of 242.00 pesos. 
 | C | 11 | 12 | 13 | 15 | 211 |
 
 - Every line includes `description`, a positive `unit_price` and `vat`. The optional positive integer `quantity` defaults to 1. A and B use **net** unit prices. VAT is grouped by rate. Supply one of the strings `0`, `2.5`, `5`, `10.5`, `21`, `27`, `exempt` or `non_taxable` in `vat`. For C use `class_c`. Zero-rated, exempt and outside-scope transactions are distinct.
-- Domestic transactions use Argentine pesos. WSFE receives totals. Line descriptions remain local and appear in the PDF. The CLI limits a request to 256 lines and 32 originals. Printed text supports printable ASCII and Latin-1 characters. Use at most 120 UTF-8 bytes for `issuer_name` and 200 each for `customer_name` and `description`.
+- Domestic transactions default to Argentine pesos. WSFE receives totals. Line descriptions remain local and appear in the PDF. The CLI limits a request to 256 lines and 32 originals. Printed text supports printable ASCII and Latin-1 characters. Use at most 120 UTF-8 bytes for `issuer_name` and 200 each for `customer_name` and `description`.
 - A requires a CUIT, type 80, with VAT status 1, 6, 13 or 16. B accepts 4, 5, 7, 8, 9, 10 or 15. C follows the SDK's supported statuses. Final consumers with status 5 may present DNI 96, CUIT 80, CUIL 86 or CDI 87. The CLI supports 99 with number 0 on a [C goods invoice](#unidentified-final-consumers). Other taxpayers require a CUIT. Determine tax eligibility independently. The CLI covers ordinary regimes.
 - `concept` defaults to 1 for goods. For services (2) or mixed supplies (3), add `"service":{"start":"20261201","end":"20261214","due":"20261230"}`. The due date cannot precede the issue date. Omit `service` for goods.
 - An ordinary note requires **one** association method. Use `"originals":[{"voucher_type":6,"point_of_sale":1,"number":1,"issue_date":"20261214"}]` for a B invoice or `"period":{"start":"20261201","end":"20261214"}` for an associated period. Originals must be unique invoices or notes of the same class. Before submission the CLI checks each original's key, date, approval, currency and recipient. Check the outstanding balance separately.
@@ -98,6 +98,26 @@ The B example yields a net of 200.00, VAT of 42.00 and a total of 242.00 pesos. 
 In production, the CLI supports this case only for **Factura C for goods in pesos**. Set `document_type: 99`, `document_number: 0`, `vat_status: 5`, `concept: 1` and `vat: "class_c"`. After checking that identification is unnecessary, add `"identification_not_required": true` or pass `--identification-not-required` to `invoice new`.
 
 The implemented exception covers dates from July 1, 2026 and whole transactions **below ARS 10,000,000**. Under [RG 5866/2026, arts. 1(f) and 4](https://www.boletinoficial.gob.ar/detalleAviso/primera/343656/20260629), include the buyer's CUIT when requested for an income tax deduction regardless of amount. Check for current rules and sector-specific requirements. The CLI checks date and aggregate total. The operator confirms the circumstances that software cannot determine. Sandbox and homologation also allow 99/0 practice without the declaration.
+
+## Foreign currency in WSFE
+
+`arca invoice example B-foreign` creates a B invoice with this top-level object.
+
+```json
+{
+  "foreign": {
+    "currency": "DOL",
+    "rate": "1000.123456",
+    "same_currency": true,
+    "closures": []
+  }
+}
+```
+
+- Use the WSFE currency code and a positive peso exchange rate with up to four integer and six fractional digits. Keep prices and totals in the voucher currency.
+- `same_currency` indicates settlement in the invoiced foreign currency. Include all additional exchange closures in `closures` using `YYYYMMDD`. The SDK already skips weekends. Verify the calendar before supplying an empty list.
+- The CLI checks the currency catalog and the reference quote for the business day before the earlier of issue and submission. This workflow requires an exact match for either settlement option. If the agreed rate differs, this workflow is unsuitable. See [WSFE rule 10038](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf).
+- This covers ordinary A/B/C invoices, receipts and notes with an identified recipient. Referenced originals must match the currency. FCE and unidentified consumer sales remain peso-only. For E use `export.currency` and `export.rate`.
 
 ## FCE and exports
 
@@ -136,7 +156,30 @@ The sample bank account is synthetic. Both flags are assertions by the operator.
 }
 ```
 
-Use the customer's foreign tax ID and WSFEX country, language, currency and unit codes. Supply an exact peso exchange rate with up to four integer and six fractional digits. The engine checks the language and destination catalogs before submission. The request identifier `export.id` must follow the latest WSFEX identifier independently of the invoice number. With a connected profile, `arca invoice last 19` returns the series number and `last_export_id`. The CLI checks both before submission. This workflow covers ordinary export services without customs permits or sector-specific fields.
+Use the customer's foreign tax ID and WSFEX country, language, currency and unit codes. Supply an exact peso exchange rate with up to four integer and six fractional digits. The engine checks export type, currency, unit, language, destinations and any Incoterm against live catalogs. The request identifier `export.id` must follow the latest WSFEX identifier independently of the invoice number. With a connected profile, `arca invoice last 19` returns the series number and `last_export_id`. The CLI checks both before submission. Check the export point, exporter eligibility and applicable exchange rate independently. Sector-specific fields are outside this workflow.
+
+### E invoices for goods, services and other exports
+
+Use the same code for `concept` and `export.export_type`. Omitting `export_type` defaults to 2 for backward compatibility. See the [WSFEX manual](https://www.arca.gob.ar/ws/documentacion/manuales/WSFEX-Manualparaeldesarrollador_V3.1.1_ARCA.pdf).
+
+| Example | Code | Payment date for invoices | Customs clearance and Incoterm |
+| --- | --- | --- | --- |
+| `arca invoice example E-goods` | 1 goods | Optional | Both `permits` and `incoterms` required |
+| `arca invoice example E` | 2 services | Required | Omit `permits` |
+| `arca invoice example E-other` | 4 other | Required | Omit `permits` |
+
+For a goods invoice, set `"permits": []` if no clearance is available yet. Otherwise list every permit and destination inside `export`. This fragment uses a synthetic ID.
+
+```json
+{
+  "export_type": 1,
+  "incoterms": "FOB",
+  "incoterms_description": "Sample port",
+  "permits": [{"id":"12345ABCD123456E","destination":212}]
+}
+```
+
+Use a three-letter uppercase Incoterm. Its optional description accepts up to 20 bytes. The CLI accepts up to 32 permits per request. It checks destinations against the catalog and queries each pair with `FEXCheckPermiso` before submission. Missing confirmation stops the request. Reconciliation also compares the permits and trade terms.
 
 ## Notes against E and MiPyME invoices
 
@@ -144,12 +187,12 @@ Generate a complete request using `arca invoice example 21` or `arca invoice exa
 
 | Original invoice | Debit | Credit | Scope |
 | --- | --- | --- | --- |
-| E 19 | 20 | 21 | Services with a foreign tax ID |
+| E 19 | 20 | 21 | Goods, services or other exports with a foreign tax ID |
 | FCE A 201 | 202 | 203 | Goods in pesos |
 | FCE B 206 | 207 | 208 | Goods in pesos |
 | FCE C 211 | 212 | 213 | Goods in pesos |
 
-**E notes.** Use the E invoice schema with `concept` 2. Omit `export.payment_date`, keep `export.payment` and choose the next `export.id` using `arca invoice last 20` or `arca invoice last 21`. All E series share the WSFEX identifier. Add an original reference such as `"originals":[{"voucher_type":19,"point_of_sale":1,"number":1,"issue_date":"20261214"}]`. Before submission or reconciliation the CLI retrieves the original using `FEXGetCMP` and checks approval, date, country, tax identity, currency and service exchange rate. Reconciliation also compares the note's association and line items. Review the remaining balance and eligibility independently.
+**E notes.** Keep the export type of the original E invoice. Omit `export.permits` and `export.payment_date`, keep `export.payment` and choose the next `export.id` using `arca invoice last 20` or `arca invoice last 21`. All E series share the WSFEX identifier. Add an original reference such as `"originals":[{"voucher_type":19,"point_of_sale":1,"number":1,"issue_date":"20261214"}]`. Before submission or reconciliation the CLI retrieves the original using `FEXGetCMP` and checks approval, date, country, tax identity, currency and service exchange rate. Reconciliation also compares the note's association and line items. Review the remaining balance and eligibility independently.
 
 **MiPyME notes.** Use `concept` 1 and the original buyer's CUIT. For a note against FCE A, replace `credit` with the fields in this fragment. Omit bank details.
 
@@ -168,7 +211,7 @@ The CLI retrieves the original authorization from WSFE and the account from WSFE
 
 - `invoice last TYPE` reads the last authorized number. **It does not reserve the next one.** An exhausted series returns `null` for `next`. Coordinate with any other systems that issue on that series.
 - `invoice get ID` and `invoice list` read local history. `invoice lookup ID` returns a remote summary. `invoice recent 11 5` reads the latest five C invoices, newest first. The limit is 1 to 50. Connected profiles request the last number and then one lookup per voucher. Sandbox reads local history. These queries cannot settle an uncertain submission.
-- `invoice batch FILE` validates an array of 1 to 100 JSON requests with consecutive numbers by type. Only sandbox can save a batch with `--confirm`. Review and confirm each ARCA submission individually.
+- `invoice batch FILE` validates an array of 1 to 100 JSON requests with consecutive numbers by type. In sandbox save it with `--confirm`. In production review every row and use `invoice batch FILE --submit --confirm ID --approve TOKEN` with the batch ID and confirmation. Omit `--approve TOKEN` for homologation. WSFEX request IDs must be consecutive across E types. Submission runs sequentially with a journal record for each voucher. An interruption leaves earlier approvals intact. Check each result and reconcile pending items before continuing.
 
 Before submission the CLI verifies the next number and the previous voucher date when available. A failed read blocks submission. A pending attempt is recorded before requesting authorization. Each attempt submits at most once.
 

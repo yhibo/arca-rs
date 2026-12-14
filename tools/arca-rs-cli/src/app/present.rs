@@ -77,8 +77,8 @@ arca --profile Pruebas promote --profile Negocio --point PUNTO
 arca profiles list · arca profiles use NOMBRE · arca [--profile NOMBRE] summary
 ARCA_HOME define una carpeta privada absoluta. Por defecto se usa ~/.arca."
         }
-        "invoice" => {
-            "arca invoice example A|B|C|E|FCE > factura.json
+        "fa"|"fb"|"fc"|"ra"|"rb"|"rc"|"nca"|"ncb"|"ncc"|"nda"|"ndb"|"ndc"|"invoice" => {
+            "arca invoice example A|B|C|E|FCE|B-foreign|E-goods|E-other > factura.json
 También admite 19–21, 201–203, 206–208 y 211–213.
 arca invoice create factura.json               Revisar sin enviar
 arca invoice create factura.json --confirm     Registrar en sandbox
@@ -92,7 +92,13 @@ arca invoice new --template NOMBRE [--customer NOMBRE] [--number N] [--confirm]
 arca invoice new --amount 100.00 --description Muestra [--date AAAAMMDD]
 Para producción indicá --issuer-name NOMBRE y el número vigente.
 Solo si corresponde C de productos sin identificar, usá --identification-not-required.
-arca invoice batch lote.json [--confirm]       Hasta 100. Solo se guarda en sandbox.
+Atajos de invoice new por clase · fa fb fc · ra rb rc · nca ncb ncc · nda ndb ndc
+--quantity CANTIDAD · --original ID --original-date AAAAMMDD
+--service-start AAAAMMDD --service-end AAAAMMDD --due AAAAMMDD
+--name NOMBRE --document-type TIPO --document NÚMERO --vat-status CÓDIGO
+arca invoice batch lote.json [--confirm]       Hasta 100. --confirm solo en sandbox.
+En ARCA usá --submit --confirm ID_LOTE y agregá --approve TOKEN en producción.
+El lote se procesa en orden y se detiene ante el primer rechazo o resultado incierto.
 arca invoice recent [TIPO [LÍMITE]]            De 1 a 50. Por defecto 5.
 arca invoice list · arca invoice get ID · arca invoice last [TIPO]
 arca invoice lookup ID · arca invoice reconcile ID
@@ -114,6 +120,7 @@ arca logout                      Desvincula las rutas. No revoca permisos.
 Certificado independiente por ambiente. Clave cifrada PKCS#8 con --encrypted, contraseña por stdin en cada uso.
 El perfil guarda rutas, nunca contraseñas. La clave de caché se guarda por separado."
         }
+        "data"=>"arca data status · arca data backups   Revisá tamaño, espacio usado y copias diarias.",
         "logs" | "events" => {
             "arca logs [--follow] [--limit N]   Hasta 2000 eventos de este espacio. Usá --json para NDJSON."
         }
@@ -146,7 +153,8 @@ arca points list · arca activities list · arca rates DOL [AAAAMMDD]
 arca taxpayer lookup CUIT|self · arca verify ARCHIVO_QR
 health usa homologación sin perfil. Para consultar producción indicá arca --profile Negocio health --all."
         }
-        "completions" => "arca completions bash|zsh|fish    Escribe el completado en stdout.",
+        "completions" => "arca completions bash|zsh|fish    Escribe el completado en stdout.
+arca completions install bash|zsh|fish DIRECTORIO    Crea un archivo sin editar tu configuración.",
         "restore" | "backup" => {
             "arca backup ARCHIVO · arca restore ARCHIVO
 Usá una carpeta vacía al restaurar. Revisá el estado en ARCA antes de reanudar."
@@ -300,16 +308,19 @@ pub fn output(value: Value, machine: bool) -> Result<()> {
         for (key, v) in map {
             if !matches!(
                 key.as_str(),
-                "title" | "message" | "rows" | "invoice" | "next_numbers"
+                "title" | "message" | "rows" | "invoice" | "invoices" | "next_numbers"
             ) && !v.is_null()
             {
                 out.push_str(&format!("  {key:20} {}\n", text(v)));
             }
         }
     }
-    if value["environment"] == "production" && value["state"] == "draft" {
+    if value["environment"] != "sandbox" && value["state"] == "draft" {
         out.push_str("  Datos completos del borrador\n");
-        out.push_str(&serde_json::to_string_pretty(&value["invoice"]).map_err(|_| home::IO)?);
+        out.push_str(
+            &serde_json::to_string_pretty(value.get("invoices").unwrap_or(&value["invoice"]))
+                .map_err(|_| home::IO)?,
+        );
         out.push('\n');
     }
     if let Some(entries) = value["rows"].as_array() {

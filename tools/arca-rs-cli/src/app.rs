@@ -518,7 +518,7 @@ fn execute(args: &[&str], machine: bool) -> Result<()> {
                 || result["pdf_saved"] == false
                 || matches!(
                     result["state"].as_str(),
-                    Some("rejected" | "conflict" | "pending")
+                    Some("rejected" | "conflict" | "pending" | "stopped")
                 );
             present::output(result, machine)?;
             if issue {

@@ -1,5 +1,6 @@
 //! One journal entry per environment, issuer, point, type and number.
 //! Persist a pending entry before dispatch. Nothing retries a write.
+mod batch;
 mod journal;
 #[cfg(test)]
 mod tests;
@@ -68,6 +69,30 @@ fn entry<'a>(p: &'a Profile, id: &str) -> Result<(&'a str, &'a Entry)> {
         .ok_or_else(|| MISSING.to_string())
 }
 pub fn example(kind: &str) -> Result<Value> {
+    match kind {
+        "E-goods" | "E-other" => {
+            let mut sample = example("E")?;
+            let goods = kind == "E-goods";
+            let code = if goods { 1 } else { 4 };
+            sample["concept"] = code.into();
+            let info = &mut sample["export"];
+            info["export_type"] = code.into();
+            if goods {
+                info["incoterms"] = "FOB".into();
+                info["incoterms_description"] = "Puerto de prueba".into();
+                info["permits"] = json!([]);
+                info.as_object_mut().ok_or(BAD)?.remove("payment_date");
+            }
+            return Ok(sample);
+        }
+        "B-foreign" => {
+            let mut sample = example("B")?;
+            sample["foreign"] =
+                json!({"currency":"DOL","rate":"1000.123456","same_currency":true,"closures":[]});
+            return Ok(sample);
+        }
+        _ => {}
+    }
     let (typ, doc, num, vat, rate) = match kind {
         "C" | "c" => (11, 96, 12_345_678, 5, "class_c"),
         "B" | "b" => (6, 96, 12_345_678, 5, "21"),
@@ -188,7 +213,7 @@ fn allocate(p: &mut Profile, e: Entry) -> Result<String> {
 }
 fn submit(home: &mut Home, e: Entry, flags: &[&str]) -> Result<Value> {
     let [action @ .., "--pdf", path] = flags else {
-        return issue(home, e, flags);
+        return issue(home, e, flags, &mut None);
     };
     if action.is_empty() || path.is_empty() || path.starts_with('-') {
         return Err("Usá --pdf ARCHIVO.pdf al final de la confirmación.".into());
@@ -197,7 +222,7 @@ fn submit(home: &mut Home, e: Entry, flags: &[&str]) -> Result<Value> {
         return Err("El destino del PDF ya existe. Elegí una ruta nueva. No se envió.".into());
     }
     let id = identifier(home.profile()?, &e.invoice);
-    let mut result = issue(home, e, action)?;
+    let mut result = issue(home, e, action, &mut None)?;
     if matches!(
         result["state"].as_str(),
         Some("approved" | "observed" | "simulated")
@@ -213,7 +238,34 @@ fn submit(home: &mut Home, e: Entry, flags: &[&str]) -> Result<Value> {
     Ok(result)
 }
 
-fn issue(home: &mut Home, mut e: Entry, flags: &[&str]) -> Result<Value> {
+struct Session {
+    client: arca_rs::Client,
+    runtime: tokio::runtime::Runtime,
+}
+fn check_sample(p: &Profile, req: &Request) -> Result<()> {
+    if p.environment == "production"
+        && (req.issuer_name == "Taller Demo"
+            || req.customer_name == "Cliente de prueba"
+            || p.issuer == EXAMPLE_ISSUER
+            || req
+                .export
+                .as_ref()
+                .is_some_and(|e| e.customer_id == "FICTICIO"))
+    {
+        return Err(
+            "Hay datos del ejemplo en el comprobante. Sustituilos antes de emitir en producción."
+                .into(),
+        );
+    }
+    Ok(())
+}
+
+fn issue(
+    home: &mut Home,
+    mut e: Entry,
+    flags: &[&str],
+    session: &mut Option<Session>,
+) -> Result<Value> {
     let p = home.profile()?;
     let id = identifier(p, &e.invoice);
     if flags.is_empty() {
@@ -244,20 +296,24 @@ fn issue(home: &mut Home, mut e: Entry, flags: &[&str]) -> Result<Value> {
         home.commit("invoice.create", "simulated")?;
         return Ok(result);
     }
-    if p.environment == "production"
-        && (e.invoice.issuer_name == "Taller Demo"
-            || e.invoice.customer_name == "Cliente de prueba"
-            || p.issuer == EXAMPLE_ISSUER)
-    {
-        return Err(
-            "Hay datos del ejemplo en el comprobante. Sustituilos antes de emitir en producción."
-                .into(),
-        );
-    }
+    check_sample(p, &e.invoice)?;
     journal::clear(&home.state.profiles, p, e.invoice.voucher_type)?;
-    let c = network::client(home)?;
-    let rt = network::runtime()?;
-    let prepared = rt.block_on(billing::prepare(&c, p.issuer, &e.invoice, &home::today()))?;
+    if session.is_none() {
+        *session = Some(Session {
+            client: network::client(home)?,
+            runtime: network::runtime()?,
+        });
+    }
+    let Session {
+        client,
+        runtime: rt,
+    } = session.as_ref().ok_or(BAD)?;
+    let prepared = rt.block_on(billing::prepare(
+        client,
+        p.issuer,
+        &e.invoice,
+        &home::today(),
+    ))?;
     journal::reserve(home.profile_mut()?, e, intent)?;
     let action = if intent == Intent::Correct {
         "invoice.correct_rejected"
@@ -490,12 +546,12 @@ fn batch(home: &mut Home, path: &str, flags: &[&str]) -> Result<Value> {
         rows.push(summary(&identifier(p, &e.invoice), &e));
         entries.push(e);
     }
+    if !p.sandbox() {
+        return batch::remote(home, entries, rows, flags);
+    }
     if !flags.is_empty() {
-        if !p.sandbox() || flags != ["--confirm"] {
-            return Err(
-                "Los lotes solo se confirman en sandbox. En ARCA revisá cada envío por separado."
-                    .into(),
-            );
+        if flags != ["--confirm"] {
+            return Err("En sandbox usá --confirm. No se envían datos.".into());
         }
         for (e, row) in entries.into_iter().zip(&mut rows) {
             let mut e = e;

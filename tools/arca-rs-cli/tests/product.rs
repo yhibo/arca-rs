@@ -525,3 +525,148 @@ fn printing_failure_is_distinct_from_the_saved_voucher() {
             .starts_with(b"%PDF")
     );
 }
+
+#[test]
+fn remote_batch_approval_covers_every_detail_and_is_not_a_single_voucher_token() {
+    let w = Workspace::new();
+    w.read(&[
+        "init",
+        "--profile",
+        "Empresa",
+        "--issuer",
+        "20123456786",
+        "--point",
+        "1",
+        "--env",
+        "production",
+    ]);
+    let mut a = w.read(&["invoice", "example", "C"]);
+    a["issuer_name"] = "Ejemplo".into();
+    a["customer_name"] = "Persona".into();
+    let mut b = a.clone();
+    b["number"] = 2.into();
+    w.file("one.json", &a);
+    w.file("batch.json", &json!([a, b]));
+    let review = w.read(&["invoice", "batch", "batch.json"]);
+    let id = review["id"].as_str().unwrap();
+    let token = review["confirmation"].as_str().unwrap();
+    let cmd = [
+        "invoice",
+        "batch",
+        "batch.json",
+        "--submit",
+        "--confirm",
+        id,
+        "--approve",
+        token,
+    ];
+    assert_eq!(review["invoices"].as_array().unwrap().len(), 2);
+    assert_ne!(
+        w.read(&["invoice", "create", "one.json"])["confirmation"],
+        token
+    );
+    w.fail(&cmd[..6]);
+    assert!(
+        w.fail(&cmd)["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("login")
+    );
+    b["lines"][0]["description"] = "Cambio".into();
+    w.file("batch.json", &json!([a, b]));
+    assert!(
+        w.fail(&cmd)["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("confirmación")
+    );
+    assert_eq!(w.read(&["data", "status"])["invoice_count"], 0);
+}
+
+#[test]
+fn shortcuts_do_not_bypass_validation_or_review() {
+    let w = Workspace::new();
+    w.demo();
+    let base = [
+        "fc",
+        "--amount",
+        "12.34",
+        "--description",
+        "Prueba",
+        "--quantity",
+        "3",
+    ];
+    let draft = w.read(&base);
+    assert_eq!(draft["total"], "37.02");
+    assert_eq!(draft["submitted"], false);
+    assert_eq!(draft["voucher_type"], 11);
+    w.fail(&[
+        "fc",
+        "--amount",
+        "3",
+        "--description",
+        "Prueba",
+        "--kind",
+        "6",
+    ]);
+    w.fail(&[
+        "fc",
+        "--amount",
+        "3",
+        "--description",
+        "Prueba",
+        "--document",
+        "12345678",
+    ]);
+    w.fail(&[
+        "ncc",
+        "--amount",
+        "3",
+        "--description",
+        "Prueba",
+        "--customer",
+        "Cliente de prueba",
+    ]);
+    w.fail(&[
+        "fc",
+        "--amount",
+        "3",
+        "--description",
+        "Prueba",
+        "--service-start",
+        "20250101",
+    ]);
+    assert_eq!(w.read(&["data", "status"])["invoice_count"], 0);
+    w.read(&["contacts", "add", "Consumidor", "12345678", "5"]);
+    assert_eq!(
+        w.read(&[
+            "rc",
+            "--amount",
+            "50",
+            "--description",
+            "Muestra",
+            "--customer",
+            "Consumidor"
+        ])["voucher_type"],
+        15
+    );
+    assert!(
+        !w.read(&["data", "backups"])["rows"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn extended_examples_validate_locally() {
+    let w = Workspace::new();
+    w.demo();
+    for kind in ["B-foreign", "E-goods", "E-other"] {
+        let draft = w.read(&["invoice", "example", kind]);
+        w.file("check.json", &draft);
+        let result = w.read(&["invoice", "create", "check.json"]);
+        assert_eq!(result["submitted"], false, "{kind}");
+        assert_eq!(result["currency"], "DOL");
+    }
+}

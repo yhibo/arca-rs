@@ -87,7 +87,7 @@ El ejemplo B da 200,00 netos, 42,00 de IVA y 242,00 pesos en total. El emisor se
 | C | 11 | 12 | 13 | 15 | 211 |
 
 - Cada línea lleva `description`, `unit_price` positivo y `vat`. La cantidad `quantity` es un entero positivo y vale 1 si se omite. A y B toman precios **netos**, con IVA agrupado por alícuota. Usá en `vat` los textos `0`, `2.5`, `5`, `10.5`, `21`, `27`, `exempt` o `non_taxable`. Para C usá `class_c`. El cero gravado, el exento y el no gravado son distintos.
-- Las operaciones nacionales usan pesos. WSFE recibe totales. Las descripciones quedan en el archivo local y en el PDF. La CLI limita cada solicitud a 256 líneas y 32 originales. Los textos impresos admiten caracteres imprimibles ASCII y Latin-1. Usá hasta 120 bytes UTF-8 en `issuer_name` y 200 en `customer_name` y `description`.
+- Las operaciones nacionales usan pesos por defecto. WSFE recibe totales. Las descripciones quedan en el archivo local y en el PDF. La CLI limita cada solicitud a 256 líneas y 32 originales. Los textos impresos admiten caracteres imprimibles ASCII y Latin-1. Usá hasta 120 bytes UTF-8 en `issuer_name` y 200 en `customer_name` y `description`.
 - A requiere CUIT, tipo 80, y condición de IVA 1, 6, 13 o 16. B admite 4, 5, 7, 8, 9, 10 o 15. C usa las condiciones compatibles del SDK. Para consumidor final, condición 5, se aceptan DNI 96, CUIT 80, CUIL 86 o CDI 87. La CLI admite 99 con número 0 en la [factura C de productos](#consumidor-final-sin-identificar). Los demás contribuyentes deben identificarse con CUIT. La CLI no decide el encuadre fiscal ni habilita regímenes especiales.
 - `concept` vale 1 para productos por defecto. En servicios (2) y mixtos (3), agregá `"service": {"start":"20261201","end":"20261214","due":"20261230"}`. La fecha de pago no puede preceder a la emisión. Omití `service` en productos.
 - Una nota común requiere **una** forma de asociación. Usá `"originals":[{"voucher_type":6,"point_of_sale":1,"number":1,"issue_date":"20261214"}]` para una factura B o `"period":{"start":"20261201","end":"20261214"}` para un período. Los originales deben ser facturas o notas de la misma clase, sin duplicados. Antes de enviar se leen los originales y se comprueban número, fecha, autorización, moneda y receptor. Verificá el saldo disponible por separado.
@@ -98,6 +98,26 @@ El ejemplo B da 200,00 netos, 42,00 de IVA y 242,00 pesos en total. El emisor se
 En producción, la CLI admite este caso únicamente para **factura C de productos en pesos**. Usá `document_type: 99`, `document_number: 0`, `vat_status: 5`, `concept: 1` y `vat: "class_c"`. Si verificaste que no corresponde identificar al comprador, agregá `"identification_not_required": true` o usá `--identification-not-required` con `invoice new`.
 
 La excepción implementada cubre fechas desde el 1 de julio de 2026 y operaciones completas **menores a $10.000.000**. La [RG 5866/2026, arts. 1 f y 4](https://www.boletinoficial.gob.ar/detalleAviso/primera/343656/20260629) exige CUIT si el comprador la solicita para deducir el gasto en Ganancias, cualquiera sea el importe. Verificá también cualquier exigencia particular de la actividad y las reglas vigentes. La CLI comprueba el total de las líneas y la fecha. La declaración del operador cubre las condiciones que el programa no puede conocer. En sandbox y homologación podés practicar con 99/0 sin la declaración.
+
+## Moneda extranjera en WSFE
+
+`arca invoice example B-foreign` genera una factura B con este bloque en la raíz de la solicitud.
+
+```json
+{
+  "foreign": {
+    "currency": "DOL",
+    "rate": "1000.123456",
+    "same_currency": true,
+    "closures": []
+  }
+}
+```
+
+- Usá el código WSFE y una cotización positiva en pesos con hasta cuatro enteros y seis decimales. Expresá los precios e importes en la moneda del comprobante.
+- `same_currency` indica si el pago se hará en la misma moneda extranjera. Indicá en `closures` todas las fechas de cierre cambiario adicionales en formato `AAAAMMDD`. El SDK ya considera los fines de semana. Revisá el calendario antes de usar una lista vacía.
+- La CLI comprueba el catálogo y la cotización del día hábil anterior a la menor fecha entre emisión y envío. Aplica la coincidencia exacta en ambas modalidades como alcance de esta herramienta. Si el precio pactado usa otra cotización, este flujo no corresponde. Consultá la [regla 10038 de WSFE](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf).
+- Se admiten facturas, recibos y notas A/B/C ordinarios con receptor identificado. Los originales asociados deben coincidir en moneda. Las FCE y el consumidor sin identificar siguen en pesos. Para E usá `export.currency` y `export.rate`.
 
 ## FCE y exportación
 
@@ -136,7 +156,30 @@ La CBU del ejemplo es ficticia. Los dos indicadores son declaraciones del operad
 }
 ```
 
-Usá el identificador tributario extranjero del cliente, el país, idioma, moneda y unidad según WSFEX. Se declara la cotización exacta en pesos, con hasta 4 enteros y 6 decimales. Se comprueban idioma y destino contra los catálogos al enviar. El identificador de solicitud `export.id` debe seguir al último de WSFEX, independientemente del número de factura. Con un perfil conectado, `arca invoice last 19` devuelve el número de la serie y `last_export_id`. La CLI verifica ambos antes de enviar. Solo admite servicios ordinarios sin permisos aduaneros ni campos sectoriales.
+Usá el identificador tributario extranjero del cliente, el país, idioma, moneda y unidad según WSFEX. Se declara la cotización exacta en pesos, con hasta 4 enteros y 6 decimales. Al enviar se comprueban tipo de exportación, moneda, unidad, idioma, destinos e Incoterm cuando corresponda. El identificador de solicitud `export.id` debe seguir al último de WSFEX, independientemente del número de factura. Con un perfil conectado, `arca invoice last 19` devuelve el número de la serie y `last_export_id`. La CLI verifica ambos antes de enviar. Verificá el punto de exportación, la habilitación como exportador y la cotización aplicable por separado. No se incluyen campos sectoriales.
+
+### Bienes, servicios y otros conceptos E
+
+Usá el mismo código en `concept` y `export.export_type`. Si omitís `export_type`, el valor predeterminado es 2 para conservar las solicitudes previas. Estos códigos corresponden a [WSFEX](https://www.arca.gob.ar/ws/documentacion/manuales/WSFEX-Manualparaeldesarrollador_V3.1.1_ARCA.pdf).
+
+| Ejemplo | Código | Fecha de pago en factura | Despacho e Incoterm |
+| --- | --- | --- | --- |
+| `arca invoice example E-goods` | 1 bienes | Opcional | `permits` e `incoterms` obligatorios |
+| `arca invoice example E` | 2 servicios | Obligatoria | Omití `permits` |
+| `arca invoice example E-other` | 4 otros | Obligatoria | Omití `permits` |
+
+En una factura de bienes, usá `"permits": []` si todavía no disponés de despacho. Cuando ya exista, indicá cada permiso y su destino dentro de `export`. Este fragmento contiene un identificador ficticio.
+
+```json
+{
+  "export_type": 1,
+  "incoterms": "FOB",
+  "incoterms_description": "Puerto de prueba",
+  "permits": [{"id":"12345ABCD123456E","destination":212}]
+}
+```
+
+Indicá tres letras mayúsculas para el Incoterm. El detalle es opcional y admite hasta 20 bytes. La CLI admite hasta 32 permisos por solicitud. Comprueba los destinos contra el catálogo y consulta cada par con `FEXCheckPermiso` antes de enviar. Si falta confirmación de alguno, se detiene. La conciliación también compara permisos y condiciones de venta.
 
 ## Notas sobre facturas E y MiPyME
 
@@ -144,12 +187,12 @@ Generá un JSON completo con `arca invoice example 21` o `arca invoice example 2
 
 | Factura original | Débito | Crédito | Condiciones |
 | --- | --- | --- | --- |
-| E 19 | 20 | 21 | Servicios con identificación extranjera |
+| E 19 | 20 | 21 | Bienes, servicios u otros con identificación extranjera |
 | FCE A 201 | 202 | 203 | Productos en pesos |
 | FCE B 206 | 207 | 208 | Productos en pesos |
 | FCE C 211 | 212 | 213 | Productos en pesos |
 
-**Notas E.** Usá el esquema de la factura E con `concept` 2. Omití `export.payment_date`, mantené `export.payment` y elegí el siguiente `export.id` según `arca invoice last 20` o `arca invoice last 21`. El identificador WSFEX es compartido entre series. Agregá la referencia de la factura E, por ejemplo `"originals":[{"voucher_type":19,"point_of_sale":1,"number":1,"issue_date":"20261214"}]`. Antes de enviar o conciliar se consulta el original por `FEXGetCMP` y se comprueban autorización, fecha, país, identidad tributaria, moneda y cotización de los servicios. La conciliación verifica además la asociación y los ítems de la nota. El saldo disponible y la procedencia del ajuste requieren revisión independiente.
+**Notas E.** Conservá el tipo de exportación de la factura original. Omití `export.permits` y `export.payment_date`, mantené `export.payment` y elegí el siguiente `export.id` según `arca invoice last 20` o `arca invoice last 21`. El identificador WSFEX es compartido entre series. Agregá la referencia de la factura E, por ejemplo `"originals":[{"voucher_type":19,"point_of_sale":1,"number":1,"issue_date":"20261214"}]`. Antes de enviar o conciliar se consulta el original por `FEXGetCMP` y se comprueban autorización, fecha, país, identidad tributaria, moneda y cotización de los servicios. La conciliación verifica además la asociación y los ítems de la nota. El saldo disponible y la procedencia del ajuste requieren revisión independiente.
 
 **Notas MiPyME.** Indicá `concept` 1 y el mismo comprador identificado por CUIT. Reemplazá `credit` por los campos de este fragmento para una nota sobre una FCE A. No incluyas datos bancarios.
 
@@ -168,7 +211,7 @@ La CLI consulta la autorización original en WSFE y la cuenta en WSFEcred. Ambas
 
 - `invoice last TIPO` consulta el último autorizado. **No reserva el siguiente número**. Si se agotó la serie, `next` vale `null`. Coordiná cualquier otro sistema emisor que use esa serie.
 - `invoice get ID` e `invoice list` consultan el historial local. `invoice lookup ID` devuelve un resumen remoto. `invoice recent 11 5` busca los cinco últimos de la serie C, del más reciente al más antiguo. Acepta de 1 a 50. Con un perfil conectado hace una consulta del último número y otra por comprobante. En sandbox usa el historial local. Estas lecturas no resuelven un envío incierto.
-- `invoice batch ARCHIVO` valida un arreglo JSON de 1 a 100 solicitudes consecutivas por tipo. Solo sandbox permite guardarlo con `--confirm`. Cada envío a ARCA se revisa y confirma individualmente.
+- `invoice batch ARCHIVO` valida un arreglo JSON de 1 a 100 solicitudes consecutivas por tipo. En sandbox se guarda con `--confirm`. En producción, revisá todas las filas y usá `invoice batch ARCHIVO --submit --confirm ID --approve TOKEN` con la identificación y confirmación del lote. En homologación omití `--approve TOKEN`. Los identificadores de WSFEX deben ser consecutivos aunque cambie el tipo E. El envío es secuencial, con un registro por comprobante. Si se interrumpe, los anteriores conservan sus autorizaciones. Verificá cada resultado y conciliá cualquier pendiente antes de continuar.
 
 Antes del envío se verifican el siguiente número y la fecha del anterior, si existe. Una lectura fallida bloquea el envío. La CLI registra el intento pendiente antes de pedir autorización. Cada intento se envía como máximo una vez.
 
