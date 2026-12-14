@@ -37,13 +37,28 @@ jobs:
       - run: cargo clippy --frozen --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --frozen --workspace --all-features
       - run: cargo test --frozen --workspace --doc
+      - name: Exercise the ticket store against a disposable PostgreSQL cluster
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends postgresql-16
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          cargo test --frozen -p arca-rs-postgres --lib -- --ignored postgres_contract
       - run: cargo doc --frozen --workspace --no-deps
       - run: cargo doc --frozen --workspace --all-features --no-deps
       - name: Verify the crate and its distribution files
         shell: bash
         run: |
           set -euo pipefail
-          cargo package --locked --all-features
+          cargo package --locked --all-features --workspace --exclude arca-rs-cli
+          for package in arca-rs-documents arca-rs-invoicing arca-rs-pdf arca-rs-postgres arca-rs-registry arca-rs-checks; do
+            archive=(target/package/"$package"-[0-9]*.crate)
+            [[ ${#archive[@]} == 1 && -f "${archive[0]}" ]]
+            tar -tzf "${archive[0]}" > "$RUNNER_TEMP/$package-files"
+            for file in LICENSE-MIT LICENSE-APACHE README.md README.es.md; do
+              grep -F "/$file" "$RUNNER_TEMP/$package-files"
+            done
+          done
+          grep -F '/migrations/0001_wsaa.sql' "$RUNNER_TEMP/arca-rs-postgres-files"
           version=$(cargo metadata --locked --no-deps --format-version 1 |
             jq -er '.packages[] | select(.name == "arca-rs") | .version')
           archive="target/package/arca-rs-$version.crate"
@@ -66,12 +81,17 @@ jobs:
       - name: Test default and minimal builds
         run: |
           cargo test --frozen --workspace
-          cargo test --frozen --workspace --no-default-features
+          cargo test --frozen -p arca-rs --no-default-features
+          cargo test --frozen -p arca-rs
+          cargo test --frozen -p arca-rs-documents -p arca-rs-pdf
+          cargo test --frozen -p arca-rs-cli
+          cargo test --frozen -p arca-rs-checks -p arca-rs-invoicing --features arca-rs-invoicing/specialized
+          python3 .github/scripts/check_features.py
       - name: Test each feature independently
         run: |
-          for feature in invoicing registry agriculture customs tax seti production; do
+          for feature in invoicing registry agriculture customs tax seti documents resilience production; do
             echo "Checking $feature"
-            cargo test --frozen --workspace --no-default-features --features "$feature"
+            cargo test --frozen -p arca-rs --no-default-features --features "$feature"
           done
 
   msrv:
@@ -99,7 +119,7 @@ jobs:
           rustup toolchain install stable --profile minimal --component llvm-tools-preview
           cargo install --locked --version 0.9.4 cargo-llvm-cov
           cargo fetch --locked
-      - name: Measure library coverage with the same scope as the README
+      - name: Measure the SDK library independently of optional adapters
         env:
           CARGO_NET_OFFLINE: "true"
-        run: cargo llvm-cov --locked --workspace --lib --all-features --summary-only
+        run: cargo llvm-cov --locked -p arca-rs --lib --all-features --summary-only

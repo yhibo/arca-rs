@@ -30,7 +30,7 @@ cargo +1.90.0 check --frozen --workspace --all-targets --all-features
 [CI](.github/workflows/ci.yml) also tests each feature in isolation. To reproduce one of these builds, substitute the feature you changed for `seti`.
 
 ```sh
-cargo +stable test --frozen --workspace --no-default-features --features seti
+cargo +stable test --frozen -p arca-rs --no-default-features --features seti
 ```
 
 ## Change a service
@@ -63,7 +63,7 @@ Use a disposable checkout for the next step. Run `cargo +stable generate-lockfil
 - [RustSec](https://rustsec.org/advisories/) and the [project policy](deny.toml) govern advisory checks. Review vulnerabilities, unsoundness reports, unmaintained crates, notices and yanks separately. Keep failures visible. Use `cargo tree --locked --all-features --target all -e features -i NAME@VERSION` to trace the responsible features and paths. Upgrade, replace or remove the dependency and rerun the checks and affected tests. Record the advisory identifier, applicability, mitigation, deadline and remediation plan for unresolved findings. Do not release with an applicable vulnerability.
 - Only crates.io is allowed for third-party packages. Review maintainers, provenance, release history, unsafe code, build scripts, native links, minimum Rust version and transitive cost. Prefer the smallest feature set consistent with safe, correct behavior. Review the impact on binary size and build time for changes to the HTTP, TLS or signing stack.
 - The license check covers the SDK and all dependencies, including development packages. It accepts expressions satisfiable with MIT, Apache-2.0 and Unicode-3.0. CI verifies that every dependency has a crates.io source. Review the [third-party notices and native-library terms](docs/third-party.md) separately before distribution.
-- CI rejects duplicate versions across all targets and features, including development dependencies. Keep this check enabled when updating the lockfile. Verify reports from cargo-machete against generated bindings and feature-gated uses before removing a dependency.
+- CI rejects duplicate versions across all targets and features, including development dependencies, except for the [two WASI binding generations](docs/dependencies.md#workspace-changes). Keep this check enabled when updating the lockfile. Verify reports from cargo-machete against generated bindings and feature-gated uses before removing a dependency.
 - Check the actual linked OpenSSL version, distribution patch level and [upstream advisories](https://openssl-library.org/news/vulnerabilities/) independently of Cargo. CI refreshes Ubuntu packages before compilation and records installed versions. Runtime deployments need their own patch verification, including the platform certificate store.
 
 ## Review coverage
@@ -103,3 +103,11 @@ The SDK is available under either the [MIT License](LICENSE-MIT) or the [Apache 
 ## Submit a change
 
 Keep each commit focused. Check `git diff --cached` for unrelated files and sensitive content. Describe the behavior, applicable contract, commands run and remaining verification gaps in the pull request. Report security concerns privately to the maintainers with a synthetic reproduction.
+
+## Working with the workspace
+
+The root remains the default package. Run `cargo test -p arca-rs` for a consumer using defaults and `cargo test -p arca-rs --no-default-features` for WSAA and WSFEv1. A full workspace build can unify features requested by different members. Run `python3 .github/scripts/check_features.py` after fetching the locked graph. Only the root package selects the production environment, explicitly at runtime and gated by its Cargo feature. Workspace tests use anonymous local fixtures or throwaway local database instances.
+
+The standalone document crate precedes the SDK and PDF crate in release order. Any downstream adapter must use compatible published versions. The CLI stays private to the workspace. Run `cargo package --locked --workspace --exclude arca-rs-cli --all-features` to verify packaging as a group. Check package contents, signatures, docs, MSRV and all release checks before creating a release. Use a signed annotated `vX.Y.Z` tag for the root and `arca-rs-PACKAGE-vX.Y.Z` for an allowed sibling. Confirm ownership and configure Trusted Publishing separately for each new crate after its initial release. Release workflows use explicit package selection and never publish the entire workspace. No production call is part of a release.
+
+For the site, run `python3 .github/scripts/operation_index.py` in a staging copy of the checkout and prepare its final URL as in the Pages workflow. The index is generated solely from the public operation matrix. Do not put local captures or account data under `site/`.

@@ -6,7 +6,7 @@ Reviewed 2026-12-13 on macOS arm64 for arca-rs 0.1.0. Before distributing an app
 
 ## Supported configurations
 
-The [seven public switches](../Cargo.toml) are additive. The core includes WSAA and WSFEv1 even with defaults disabled. Only `seti` adds direct optional packages, using Cargo’s `dep:` syntax. Compiling `production` exposes an explicit selection API. Homologación remains the default if another crate enables every feature.
+The [public switches](../Cargo.toml) are additive. The core includes WSAA and WSFEv1 even with defaults disabled. In the development workspace `seti` and `documents` add optional dependencies using Cargo’s `dep:` syntax. The optional `resilience` read policy uses the existing Tokio time driver without new dependencies. Compiling `production` exposes an explicit selection API. Homologación remains the default if another crate enables every feature.
 
 Follow the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/naming.html#feature-names-are-free-of-placeholder-words-c-feature) and [Cargo feature unification rules](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification). Use lowercase kebab-case for future compound names. [Quinn](https://docs.rs/crate/quinn/0.11.12/features) names transport and provider combinations. [Sequoia](https://docs.rs/crate/sequoia-openpgp/2.6.0/features) distinguishes cryptographic implementations. This library currently has one implementation per role. Adding another would require independent transport and signing selection, deterministic behavior when both compile, and interoperability tests.
 
@@ -47,9 +47,15 @@ Check openssl-sys build output for the expected search path, version and static 
 
 ## Auditable costs and exceptions
 
-The [lockfile](../Cargo.lock) covers 135 external packages across run, build, development and platform-specific edges. Consolidating base64 and disabling unused proptest defaults removed 18 entries. Other HTTP dependencies still enable base64's default features, including `simd-unsafe`. The SDK uses the general-purpose engine. The crate forbids unsafe Rust in its own code. Native code, build scripts, procedural macros and dependencies have separate trust boundaries.
+The [0.1.0 lockfile](https://github.com/yhibo/arca-rs/blob/v0.1.0/Cargo.lock) covered 135 external packages across run, build, development and platform-specific edges. Consolidating base64 and disabling unused proptest defaults removed 18 entries. Other HTTP dependencies still enable base64's default features, including `simd-unsafe`. The SDK uses the general-purpose engine. The crate forbids unsafe Rust in its own code. Native code, build scripts, procedural macros and dependencies have separate trust boundaries.
 
-Updating `openssl-macros` to 0.1.2 removed the last dependency on `syn` 2. Both the locked and freshly resolved graphs use one version of each crate. The [policy](../deny.toml) allows no duplicate versions or advisory exceptions. The license check covers the SDK and its Cargo dependencies, including development dependencies. Check [native library notices](third-party.md#distributing-a-compiled-application) separately for each distribution.
+### Workspace changes
+
+The optional document conversion links a pure value and QR crate. The root never depends on rendering, databases or the CLI. `pdf-writer` writes PDF objects and escapes text without an HTML engine. `qrcode` runs without its default image and export features. [The four-module border](https://www.qrcode.com/en/howto/code.html) is included in the shared monochrome image. Each PDF uses the standard Courier fonts. No external resources are fetched.
+
+The PostgreSQL adapter uses `tokio-postgres` and `deadpool-postgres` to let the caller supply a TLS-configured pool. The adapter uses a new transaction for each authorized operation. The protocol depends on a digest implementation for database authentication, independently of the SDK's WSAA provider. Only install a database adapter in an application that uses that store.
+
+One cross-target duplication is intentional. On WASI, `mio` requires Preview 1 bindings and `tokio-postgres → whoami → wasite` requires Preview 2. These APIs have incompatible major lines. Both appear when reviewing every platform, neither was present in the native macOS build. The [policy](../deny.toml) exempts only the exact Preview 2 version 0.14.7 from duplicate checks. Review this entry on every dependency update and remove it when either path changes. All RustSec and license checks still apply to both. There are no advisory exceptions.
 
 The [workflow](../.github/workflows/dependencies.yml) audits locked and fresh resolutions. Matching graphs share results. It checks vulnerability, maintenance, unsoundness, yank, license, source and duplicate findings and rejects unused direct dependencies. The [contributor guide](../CONTRIBUTING.md) describes reproduction and remediation. A successful run only covers known issues and the checked resolution.
 

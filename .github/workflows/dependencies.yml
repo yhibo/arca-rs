@@ -50,9 +50,9 @@ jobs:
             fi
             cargo fetch --locked
             cargo tree --frozen --workspace --all-features --target all --duplicates
-            # Only the SDK itself may be a local package.
+            # Only members in this workspace may be local packages.
             cargo metadata --frozen --all-features --format-version 1 |
-              jq -e '.resolve.root as $sdk | all(.packages[]; .id == $sdk or .source == "registry+https://github.com/rust-lang/crates.io-index")'
+              jq -e '.workspace_members as $members | all(.packages[]; .id as $id | ($members | index($id)) != null or .source == "registry+https://github.com/rust-lang/crates.io-index")'
             cargo audit -D warnings
             cargo deny --workspace --locked check -D warnings
             echo "::endgroup::"
@@ -66,5 +66,5 @@ jobs:
           fi
           if [[ "$GITHUB_EVENT_NAME" == schedule ]] || ! git diff --quiet -- Cargo.lock; then
             cargo test --frozen --workspace --all-features
-            cargo test --frozen --workspace --no-default-features
+            cargo test --frozen -p arca-rs --no-default-features
           fi
