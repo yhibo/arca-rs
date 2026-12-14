@@ -114,6 +114,28 @@ fn matrix() -> m::ComprobanteType {
 }
 
 #[test]
+fn matrix_units_require_fresh_unambiguous_catalog_evidence() {
+    let s = scope();
+    let prepared = mtxca::prepare(&s, matrix(), DATE).unwrap();
+    let units = |codes: &[i16]| m::ConsultarUnidadesMedidaResponse {
+        array_unidades_medida: m::ArrayCodigosDescripcionesType {
+            codigo_descripcion: codes
+                .iter()
+                .map(|&codigo| m::CodigoDescripcionType {
+                    codigo,
+                    descripcion: "Example".into(),
+                })
+                .collect(),
+        },
+        evento: None,
+    };
+    prepared.check_units(&s, &units(&[7, 8])).unwrap();
+    for bad in [units(&[]), units(&[8]), units(&[7, 7])] {
+        assert!(prepared.check_units(&s, &bad).is_err());
+    }
+}
+
+#[test]
 fn matrix_checks_gtin_lines_and_the_submission_date() {
     for code in ["96385074", "036000291452", "4006381333931"] {
         assert!(mtxca::valid_gtin(code));
@@ -287,6 +309,11 @@ fn matrix_contingency_checks_grant_period_and_report_deadline() {
         array_observaciones: None,
     };
     let d = contingency(matrix());
+    let impossible = m::CaeaResponseType {
+        fecha_tope_informe: "2026-12-12".into(),
+        ..grant.clone()
+    };
+    assert!(mtxca::report(&s, d.clone(), &impossible, DATE).is_err());
     assert!(mtxca::prepare(&s, d.clone(), DATE).is_err());
     assert!(mtxca::report(&s, d.clone(), &grant, "2026-12-24").is_err());
     let p = mtxca::report(&s, d.clone(), &grant, "2026-12-23").unwrap();
@@ -453,9 +480,55 @@ fn export_goods_require_matching_permit_evidence() {
     d.permisos = Some(x::ArrayOfPermiso {
         permiso: vec![p.clone()],
     });
-    export::prepare(&s, d.clone(), COMPACT, None).unwrap();
+    let prepared = export::prepare(&s, d.clone(), COMPACT, None).unwrap();
+    let checks = prepared.permit_checks(&s).unwrap();
+    assert_eq!(checks.len(), 1);
+    let reply = |status: &str, code| x::FexCheckPermisoResponse {
+        fex_check_permiso_result: Some(x::FexResponseCheckPermiso {
+            fex_result_get: Some(x::ClsFexResponseCheckPermiso {
+                status: Some(status.into()),
+            }),
+            fex_err: Some(x::ClsFexErr {
+                err_code: code,
+                err_msg: None,
+            }),
+            fex_events: None,
+        }),
+    };
+    let valid = checks[0].confirm_permit(&s, &reply("OK", 0)).unwrap();
+    assert_eq!(valid.dst_merc, 212);
+    assert_eq!(valid.id_permiso.as_deref(), Some("12345ABCD123456E"));
+    assert!(checks[0].confirm_permit(&s, &reply("OK", 1)).is_err());
+    assert!(checks[0].confirm_permit(&s, &reply("NO", 0)).is_err());
     d.permisos.as_mut().unwrap().permiso.push(p);
     assert!(export::prepare(&s, d, COMPACT, None).is_err());
+}
+
+#[test]
+fn export_requires_a_supported_language_on_the_issue_date() {
+    let s = scope();
+    let plan = export::prepare(&s, invoice_e(), COMPACT, None).unwrap();
+    assert!(plan.permit_checks(&s).unwrap().is_empty());
+    let reply = |idi_id, end: &str| x::FexGetParamIdiomasResponse {
+        fex_get_param_idiomas_result: Some(x::FexResponseIdi {
+            fex_result_get: Some(x::ArrayOfClsFexResponseIdi {
+                cls_fex_response_idi: vec![
+                    x::ClsFexResponseIdi {
+                        idi_id,
+                        idi_ds: None,
+                        idi_vig_desde: Some("20010101".into()),
+                        idi_vig_hasta: Some(end.into()),
+                    }
+                    .into(),
+                ],
+            }),
+            fex_err: None,
+            fex_events: None,
+        }),
+    };
+    plan.check_language(&s, &reply(1, COMPACT)).unwrap();
+    assert!(plan.check_language(&s, &reply(2, COMPACT)).is_err());
+    assert!(plan.check_language(&s, &reply(1, "20261209")).is_err());
 }
 
 #[test]
@@ -619,6 +692,37 @@ fn evidence(
         now,
         customer_statuses: &["CF"],
     }
+}
+
+#[test]
+fn tourism_requires_supported_document_catalog_even_for_valid_passports() {
+    let s = scope();
+    let now = Instant::now();
+    let countries = countries(&s, now);
+    let plan = tourism::prepare(&s, tourist(), DATE, &evidence(&countries, now)).unwrap();
+    let mut reply = t::ConsultarTiposDocumentoResponse {
+        consultar_tipos_documento_return: t::ConsultarTiposDocumentoReturnType {
+            array_tipos_documento: Some(t::ArrayCodigosDescripcionesType {
+                codigo_descripcion: vec![t::CodigoDescripcionType {
+                    codigo: 94,
+                    descripcion: "Passport".into(),
+                }],
+            }),
+            array_errores: None,
+            array_errores_formato: None,
+        },
+    };
+    plan.check_document_type(&s, &reply).unwrap();
+    reply
+        .consultar_tipos_documento_return
+        .array_tipos_documento
+        .as_mut()
+        .unwrap()
+        .codigo_descripcion[0]
+        .codigo = 96;
+    assert!(plan.check_document_type(&s, &reply).is_err());
+    reply.consultar_tipos_documento_return.array_tipos_documento = None;
+    assert!(plan.check_document_type(&s, &reply).is_err());
 }
 
 #[test]

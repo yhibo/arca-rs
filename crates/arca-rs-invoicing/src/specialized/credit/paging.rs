@@ -1,8 +1,7 @@
 //! Explicit, bounded registry pages. Filters are preserved when advancing.
 
 use super::{
-    Channel, Error, Evidence, Plan, Role, UNRESOLVED, invoice_id, iso, issuer, known_state,
-    numeric_code, series, ws,
+    Channel, Error, Evidence, Plan, Role, UNRESOLVED, invoice_id, iso, issuer, known_state, ws,
 };
 use arca_rs::Cuit;
 use std::collections::BTreeSet;
@@ -139,14 +138,13 @@ impl<'e> Plan<'e, ws::ConsultarComprobantes> {
         let window = iso(Some(&filter.desde))?..=iso(Some(&filter.hasta))?;
         let mut ids = BTreeSet::new();
         for row in rows {
-            series(row.ptovta, row.nro_cmp)?;
+            super::check_registry_row(row)?;
             if (row.cuit_emisor, row.cuit_receptor) != parties
                 || row.cod_cta_cte <= 0
                 || ![super::INVOICES, super::DEBITS, super::CREDITS]
                     .iter()
                     .any(|group| group.contains(&row.cod_tipo_cmp))
                 || !window.contains(&iso(Some(&row.fecha_emision))?)
-                || !numeric_code(row.cod_autorizacion)
                 || !ids.insert((row.cod_tipo_cmp, row.ptovta, row.nro_cmp))
             {
                 return Err(UNRESOLVED);

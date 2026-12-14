@@ -4,7 +4,7 @@ use arca_rs_invoicing::{
     BuyerShare, Concept, Currency, Draft, Line, OptionalField, Recipient, ServicePeriod, Tax,
     Treatment, VatRate, VatStatus, Voucher,
     batch::{Batch, Limit, Outcome},
-    caea::{Period, Status},
+    caea::{Period, Reporting, Status},
     catalog::{Coverage, Lookup, Scope, Snapshot},
 };
 use std::time::{Duration, Instant};
@@ -54,6 +54,283 @@ fn value<T>(entry: Nillable<T>) -> T {
         panic!("unexpected nil")
     };
     row
+}
+
+fn currencies() -> fe::FeParamGetTiposMonedasResponse {
+    fe::FeParamGetTiposMonedasResponse {
+        fe_param_get_tipos_monedas_result: Some(fe::MonedaResponse {
+            result_get: Some(fe::ArrayOfMoneda {
+                moneda: vec![
+                    fe::Moneda {
+                        id: Some("DOL".into()),
+                        desc: None,
+                        fch_desde: Some("20000101".into()),
+                        fch_hasta: None,
+                    }
+                    .into(),
+                ],
+            }),
+            errors: None,
+            events: None,
+        }),
+    }
+}
+
+fn quote(day: &str, rate: &str) -> fe::FeParamGetCotizacionResponse {
+    fe::FeParamGetCotizacionResponse {
+        fe_param_get_cotizacion_result: Some(fe::FeCotizacionResponse {
+            result_get: Some(fe::Cotizacion {
+                mon_id: Some("DOL".into()),
+                mon_cotiz: rate.parse().unwrap(),
+                fch_cotiz: Some(day.into()),
+            }),
+            errors: None,
+            events: None,
+        }),
+    }
+}
+
+fn rejection() -> fe::ArrayOfErr {
+    fe::ArrayOfErr {
+        err: vec![
+            fe::Err {
+                code: 12000,
+                msg: Some("synthetic".into()),
+            }
+            .into(),
+        ],
+    }
+}
+
+#[test]
+fn optional_catalog_requires_permitted_and_current_ordinary_codes() {
+    let f = Fixture::new();
+    let draft = || f.draft().validate().unwrap();
+    for id in [22, 27, 2101, 2102] {
+        let field = OptionalField { id, value: "N" };
+        assert!(draft().with_optional_fields(&[id], &[field]).is_err());
+    }
+    let row = fe::OpcionalTipo {
+        id: Some("02".into()),
+        desc: None,
+        fch_desde: Some(DATE.into()),
+        fch_hasta: None,
+    };
+    let catalog = |rows| fe::FeParamGetTiposOpcionalResponse {
+        fe_param_get_tipos_opcional_result: Some(fe::OpcionalTipoResponse {
+            result_get: Some(fe::ArrayOfOpcionalTipo {
+                opcional_tipo: rows,
+            }),
+            errors: None,
+            events: None,
+        }),
+    };
+    let fields = [OptionalField {
+        id: 2,
+        value: "01234567",
+    }];
+    let current = catalog(vec![row.clone().into()]);
+    assert!(
+        draft()
+            .with_catalog_options(&[2], &current, &fields)
+            .is_ok()
+    );
+    assert!(
+        draft()
+            .with_catalog_options(&[], &current, &fields)
+            .is_err()
+    );
+    for bad in [
+        catalog(vec![Nillable::Nil]),
+        catalog(vec![
+            row.clone().into(),
+            fe::OpcionalTipo {
+                id: Some("2".into()),
+                ..row.clone()
+            }
+            .into(),
+        ]),
+        catalog(vec![
+            fe::OpcionalTipo {
+                fch_hasta: Some("20261209".into()),
+                ..row
+            }
+            .into(),
+        ]),
+    ] {
+        assert!(draft().with_catalog_options(&[2], &bad, &fields).is_err());
+    }
+}
+
+#[test]
+fn exchange_uses_earlier_date_prior_business_day_and_explicit_closures() {
+    let f = Fixture::new();
+    let mut draft = f.draft();
+    draft.currency = Currency::SameForeignCurrency("DOL");
+    // Synthetic weekday closure on Friday. The following Monday is the cutoff.
+    let plan = draft
+        .validate()
+        .unwrap()
+        .quote_plan(&f.scope, "20261207", &["20261204"], &currencies())
+        .unwrap();
+    let request = plan.request(&f.scope).unwrap();
+    assert_eq!(request.fch_cotiz.as_deref(), Some("20261203"));
+    assert_eq!(request.mon_id.as_deref(), Some("DOL"));
+    let revised = Scope {
+        revision: 3,
+        ..f.scope.clone()
+    };
+    assert!(plan.request(&revised).is_err());
+    let invoice = plan
+        .confirm(&f.scope, "0890.12", &quote("20261203", "890.120000"))
+        .unwrap();
+    assert!(invoice.request(4, DATE).is_err());
+    let row = value(
+        invoice
+            .request(4, "20261207")
+            .unwrap()
+            .fe_cae_req
+            .unwrap()
+            .fe_det_req
+            .unwrap()
+            .fe_cae_det_request
+            .remove(0),
+    );
+    assert_eq!(row.can_mis_mon_ext.as_deref(), Some("S"));
+    assert_eq!(row.mon_cotiz.unwrap().as_str(), "890.120000");
+    draft.currency = Currency::Foreign {
+        code: "DOL",
+        rate: "0.000001",
+    };
+    let plan = draft
+        .validate()
+        .unwrap()
+        .quote_plan(&f.scope, "20261211", &[], &currencies())
+        .unwrap();
+    assert_eq!(
+        plan.request(&f.scope).unwrap().fch_cotiz.as_deref(),
+        Some("20261209")
+    );
+    let checked = plan
+        .confirm(&f.scope, "0.000001", &quote("20261209", "0.000001"))
+        .unwrap();
+    let row = value(
+        checked
+            .request(4, "20261211")
+            .unwrap()
+            .fe_cae_req
+            .unwrap()
+            .fe_det_req
+            .unwrap()
+            .fe_cae_det_request
+            .remove(0),
+    );
+    assert_eq!(row.can_mis_mon_ext.as_deref(), Some("N"));
+}
+
+#[test]
+fn quote_requires_an_active_currency_and_exact_dated_non_rejected_price() {
+    let f = Fixture::new();
+    let mut draft = f.draft();
+    assert!(
+        draft
+            .validate()
+            .unwrap()
+            .quote_plan(&f.scope, DATE, &[], &currencies())
+            .is_err()
+    );
+    draft.currency = Currency::Foreign {
+        code: "DOL",
+        rate: "100.1",
+    };
+    let plan = |catalog: &fe::FeParamGetTiposMonedasResponse| {
+        draft
+            .validate()
+            .unwrap()
+            .quote_plan(&f.scope, DATE, &[], catalog)
+    };
+    let mut catalog = currencies();
+    let rows = &mut catalog
+        .fe_param_get_tipos_monedas_result
+        .as_mut()
+        .unwrap()
+        .result_get
+        .as_mut()
+        .unwrap()
+        .moneda;
+    rows.push(rows[0].clone());
+    assert!(plan(&catalog).is_err());
+    let mut expired = currencies();
+    if let Nillable::Value(entry) = &mut expired
+        .fe_param_get_tipos_monedas_result
+        .as_mut()
+        .unwrap()
+        .result_get
+        .as_mut()
+        .unwrap()
+        .moneda[0]
+    {
+        entry.fch_hasta = Some("20261209".into());
+    }
+    assert!(plan(&expired).is_err());
+    let mut wrong = quote("20261209", "100.10");
+    wrong
+        .fe_param_get_cotizacion_result
+        .as_mut()
+        .unwrap()
+        .result_get
+        .as_mut()
+        .unwrap()
+        .mon_id = Some("EUR".into());
+    for invalid in [
+        wrong,
+        quote(DATE, "100.10"),
+        quote("20261209", "100.100001"),
+        quote("20261209", "0"),
+        quote("20261209", "100.1000000"),
+        quote("20261209", "1.001E2"),
+        quote("20261209", "10000"),
+    ] {
+        assert!(
+            plan(&currencies())
+                .unwrap()
+                .confirm(&f.scope, "100.1", &invalid)
+                .is_err()
+        );
+    }
+    let mut missing = quote("20261209", "100.1");
+    missing
+        .fe_param_get_cotizacion_result
+        .as_mut()
+        .unwrap()
+        .result_get = None;
+    assert_eq!(
+        plan(&currencies())
+            .unwrap()
+            .confirm(&f.scope, "100.1", &missing)
+            .unwrap_err()
+            .field,
+        "ResultGet"
+    );
+    missing
+        .fe_param_get_cotizacion_result
+        .as_mut()
+        .unwrap()
+        .errors = Some(rejection());
+    assert_eq!(
+        plan(&currencies())
+            .unwrap()
+            .confirm(&f.scope, "100.1", &missing)
+            .unwrap_err()
+            .field,
+        "FEParamGetCotizacion"
+    );
+    assert!(
+        plan(&currencies())
+            .unwrap()
+            .confirm(&f.scope, "101", &quote("20261209", "101"))
+            .is_err()
+    );
 }
 
 #[test]
@@ -517,6 +794,120 @@ fn grant_reply() -> fe::FeCaeaGetResponse {
         errors: None,
         events: None,
     }
+}
+
+#[test]
+fn caea_next_period_preserves_pending_work_and_handles_calendar_boundaries() {
+    assert_eq!(
+        Period::containing("20240229").unwrap().following().unwrap(),
+        Period::new(202403, 1).unwrap()
+    );
+    assert_eq!(
+        Period::containing("20261231").unwrap().following().unwrap(),
+        Period::new(202701, 1).unwrap()
+    );
+    assert!(Period::containing("99991231").unwrap().following().is_err());
+    let f = Fixture::new();
+    let period = Period::containing(DATE).unwrap();
+    let first = period.grant(&f.scope, &grant_reply()).unwrap();
+    let mut next = grant_reply();
+    let row = next.result_get.as_mut().unwrap();
+    row.orden = 2;
+    row.fch_vig_desde = Some("20261216".into());
+    row.fch_vig_hasta = Some("20261231".into());
+    row.fch_tope_inf = Some("20270108".into());
+    let repeated = period.following().unwrap().grant(&f.scope, &next).unwrap();
+    next.result_get.as_mut().unwrap().caea = Some("98765432109876".into());
+    let second = period.following().unwrap().grant(&f.scope, &next).unwrap();
+    let mut original = first.journal(8).unwrap();
+    assert_eq!(original.reporting(&f.scope, DATE).unwrap(), Reporting::Open);
+    original
+        .prepare_usage(
+            &f.scope,
+            &f.draft().validate().unwrap(),
+            1,
+            "20261210120000",
+            DATE,
+        )
+        .unwrap();
+    assert!(original.advance(&f.scope, &second, "20261215").is_err());
+    assert!(original.advance(&f.scope, &repeated, "20261216").is_err());
+    let current = original.advance(&f.scope, &second, "20261216").unwrap();
+    assert!(original.advance(&f.scope, &second, "20261216").is_err());
+    assert_eq!(
+        original.reporting(&f.scope, "20261223").unwrap(),
+        Reporting::Pending
+    );
+    assert_eq!(
+        original.reporting(&f.scope, "20261224").unwrap(),
+        Reporting::Overdue
+    );
+    original.confirm_usage(&f.scope, &usage_reply()).unwrap();
+    assert_eq!(
+        original.reporting(&f.scope, "20261224").unwrap(),
+        Reporting::Confirmed
+    );
+    assert_eq!(
+        current.reporting(&f.scope, "20261224").unwrap(),
+        Reporting::Open
+    );
+    assert_eq!(
+        current.reporting(&f.scope, "20270108").unwrap(),
+        Reporting::CheckUnused
+    );
+    assert_eq!(
+        current.reporting(&f.scope, "20270109").unwrap(),
+        Reporting::Overdue
+    );
+}
+
+#[test]
+fn only_a_unique_point_and_grant_can_recover_an_uncertain_unused_report() {
+    let f = Fixture::new();
+    let grant = Period::containing(DATE)
+        .unwrap()
+        .grant(&f.scope, &grant_reply())
+        .unwrap();
+    let mut journal = grant.journal(8).unwrap();
+    let row = fe::FeCaeaSinMov {
+        caea: Some(GRANT.into()),
+        pto_vta: 8,
+        fch_proceso: None,
+    };
+    let reply = |rows, errors| fe::FeCaeaSinMovimientoConsultarResponse {
+        fe_caea_sin_movimiento_consultar_result: Some(fe::FeCaeaSinMovConsResponse {
+            result_get: Some(fe::ArrayOfFecaeaSinMov {
+                fe_caea_sin_mov: rows,
+            }),
+            errors,
+            events: None,
+        }),
+    };
+    let good = reply(vec![row.clone().into()], None);
+    assert!(journal.recover_unused(&f.scope, &good).is_err());
+    journal.prepare_unused(&f.scope, "20261217").unwrap();
+    for failed in [
+        reply(vec![], None),
+        reply(vec![Nillable::Nil], None),
+        reply(vec![row.clone().into(), row.clone().into()], None),
+        reply(vec![row.clone().into()], Some(rejection())),
+        reply(
+            vec![
+                fe::FeCaeaSinMov {
+                    pto_vta: 9,
+                    ..row.clone()
+                }
+                .into(),
+            ],
+            None,
+        ),
+        reply(vec![fe::FeCaeaSinMov { caea: None, ..row }.into()], None),
+    ] {
+        assert!(journal.recover_unused(&f.scope, &failed).is_err());
+        assert_eq!(journal.unused_status(), Some(Status::Pending));
+    }
+    journal.recover_unused(&f.scope, &good).unwrap();
+    assert_eq!(journal.unused_status(), Some(Status::Confirmed));
 }
 
 #[test]

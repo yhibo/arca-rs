@@ -59,6 +59,12 @@ Si falla la validación, revisá `Error.field` y `Error.rule`. Ninguno incluye d
 
 Usá un cliente que represente al mismo emisor. Consultá la última fecha y numeración autorizadas, reservá el número siguiente bajo un bloqueo por ambiente, emisor, punto de venta y tipo de comprobante y guardá la solicitud antes del envío. Si el resultado es incierto, conciliá la operación antes de considerar otro envío. Este paquete no transmite solicitudes, reintenta escrituras ni confirma aprobaciones.
 
+## Cotejá una cotización con fecha
+
+Para una cotización explícita, empezá con `validated.quote_plan(&scope, submitted, closed, &currencies)?`. Aportá una respuesta autorizada `FeParamGetTiposMonedasResponse`, la fecha de presentación en Argentina y todos los cierres cambiarios de días de semana en `AAAAMMDD`. El plan busca el día hábil anterior a la fecha más temprana entre emisión y presentación, descontando fines de semana y esos cierres. Para CAEA usá la fecha de emisión. Revisá aparte el calendario cambiario y la [RG 5616, art. 2](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5616%7Co%3A9%7Ca%3A2024%7Cf%3A17%2F12%2F2024).
+
+Enviá `plan.request(&scope)?` con tu cliente autorizado. Pasá la respuesta tipada a `plan.confirm(&scope, verified_rate, &reply)?`. El servicio es orientativo. Indicá la cotización verificada de forma independiente como decimal exacto. Si coincide, se incorpora al pago en la misma moneda sin cambiar `CanMisMonExt=S`. Para pagos en otra moneda, usá este control opcional solo si la cotización pactada debe coincidir con la de referencia. Un cambio de fecha de corte, un rechazo, otra moneda o una fecha ausente impiden completar la verificación. Conservá la respuesta y revisá los eventos. Consultá los [ejemplos con fecha](tests/workflows.rs) y [WSFEv1 4.8, págs. 46 y 119–122](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=119).
+
 ## Coordiná los flujos locales
 
 - **Catálogos.** Creá un `catalog::Snapshot` a partir de respuestas autorizadas de puntos de venta o actividades. Indicá el instante de consulta con un reloj monotónico, la vigencia y si el listado está completo. `Scope` incluye ambiente, emisor, identidad autorizada y revisión del permiso. Volvé a comprobar el permiso antes de consultar. Un listado parcial, de otro ámbito, vencido o invalidado no permite afirmar que falta un dato. Revisá modalidad, bloqueo y fecha de baja del punto.
@@ -71,6 +77,14 @@ El registro reside en memoria. Evita informes de uso y de falta de movimiento co
 
 Para receptores sin identificar, remitos sectoriales, opcionales vinculados de alquileres o seguros, tributos fijos y otros regímenes especiales, usá el [contrato de WSFEv1](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/). Los controles locales cubren una parte de las reglas de ARCA. Consultá los [artículos 4 a 6 de la RG 5782/2025](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5782%7Co%3A9%7Ca%3A2025%7Cf%3A28%2F10%2F2025) para los plazos y puntos específicos de CAEA.
 
+Usá `with_catalog_options` para cruzar los opcionales permitidos con los vigentes al emitir. La regla 10169 de WSFE reserva los IDs 22, 27, 2101 y 2102 para MiPyME. Para CAEA, `Period::containing` y `following` resuelven los cambios de mes. `Journal::advance` abre una sola vez la siguiente quincena activa y deja disponibles los pendientes anteriores. Revisá ambas con `reporting`. Para conciliar una declaración sin movimiento pendiente con `recover_unused` hace falta una coincidencia única de punto y CAEA.
+
+## Comprobantes especiales y archivo
+
+`regimes::Regime::wsfe_code` coteja la variante A/B elegida contra el catálogo tipado desde el 01/12/2025. `legend` devuelve la leyenda de la RG 5762 para el encabezado. Los códigos de impresión 058 y 059 quedan fuera de la regla 10007 de WSFEv1. Este flujo solo clasifica. La habilitación, las retenciones y la emisión especial se resuelven aparte. La [RG 5762, arts. 10, 21 y 27–32](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5762%7Co%3A9%7Ca%3A2025%7Cf%3A24%2F09%2F2025) y la [RG 5764, arts. 1 y 7](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5764%7Co%3A9%7Ca%3A2025%7Cf%3A24%2F09%2F2025) distinguen los códigos electrónicos de los impresos.
+
+Los [ejemplos de archivo](tests/regimes.rs) usan `regimes::Reprint::from_archive` para los comprobantes electrónicos 051–054. Proporcioná la fecha de emisión original, la clase verificada y el documento aprobado desde almacenamiento protegido. `as_bytes` devuelve una referencia al original intacto, sin cliente emisor, credenciales ni reserva de numeración. Verificá en tu aplicación la aprobación, integridad y permisos del archivo.
+
 ## Facturas con detalle, de exportación y de turismo
 
 Activá `specialized` para validar los registros tipados de cada servicio en forma local. Pasá la fecha real de presentación en Argentina y un `catalog::Scope` vigente. Los [ejemplos con datos ficticios](tests/specialized.rs) incluyen solicitudes y respuestas completas para cada flujo.
@@ -82,6 +96,8 @@ Activá `specialized` para validar los registros tipados de cada servicio en for
 `specialized::line_total` acepta hasta 12 enteros y 6 decimales por cantidad, precio y bonificación en importe. Redondea al centavo más cercano después de restar la bonificación y elige el par en caso de empate. Los flujos exigen importes exactos al centavo aun cuando el servicio acepte tolerancias.
 
 Accedé a la solicitud con `prepared.request(&scope)`. Resguardá la solicitud y la respuesta completa con las observaciones. Comprobá el resultado directo con `approval` o la recepción del informe de CAEA con `acknowledgment`. Ante una duda, usá `lookup` para preparar la consulta del comprobante original. Pasá la respuesta obtenida por separado a `recover`. Un campo ausente o distinto, incluso un cambio en la representación decimal de un ítem, puede dejar el resultado sin resolver. Conciliá esos casos manualmente. Esta biblioteca no envía ni reintenta solicitudes.
+
+Para controles adicionales, usá `check_units` con el catálogo vigente de unidades MTXCA, `check_document_type` con los documentos WSCT y `check_language` con los idiomas de exportación. Con `permit_checks` consultá cada permiso de embarque y destino WSFEX. Llamá a `confirm_permit` solo con la respuesta a esa solicitud exacta. ARCA devuelve el estado sin repetir el permiso ni el destino. Revisá la evidencia ausente, rechazada o ambigua.
 
 ## Factura de crédito electrónica MiPyME
 
@@ -97,6 +113,8 @@ Activá `specialized` e importá `arca_rs_invoicing::specialized::credit`. Los [
 **Intermediarios.** Tanto `consultarFacturasAceptadas` (SCA) como `consultarFacturasInformadas` (ADC) pueden pasar facturas disponibles a pendientes. Tratá la consulta como una escritura. Solo el operador correspondiente debe usar `receive_sca` o `confirm_agent` para un registro pendiente ya recuperado, de a uno. Verificá aparte el origen y la cuenta. Para rechazar, el agente necesita un motivo numérico vigente. Una confirmación aprobada de un rechazo significa que se registró ese rechazo. El SDK excluye `obtenerCuitsEmisores` porque falta la vinculación SOAP.
 
 Fuentes consultadas el 14 de diciembre de 2026. Las reglas 10016 y 10151–10232 de [WSFEv1 4.8](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf), las secciones 2.4 y 3 de [WSFECRED 2.0.3](https://servicioscf.afip.gob.ar/facturadecreditoelectronica/documentos/Manual_Desarrollador_WSFECRED_v2.0.3.pdf) y los manuales de [WSFECREDSCA 1.3.0](https://servicioscf.afip.gob.ar/facturadecreditoelectronica/documentos/Manual_Desarrollador_WSFECREDSCA-1.3.0.pdf) y [WSFECREDAGENTE 1.1.0](https://servicioscf.afip.gob.ar/facturadecreditoelectronica/documentos/Manual_Desarrollador_WSFECREDAGENTE-1.1.0.pdf).
+
+Las páginas de comprobantes y las cuentas completas verifican tipo de autorización y cotización. La conciliación de remitos exige tipo 91 del mismo emisor incluso cuando las claves entregadas y recibidas coinciden.
 
 ## Verificación
 

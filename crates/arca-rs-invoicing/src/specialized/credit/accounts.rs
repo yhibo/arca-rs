@@ -2,7 +2,7 @@
 
 use super::{
     Amount, Channel, Error, Evidence, Outcome, Plan, Role, UNRESOLVED, WRONG_ROLE, code_id, fixed,
-    id, invoice_id, iso, issuer, known_state, numeric_code, outcome, party_cuit, series, text, ws,
+    id, invoice_id, iso, issuer, known_state, outcome, party_cuit, series, text, ws,
 };
 use arca_rs::Cuit;
 use std::{collections::BTreeSet, fmt};
@@ -73,6 +73,12 @@ impl<'e> Plan<'e, ws::ConsultarCtaCte> {
         let invoice = id(bill);
         let owner = issuer(&self.evidence.scope)?;
         party_cuit(bill.cuit_receptor)?;
+        super::check_registry_row(bill)?;
+        super::super::currency(
+            Some(&account.cod_moneda),
+            Some(&account.cotizacion_moneda_ult),
+            None,
+        )?;
         if r.array_errores.is_some()
             || r.array_errores_formato.is_some()
             || r.array_observaciones.is_some()
@@ -82,10 +88,7 @@ impl<'e> Plan<'e, ws::ConsultarCtaCte> {
             || bill.cuit_receptor == bill.cuit_emisor
             || (self.evidence.role == Role::Buyer && bill.cuit_receptor != owner)
             || !known_state(&account.estado_cta_cte.estado)
-            || !matches!(bill.tipo_cod_auto.as_str(), "E" | "A")
-            || !numeric_code(bill.cod_autorizacion)
             || account.cod_moneda != bill.cod_moneda
-            || bill.cod_moneda.len() != 3
             || iso(bill.fecha_ven_pago.as_deref())? < iso(Some(&bill.fecha_emision))?
             || fixed(&account.importe_inicial, "importeInicial")?
                 != fixed(&bill.importe_total, "importeTotal")?
@@ -103,13 +106,12 @@ impl<'e> Plan<'e, ws::ConsultarCtaCte> {
                 return Err(UNRESOLVED);
             }
             for n in &notes.comprobante {
-                series(n.ptovta, n.nro_cmp)?;
+                super::check_registry_row(n)?;
                 if ![super::CREDITS[class], super::DEBITS[class]].contains(&n.cod_tipo_cmp)
                     || n.cod_cta_cte != bill.cod_cta_cte
                     || n.cuit_emisor != bill.cuit_emisor
                     || n.cuit_receptor != bill.cuit_receptor
                     || n.cod_moneda != bill.cod_moneda
-                    || !numeric_code(n.cod_autorizacion)
                     || n.id_comprobante_asociado.as_ref() != Some(&invoice)
                     || iso(Some(&n.fecha_emision))? < iso(Some(&bill.fecha_emision))?
                     || !seen.insert((n.cod_tipo_cmp, n.ptovta, n.nro_cmp))
@@ -482,6 +484,14 @@ impl Plan<'_, ws::ObtenerRemitos> {
             || actual.len() != expected.len()
         {
             return Err(UNRESOLVED);
+        }
+        for v in expected {
+            series(v.pto_vta, v.nro_cmp)?;
+            if v.cod_tipo_cmp != super::issue::DELIVERY_NOTE
+                || v.cuit_emisor != self.request.id_comprobante.cuit_emisor
+            {
+                return Err(UNRESOLVED);
+            }
         }
         let key = |v: &ws::IdComprobanteType| (v.cuit_emisor, v.cod_tipo_cmp, v.pto_vta, v.nro_cmp);
         let mut ids: BTreeSet<_> = expected.iter().map(key).collect();

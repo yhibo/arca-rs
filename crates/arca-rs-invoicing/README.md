@@ -59,6 +59,12 @@ Inspect `Error.field` and `Error.rule` if validation fails. The values exclude c
 
 Use a client representing the same issuer. Check the last authorized date and number, reserve the next number under a lock for the environment, issuer, point of sale and voucher type, and save the intended request before sending. Reconcile an uncertain outcome before considering any resubmission. This package never sends a request, retries a write or confirms approval.
 
+## Check a dated foreign exchange quote
+
+For an explicit quote, start with `validated.quote_plan(&scope, submitted, closed, &currencies)?`. Supply an authorized `FeParamGetTiposMonedasResponse`, the submission date in Argentina and all weekday market closures in `YYYYMMDD`. The plan skips weekends and those closures before the earlier of issue and submission. For CAEA use the issue date. Review the applicable exchange calendar and [RG 5616, art. 2](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5616%7Co%3A9%7Ca%3A2024%7Cf%3A17%2F12%2F2024) independently.
+
+Send `plan.request(&scope)?` with your authorized client. Pass its typed reply to `plan.confirm(&scope, verified_rate, &reply)?`. The reference service is indicative. Supply the independently verified fixed-point rate. An exact match sets the explicit quote for same-currency settlement while preserving `CanMisMonExt=S`. For settlement in another currency use this optional comparison only when the agreed rate must match the reference. A changed cutoff, failed lookup, wrong currency or missing date blocks the check. Keep the response and review events. See the [dated examples](tests/workflows.rs) and [WSFEv1 4.8, pages 46 and 119–122](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=119).
+
 ## Coordinate local workflows
 
 - **Catalogs.** Build a `catalog::Snapshot` from authorized point-of-sale or activity responses with a monotonic timestamp, lifetime and explicit coverage. A `Scope` includes the environment, issuer, principal and grant revision. Recheck authorization before lookup. A partial list, different scope, expired or invalidated snapshot cannot establish that an item is absent. Inspect the point's mode, blocked flag and deactivation date.
@@ -71,6 +77,14 @@ The journal is in memory. It prevents conflicting usage and no-activity reports 
 
 For anonymous buyers, sector-specific waybills, linked rental or insurance options, fixed taxes and other special regimes, use the [WSFEv1 contract](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/). Local checks cover a subset of ARCA's business rules. See [RG 5782/2025, articles 4–6](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5782%7Co%3A9%7Ca%3A2025%7Cf%3A28%2F10%2F2025) for CAEA timing and dedicated points.
 
+Use `with_catalog_options` to intersect your allowlist with active optional fields on the issue date. WSFE rule 10169 reserves IDs 22, 27, 2101 and 2102 for MiPyME credit documents. For CAEA, `Period::containing` and `following` handle month boundaries. `Journal::advance` opens the next active half-month once, keeping prior pending work available for reconciliation. Check both with `reporting`. A pending unused-point report requires a unique point and grant match through `recover_unused`.
+
+## Special documents and archives
+
+`regimes::Regime::wsfe_code` checks the selected A/B variant against a typed document catalog from 2025-12-01. `legend` returns the RG 5762 wording for the heading. Printing codes 058 and 059 fall outside WSFEv1 rule 10007. This is classification only. It does not select eligibility, calculate withholding or issue special documents. [RG 5762, arts. 10, 21 and 27–32](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5762%7Co%3A9%7Ca%3A2025%7Cf%3A24%2F09%2F2025) and [RG 5764, arts. 1 and 7](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5764%7Co%3A9%7Ca%3A2025%7Cf%3A24%2F09%2F2025) distinguish electronic codes and printed stock.
+
+The [archive examples](tests/regimes.rs) use `regimes::Reprint::from_archive` for electronic 051–054. Supply the original issue date, verified class and approved rendering from protected storage. `as_bytes` borrows the unchanged original, without an issuer client, credentials or number allocation. Verify approval, archive integrity and permissions in your application.
+
 ## Itemized, export and tourism invoices
 
 Enable `specialized` to check the original typed service records locally. Pass the actual submission date in Argentina and a current `catalog::Scope`. The [synthetic examples](tests/specialized.rs) include complete inputs and matching responses for each workflow.
@@ -82,6 +96,8 @@ Enable `specialized` to check the original typed service records locally. Pass t
 `specialized::line_total` accepts up to 12 integer and 6 fractional digits per quantity, price and absolute discount. It rounds half to even after subtracting the discount. These workflows require exact cents even when the service permits a tolerance.
 
 Read the typed payload with `prepared.request(&scope)`. Keep it and the full response private, including observations. Check a direct result with `approval` or a CAEA report with `acknowledgment`. If uncertain, use `lookup` to prepare a query for the original voucher. Pass the separately obtained response to `recover`. A missing or mismatched field, even a changed decimal representation in an item, can leave the outcome unresolved. Reconcile such cases manually. This crate does not send or retry a request.
+
+For additional checks, use `check_units` with a fresh MTXCA unit catalog, `check_document_type` with the WSCT document catalog and `check_language` with the export language catalog. Use `permit_checks` to pair each WSFEX shipment permit with its destination. Call `confirm_permit` only with the reply to that exact request. ARCA returns status without repeating the permit or destination. Empty, rejected or ambiguous evidence requires review.
 
 ## MiPyME electronic credit invoices
 
@@ -97,6 +113,8 @@ Enable `specialized` and import `arca_rs_invoicing::specialized::credit`. The [o
 **Intermediaries.** Both `consultarFacturasAceptadas` (SCA) and `consultarFacturasInformadas` (ADC) can move available invoices into a pending state. Treat retrieval as a write. Only the corresponding operator should use `receive_sca` or `confirm_agent`, for one previously retrieved pending item at a time. Confirm the source and account independently. Agent rejection requires a current numeric reason. An approved confirmation of rejection means the rejection was recorded. The SDK excludes `obtenerCuitsEmisores` because its SOAP binding is missing.
 
 Sources checked on 14 December 2026 include [WSFEv1 4.8](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf) rules 10016 and 10151–10232, [WSFECRED 2.0.3](https://servicioscf.afip.gob.ar/facturadecreditoelectronica/documentos/Manual_Desarrollador_WSFECRED_v2.0.3.pdf) sections 2.4 and 3, [WSFECREDSCA 1.3.0](https://servicioscf.afip.gob.ar/facturadecreditoelectronica/documentos/Manual_Desarrollador_WSFECREDSCA-1.3.0.pdf) and [WSFECREDAGENTE 1.1.0](https://servicioscf.afip.gob.ar/facturadecreditoelectronica/documentos/Manual_Desarrollador_WSFECREDAGENTE-1.1.0.pdf).
+
+Voucher pages and full accounts check authorization type and currency rates. Delivery-note reconciliation requires issuer-matched type 91 entries, including when the supplied and returned keys agree.
 
 ## Verification
 

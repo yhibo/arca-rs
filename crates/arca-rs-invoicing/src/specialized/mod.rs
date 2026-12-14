@@ -68,6 +68,25 @@ fn text(s: Option<&str>, max: usize, field: &'static str) -> Result<(), Error> {
     Ok(())
 }
 
+fn check_codes<'a>(
+    catalog: impl IntoIterator<Item = (i16, &'a str)>,
+    requested: impl IntoIterator<Item = i16>,
+    field: &'static str,
+) -> Result<(), Error> {
+    let invalid = Error::new(field, "missing or ambiguous catalog evidence");
+    let mut codes = std::collections::BTreeSet::new();
+    for (id, description) in catalog {
+        if description.trim().is_empty() || !codes.insert(id) {
+            return Err(invalid);
+        }
+    }
+    if requested.into_iter().all(|id| codes.contains(&id)) {
+        Ok(())
+    } else {
+        Err(invalid)
+    }
+}
+
 fn series(point: i32, number: i64) -> Result<(), Error> {
     if !(1..=MAX_POINT).contains(&point) || !(1..=MAX_NUMBER).contains(&number) {
         return Err(Error::new("voucher", "invalid point of sale or number"));

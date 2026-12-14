@@ -364,6 +364,7 @@ fn caea(
     )
     .map_err(|_| invalid)?;
     let expected_period = start.year() * 100 + i32::from(start.month() as u8);
+    let deadline = iso(Some(&grant.fecha_tope_informe))?;
     let half = match grant.orden {
         1 => (1, 15),
         2 => (16, start.month().length(start.year())),
@@ -381,7 +382,8 @@ fn caea(
         || generated.date() != issued
         || today < issued
         || today <= start
-        || today > iso(Some(&grant.fecha_tope_informe))?
+        || deadline < end
+        || today > deadline
         || (today - end).whole_days() > CAEA_REPORT_DAYS
     {
         return Err(invalid);
@@ -431,6 +433,28 @@ pub fn report_adjustment(
 macro_rules! recovery {
     ($request:ty,$field:ident,$kind:literal) => {
         impl Prepared<$request> {
+            /// Check every requested unit against a fresh `consultarUnidadesMedida`
+            /// response fetched for this scope. Verify GTIN registration separately.
+            ///
+            /// # Errors
+            /// Rejects scope changes, duplicate or undescribed codes and missing units.
+            pub fn check_units(
+                &self,
+                scope: &Scope,
+                response: &ws::ConsultarUnidadesMedidaResponse,
+            ) -> Result<(), Error> {
+                let items = &self.request(scope)?.$field.array_items.item;
+                super::check_codes(
+                    response
+                        .array_unidades_medida
+                        .codigo_descripcion
+                        .iter()
+                        .map(|row| (row.codigo, row.descripcion.as_str())),
+                    items.iter().map(|item| item.codigo_unidad_medida),
+                    "codigoUnidadMedida",
+                )
+            }
+
             /// Prepare a lookup using the original type, point and number.
             ///
             /// # Errors

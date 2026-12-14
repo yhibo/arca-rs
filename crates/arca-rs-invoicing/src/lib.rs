@@ -47,7 +47,10 @@ mod amounts;
 pub mod batch;
 pub mod caea;
 pub mod catalog;
+mod exchange;
 mod extras;
+pub mod regimes;
+pub use exchange::QuotePlan;
 #[cfg(feature = "specialized")]
 pub mod specialized;
 pub use extras::{BuyerShare, OptionalField};
@@ -271,6 +274,7 @@ pub struct Validated<'a> {
     buyer: Buyer,
     status: VatStatus,
     quote: Option<Decimal>,
+    quote_cutoff: Option<Date>,
     totals: Totals,
     buyers: Option<fe::ArrayOfComprador>,
     options: Option<fe::ArrayOfOpcional>,

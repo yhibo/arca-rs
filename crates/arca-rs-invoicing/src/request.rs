@@ -91,6 +91,15 @@ pub(super) fn detail(
         ));
     }
     let submitted = validation::date(submission_date, "submission_date")?;
+    if invoice
+        .quote_cutoff
+        .is_some_and(|cutoff| cutoff != submitted.min(invoice.date))
+    {
+        return Err(Error::new(
+            "FchCotiz",
+            "recheck the quote for the new reference date",
+        ));
+    }
     let draft = invoice.draft;
     let (concepto, period, window) = match draft.concept {
         Concept::Goods => (GOODS, None, GOODS_WINDOW_DAYS),

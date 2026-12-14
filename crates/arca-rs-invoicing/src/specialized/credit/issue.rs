@@ -12,7 +12,7 @@ const CBU_ID: &str = "2101";
 const CHANNEL_ID: &str = "27";
 const ANNULMENT_ID: &str = "22";
 const CBU_LENGTH: usize = 22;
-const DELIVERY_NOTE: i16 = 91;
+pub(super) const DELIVERY_NOTE: i16 = 91;
 // WSFEv1 10016 and 10152. Notes cannot be future-dated.
 const MAX_AGE: i64 = 5;
 const MAX_ADVANCE: i64 = 1;

@@ -303,6 +303,76 @@ impl Prepared<ws::FexAuthorize> {
         Ok(())
     }
 
+    /// Check the invoice language against a fresh, dated `FEXGetPARAM_Idiomas` response.
+    ///
+    /// # Errors
+    /// Rejects changes in scope, business errors, expired or ambiguous codes.
+    pub fn check_language(
+        &self,
+        scope: &Scope,
+        response: &ws::FexGetParamIdiomasResponse,
+    ) -> Result<(), Error> {
+        let d = self.draft(scope)?;
+        let invalid = Error::new("Idioma_cbte", "expected a unique current language");
+        let result = response
+            .fex_get_param_idiomas_result
+            .as_ref()
+            .ok_or(invalid)?;
+        if result.fex_err.as_ref().is_some_and(|e| e.err_code != 0) {
+            return Err(invalid);
+        }
+        let mut matches = result
+            .fex_result_get
+            .as_ref()
+            .ok_or(invalid)?
+            .cls_fex_response_idi
+            .iter()
+            .filter_map(|entry| match entry {
+                Nillable::Value(row) if row.idi_id == d.idioma_cbte => Some(row),
+                _ => None,
+            });
+        let row = matches.next().ok_or(invalid)?;
+        if matches.next().is_some() {
+            return Err(invalid);
+        }
+        crate::validation::active(
+            row.idi_vig_desde.as_deref(),
+            row.idi_vig_hasta.as_deref(),
+            compact(d.fecha_cbte.as_deref())?,
+        )
+    }
+
+    /// Prepare one lookup for every declared shipment permit and destination.
+    /// Keep each request with its own response. The response omits both keys.
+    ///
+    /// # Errors
+    /// Rejects changes of scope and missing permit details.
+    pub fn permit_checks(
+        &self,
+        scope: &Scope,
+    ) -> Result<Vec<Prepared<ws::FexCheckPermiso>>, Error> {
+        let d = self.draft(scope)?;
+        let Some(permits) = &d.permisos else {
+            return Ok(Vec::new());
+        };
+        permits
+            .permiso
+            .iter()
+            .map(|p| {
+                let Nillable::Value(row) = p else {
+                    return Err(Error::new("Permisos", "nil permit"));
+                };
+                Ok(Prepared::new(
+                    scope,
+                    ws::FexCheckPermiso {
+                        id_permiso: row.id_permiso.clone(),
+                        dst_merc: row.dst_merc,
+                    },
+                ))
+            })
+            .collect()
+    }
+
     /// Prepare an exact voucher lookup for reconciliation.
     ///
     /// # Errors
@@ -403,5 +473,32 @@ impl Prepared<ws::FexAuthorize> {
             return Err(bad);
         }
         Ok(row)
+    }
+}
+
+impl Prepared<ws::FexCheckPermiso> {
+    /// Return the checked permit and destination for an affirmative reply.
+    /// Pair this response with its original call because ARCA only echoes status.
+    ///
+    /// # Errors
+    /// Rejects changed scope, business errors or any status other than `OK`.
+    pub fn confirm_permit(
+        &self,
+        scope: &Scope,
+        reply: &ws::FexCheckPermisoResponse,
+    ) -> Result<&ws::FexCheckPermiso, Error> {
+        let request = self.request(scope)?;
+        let invalid = Error::new("Permisos", "unconfirmed permit and destination");
+        let result = reply.fex_check_permiso_result.as_ref().ok_or(invalid)?;
+        if result.fex_err.as_ref().is_some_and(|err| err.err_code != 0)
+            || result
+                .fex_result_get
+                .as_ref()
+                .and_then(|row| row.status.as_deref())
+                != Some("OK")
+        {
+            return Err(invalid);
+        }
+        Ok(request)
     }
 }

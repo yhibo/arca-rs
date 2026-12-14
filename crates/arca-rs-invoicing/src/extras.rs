@@ -13,6 +13,8 @@ const MAX_OPTIONAL_LENGTH: usize = 250;
 const PROMOTION_PROJECT: u16 = 2;
 // These regimes use linked fields with additional, issuer-specific constraints.
 const SPECIAL_OPTIONALS: [u16; 5] = [17, 1801, 1802, 2901, 2902];
+// Rule 10169 reserves the annulment flag, channel, CBU and alias for FCE.
+const CREDIT_OPTIONALS: [u16; 4] = [22, 27, 2101, 2102];
 
 /// Ownership in a jointly purchased good. A share of 5,250 means 52.50%.
 #[derive(Clone, Copy)]
@@ -98,7 +100,7 @@ impl Validated<'_> {
     ///
     /// # Errors
     /// Rejects empty input, duplicate or unauthorized IDs, malformed text,
-    /// invalid industrial project numbers and linked rental or insurance groups.
+    /// invalid industrial project numbers, FCE fields and linked rental or insurance groups.
     pub fn with_optional_fields(
         mut self,
         allowed: &[u16],
@@ -114,6 +116,12 @@ impl Validated<'_> {
         let mut seen = BTreeSet::new();
         let mut entries = Vec::with_capacity(fields.len());
         for field in fields {
+            if CREDIT_OPTIONALS.contains(&field.id) {
+                return Err(Error::new(
+                    "Opcional.Id",
+                    "10169 reserves this identifier for FCE",
+                ));
+            }
             if !(1..=MAX_OPTIONAL_ID).contains(&field.id)
                 || SPECIAL_OPTIONALS.contains(&field.id)
                 || !allowed.contains(&field.id)
@@ -149,6 +157,56 @@ impl Validated<'_> {
         Ok(self)
     }
 
+    /// Intersect an issuer's permitted ordinary optional fields with a current
+    /// WSFE catalog. The caller verifies issuer permissions and value semantics.
+    ///
+    /// # Errors
+    /// Rejects failed, missing, ambiguous or expired evidence for a requested
+    /// identifier and any [ordinary field](Self::with_optional_fields) violation.
+    pub fn with_catalog_options(
+        self,
+        allowed: &[u16],
+        catalog: &fe::FeParamGetTiposOpcionalResponse,
+        fields: &[OptionalField<'_>],
+    ) -> Result<Self, Error> {
+        let invoice = self.with_optional_fields(allowed, fields)?;
+        let invalid = Error::new("Opcional.Id", "expected a unique active optional code");
+        let rows = catalog
+            .fe_param_get_tipos_opcional_result
+            .as_ref()
+            .filter(|v| v.errors.as_ref().is_none_or(|e| e.err.is_empty()))
+            .and_then(|v| v.result_get.as_ref())
+            .ok_or(invalid)?;
+        let required: BTreeSet<_> = fields.iter().map(|f| f.id).collect();
+        let mut matched = BTreeSet::new();
+        for row in &rows.opcional_tipo {
+            let Nillable::Value(row) = row else { continue };
+            let Some(code) = row.id.as_deref() else {
+                continue;
+            };
+            if !code.bytes().all(|b| b.is_ascii_digit()) {
+                continue;
+            }
+            let Ok(id) = code.parse::<u16>() else {
+                continue;
+            };
+            if required.contains(&id) {
+                if !matched.insert(id) {
+                    return Err(invalid);
+                }
+                crate::validation::active(
+                    row.fch_desde.as_deref(),
+                    row.fch_hasta.as_deref(),
+                    invoice.date,
+                )?;
+            }
+        }
+        if required != matched {
+            return Err(invalid);
+        }
+        Ok(invoice)
+    }
+
     /// Attach activities from one ordinary regime after checking its authorized
     /// catalog. The caller must supply IDs from one group that does not require
     /// sector-specific waybills. WSFE's activity response lacks this metadata.
@@ -174,7 +232,7 @@ impl Validated<'_> {
         for &id in ids {
             if id <= 0
                 || !seen.insert(id)
-                || !matches!(catalog.lookup(scope,now,id), Lookup::Found(row) if row.id == id)
+                || !matches!(catalog.lookup(scope,now,id), Lookup::Found(row) if row.id == id && row.orden > 0)
             {
                 return Err(Error::new(
                     "Actividad.Id",

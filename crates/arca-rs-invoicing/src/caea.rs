@@ -22,6 +22,31 @@ pub struct Period {
 }
 
 impl Period {
+    /// Find the half-month containing an Argentine calendar date.
+    ///
+    /// # Errors
+    /// Rejects malformed dates or an unsupported year.
+    pub fn containing(day: &str) -> Result<Self, Error> {
+        Self::on(date(day, "Periodo")?)
+    }
+
+    fn on(day: Date) -> Result<Self, Error> {
+        let month = day.year() * 100 + i32::from(u8::from(day.month()));
+        Self::new(month, if day.day() <= 15 { 1 } else { 2 })
+    }
+
+    /// Following half-month, including month, leap-year and year boundaries.
+    ///
+    /// # Errors
+    /// Rejects overflow beyond the supported calendar.
+    pub fn following(self) -> Result<Self, Error> {
+        Self::on(
+            self.end
+                .next_day()
+                .ok_or(Error::new("Periodo", "calendar overflow"))?,
+        )
+    }
+
     /// Select a period using `YYYYMM` and order 1 or 2.
     ///
     /// # Errors
@@ -160,6 +185,7 @@ impl Grant {
             point: i32::try_from(point).map_err(|_| Error::new("PtoVta", "out of range"))?,
             usage: BTreeMap::new(),
             unused: None,
+            advanced: false,
         })
     }
 }
@@ -170,6 +196,21 @@ pub enum Status {
     /// Prepared locally, awaiting a matching approval.
     Pending,
     /// Matched an affirmative response.
+    Confirmed,
+}
+
+/// Local work remaining for one point and grant. This is not server state.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Reporting {
+    /// The period has not ended. Additional vouchers may still be issued.
+    Open,
+    /// Period closed without tracked activity. Verify the complete external history.
+    CheckUnused,
+    /// One or more reports await reconciliation. Do not automatically replay.
+    Pending,
+    /// The deadline passed with missing or inconclusive evidence.
+    Overdue,
+    /// All tracked reports were confirmed after or before closure.
     Confirmed,
 }
 
@@ -188,6 +229,7 @@ pub struct Journal<'a> {
     point: i32,
     usage: BTreeMap<(i32, i64), Entry>,
     unused: Option<Status>,
+    advanced: bool,
 }
 
 impl fmt::Debug for Journal<'_> {
@@ -202,6 +244,59 @@ impl fmt::Debug for Grant {
 }
 
 impl Journal<'_> {
+    /// Report pending work for this point, even after expiration.
+    /// `Confirmed` assumes the caller has tracked every issued voucher.
+    ///
+    /// # Errors
+    /// Rejects an invalid date or a change in authorization scope.
+    pub fn reporting(&self, scope: &Scope, day: &str) -> Result<Reporting, Error> {
+        if scope != &self.grant.scope {
+            return Err(Error::new("scope", "CAEA authorization changed"));
+        }
+        let today = date(day, "report_date")?;
+        let pending = self.unused == Some(Status::Pending) || self.pending() != 0;
+        let missing = self.unused.is_none() && self.usage.is_empty();
+        Ok(if today > self.grant.deadline && (pending || missing) {
+            Reporting::Overdue
+        } else if pending {
+            Reporting::Pending
+        } else if today <= self.grant.period.end {
+            Reporting::Open
+        } else if missing {
+            Reporting::CheckUnused
+        } else {
+            Reporting::Confirmed
+        })
+    }
+
+    /// Open the same point for the immediately following grant, once.
+    /// Keep this journal alive for reconciliation during the overlapping
+    /// reporting window. The caller persists both under the same point lock.
+    ///
+    /// # Errors
+    /// Rejects an early transition, skipped half-month, changed scope,
+    /// reused CAEA, expired successor or a second handoff.
+    pub fn advance<'b>(
+        &mut self,
+        scope: &Scope,
+        next: &'b Grant,
+        day: &str,
+    ) -> Result<Journal<'b>, Error> {
+        let invalid = Error::new("CAEA", "expected the next active grant for this point");
+        if self.advanced
+            || scope != &self.grant.scope
+            || scope != &next.scope
+            || next.period != self.grant.period.following()?
+            || next.code == self.grant.code
+            || !next.covers(day)?
+        {
+            return Err(invalid);
+        }
+        let journal = next.journal(u32::try_from(self.point).map_err(|_| invalid)?)?;
+        self.advanced = true;
+        Ok(journal)
+    }
+
     fn check(&self, scope: &Scope, submission: &str) -> Result<Date, Error> {
         let today = date(submission, "submission_date")?;
         if scope != &self.grant.scope
@@ -268,7 +363,10 @@ impl Journal<'_> {
                 "702 outside the valid issuance period",
             ));
         }
-        if draft.voucher.is_note() && matches!(draft.currency, Currency::SameForeignCurrency(_)) {
+        if draft.voucher.is_note()
+            && invoice.quote.is_none()
+            && matches!(draft.currency, Currency::SameForeignCurrency(_))
+        {
             return Err(Error::new(
                 "MonCotiz",
                 "726 does not allow an omitted rate for a CAEA note",
@@ -427,6 +525,41 @@ impl Journal<'_> {
             pto_vta: self.point,
             caea: Some(self.grant.code.to_string()),
         }
+    }
+
+    /// Reconcile a pending no-activity report with a point-specific lookup.
+    /// An empty response never establishes that a report can safely be repeated.
+    ///
+    /// # Errors
+    /// Rejects changed scope, business errors, missing or duplicate rows,
+    /// a different CAEA or point and a declaration not tracked as pending.
+    pub fn recover_unused(
+        &mut self,
+        scope: &Scope,
+        response: &fe::FeCaeaSinMovimientoConsultarResponse,
+    ) -> Result<(), Error> {
+        let invalid = Error::new(
+            "FECAEASinMovimientoConsultar",
+            "inconclusive no-activity lookup",
+        );
+        let result = response
+            .fe_caea_sin_movimiento_consultar_result
+            .as_ref()
+            .ok_or(invalid)?;
+        let rows = &result.result_get.as_ref().ok_or(invalid)?.fe_caea_sin_mov;
+        let [Nillable::Value(row)] = rows.as_slice() else {
+            return Err(invalid);
+        };
+        if scope != &self.grant.scope
+            || self.unused != Some(Status::Pending)
+            || result.errors.as_ref().is_some_and(|e| !e.err.is_empty())
+            || row.pto_vta != self.point
+            || row.caea.as_deref() != Some(&self.grant.code)
+        {
+            return Err(invalid);
+        }
+        self.unused = Some(Status::Confirmed);
+        Ok(())
     }
 
     /// Local state of a no-activity declaration, if prepared.

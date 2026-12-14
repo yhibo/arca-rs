@@ -79,6 +79,35 @@ fn customer(draft: Draft<'_>) -> Result<(Buyer, VatStatus), Error> {
     }
 }
 
+pub(super) fn rate_parts(rate: &str) -> Result<(&str, &str), Error> {
+    let invalid = Error::new(
+        "MonCotiz",
+        "10038 requires a positive exchange rate of up to 4+6 digits",
+    );
+    let (whole, fraction) =
+        amounts::decimal_parts(rate, QUOTE_WIDTH, QUOTE_SCALE).ok_or(invalid)?;
+    let parts = (
+        whole.trim_start_matches('0'),
+        fraction.trim_end_matches('0'),
+    );
+    if parts == ("", "") {
+        return Err(invalid);
+    }
+    Ok(parts)
+}
+
+pub(super) fn active(from: Option<&str>, until: Option<&str>, on: Date) -> Result<(), Error> {
+    let start = date(from.unwrap_or_default(), "FchDesde")?;
+    let end = until.map(|day| date(day, "FchHasta")).transpose()?;
+    if start > on || end.is_some_and(|last| last < on) {
+        return Err(Error::new(
+            "ResultGet",
+            "catalog entry outside its validity dates",
+        ));
+    }
+    Ok(())
+}
+
 fn quote(currency: Currency<'_>) -> Result<Option<Decimal>, Error> {
     if matches!(currency, Currency::Pesos) {
         return Ok(Some(1.into()));
@@ -98,16 +127,10 @@ fn quote(currency: Currency<'_>) -> Result<Option<Decimal>, Error> {
     let Currency::Foreign { rate, .. } = currency else {
         return Ok(None);
     };
-    let invalid = Error::new(
-        "MonCotiz",
-        "10038 requires a positive exchange rate of up to 4+6 digits",
-    );
-    if amounts::decimal_parts(rate, QUOTE_WIDTH, QUOTE_SCALE).is_none()
-        || !rate.bytes().any(|b| matches!(b, b'1'..=b'9'))
-    {
-        return Err(invalid);
-    }
-    rate.parse().map(Some).map_err(|_| invalid)
+    rate_parts(rate)?;
+    rate.parse()
+        .map(Some)
+        .map_err(|_| Error::new("MonCotiz", "invalid decimal"))
 }
 
 fn references(draft: Draft<'_>, issued: Date) -> Result<(), Error> {
@@ -237,6 +260,7 @@ pub(super) fn validate(draft: Draft<'_>) -> Result<Validated<'_>, Error> {
         buyer,
         status,
         quote,
+        quote_cutoff: None,
         totals,
         buyers: None,
         options: None,

@@ -504,6 +504,15 @@ fn registry_pages_preserve_counterparty_range_and_require_continuation_evidence(
         },
     };
     let second = q.page(&reply).unwrap().next.unwrap();
+    let mut contradicted = reply.clone();
+    contradicted
+        .consultar_cmp_return
+        .array_comprobantes
+        .as_mut()
+        .unwrap()
+        .comprobante[0]
+        .tipo_cod_auto = "X".into();
+    assert!(q.page(&contradicted).is_err());
     assert_eq!(second.request(&s, DATE).unwrap().nro_pagina, Some(2));
     assert_eq!(
         second.request(&s, DATE).unwrap().fecha,
@@ -735,6 +744,26 @@ fn registry_history_and_delivery_notes_reconcile_against_original_keys() {
     };
     notes.review(&reply, &[key]).unwrap();
     assert!(notes.review(&reply, &[invoice()]).is_err());
+    let mut invalid = reply.clone();
+    invalid
+        .obtener_remitos_return
+        .array_ids_remitos
+        .as_mut()
+        .unwrap()
+        .ids_comprobantes[0] = invoice();
+    assert!(notes.review(&invalid, &[invoice()]).is_err());
+}
+
+#[test]
+fn conflicting_registry_rates_block_circulation_before_any_decision() {
+    let e = evidence(Role::Buyer);
+    let q = e.account(&invoice()).unwrap();
+    let mut row = ledger();
+    row.cotizacion_moneda_ult = n("1.001");
+    assert!(q.recover(&detail(row)).is_err());
+    let mut row = ledger();
+    row.factura.cotizacion_moneda = n("0");
+    assert!(q.recover(&detail(row)).is_err());
 }
 
 #[test]

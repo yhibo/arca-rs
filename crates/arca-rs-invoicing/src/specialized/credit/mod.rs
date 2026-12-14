@@ -222,6 +222,14 @@ fn invoice_id(owner: i64, kind: i16, point: i32, number: i64) -> Result<(), Erro
     Ok(())
 }
 
+fn check_registry_row(row: &ws::ComprobanteType) -> Result<(), Error> {
+    series(row.ptovta, row.nro_cmp)?;
+    if !matches!(row.tipo_cod_auto.as_str(), "E" | "A") || !numeric_code(row.cod_autorizacion) {
+        return Err(UNRESOLVED);
+    }
+    super::currency(Some(&row.cod_moneda), Some(&row.cotizacion_moneda), None)
+}
+
 fn id(row: &ws::ComprobanteType) -> ws::IdComprobanteType {
     ws::IdComprobanteType {
         cuit_emisor: row.cuit_emisor,

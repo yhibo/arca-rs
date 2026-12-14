@@ -243,6 +243,37 @@ pub fn prepare(
 }
 
 impl Prepared<ws::AutorizarComprobante> {
+    /// Check the visitor document type against an authorized, current
+    /// `consultarTiposDocumento` response. This cannot establish residency.
+    ///
+    /// # Errors
+    /// Rejects changed scope, errors, absent or ambiguous catalog evidence.
+    pub fn check_document_type(
+        &self,
+        scope: &Scope,
+        reply: &ws::ConsultarTiposDocumentoResponse,
+    ) -> Result<(), Error> {
+        let code = self
+            .request(scope)?
+            .comprobante_request
+            .codigo_tipo_documento;
+        let result = &reply.consultar_tipos_documento_return;
+        let invalid = Error::new("codigoTipoDocumento", "incomplete document catalog");
+        if result.array_errores.is_some() || result.array_errores_formato.is_some() {
+            return Err(invalid);
+        }
+        let rows = &result
+            .array_tipos_documento
+            .as_ref()
+            .ok_or(invalid)?
+            .codigo_descripcion;
+        super::check_codes(
+            rows.iter().map(|r| (r.codigo, r.descripcion.as_str())),
+            [code],
+            "codigoTipoDocumento",
+        )
+    }
+
     /// Prepare a query by type, point of sale and number.
     ///
     /// # Errors
