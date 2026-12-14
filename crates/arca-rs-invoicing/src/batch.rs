@@ -146,9 +146,11 @@ impl Batch {
         Ok(&self.request)
     }
 
-    /// Match by voucher number, independent of response order. Preserve
-    /// approvals even if other rows fail. A missing or ambiguous row never
-    /// grants permission to resend. Inspect the response for global events.
+    /// Match by voucher number, independent of response order. Preserve the
+    /// confirmed prefix and its first explicit rejection. Reconcile the rest
+    /// before considering another submission. Global errors or a contradictory
+    /// summary make the batch unresolved. Retain the raw reply for recovery.
+    /// See the [WSFEv1 manual, p. 77](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=77).
     #[must_use]
     pub fn review<'a>(
         &self,
@@ -162,6 +164,13 @@ impl Batch {
         let Some(reply) = response.fe_cae_solicitar_result.as_ref() else {
             return result;
         };
+        if reply
+            .errors
+            .as_ref()
+            .is_some_and(|errors| !errors.err.is_empty())
+        {
+            return result;
+        }
         let (Some(header), Some(expected), Some(returned), Some(rows)) = (
             &sent.fe_cab_req,
             &sent.fe_det_req,
@@ -221,12 +230,13 @@ impl Batch {
         }
         // WSFE stops processing the series at the first rejection. Later
         // rows may also carry R, but are not independent rejections.
-        let mut stopped = false;
-        for item in &mut result {
-            if matches!(item, Outcome::Rejected(_)) && stopped {
-                *item = Outcome::Unresolved;
-            }
-            stopped |= !matches!(item, Outcome::Approved(_));
+        if let Some(stop) = result
+            .iter()
+            .position(|item| !matches!(item, Outcome::Approved(_)))
+        {
+            result[stop + 1..].fill(Outcome::Unresolved);
+        } else if returned.resultado.as_deref() == Some("P") {
+            result.fill(Outcome::Unresolved);
         }
         result
     }

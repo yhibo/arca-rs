@@ -382,6 +382,49 @@ fn reply(rows: Vec<fe::FeCaeDetResponse>) -> fe::FeCaeSolicitarResponse {
 }
 
 #[test]
+fn holds_contradictory_partial_results_and_global_errors_for_reconciliation() {
+    let f = Fixture::new();
+    let a = f.draft().validate().unwrap();
+    let batch = Batch::plan(
+        &f.scope,
+        limit(3).unwrap(),
+        DATE,
+        [(4, &a), (5, &a), (6, &a)],
+    )
+    .unwrap()
+    .remove(0);
+    let mut partial = reply(vec![
+        response_row(6, true),
+        response_row(4, true),
+        response_row(5, false),
+    ]);
+    assert!(matches!(
+        batch.review(&f.scope, &partial).as_slice(),
+        [
+            Outcome::Approved(_),
+            Outcome::Rejected(_),
+            Outcome::Unresolved
+        ]
+    ));
+    let contradictory = reply((4..=6).map(|n| response_row(n, true)).collect());
+    assert!(
+        batch
+            .review(&f.scope, &contradictory)
+            .iter()
+            .all(|item| matches!(item, Outcome::Unresolved))
+    );
+    partial.fe_cae_solicitar_result.as_mut().unwrap().errors = Some(fe::ArrayOfErr {
+        err: vec![Nillable::Value(fe::Err { code: 1, msg: None })],
+    });
+    assert!(
+        batch
+            .review(&f.scope, &partial)
+            .iter()
+            .all(|item| matches!(item, Outcome::Unresolved))
+    );
+}
+
+#[test]
 fn preserves_approved_rows_in_partial_reordered_and_ambiguous_replies() {
     let f = Fixture::new();
     let a = f.draft().validate().unwrap();
