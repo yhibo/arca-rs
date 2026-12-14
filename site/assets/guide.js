@@ -293,7 +293,7 @@ function showOperations(index) {
     start = 0;
     operationQuery.value = match ? match.service + " " + match.method : "";
     statusSelect.value = kindSelect.value = "";
-    language.setAttribute("href", otherLanguage + (match ? location.hash : ""));
+    language.setAttribute("href", otherLanguage + (match || location.hash === "#cli" ? location.hash : ""));
     redraw();
     if (match) {
       list.querySelector("summary").focus({preventScroll: true});
@@ -326,7 +326,7 @@ if ("IntersectionObserver" in window && !location.hash.startsWith("#operations/"
   loadOperations();
 }
 
-// Local walkthrough. Every command and illustration is readable without JS.
+// The walkthrough remains readable as a sequence without JS.
 function terminalTour() {
   const selector = byId("cli-steps");
   const steps = [...selector.querySelectorAll("button")];
@@ -334,6 +334,16 @@ function terminalTour() {
   const previous = byId("cli-back");
   const next = byId("cli-next");
   const language = document.querySelector("a.language");
+  const route = byId("cli-route");
+  const choices = [...route.querySelectorAll("input")];
+  function chooseRoute() {
+    for (const choice of choices) {
+      byId(choice.getAttribute("aria-controls")).hidden = !choice.checked;
+    }
+  }
+  route.addEventListener("change", chooseRoute);
+  chooseRoute();
+  route.hidden = false;
   let selected = 0;
   function show(index) {
     selected = (index + steps.length) % steps.length;
@@ -371,11 +381,17 @@ function terminalTour() {
   for (const button of document.querySelectorAll(".cli-command button")) {
     enableCopy(button, () => button.previousElementSibling, true);
   }
+  function advance(delta) {
+    show(selected + delta);
+    if (selector.getBoundingClientRect().top < 0) {
+      selector.scrollIntoView({block: "start"});
+    }
+  }
   previous.addEventListener("click", () => {
-    show(selected - 1);
+    advance(-1);
     if (previous.disabled) next.focus({preventScroll: true});
   });
-  next.addEventListener("click", () => show(selected + 1));
+  next.addEventListener("click", () => advance(1));
   function follow() {
     if (location.hash === "#cli") language.hash = "#cli";
     else if (language.hash === "#cli") language.hash = "";

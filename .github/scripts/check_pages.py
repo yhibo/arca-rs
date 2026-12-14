@@ -8,18 +8,42 @@ from xml.etree import ElementTree
 
 CLI_COMMANDS = [
     "cargo install --locked --path tools/arca-rs-cli",
-    "arca init --demo",
+    "arca guide",
     "arca",
+    "arca init --profile Negocio --issuer-file emisor.txt --point PUNTO --class C --env production",
+    "arca --profile Negocio health --all",
+    "arca health --all",
+    "arca init --profile Pruebas --issuer-file emisor.txt --point PRUEBA --class C --env homologation",
+    "leer-secreto | arca --profile Pruebas login --cert test.pem --key test.key --encrypted --service wsfev1",
+    "leer-secreto | arca --profile Pruebas readiness",
+    "arca --profile Pruebas promote --profile Negocio --point PUNTO",
+    "leer-secreto | arca --profile Negocio login --cert cert.pem --key clave.pem --encrypted --service wsfev1",
+    "leer-secreto | arca --profile Negocio readiness",
+    "arca --profile Negocio invoice create factura.json",
+    "arca invoice example E-goods",
+    "arca invoice batch lote.json",
+    "arca monotributo categories",
+    "arca data backups",
+    "leer-secreto | arca --profile Pruebas points list",
+    "leer-secreto | arca --profile Pruebas activities list",
+    "arca invoice recent 11 5",
+    "arca tables currencies",
+    "arca fce threshold CUIT AAAAMMDD",
+    "arca verify --manual datos.json",
+    "arca taxpayer lookup self",
+    "arca --profile Negocio invoice get ID",
+    "leer-secreto | arca --profile Negocio invoice reconcile ID",
+    "arca --profile Negocio invoice pdf ID --output copia.pdf",
+    "arca init --demo",
     "arca invoice example C > factura.json",
     "arca invoice create factura.json",
     "arca invoice create factura.json --confirm",
     "arca invoice list",
     "arca invoice pdf 0001-00000001 --output prueba.pdf",
+    "arca profiles list",
     "arca logs --follow",
     "arca sandbox start",
     "arca health",
-    "arca health --all",
-    "arca taxpayer lookup self",
     "arca mcp serve",
     "arca desktop create Arca",
     "arca services",
@@ -55,6 +79,7 @@ class Guide(HTMLParser):
         self.in_cli = False
         self.cli_steps = []
         self.cli_targets = []
+        self.cli_routes = []
         self.cli_commands = []
         self.command_parent = False
         self.in_command = False
@@ -66,9 +91,13 @@ class Guide(HTMLParser):
         steps = [f"cli-step-{number}" for number in range(1, 5)]
         check(self.cli_steps, steps, f"{path} static CLI steps")
         check(self.cli_targets, steps, f"{path} CLI controls")
+        check(self.cli_routes, ["cli-direct", "cli-tutorial"], f"{path} CLI routes")
         check(self.cli_commands, CLI_COMMANDS, f"{path} CLI command sequence")
-        for term in ("Rust", "TLS", "WSAA", "openssl", "aws-lc-rs", "0.1.0", "100.00 PES"):
-            check(term in "".join(self.cli_text), True, f"{path} CLI context {term}")
+        cli = "".join(self.cli_text)
+        for term in ("Rust", "TLS", "WSAA", "openssl", "aws-lc-rs", "0.1.0", "100.00 PES", "602", "no_results"):
+            check(term in cli, True, f"{path} CLI context {term}")
+        for flag in ("--submit", "--approve"):
+            check(flag in cli, False, f"{path} CLI submission flag {flag}")
 
     def handle_starttag(self, tag, attrs):
         attr = dict(attrs)
@@ -78,6 +107,9 @@ class Guide(HTMLParser):
             if attr.get("class") == "cli-step":
                 check("hidden" in attr, False, f"{self.path} CLI fallback")
                 self.cli_steps.append(attr["id"])
+            if attr.get("id") in ("cli-direct", "cli-tutorial"):
+                check("hidden" in attr, False, f"{self.path} CLI route fallback")
+                self.cli_routes.append(attr["id"])
             if tag == "button" and "aria-controls" in attr:
                 self.cli_targets.append(attr["aria-controls"])
             if attr.get("class") == "cli-command" or tag == "dt":

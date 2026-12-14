@@ -80,19 +80,51 @@ frame.onload = async () => {
     }
     find("#cli-next").click();
     selected(1);
+    const routes = [...doc.querySelectorAll("#cli-route input")];
+    check(routes.length === 2 && !find("#cli-route").hidden, "CLI routes");
+    const routeSelected = i => {
+      check(routes.every((r, j) => r.checked === (i === j)
+        && find("#" + r.getAttribute("aria-controls")).hidden === (i !== j)), "CLI profile routes");
+    };
+    routeSelected(0);
+    check(find("#cli-direct code").textContent.endsWith("--env production"), "production first");
+    routes[1].click();
+    routeSelected(1);
+    check(find("#cli-tutorial").innerText.includes("Pruebas promote --profile Negocio"), "promotion");
+    find("#cli-next").click();
+    selected(2);
+    check(find("#cli-step-3").innerText.includes("Negocio login"), "separate production login");
+    find("#cli-back").click();
+    routeSelected(1);
+    routes[0].click();
+    routeSelected(0);
+    for (const button of doc.querySelectorAll(".cli-command button")) {
+      const command = button.previousElementSibling.textContent;
+      check(button.getAttribute("aria-label").endsWith(command), "CLI copy label");
+      check(!/--(submit|approve|confirm|key)|[>|]/.test(command), "CLI unsafe copy button");
+    }
     find("#cli-back").click();
     selected(0);
     check(find("#cli-back").disabled, "CLI start");
     steps[3].click();
     find("#cli-next").click();
     selected(0);
-    for (const width of [320,390,768,960,1280]) {
+    for (const details of doc.querySelectorAll("#cli details")) details.open = true;
+    for (const width of [320,390,768,960,1024,1280,1440]) {
       frame.width = width;
       await tick();
+      check(find('header a[href="#cli"]').offsetHeight, "CLI navigation " + width);
       for (const [i, step] of steps.entries()) {
         step.click();
         selected(i);
         check(doc.documentElement.scrollWidth === doc.documentElement.clientWidth, "overflow " + width);
+        if (i === 0) check(find("#cli-step-1 kbd").offsetHeight, "CLI shortcuts " + width);
+        if (i === 1) {
+          routes[1].click();
+          check(find("#cli-tutorial kbd").offsetHeight, "CLI promotion shortcuts " + width);
+          check(doc.documentElement.scrollWidth === doc.documentElement.clientWidth, "tutorial overflow " + width);
+          routes[0].click();
+        }
       }
     }
     document.body.textContent = "guide-ok";
