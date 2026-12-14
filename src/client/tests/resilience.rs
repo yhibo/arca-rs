@@ -154,3 +154,24 @@ async fn expires_during_transfer_and_does_not_schedule_more_work() {
     server.next(ACTION);
     server.assert_finished();
 }
+
+#[tokio::test]
+async fn truncated_error_bodies_preserve_the_status_and_stop_retries() {
+    for status in [403, 429, 503] {
+        let partial = format!(
+            "HTTP/1.1 {status} Error\r\nContent-Length: 16\r\nConnection: close\r\n\r\nshort"
+        );
+        let mut server =
+            Fixture::new(Client::builder(), vec![Reply::Raw(partial.into_bytes())]).await;
+        let mut attempts = Vec::new();
+        let result = policy()
+            .observe(&server.client, &FeDummy {}, |event| attempts.push(event))
+            .await;
+        assert!(matches!(result, Err(Error::Http(code)) if code == status));
+        assert_eq!(attempts.len(), 1);
+        assert_eq!(attempts[0].outcome, Outcome::Http(status));
+        assert!(attempts[0].retry_after.is_none());
+        server.next(ACTION);
+        server.assert_finished();
+    }
+}

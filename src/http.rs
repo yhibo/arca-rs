@@ -107,7 +107,16 @@ impl Http {
             return Err(Error::ResponseLimit);
         }
         let mut bytes = Zeroizing::new(Vec::new());
-        while let Some(chunk) = response.chunk().await.map_err(transport)? {
+        // Once an error status has arrived, a truncated body must not turn a
+        // throttle or denial into a retryable transfer error. Complete fault
+        // bodies are still decoded below.
+        while let Some(chunk) = response.chunk().await.map_err(|error| {
+            if status.is_success() {
+                transport(error)
+            } else {
+                Error::Http(status.as_u16())
+            }
+        })? {
             if chunk.len() > self.limit - bytes.len() {
                 return Err(Error::ResponseLimit);
             }
