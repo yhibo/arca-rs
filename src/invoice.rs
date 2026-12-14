@@ -30,6 +30,9 @@
 //! }
 //! ```
 
+#[cfg(feature = "documents")]
+mod documents;
+
 use std::fmt;
 
 use time::{
@@ -311,6 +314,8 @@ impl Notices {
 /// A validated 14-digit CAE with its expiration date and any non-blocking messages.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Receipt {
+    #[cfg(feature = "documents")]
+    document: Result<Box<arca_rs_documents::Document>, arca_rs_documents::Error>,
     cae: String,
     expires: String,
     /// Observations and events received with this approval.
@@ -607,6 +612,8 @@ impl InvoiceC {
             return Err(Error::Malformed("FchProceso"));
         }
         Ok(Receipt {
+            #[cfg(feature = "documents")]
+            document: self.document(&cae),
             cae,
             expires,
             notices,

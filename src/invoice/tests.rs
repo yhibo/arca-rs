@@ -448,3 +448,46 @@ fn extreme_exponents_or_overflows_cannot_match_normal_totals() {
         assert_eq!(centavos(&literal.parse().unwrap()), None);
     }
 }
+
+#[cfg(feature = "documents")]
+#[test]
+fn approval_and_recovery_bind_the_same_document() {
+    let invoice = invoice();
+    let Authorization::Approved(receipt) =
+        invoice.authorization(submit_reply(&approved())).unwrap()
+    else {
+        panic!("expected approval");
+    };
+    let ok = format!("<ResultGet>{DETAILS}{TOTALS}{LOOKUP}</ResultGet>{EVENTS}");
+    let Reconciliation::Confirmed(recovered) = invoice.reconciliation(lookup_reply(&ok)).unwrap()
+    else {
+        panic!("expected recovery");
+    };
+    let doc = receipt.document().unwrap();
+    assert_eq!(doc, recovered.document().unwrap());
+    assert_eq!(
+        doc,
+        &arca_rs_documents::Document::from_qr_url(&doc.qr_url()).unwrap()
+    );
+    let data = doc.data();
+    assert_eq!(data.issuer_cuit, ISSUER);
+    assert_eq!(data.amount, "123.05");
+    assert_eq!(data.currency, "PES");
+    assert_eq!(data.exchange_rate, "1");
+    assert_eq!(data.issue_date, "2024-02-29");
+    assert_eq!(
+        (data.point_of_sale, data.voucher_type, data.voucher_number),
+        (7, 11, 42)
+    );
+    let buyer = data.recipient.unwrap();
+    assert_eq!(
+        (buyer.document_type, buyer.document_number),
+        (96, 12_345_678)
+    );
+    assert_eq!(data.authorization.code(), receipt.cae());
+    let no_id = invoice_for(&client(), Buyer::unidentified()).unwrap();
+    assert_eq!(
+        no_id.document(receipt.cae()).unwrap().data().recipient,
+        None
+    );
+}

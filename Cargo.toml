@@ -28,10 +28,13 @@ all-features = true
 
 [workspace]
 resolver = "3"
+members = ["crates/*"]
+default-members = ["."]
 
 [features]
 default = ["invoicing", "registry"]
 registry = []
+documents = ["dep:arca-rs-documents"]
 invoicing = []
 agriculture = []
 customs = []
@@ -49,6 +52,7 @@ todo = "deny"
 unimplemented = "deny"
 
 [dependencies]
+arca-rs-documents = { version = "0.1", path = "crates/arca-rs-documents", optional = true }
 base64 = { version = "0.23.1", default-features = false, features = ["alloc"] }
 bytes = { version = "1.12.2", default-features = false }
 memchr = "2"

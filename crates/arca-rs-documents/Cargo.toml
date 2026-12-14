@@ -1,0 +1,37 @@
+[package]
+name = "arca-rs-documents"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+description = "Offline invoice data and verification QR payloads for Argentina's ARCA (formerly AFIP)"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+homepage = "https://arca.yhibo.dev/"
+documentation = "https://docs.rs/arca-rs-documents"
+keywords = ["arca", "afip", "argentina", "facturacion", "qr"]
+categories = ["encoding", "finance"]
+repository = "https://github.com/yhibo/arca-rs"
+publish = ["crates-io"]
+include = [
+    "/src/**/*.rs", "/tests/**/*.rs", "/README*.md",
+    "/LICENSE-MIT", "/LICENSE-APACHE",
+]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[dependencies]
+base64 = { version = "0.23.1", default-features = false, features = ["alloc"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["raw_value"] }
+thiserror = "2"
+time = { version = "0.3.47", default-features = false }
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }

@@ -6,6 +6,7 @@ version = 4
 name = "arca-rs"
 version = "0.1.0"
 dependencies = [
+ "arca-rs-documents",
  "base64",
  "bytes",
  "memchr",
@@ -19,6 +20,18 @@ dependencies = [
  "time",
  "tokio",
  "zeroize",
+]
+
+[[package]]
+name = "arca-rs-documents"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "time",
 ]
 
 [[package]]
