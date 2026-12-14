@@ -45,6 +45,7 @@ dependencies = [
  "arca-rs",
  "arca-rs-documents",
  "arca-rs-pdf",
+ "arca-rs-workflows",
  "openssl",
  "serde",
  "serde_json",
@@ -114,6 +115,15 @@ dependencies = [
  "sqlx",
  "tempfile",
  "tokio",
+]
+
+[[package]]
+name = "arca-rs-workflows"
+version = "0.1.0"
+dependencies = [
+ "arca-rs",
+ "thiserror",
+ "time",
 ]
 
 [[package]]

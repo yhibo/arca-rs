@@ -36,7 +36,21 @@ jobs:
       - run: cargo check --frozen --workspace --all-targets
       - run: cargo clippy --frozen --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --frozen --workspace --all-features
+      - name: Test each optional recovery module with its own service feature
+        run: |
+          for feature in agriculture invoicing tax; do
+            cargo test --frozen -p arca-rs-workflows --no-default-features --features "$feature"
+          done
       - run: cargo test --frozen --workspace --doc
+      - name: Run the offline CLI and all three sample print formats
+        run: |
+          cargo run --frozen -p arca-rs-cli -- status wsfev1 FECAESolicitar | jq -e '.implementation == "Typed"'
+          cargo build --frozen -p arca-rs-pdf --example receipt
+          for paper in a4 58 80; do
+            target/debug/examples/receipt "$paper" long > "$RUNNER_TEMP/$paper.pdf"
+            grep -a -q '^%PDF-' "$RUNNER_TEMP/$paper.pdf"
+            grep -a -q '^%%EOF' "$RUNNER_TEMP/$paper.pdf"
+          done
       - name: Exercise the ticket store against a disposable PostgreSQL cluster
         run: |
           sudo apt-get update -qq
@@ -51,7 +65,7 @@ jobs:
         run: |
           set -euo pipefail
           cargo package --locked --all-features --workspace --exclude arca-rs-cli
-          for package in arca-rs-documents arca-rs-invoicing arca-rs-pdf arca-rs-postgres arca-rs-sqlx arca-rs-registry arca-rs-checks; do
+          for package in arca-rs-documents arca-rs-invoicing arca-rs-pdf arca-rs-postgres arca-rs-sqlx arca-rs-workflows arca-rs-registry arca-rs-checks; do
             archive=(target/package/"$package"-[0-9]*.crate)
             [[ ${#archive[@]} == 1 && -f "${archive[0]}" ]]
             tar -tzf "${archive[0]}" > "$RUNNER_TEMP/$package-files"

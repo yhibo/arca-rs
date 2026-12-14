@@ -32,6 +32,7 @@ if sdk_features("arca-rs-postgres", "arca-rs-registry") != "registry":
 for name, banned in {
     "arca-rs-sqlx": {"deadpool-postgres", "tokio-postgres", "sqlx-sqlite", "sqlx-mysql", "sqlx-macros"},
     "arca-rs-postgres": {"sqlx", "sqlx-core"},
+    "arca-rs-workflows": {"arca-rs", "tokio", "sqlx", "reqwest"},
     "arca-rs": {"sqlx", "sqlx-core", "deadpool-postgres", "tokio-postgres"},
 }.items():
     if unexpected := banned.intersection(line.split()[0] for line in graph(name)):
