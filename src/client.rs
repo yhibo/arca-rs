@@ -223,6 +223,15 @@ impl Client {
     /// Authentication, transport and contract errors are distinct. For a write
     /// with an [uncertain outcome](Error::Uncertain), query its status first.
     pub async fn execute<R: Operation>(&self, request: &R) -> Result<R::Response, Error> {
+        self.execute_once(request, || {}).await
+    }
+
+    // The boundary also distinguishes WSAA failures from transient read failures.
+    pub(crate) async fn execute_once<R: Operation>(
+        &self,
+        request: &R,
+        prepared: impl FnOnce(),
+    ) -> Result<R::Response, Error> {
         let route = R::ROUTE;
         let service = route.service;
         let endpoint = match self.0.environment {
@@ -253,6 +262,7 @@ impl Client {
             None
         };
         let envelope = encode(request, session)?;
+        prepared();
         let result = self
             .0
             .http

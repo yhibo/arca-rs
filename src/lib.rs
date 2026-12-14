@@ -60,6 +60,10 @@ pub use client::{Client, ClientBuilder, Operation};
 pub use wire::Nillable;
 
 pub mod invoice;
+
+#[cfg(feature = "resilience")]
+pub mod resilience;
+
 pub mod services;
 
 #[cfg(test)]

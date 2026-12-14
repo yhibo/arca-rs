@@ -615,3 +615,6 @@ async fn shared_tickets_restore_wsaa_without_replaying_login_after_restart() {
     ));
     next.assert_finished();
 }
+
+#[cfg(feature = "resilience")]
+mod resilience;
