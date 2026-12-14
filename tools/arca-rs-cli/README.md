@@ -195,7 +195,7 @@ leer-secreto | arca --profile Pruebas invoice last 11
 | Command in the test profile | Service and purpose |
 |---|---|
 | `points list`, `rates DOL [YYYYMMDD]` | `wsfev1` for points of sale and exchange rates |
-| `arca activities list` | Look up the issuer’s activities in `wsfev1` with code, order and description. Empty or incomplete lists return an error. |
+| `arca activities list` | Look up the issuer’s activities in `wsfev1` with code, order and description. When WSFE returns only code 602 and no rows, the CLI reports `no_results`. An empty list without that code, incomplete rows or a mix of errors still cause the command to fail. |
 | `arca taxpayer lookup self` | Look up the profile issuer’s registration status v2 using `ws_sr_constancia_inscripcion`. For another authorized test CUIT use `taxpayer lookup CUIT`. |
 | `verify QR_FILE` | `wscdc` for one peso-denominated QR as JSON or URL. Requires `checks`. |
 | `invoice last 19` | `wsfexv1` for the last voucher number and `last_export_id` |

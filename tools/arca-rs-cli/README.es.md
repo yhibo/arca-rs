@@ -195,7 +195,7 @@ leer-secreto | arca --profile Pruebas invoice last 11
 | Comando dentro del perfil de prueba | Servicio y alcance |
 |---|---|
 | `points list`, `rates DOL [AAAAMMDD]` | `wsfev1` para puntos de venta y cotización |
-| `arca activities list` | Consultá las actividades del emisor en `wsfev1` con código, orden y descripción. Una lista vacía o incompleta devuelve un error. |
+| `arca activities list` | Consultá las actividades del emisor en `wsfev1` con código, orden y descripción. Si WSFE devuelve solo el código 602 y ninguna fila, la CLI informa `no_results`. Una lista vacía sin ese código, filas incompletas o errores combinados siguen siendo fallos. |
 | `arca taxpayer lookup self` | Consultá la constancia v2 del emisor del perfil con `ws_sr_constancia_inscripcion`. Para otra CUIT de prueba autorizada usá `taxpayer lookup CUIT`. |
 | `verify ARCHIVO_QR` | `wscdc` para un QR en pesos, JSON o URL. Requiere `checks`. |
 | `invoice last 19` | `wsfexv1` para el último número y `last_export_id` |
