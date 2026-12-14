@@ -33,11 +33,18 @@ pub(super) fn template(form: &mut Form, entry: &Value) {
 }
 
 impl App<'_> {
-    pub(super) fn sandbox(&self) -> Result<(), String> {
-        if self.summary["environment"] != "sandbox" || read(&self.summary, "profile").is_empty() {
-            return Err("Para practicar, elegí un perfil de simulación. F1 muestra la guía de homologación.".into());
+    fn billable(&self) -> Result<(), String> {
+        if self.connected()
+            || self.summary["environment"] == "sandbox"
+                && !read(&self.summary, "profile").is_empty()
+        {
+            Ok(())
+        } else {
+            Err(
+                "Elegí un perfil con G. En un perfil de ARCA, vinculá tu certificado con L → V."
+                    .into(),
+            )
         }
-        Ok(())
     }
 
     fn base(&self) -> Result<u64, String> {
@@ -55,7 +62,10 @@ impl App<'_> {
         preset: Option<&Value>,
         prior: Option<(&Value, char)>,
     ) -> Result<(), String> {
-        self.sandbox()?;
+        if self.remote() && !self.connected() {
+            return self.access();
+        }
+        self.billable()?;
         let base = self.base()?;
         let class = read(&self.summary, "class");
         let mut form = Form::new(Goal::Customer, &class);
@@ -124,6 +134,9 @@ impl App<'_> {
                 form.put("receipt", "1");
             }
         }
+        if self.remote() {
+            form.issuer(&read(&self.summary, "profile"));
+        }
         self.items = items;
         self.draft = draft;
         self.stack.push(Screen::Form(form));
@@ -131,8 +144,43 @@ impl App<'_> {
     }
 
     pub(super) fn invoice_action(&mut self, key: char, detail: &Value) -> Result<(), String> {
+        let id = read(detail, "id");
+        if self.remote() {
+            let state = detail["state"].as_str();
+            match key {
+                'l' => return self.query(&["invoice", "lookup", &id]),
+                'k' if state == Some("rejected") && !id.is_empty() => {
+                    let mut form = Form::new(Goal::Import, "");
+                    form.source = id;
+                    self.stack.push(Screen::Form(form));
+                    return Ok(());
+                }
+                'k' => return Err("Solo podés corregir un rechazo explícito.".into()),
+                'x' if matches!(state, Some("pending" | "conflict")) => {
+                    if !self.connected() {
+                        return self.access();
+                    }
+                    self.review(
+                        "Conciliar con ARCA",
+                        vec![
+                            format!("Comprobante  ·  {id}"),
+                            "Se consultará el original para actualizar su estado local.".into(),
+                            "Esta operación nunca reenvía el comprobante.".into(),
+                        ],
+                        args(&["invoice", "reconcile", &id]),
+                    );
+                    return Ok(());
+                }
+                'x' => return Err("Solo se concilian pendientes o diferencias.".into()),
+                _ if !matches!(state, Some("approved" | "observed")) => {
+                    return Err("Verificá la autorización en ARCA antes de continuar.".into());
+                }
+                _ => {}
+            }
+        } else if matches!(key, 'l' | 'x' | 'k') {
+            return Err("Las simulaciones no se consultan en ARCA.".into());
+        }
         if key == 'p' {
-            let id = read(detail, "id");
             if id.is_empty() {
                 return Err("Falta la referencia local para guardar el PDF.".into());
             }
@@ -178,7 +226,7 @@ impl App<'_> {
         mut values: Value,
         index: Option<usize>,
     ) -> Result<(), String> {
-        self.sandbox()?;
+        self.billable()?;
         let class = read(&self.summary, "class");
         match goal {
             Goal::Customer => {
@@ -200,25 +248,16 @@ impl App<'_> {
                         self.draft[key] = integer(&values, key)?.into();
                     }
                 }
-                let kind = read(&self.draft, "voucher_type");
-                let numbers = &self.summary["next_numbers"];
-                let number = if numbers.is_object() {
-                    integer(numbers, &kind).or_else(|_| {
-                        if numbers.get(&kind).is_none() {
-                            Ok(1)
-                        } else {
-                            Err("Numeración inválida.")
-                        }
-                    })?
-                } else if self.base()?.to_string() == kind {
-                    integer(&self.summary, "next_number")?
+                if self.remote() {
+                    self.draft["issuer_name"] = values["issuer_name"].take();
                 } else {
-                    return Err("El perfil no indica la numeración de este tipo.".into());
-                };
-                self.draft["number"] = number.into();
-                self.draft["issuer_name"] = self.summary["profile"].clone();
+                    self.draft["issuer_name"] = self.summary["profile"].clone();
+                }
                 self.draft["point_of_sale"] = integer(&self.summary, "point_of_sale")?.into();
                 self.draft["issue_date"] = values["issue_date"].take();
+                if let Some(obj) = self.draft.as_object_mut() {
+                    obj.remove("identification_not_required");
+                }
                 if integer(&self.draft, "concept")? > 1 {
                     let mut form = Form::new(Goal::Dates, &class);
                     for field in &mut form.fields {
@@ -230,8 +269,21 @@ impl App<'_> {
                     if let Some(obj) = self.draft.as_object_mut() {
                         obj.remove("service");
                     }
-                    self.show_items();
+                    if self.summary["environment"] == "production"
+                        && self.draft["document_type"] == 99
+                    {
+                        self.form(Goal::Identification);
+                    } else {
+                        self.show_items();
+                    }
                 }
+            }
+            Goal::Identification => {
+                if values["attest"] != "1" || self.draft["document_type"] != 99 {
+                    return Err("Revisá la identificación del receptor.".into());
+                }
+                self.draft["identification_not_required"] = true.into();
+                self.show_items();
             }
             Goal::Dates => {
                 self.draft["service"] = values;
@@ -260,6 +312,32 @@ impl App<'_> {
         Ok(())
     }
 
+    fn next(&mut self) -> Result<u64, String> {
+        let kind = read(&self.draft, "voucher_type");
+        if self.remote() {
+            self.check_profile()?;
+            let series = self.scoped(&args(&["invoice", "last", &kind]))?;
+            if series["point_of_sale"] != self.draft["point_of_sale"]
+                || series["voucher_type"] != self.draft["voucher_type"]
+                || !series["next"].as_u64().is_some_and(|n| n > 0)
+                || series["last"].as_u64().and_then(|n| n.checked_add(1)) != series["next"].as_u64()
+            {
+                return Err(
+                    "ARCA no confirmó el siguiente número de esta serie. Revisá L → N.".into(),
+                );
+            }
+            return integer(&series, "next");
+        }
+        let numbers = &self.summary["next_numbers"];
+        if numbers.is_object() {
+            integer(numbers, &kind)
+        } else if self.base()?.to_string() == kind {
+            integer(&self.summary, "next_number")
+        } else {
+            Err("El perfil no indica la numeración de este tipo.".into())
+        }
+    }
+
     pub(super) fn basket_key(&mut self, key: Code, index: usize) -> Result<(), String> {
         match key {
             Code::Char('a' | 'A') => self.add_item(None),
@@ -270,19 +348,23 @@ impl App<'_> {
             }
             Code::Enter if self.items.is_empty() => self.add_item(None),
             Code::Enter => {
-                self.sandbox()?;
+                self.billable()?;
                 let mut draft = self.draft.clone();
                 if let Some(obj) = draft.as_object_mut() {
                     obj.remove("template");
                 }
                 draft["lines"] = json!(self.items);
+                draft["number"] = self.next()?.into();
                 let mut command = args(&["invoice", "create-json", &draft.to_string()]);
-                let preview = (self.dispatch)(&command)?;
+                let preview = self.scoped(&command)?;
                 let total = read(&preview, "total");
                 if total.is_empty() {
                     return Err(
                         "El borrador no tiene un total confirmado. Revisá el detalle.".into(),
                     );
+                }
+                if self.remote() {
+                    return self.review_issue(command, preview, draft);
                 }
                 let mut review = preview;
                 review["invoice"] = draft;

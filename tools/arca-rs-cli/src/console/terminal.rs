@@ -12,6 +12,7 @@ use crossterm::{
     terminal::{self, Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen},
 };
 use std::{
+    cell::Cell,
     env,
     io::{self, IsTerminal, Write},
 };
@@ -72,7 +73,7 @@ fn paint(
     out.flush()
 }
 
-fn full(app: &mut App<'_>) -> io::Result<()> {
+fn full(app: &mut App<'_>, redraw: &Cell<bool>) -> io::Result<()> {
     let color = env::var_os("NO_COLOR").is_none();
     terminal::enable_raw_mode()?;
     let _session = Session;
@@ -82,6 +83,9 @@ fn full(app: &mut App<'_>) -> io::Result<()> {
     loop {
         let (w, h) = terminal::size()?;
         app.viewport = (w.into(), h.into());
+        if redraw.replace(false) {
+            prior = None;
+        }
         let frame = view::render(app, w.into(), h.into());
         paint(&mut out, &frame, prior.as_ref(), color)?;
         prior = Some(frame);
@@ -95,7 +99,9 @@ fn full(app: &mut App<'_>) -> io::Result<()> {
                     match k.code {
                         Code::Char('c' | 'd') => break,
                         Code::Char('u') => {
-                            if let Some(Screen::Form(f)) = app.stack.last_mut()
+                            if app.approving() {
+                                app.key(Code::Delete, 1).ok();
+                            } else if let Some(Screen::Form(f)) = app.stack.last_mut()
                                 && !f.fields[f.focus].is_choice()
                             {
                                 f.fields[f.focus].set("");
@@ -144,6 +150,19 @@ fn line(app: &mut App<'_>, value: &str) -> Result<(), String> {
         ":plantilla" => Code::F(3),
         ":revisar" => Code::F(5),
         "" => Code::Enter,
+        _ if app.approving() => {
+            if !value
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || c == b'-')
+            {
+                return Err("Escribí el código exacto o :atras para cancelar.".into());
+            }
+            app.key(Code::Delete, 12)?;
+            for ch in value.chars() {
+                app.key(Code::Char(ch), 12)?;
+            }
+            return Ok(());
+        }
         _ if matches!(app.current(), Screen::Form(_)) => {
             if let Some(Screen::Form(f)) = app.stack.last_mut() {
                 let field = &mut f.fields[f.focus];
@@ -203,13 +222,58 @@ pub(super) fn run(dispatch: &mut Dispatch<'_>) -> Result<(), String> {
                 .into(),
         );
     }
-    let mut app = App::start(dispatch)?;
     let linear = env::var("TERM").as_deref() == Ok("dumb")
         || env::var("ARCA_CONSOLE").as_deref() == Ok("plain");
+    let redraw = Cell::new(false);
+    let mut controller = |action: &[String]| {
+        // A network operation can display a private password prompt outside
+        // our frame. Discard the old frame even when it returns an error.
+        if let Some(message) = progress(action) {
+            if linear {
+                println!("{message}");
+            } else {
+                redraw.set(true);
+                execute!(
+                    io::stdout(),
+                    Hide,
+                    MoveTo(0, 0),
+                    Clear(ClearType::All),
+                    Print(message)
+                )
+                .map_err(|_| "No se pudo mostrar el estado de la operación.")?;
+            }
+        }
+        dispatch(action)
+    };
+    let mut app = App::start(&mut controller)?;
     let result = if linear {
         plain(&mut app)
     } else {
-        full(&mut app)
+        full(&mut app, &redraw)
     };
     result.map_err(|_| "No se pudo usar la terminal. Probá con ARCA_CONSOLE=plain.".to_string())
+}
+
+fn progress(action: &[String]) -> Option<&'static str> {
+    let [prefix, _, command, rest @ ..] = action else {
+        return None;
+    };
+    if prefix != "--profile" {
+        return None;
+    }
+    match command.as_str() {
+        "login" => Some("Vinculando con WSAA…"),
+        "invoice" => match rest.first()?.as_str() {
+            "create-json" if rest.iter().any(|flag| flag == "--submit") => {
+                Some("Enviando a ARCA. Esperá el resultado…")
+            }
+            "reconcile" => Some("Conciliando con ARCA…"),
+            "last" | "lookup" | "recent" => Some("Consultando la serie en ARCA…"),
+            _ => None,
+        },
+        "activities" | "points" | "taxpayer" | "rates" | "health" | "readiness" => {
+            Some("Consultando ARCA…")
+        }
+        _ => None,
+    }
 }

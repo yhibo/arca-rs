@@ -20,6 +20,16 @@ pub(super) fn today() -> String {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Goal {
     Setup,
+    Access,
+    Promote,
+    Series,
+    Recent,
+    Import,
+    Simulate,
+    Lookup,
+    Rate,
+    Backup,
+    Identification,
     Contact,
     Template,
     Export,
@@ -33,7 +43,17 @@ pub(super) enum Goal {
 impl Goal {
     pub(super) fn title(self) -> &'static str {
         match self {
-            Self::Setup => "Crear perfil de simulación",
+            Self::Setup => "Nuevo perfil",
+            Self::Promote => "Nuevo perfil de producción",
+            Self::Access => "Vincular archivos privados",
+            Self::Import => "Importar comprobante JSON",
+            Self::Simulate => "Monotributo  /  Simular en este equipo",
+            Self::Recent => "ARCA  /  Últimos comprobantes",
+            Self::Series => "ARCA  /  Numeración",
+            Self::Lookup => "ARCA  /  Consultar comprobante",
+            Self::Rate => "ARCA  /  Cotización",
+            Self::Backup => "Crear respaldo privado",
+            Self::Identification => "Consumidor final sin identificar",
             Self::Contact => "Agregar a la agenda",
             Self::Template => "Guardar plantilla",
             Self::Export => "Exportar comprobantes",
@@ -47,6 +67,29 @@ impl Goal {
 }
 
 type Options = &'static [(&'static str, &'static str)];
+const ENVIRONMENTS: Options = &[
+    ("production", "Producción"),
+    ("homologation", "Homologación"),
+    ("sandbox", "Simulación local"),
+];
+const SERVICE: Options = &[
+    ("wsfev1", "Facturación WSFE"),
+    ("wsfexv1", "Exportación WSFEX"),
+    ("wsfecred", "Crédito electrónico"),
+    ("ws_sr_constancia_inscripcion", "Constancia de inscripción"),
+    ("wscdc", "Constatación WSCDC"),
+];
+const ACTIVITY: Options = &[("services", "Servicios"), ("goods", "Venta de bienes")];
+const ENCRYPTION: Options = &[("1", "Cifrada"), ("0", "Sin cifrar")];
+const PAPER: Options = &[
+    ("a4", "A4"),
+    ("58", "Térmico 58 mm"),
+    ("80", "Térmico 80 mm"),
+];
+const ATTESTATION: Options = &[
+    ("0", "Revisar datos del receptor"),
+    ("1", "Confirmo que no corresponde identificarlo"),
+];
 const CLASS: Options = &[("C", "C"), ("B", "B"), ("A", "A")];
 const TYPE: Options = &[("0", "Factura"), ("1", "Recibo")];
 const VAT: Options = &[
@@ -88,9 +131,14 @@ enum Rule {
     Choice(Options),
     Date,
     Price,
+    Amount,
+    OptionalAmount,
     Integer(u32),
     Document,
     Cuit,
+    Path,
+    Code,
+    OptionalDate,
 }
 
 pub(super) struct Field {
@@ -156,6 +204,16 @@ impl Field {
             .map_or_else(|| self.value.clone(), |o| o.1.to_owned())
     }
 
+    pub fn review(&self) -> String {
+        match self.rule {
+            Rule::Cuit | Rule::Document => {
+                super::view::masked(&self.value.replace(['-', '.', ' '], ""))
+            }
+            Rule::Path => "Ruta seleccionada".into(),
+            _ => self.display(),
+        }
+    }
+
     pub fn set(&mut self, value: &str) {
         self.value = value.to_owned();
         self.cursor = self.value.len();
@@ -163,6 +221,11 @@ impl Field {
     }
 
     pub fn insert(&mut self, value: &str) -> Result<(), String> {
+        if matches!(self.rule, Rule::Path)
+            && (value.contains("-----BEGIN") || value.contains("PRIVATE KEY"))
+        {
+            return Err("Ingresá la ruta de un archivo. No pegues material de firma.".into());
+        }
         if value.is_empty() || value.len() > 512 || !value.chars().all(printable) {
             return Err("Ingresá una sola línea de texto, sin caracteres de control.".into());
         }
@@ -247,6 +310,9 @@ impl Field {
     fn checked(&self) -> Result<String, String> {
         let value = self.value.trim();
         let err = |msg: &str| format!("{} · {msg}", self.label);
+        if value.is_empty() && matches!(self.rule, Rule::OptionalDate | Rule::OptionalAmount) {
+            return Ok(String::new());
+        }
         if value.is_empty() {
             return Err(err("Completá este campo."));
         }
@@ -258,7 +324,16 @@ impl Field {
             Rule::Choice(options) if !options.iter().any(|o| o.0 == value) => {
                 return Err(err("Elegí una opción disponible."));
             }
-            Rule::Date => {
+            Rule::Code => {
+                if value.len() != 3 || !value.bytes().all(|b| b.is_ascii_alphanumeric()) {
+                    return Err(err("Indicá tres caracteres. Ejemplo DOL."));
+                }
+                return Ok(value.to_ascii_uppercase());
+            }
+            Rule::Path if !std::path::Path::new(value).is_absolute() => {
+                return Err(err("Usá una ruta absoluta al archivo privado."));
+            }
+            Rule::Date | Rule::OptionalDate => {
                 let mut normalized = value.to_owned();
                 if value.is_ascii()
                     && value.len() == 10
@@ -296,14 +371,15 @@ impl Field {
                 }
                 return Ok(number);
             }
-            Rule::Price => {
+            Rule::Price | Rule::Amount | Rule::OptionalAmount => {
                 let normalized = value.replace(',', ".");
                 let (whole, decimals) = normalized.split_once('.').unwrap_or((&normalized, "00"));
                 if !digits(whole)
                     || !digits(decimals)
                     || decimals.len() > 2
                     || whole.len() > 13
-                    || !normalized.bytes().any(|b| matches!(b, b'1'..=b'9'))
+                    || (matches!(self.rule, Rule::Price)
+                        && !normalized.bytes().any(|b| matches!(b, b'1'..=b'9')))
                 {
                     return Err(err(
                         "Ingresá un importe positivo sin separadores de miles, por ejemplo 9500,50.",
@@ -374,7 +450,13 @@ impl Form {
         };
         let fields = match goal {
             Goal::Setup => vec![
-                alias(),
+                choice("environment", "Ambiente", ENVIRONMENTS),
+                text(
+                    "alias",
+                    "Nombre de perfil",
+                    "Un alias único. Aparecerá como emisor sugerido.",
+                    Rule::Text,
+                ),
                 text(
                     "issuer",
                     "CUIT del emisor",
@@ -389,10 +471,125 @@ impl Form {
                 ),
                 choice("class", "Clase", CLASS),
             ],
+            Goal::Promote => vec![
+                alias(),
+                text(
+                    "point",
+                    "Punto de venta",
+                    "Punto de venta de producción habilitado para el servicio.",
+                    Rule::Integer(99998),
+                ),
+            ],
+            Goal::Access => vec![
+                text(
+                    "cert",
+                    "Certificado PEM",
+                    "Ruta absoluta al certificado de este ambiente.",
+                    Rule::Path,
+                ),
+                text(
+                    "key",
+                    "Clave privada PEM",
+                    "Solo la ruta absoluta a tu clave PEM.",
+                    Rule::Path,
+                ),
+                choice("encrypted", "Protección", ENCRYPTION),
+                choice("service", "Servicio", SERVICE),
+            ],
+            Goal::Series | Goal::Recent => {
+                let mut kind = text(
+                    "voucher_type",
+                    "Tipo",
+                    "Código de ARCA. Ej. 1, 6 u 11 para facturas A, B o C.",
+                    Rule::Integer(u16::MAX.into()),
+                );
+                kind.set(match class {
+                    "A" => "1",
+                    "B" => "6",
+                    _ => "11",
+                });
+                let mut fields = vec![kind];
+                if goal == Goal::Recent {
+                    let mut count = text(
+                        "count",
+                        "Cantidad",
+                        "Los últimos 1 a 50 de la serie elegida.",
+                        Rule::Integer(50),
+                    );
+                    count.set("5");
+                    fields.push(count);
+                }
+                fields
+            }
+            Goal::Lookup => vec![text(
+                "id",
+                "Referencia",
+                "PUNTO-NÚMERO o TIPO-PUNTO-NÚMERO del perfil.",
+                Rule::Text,
+            )],
+            Goal::Rate => {
+                let mut code = text(
+                    "currency",
+                    "Moneda",
+                    "Código de ARCA, por ejemplo DOL.",
+                    Rule::Code,
+                );
+                code.set("DOL");
+                vec![
+                    code,
+                    text(
+                        "date",
+                        "Fecha opcional",
+                        "AAAAMMDD o DD/MM/AAAA. En blanco para la última.",
+                        Rule::OptionalDate,
+                    ),
+                ]
+            }
+            Goal::Import => vec![text(
+                "path",
+                "Archivo JSON",
+                "Ruta a un comprobante. Se leerá una sola vez.",
+                Rule::Text,
+            )],
+            Goal::Simulate => vec![
+                choice("activity", "Actividad", ACTIVITY),
+                text(
+                    "income",
+                    "Ingresos anuales",
+                    "Importe en pesos, sin separadores de miles.",
+                    Rule::Amount,
+                ),
+                text(
+                    "rent",
+                    "Alquiler anual",
+                    "Pesos. Dejá en blanco si no conocés el valor.",
+                    Rule::OptionalAmount,
+                ),
+                text(
+                    "area",
+                    "Superficie en m²",
+                    "Opcional. El valor vacío no se toma como cero.",
+                    Rule::OptionalAmount,
+                ),
+                text(
+                    "energy",
+                    "Energía en kWh",
+                    "Opcional. Ingresá el consumo anual.",
+                    Rule::OptionalAmount,
+                ),
+                text(
+                    "unit_price",
+                    "Precio máximo",
+                    "Solo bienes. Precio máximo de venta por unidad.",
+                    Rule::OptionalAmount,
+                ),
+            ],
+            Goal::Backup => vec![output()],
+            Goal::Identification => vec![choice("attest", "Identificación", ATTESTATION)],
             Goal::Contact => vec![alias(), doc(), vat()],
             Goal::Template => vec![alias(), description(), amount()],
             Goal::Export => vec![choice("format", "Formato", FORMAT), output()],
-            Goal::Pdf => vec![output()],
+            Goal::Pdf => vec![choice("paper", "Papel", PAPER), output()],
             Goal::Services => vec![text(
                 "query",
                 "Servicio",
@@ -453,6 +650,17 @@ impl Form {
         form
     }
 
+    pub fn issuer(&mut self, name: &str) {
+        let mut issuer = text(
+            "issuer_name",
+            "Emisor",
+            "Nombre o razón social que aparecerá en el PDF.",
+            Rule::Text,
+        );
+        issuer.set(name);
+        self.fields.push(issuer);
+    }
+
     pub fn put(&mut self, name: &str, value: &str) {
         if let Some(field) = self.fields.iter_mut().find(|f| f.name == name) {
             field.set(value);
@@ -478,6 +686,21 @@ impl Form {
                     return Err(error);
                 }
             }
+        }
+        if self.goal == Goal::Simulate
+            && result["activity"] == "services"
+            && result["unit_price"] != ""
+        {
+            self.focus = self.fields.len() - 1;
+            return Err(
+                "El precio máximo solo se usa para venta de bienes. Dejalo en blanco.".into(),
+            );
+        }
+        if self.goal == Goal::Identification && result["attest"] != "1" {
+            return Err(
+                "Volvé con Esc para identificar al receptor o confirmá con → si corresponde."
+                    .into(),
+            );
         }
         if self.goal == Goal::Dates && result["start"].as_str() > result["end"].as_str() {
             self.focus = 1;

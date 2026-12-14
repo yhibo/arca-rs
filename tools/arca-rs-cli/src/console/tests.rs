@@ -103,8 +103,14 @@ fn cancellation_and_profile_changes_do_not_write() {
     assert!(app.key(Code::Char('s'), 10).is_err());
     assert!(matches!(app.current(), Screen::Home(_)));
     app.summary["environment"] = "homologation".into();
-    assert!(app.key(Code::Char('f'), 12).is_err());
-    assert!(matches!(app.current(), Screen::Home(_)));
+    press(&mut app, &[Code::Char('f')]);
+    assert!(matches!(
+        app.current(),
+        Screen::Page(Page {
+            intent: Intent::Access,
+            ..
+        })
+    ));
 }
 
 #[test]
@@ -181,7 +187,7 @@ fn first_run_and_export_require_explicit_confirmation() {
         _ => panic!("unexpected write"),
     };
     let mut app = App::start(&mut dispatch).unwrap();
-    press(&mut app, &[Code::Enter, Code::Enter]);
+    press(&mut app, &[Code::Char('d'), Code::Enter]);
     let Screen::Page(Page {
         intent: Intent::Confirm(cmd),
         ..
@@ -205,7 +211,22 @@ fn first_run_and_export_require_explicit_confirmation() {
     else {
         panic!()
     };
-    assert_eq!(cmd, &args(&["init", "Taller Sur", "30000000007", "1", "C"]));
+    assert_eq!(
+        cmd,
+        &args(&[
+            "init",
+            "--profile",
+            "Taller Sur",
+            "--issuer",
+            "30000000007",
+            "--point",
+            "1",
+            "--class",
+            "C",
+            "--env",
+            "production"
+        ])
+    );
     let mut callback = mock;
     let mut app = App::start(&mut callback).unwrap();
     press(&mut app, &[Code::Char('e'), Code::Right, Code::Enter]);
@@ -230,7 +251,16 @@ fn table_filters_and_pdf_actions_do_not_reinterpret_paths() {
     let mut app = App::start(&mut callback).unwrap();
     press(&mut app, &[Code::Char('c'), Code::Char('/')]);
     app.paste("tAllEr").unwrap();
-    press(&mut app, &[Code::Enter, Code::Enter, Code::Char('p')]);
+    press(
+        &mut app,
+        &[
+            Code::Enter,
+            Code::Enter,
+            Code::Char('p'),
+            Code::Right,
+            Code::Enter,
+        ],
+    );
     app.paste("local/Informe de prueba.pdf").unwrap();
     press(&mut app, &[Code::Enter]);
     let Screen::Page(Page {
@@ -247,7 +277,9 @@ fn table_filters_and_pdf_actions_do_not_reinterpret_paths() {
             "pdf",
             "C1",
             "--output",
-            "local/Informe de prueba.pdf"
+            "local/Informe de prueba.pdf",
+            "--paper",
+            "58"
         ])
     );
 }
@@ -329,4 +361,528 @@ fn controller_preview_displays_each_line_once_and_formats_local_events() {
     let event = view::details(&json!({"timestamp":0,"result":"simulated"})).join(" ");
     assert!(event.contains("31/12/1969 21:00"));
     assert!(event.contains("Simulado"));
+}
+
+const APPROVAL: &str = "AA66BBAA0044";
+const REMOTE_ID: &str = "0008-00000017";
+
+fn remote_mock(environment: &str, call: &[String]) -> Response {
+    if call == ["summary"] {
+        let mut value = summary();
+        value["environment"] = environment.into();
+        value["credentials_configured"] = true.into();
+        return Ok(value);
+    }
+    assert_eq!(&call[..2], ["--profile", "Práctica"]);
+    let fields = call[2..].iter().map(String::as_str).collect::<Vec<_>>();
+    let mut value = match fields.as_slice() {
+        ["invoice", "last", "11"] => {
+            json!({"last":16,"next":17,"point_of_sale":8,"voucher_type":11})
+        }
+        ["invoice", "create-json", raw, rest @ ..] => {
+            let invoice: Value = serde_json::from_str(raw).unwrap();
+            assert_eq!(invoice["number"], 17);
+            let mut draft = json!({"state":"draft","submitted":false,"profile":"Práctica","issuer":30_000_000_007_i64,"currency":"PES","total":"121.00",
+               "id":REMOTE_ID,"number":17,"point_of_sale":8,"voucher_type":11,"invoice":invoice});
+            if rest.is_empty() {
+                if environment == "production" {
+                    draft["confirmation"] = APPROVAL.into();
+                }
+            } else {
+                if environment == "production" {
+                    assert_eq!(
+                        rest,
+                        &["--submit", "--confirm", REMOTE_ID, "--approve", APPROVAL]
+                    );
+                } else {
+                    assert_eq!(rest, &["--submit", "--confirm", REMOTE_ID]);
+                }
+                draft["state"] = "pending".into();
+                draft["submitted"] = true.into();
+            }
+            draft
+        }
+        ["invoice", "reconcile", REMOTE_ID] => {
+            json!({"id":REMOTE_ID,"state":"approved","invoice":original()})
+        }
+        ["points", "list"] => {
+            json!({"status":"no_results","code":602,"message":"ARCA 602 · Sin puntos para mostrar.","rows":[]})
+        }
+        ["activities", "list"] => json!({"rows":[{"id":111,"description":"Práctica","order":1}]}),
+        ["readiness"] => {
+            json!({"ready":false,"authenticated":true,"rows":[{"check":"Punto de venta","status":"unconfirmed"}]})
+        }
+        ["invoice", "lookup", REMOTE_ID] => {
+            json!({"number":17,"point_of_sale":8,"state":"approved"})
+        }
+        ["rates", "DOL"] => json!({"currency":"DOL","rate":"1000.00"}),
+        ["taxpayer", "lookup", "self"] => json!({"status":"Activo"}),
+        _ => mock(&call[2..])?,
+    };
+    value["environment"] = environment.into();
+    Ok(value)
+}
+
+fn type_code(app: &mut App<'_>, code: &str) {
+    for c in code.chars() {
+        press(app, &[Code::Char(c)]);
+    }
+}
+
+fn screen(app: &App<'_>) -> String {
+    view::render(app, 90, 32)
+        .lines
+        .iter()
+        .map(|row| row.text.as_str())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn remote_issue_requires_typed_challenge_and_matching_destination() {
+    for (environment, code) in [("production", APPROVAL), ("homologation", REMOTE_ID)] {
+        let calls = RefCell::new(Vec::new());
+        let mut controller = |action: &[String]| {
+            calls.borrow_mut().push(action.to_vec());
+            remote_mock(environment, action)
+        };
+        let mut app = App::start(&mut controller).unwrap();
+        app.viewport = (42, 14);
+        basic(&mut app);
+        assert!(screen(&app).contains(REMOTE_ID));
+        assert!(!screen(&app).contains(APPROVAL));
+        assert!(app.key(Code::Char('e'), 8).is_err());
+        press(
+            &mut app,
+            &[Code::Char('s'), Code::Enter, Code::End, Code::Char('e')],
+        );
+        assert!(app.approving());
+        assert!(screen(&app).contains(code));
+        assert!(app.paste(code).is_err());
+        type_code(&mut app, "FFF");
+        assert!(app.key(Code::Enter, 8).is_err());
+        type_code(&mut app, code);
+        press(&mut app, &[Code::Esc, Code::Char('e')]);
+        assert!(app.key(Code::Enter, 8).is_err());
+        assert!(!calls.borrow().iter().flatten().any(|s| s == "--submit"));
+        type_code(&mut app, code);
+        press(&mut app, &[Code::Enter]);
+        assert!(screen(&app).contains("Conciliar"));
+        assert!(app.key(Code::Char('p'), 8).is_err());
+        press(&mut app, &[Code::Char('x'), Code::Enter]);
+        assert!(!calls.borrow().iter().flatten().any(|s| s == "reconcile"));
+        press(&mut app, &[Code::Char('s'), Code::Char('p'), Code::Enter]);
+        assert!(matches!(app.current(),Screen::Form(form) if form.goal==Goal::Pdf));
+        let calls = calls.borrow();
+        let creates: Vec<_> = calls
+            .iter()
+            .filter(|v| v.get(3).is_some_and(|op| op == "create-json"))
+            .collect();
+        assert_eq!(creates.len(), 2);
+        assert_eq!(creates[0][4], creates[1][4]);
+        assert_eq!(
+            calls
+                .iter()
+                .flatten()
+                .filter(|s| s.as_str() == "--submit")
+                .count(),
+            1
+        );
+    }
+}
+
+#[test]
+fn profile_switch_during_confirmation_cancels_issue() {
+    let mut checks = 0;
+    let mut controller = |action: &[String]| {
+        assert!(!action.iter().any(|s| s == "--submit"));
+        let mut value = remote_mock("production", action)?;
+        if action == ["summary"] {
+            checks += 1;
+            if checks == 3 {
+                value["profile"] = "Otro perfil".into();
+            }
+        }
+        Ok(value)
+    };
+    let mut app = App::start(&mut controller).unwrap();
+    basic(&mut app);
+    press(&mut app, &[Code::End, Code::Char('e')]);
+    type_code(&mut app, APPROVAL);
+    assert!(app.key(Code::Enter, 10).is_err());
+    assert!(matches!(app.current(), Screen::Home(_)));
+}
+
+#[test]
+fn error_after_authorization_never_offers_a_resend() {
+    let mut attempts = 0;
+    let mut controller = |action: &[String]| {
+        if action.iter().any(|s| s == "--submit") {
+            attempts += 1;
+            return Err("No hay respuesta.".into());
+        }
+        remote_mock("production", action)
+    };
+    let mut app = App::start(&mut controller).unwrap();
+    basic(&mut app);
+    press(&mut app, &[Code::End, Code::Char('e')]);
+    type_code(&mut app, APPROVAL);
+    press(&mut app, &[Code::Enter]);
+    assert!(screen(&app).contains("No reenvíes"));
+    assert!(!screen(&app).contains(APPROVAL));
+    press(&mut app, &[Code::Char('s'), Code::Enter, Code::Esc]);
+    assert_eq!(attempts, 1);
+}
+
+#[test]
+fn disclosures_are_required_for_unidentified_production_customers() {
+    let mut controller = |action: &[String]| remote_mock("production", action);
+    let mut app = App::start(&mut controller).unwrap();
+    press(&mut app, &[Code::Char('f')]);
+    let Some(Screen::Form(form)) = app.stack.last_mut() else {
+        panic!()
+    };
+    form.put("document_type", "99");
+    form.put("document_number", "0");
+    form.put("customer_name", "Consumidor final");
+    press(&mut app, &[Code::F(5)]);
+    assert!(app.key(Code::F(5), 10).is_err());
+    assert!(app.draft["identification_not_required"].is_null());
+    press(
+        &mut app,
+        &[
+            Code::Right,
+            Code::Enter,
+            Code::F(3),
+            Code::Enter,
+            Code::F(5),
+            Code::Enter,
+        ],
+    );
+    assert!(app.draft["identification_not_required"] == true);
+    press(&mut app, &[Code::Esc, Code::Esc, Code::Esc]);
+    let Some(Screen::Form(form)) = app.stack.last_mut() else {
+        panic!()
+    };
+    form.put("document_type", "96");
+    form.put("document_number", "12345678");
+    press(&mut app, &[Code::F(5)]);
+    assert!(app.draft["identification_not_required"].is_null());
+}
+
+#[test]
+fn tutorial_never_opens_production_issuance_for_a_practice_step() {
+    let mut controller = |action: &[String]| {
+        assert_eq!(action, ["summary"]);
+        remote_mock("production", action)
+    };
+    let mut app = App::start(&mut controller).unwrap();
+    press(&mut app, &[Code::Char('h')]);
+    for k in ['f', 'c', 'v', 'l'] {
+        assert!(app.key(Code::Char(k), 10).is_err());
+    }
+    press(&mut app, &[Code::Char('n')]);
+    assert!(matches!(app.current(),Screen::Form(f) if f.fields[0].value=="homologation"));
+    let mut controller = |action: &[String]| remote_mock("homologation", action);
+    let mut app = App::start(&mut controller).unwrap();
+    press(&mut app, &[Code::Char('h'), Code::Char('p')]);
+    app.paste("Mi producción").unwrap();
+    press(&mut app, &[Code::Enter, Code::Char('7'), Code::Enter]);
+    assert!(
+        matches!(app.current(),Screen::Page(Page {intent:Intent::Confirm(action),..}) if action== &args(&["promote","--profile","Mi producción","--point","7"]))
+    );
+    assert!(!screen(&app).contains("30000000007"));
+}
+
+#[test]
+fn queries_show_no_results_distinctly_and_never_submit() {
+    let mut controller = |action: &[String]| {
+        assert!(!action.iter().any(|s| s == "--submit"));
+        remote_mock("homologation", action)
+    };
+    let mut app = App::start(&mut controller).unwrap();
+    press(&mut app, &[Code::Char('l'), Code::Char('p')]);
+    assert!(screen(&app).contains("602"));
+    press(&mut app, &[Code::Esc, Code::Char('a')]);
+    assert!(screen(&app).contains("111"));
+    press(&mut app, &[Code::Esc, Code::Char('i')]);
+    assert!(screen(&app).contains("Sin confirmar"));
+    press(&mut app, &[Code::Esc, Code::Char('n'), Code::Enter]);
+    assert!(screen(&app).contains("Siguiente  ·  17"));
+    press(
+        &mut app,
+        &[Code::Esc, Code::Esc, Code::Char('t'), Code::F(5)],
+    );
+    assert!(screen(&app).contains("1000.00"));
+    press(&mut app, &[Code::Esc, Code::Esc, Code::Char('d')]);
+    assert!(screen(&app).contains("Activo"));
+    press(&mut app, &[Code::Esc, Code::Char('c')]);
+    app.paste(REMOTE_ID).unwrap();
+    press(&mut app, &[Code::Enter]);
+    assert!(screen(&app).contains("Aprobado"));
+}
+
+#[test]
+fn login_review_masks_paths_and_only_sends_key_options_to_controller() {
+    let cert = if cfg!(windows) {
+        r"C:\demo\issuer.pem"
+    } else {
+        "/demo/issuer.pem"
+    };
+    let private = if cfg!(windows) {
+        r"C:\demo\private.pem"
+    } else {
+        "/demo/private.pem"
+    };
+    for encrypted in [true, false] {
+        let mut calls = 0;
+        let mut controller = |action: &[String]| {
+            if action.get(2).is_some_and(|name| name == "login") {
+                let mut expected = args(&[
+                    "--profile",
+                    "Práctica",
+                    "login",
+                    "--cert",
+                    cert,
+                    "--key",
+                    private,
+                    "--service",
+                    "wsfev1",
+                ]);
+                if encrypted {
+                    expected.push("--encrypted".into());
+                }
+                assert_eq!(action, expected);
+                calls += 1;
+                return Ok(json!({"authenticated":true,"environment":"production"}));
+            }
+            remote_mock("production", action)
+        };
+        let mut app = App::start(&mut controller).unwrap();
+        press(
+            &mut app,
+            &[Code::Char('l'), Code::Char('v'), Code::Char('v')],
+        );
+        assert!(app.paste("-----BEGIN").is_err());
+        app.paste(cert).unwrap();
+        press(&mut app, &[Code::Enter]);
+        app.paste(private).unwrap();
+        press(&mut app, &[Code::Enter]);
+        if !encrypted {
+            press(&mut app, &[Code::Right]);
+        }
+        press(&mut app, &[Code::F(5)]);
+        let review = screen(&app);
+        assert!(!review.contains(cert));
+        assert!(!review.contains(private));
+        assert_eq!(review.contains("sin mostrarla"), encrypted);
+        press(&mut app, &[Code::Char('s')]);
+        assert_eq!(calls, 1);
+    }
+}
+
+#[test]
+fn imported_export_and_credit_use_only_the_payload_reviewed_in_memory() {
+    for kind in [19, 201] {
+        let id = format!("{kind:03}-0008-00000017");
+        let mut invoice = original();
+        invoice["voucher_type"] = kind.into();
+        invoice["number"] = 17.into();
+        let currency = if kind == 19 { "DOL" } else { "PES" };
+        if kind == 19 {
+            invoice["export"] = json!({"id":8,"destination":212,"language":1,"customer_id":"Prueba","address":"Simulada","payment":"Transferencia","currency":currency,"rate":"1000.00","unit":7});
+        } else {
+            invoice["credit"] = json!({"due":"20270131","cbu":"0000000000000000001234","channel":"ADC","owner_verified":true,"no_delivery_notes":true});
+        }
+        let mut imports = 0;
+        let mut sends = 0;
+        let mut controller = |action: &[String]| {
+            let fields = action.iter().map(String::as_str).collect::<Vec<_>>();
+            match fields.as_slice() {
+                [
+                    "--profile",
+                    "Práctica",
+                    "invoice",
+                    "create",
+                    "mi archivo.json",
+                ] => {
+                    imports += 1;
+                    Ok(
+                        json!({"id":id,"invoice":invoice,"number":17,"voucher_type":kind,"point_of_sale":8,
+                      "issuer":30_000_000_007_i64,"profile":"Práctica","state":"draft","environment":"production",
+                      "submitted":false,"confirmation":APPROVAL,"total":"121.00","currency":currency}),
+                    )
+                }
+                [
+                    "--profile",
+                    "Práctica",
+                    "invoice",
+                    "create-json",
+                    json,
+                    "--submit",
+                    "--confirm",
+                    confirmed,
+                    "--approve",
+                    APPROVAL,
+                ] => {
+                    sends += 1;
+                    assert_eq!(serde_json::from_str::<Value>(json).unwrap(), invoice);
+                    assert_eq!(*confirmed, id);
+                    Ok(
+                        json!({"id":id,"state":"pending","invoice":invoice,"environment":"production"}),
+                    )
+                }
+                _ => remote_mock("production", action),
+            }
+        };
+        let mut app = App::start(&mut controller).unwrap();
+        press(&mut app, &[Code::Char('j')]);
+        app.paste("-").unwrap();
+        assert!(app.key(Code::Enter, 12).is_err());
+        press(&mut app, &[Code::Backspace]);
+        app.paste("mi archivo.json").unwrap();
+        press(&mut app, &[Code::Enter, Code::Char('s')]);
+        let text = screen(&app);
+        assert!(text.contains(currency));
+        assert!(text.contains(if kind == 19 { "WSFEX" } else { "MiPyME" }));
+        assert!(!text.contains("0000000000000000001234"));
+        press(&mut app, &[Code::End, Code::Char('e')]);
+        type_code(&mut app, APPROVAL);
+        press(&mut app, &[Code::Enter]);
+        assert_eq!((imports, sends), (1, 1));
+    }
+}
+
+#[test]
+fn correction_is_only_offered_for_rejections_and_keeps_the_same_reference() {
+    let mut issued = 0;
+    let mut controller = |action: &[String]| {
+        let fields = action.iter().map(String::as_str).collect::<Vec<_>>();
+        match fields.as_slice() {
+            ["--profile", "Práctica", "invoice", "get", "C1"] => {
+                Ok(json!({"id":REMOTE_ID,"state":"rejected","invoice":original()}))
+            }
+            ["--profile", "Práctica", "invoice", "create", path] => {
+                let mut invoice = original();
+                invoice["number"] = 17.into();
+                let mut draft = remote_mock(
+                    "production",
+                    &args(&[
+                        "--profile",
+                        "Práctica",
+                        "invoice",
+                        "create-json",
+                        &invoice.to_string(),
+                    ]),
+                )?;
+                if *path == "otro.json" {
+                    draft["id"] = "otra-serie".into();
+                }
+                Ok(draft)
+            }
+            [
+                "--profile",
+                "Práctica",
+                "invoice",
+                "create-json",
+                _,
+                "--correct-rejected",
+                "--submit",
+                "--confirm",
+                REMOTE_ID,
+                "--approve",
+                APPROVAL,
+            ] => {
+                issued += 1;
+                Ok(json!({"id":REMOTE_ID,"state":"pending","invoice":original()}))
+            }
+            _ => remote_mock("production", action),
+        }
+    };
+    let mut app = App::start(&mut controller).unwrap();
+    press(&mut app, &[Code::Char('c'), Code::Enter, Code::Char('k')]);
+    app.paste("otro.json").unwrap();
+    assert!(app.key(Code::Enter, 12).is_err());
+    press(&mut app, &[Code::Esc, Code::Char('k')]);
+    app.paste("corregido.json").unwrap();
+    press(&mut app, &[Code::Enter]);
+    assert!(screen(&app).contains("Corrección de un rechazo"));
+    press(&mut app, &[Code::End, Code::Char('e')]);
+    type_code(&mut app, APPROVAL);
+    press(&mut app, &[Code::Enter]);
+    assert_eq!(issued, 1);
+}
+
+#[test]
+fn local_category_table_and_estimate_are_available_without_a_profile() {
+    let mut controller = |action: &[String]| {
+        let fields = action.iter().map(String::as_str).collect::<Vec<_>>();
+        Ok(match fields.as_slice() {
+            ["summary"] => json!({"profile":null,"environment":"sandbox"}),
+            ["monotributo", "categories"] => {
+                json!({"in_period":true,"effective_from":"2026-08-01","rows":[{"id":"A","max_income":"100.00","goods":"10.00","services":"10.00"}]})
+            }
+            ["monotributo", "categories", "A"] => {
+                json!({"id":"A","title":"Categoría A","max_income":"100.00"})
+            }
+            [
+                "monotributo",
+                "simulate",
+                "services",
+                "25.50",
+                "--area",
+                "0.00",
+            ] => json!({"title":"Prueba local","partial":true,"monthly_reference":"10.00"}),
+            _ => panic!("unexpected operation"),
+        })
+    };
+    let mut app = App::start(&mut controller).unwrap();
+    press(&mut app, &[Code::Char('m')]);
+    assert!(screen(&app).contains("S Simular"));
+    press(&mut app, &[Code::Enter]);
+    assert!(screen(&app).contains("100.00"));
+    press(&mut app, &[Code::Esc, Code::Char('s'), Code::Enter]);
+    app.paste("25,5").unwrap();
+    press(
+        &mut app,
+        &[Code::Enter, Code::Enter, Code::Char('0'), Code::F(5)],
+    );
+    assert!(screen(&app).contains("Estimación parcial  ·  Sí"));
+}
+
+#[test]
+fn invalid_approval_or_unmatched_series_never_reach_confirmation() {
+    for field in [
+        "confirmation",
+        "environment",
+        "profile",
+        "issuer",
+        "next",
+        "last",
+        "voucher_type",
+    ] {
+        let mut controller = |action: &[String]| {
+            assert!(!action.iter().any(|s| s == "--submit"));
+            let mut data = remote_mock("production", action)?;
+            if action.get(2).is_some_and(|s| s == "invoice") && data.get(field).is_some() {
+                data[field] = Value::Null;
+            }
+            Ok(data)
+        };
+        let mut app = App::start(&mut controller).unwrap();
+        press(
+            &mut app,
+            &[
+                Code::Char('f'),
+                Code::F(2),
+                Code::Enter,
+                Code::F(5),
+                Code::F(3),
+                Code::Enter,
+                Code::F(5),
+            ],
+        );
+        assert!(app.key(Code::Enter, 12).is_err());
+        assert!(matches!(app.current(),Screen::Table(t) if t.kind==Kind::Items));
+    }
 }

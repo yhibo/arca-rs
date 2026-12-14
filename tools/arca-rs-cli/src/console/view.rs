@@ -1,35 +1,33 @@
 //! Render a bounded character-cell viewport, also used in line-reader mode.
-use super::{App, Form, Goal, Intent, Kind, Page, Screen, Table, Value, printable, read, rows};
+use super::{
+    App, Approval, Form, Goal, Hub, Intent, Kind, Page, Screen, Table, Value, printable, read, rows,
+};
 use unicode_width::UnicodeWidthStr;
 
 pub(super) const GUIDE: &[&str] = &[
-    "La consola guarda comprobantes de práctica en tu equipo. No tienen validez fiscal.",
+    "PRODUCCIÓN",
+    "Creá un perfil con N al empezar o con G → N desde Inicio.",
+    "Vinculá el certificado desde L → V. L → I revisa el acceso, el punto de venta y la serie. R actualiza el resumen local.",
+    "H abre la guía opcional de homologación. D al empezar crea un ejemplo sin conexión.",
     "",
-    "PRIMEROS PASOS",
-    "1. Probá con datos ficticios o creá un perfil de simulación.",
-    "2. En Facturar, elegí el tipo y completá el receptor. F2 abre tu agenda.",
-    "3. Ingresá el precio unitario neto o usá F3 para elegir una plantilla.",
-    "4. Agregá conceptos y revisá el total. Solo S guarda el borrador revisado.",
-    "5. Desde Comprobantes podés ver el detalle, descargar un PDF o hacer una nota.",
+    "FACTURAR",
+    "F prepara un comprobante. F2 elige un receptor y F3 una plantilla.",
+    "En Conceptos, A agrega, E edita y B quita. Enter revisa el total. En perfiles de ARCA también consulta el siguiente número.",
+    "En simulación, S guarda en este equipo. En los otros ambientes revisá hasta el final y pulsá E. Escribí el código y pulsá Enter solo si querés enviar.",
+    "En C, abrí el comprobante. P guarda un PDF. Si quedó pendiente o en conflicto, X concilia con ARCA. Evitá reenviar.",
     "",
     "TECLADO",
-    "F1 abre o cierra esta guía. Esc vuelve al paso anterior. Ctrl+C sale.",
-    "En una lista, / filtra. Enter abre la fila. Inicio y Fin saltan a los extremos.",
+    "F1 abre o cierra esta guía. Esc vuelve. Ctrl+C sale.",
+    "En listas, / filtra, Enter abre, Inicio y Fin van a los extremos. En la agenda y las plantillas, E edita y B quita.",
     "En formularios, Tab avanza y Mayús+Tab vuelve. Las flechas cambian opciones.",
-    "Al escribir reemplazás el valor sugerido. Usá ← o → para editarlo sin reemplazarlo.",
-    "F5 revisa todos los campos. Ctrl+U limpia el campo activo.",
+    "Al escribir reemplazás el valor sugerido. Usá ← o → para editarlo. Ctrl+U limpia el campo activo. F5 valida el paso completo.",
     "Para lectura lineal, configurá ARCA_CONSOLE=plain antes de abrir arca.",
     "",
-    "OTROS COMPROBANTES",
-    "Para ver el formato JSON de exportación o crédito electrónico, ejecutá por separado",
-    "arca invoice example E",
-    "arca invoice example FCE",
-    "Prepará el borrador local con arca invoice create factura.json.",
-    "",
-    "HOMOLOGACIÓN",
-    "La consola no transmite a ARCA. Los permisos y certificados se gestionan por separado.",
-    "arca init --profile ALIAS --issuer-file emisor.txt --point 1 --class C --env homologation",
-    "arca login --help",
+    "MÁS OPCIONES",
+    "G → B guarda un respaldo privado de todos los perfiles.",
+    "M abre las categorías de monotributo. S simula una categoría con tus datos locales.",
+    "J abre un comprobante JSON. Antes de importar, verificá la serie con L → N.",
+    "Para exportación o crédito electrónico consultá arca invoice example E y arca invoice example FCE en otra terminal.",
     "Nunca pegues claves, contraseñas ni certificados en esta consola.",
 ];
 
@@ -96,19 +94,34 @@ fn align(a: &str, b: &str, w: usize) -> String {
 }
 
 fn wrap(s: &str, width: usize) -> Vec<String> {
+    let mut lines = Vec::new();
     let mut current = String::new();
-    let mut lines = vec![];
-    for c in safe(s).chars() {
-        if current.width() + unicode_width::UnicodeWidthChar::width(c).unwrap_or(0) > width {
-            lines.push(std::mem::take(&mut current));
+    let mut used = 0;
+    let width = width.max(1);
+    for word in safe(s).split_inclusive(' ') {
+        if used > 0 && used + word.trim_end().width() > width {
+            lines.push(current.trim_end().to_owned());
+            current.clear();
+            used = 0;
         }
-        current.push(c);
+        for ch in word.chars() {
+            let cells = unicode_width::UnicodeWidthChar::width(ch).unwrap_or(0);
+            if used + cells > width {
+                if ch == ' ' {
+                    continue;
+                }
+                lines.push(std::mem::take(&mut current));
+                used = 0;
+            }
+            current.push(ch);
+            used += cells;
+        }
     }
     lines.push(current);
     lines
 }
 
-fn masked(s: &str) -> String {
+pub(super) fn masked(s: &str) -> String {
     if s.len() > 4 && s.bytes().all(|b| b.is_ascii_digit()) {
         format!("••••{}", &s[s.len() - 4..])
     } else {
@@ -116,11 +129,13 @@ fn masked(s: &str) -> String {
     }
 }
 
-fn display(row: &Value, key: &str) -> String {
+pub(super) fn display(row: &Value, key: &str) -> String {
     let s = read(row, key);
     match key {
         "doc" | "issuer" | "document_number" => masked(&s),
-        "issue_date" if s.len() == 8 && s.bytes().all(|b| b.is_ascii_digit()) => {
+        "issue_date" | "closed" | "expires" | "date"
+            if s.len() == 8 && s.bytes().all(|b| b.is_ascii_digit()) =>
+        {
             format!("{}/{}/{}", &s[6..], &s[4..6], &s[..4])
         }
         "voucher_type" => match s.as_str() {
@@ -137,6 +152,14 @@ fn display(row: &Value, key: &str) -> String {
             "9" => "Recibo B",
             "15" => "Recibo C",
             "19" => "Factura E",
+            "20" => "Débito E",
+            "21" => "Crédito E",
+            "202" => "Débito FCE A",
+            "203" => "Crédito FCE A",
+            "207" => "Débito FCE B",
+            "208" => "Crédito FCE B",
+            "212" => "Débito FCE C",
+            "213" => "Crédito FCE C",
             "201" => "FCE A",
             "206" => "FCE B",
             "211" => "FCE C",
@@ -145,6 +168,12 @@ fn display(row: &Value, key: &str) -> String {
         .into(),
         "vat" if s == "class_c" => "Clase C".into(),
         "environment" if s == "sandbox" => "Simulación".into(),
+        "environment" if s == "homologation" => "Homologación".into(),
+        "environment" if s == "production" => "PRODUCCIÓN".into(),
+        "status" if s == "no_results" => "Sin resultados".into(),
+        "status" if s == "unconfirmed" => "Sin confirmar".into(),
+        "status" if s == "ok" => "Correcto".into(),
+        "status" if s == "error" => "Error".into(),
         "timestamp" => s
             .parse::<i64>()
             .ok()
@@ -178,6 +207,41 @@ fn display(row: &Value, key: &str) -> String {
 type Column = (&'static str, &'static str);
 const COMMON: &[Column] = &[
     ("alias", "Nombre"),
+    ("category", "Categoría de referencia"),
+    ("partial", "Estimación parcial"),
+    ("monthly_reference", "Cuota mensual de referencia"),
+    ("income_margin", "Margen de ingresos"),
+    ("max_income", "Ingresos anuales hasta"),
+    ("services", "Cuota por servicios"),
+    ("goods", "Cuota por venta de bienes"),
+    ("max_area_m2", "Superficie máxima en m²"),
+    ("max_energy_kwh", "Consumo máximo en kWh"),
+    ("max_rent", "Alquiler anual máximo"),
+    ("max_unit_price", "Precio unitario máximo"),
+    ("services_tax", "Impuesto por servicios"),
+    ("goods_tax", "Impuesto por bienes"),
+    ("sipa", "SIPA"),
+    ("health", "Obra social"),
+    ("effective_from", "Desde"),
+    ("review_by", "Revisar antes de"),
+    ("source", "Fuente"),
+    ("check", "Verificación"),
+    ("app", "Aplicación"),
+    ("database", "Base de datos"),
+    ("auth", "Autenticación"),
+    ("ready", "Listo para operar"),
+    ("authenticated", "Autenticación"),
+    ("first_name", "Nombre"),
+    ("last_name", "Apellido"),
+    ("point", "Punto de venta"),
+    ("type", "Tipo"),
+    ("blocked", "Bloqueado"),
+    ("closed", "Baja"),
+    ("order", "Orden"),
+    ("rate", "Cotización"),
+    ("last", "Último autorizado"),
+    ("next", "Siguiente"),
+    ("reused", "Registro existente"),
     ("customer_name", "Receptor"),
     ("service", "Servicio"),
     ("name", "Nombre"),
@@ -233,16 +297,48 @@ pub(super) fn columns(kind: Kind, row: &Value) -> Vec<Column> {
             ("concept", "Concepto"),
             ("amount", "Precio"),
         ],
+        Kind::Points => &[
+            ("point", "Punto"),
+            ("type", "Emisión"),
+            ("blocked", "Bloqueado"),
+            ("closed", "Baja"),
+        ],
+        Kind::Activities => &[
+            ("description", "Actividad"),
+            ("id", "Código"),
+            ("order", "Orden"),
+        ],
+        Kind::Categories => &[
+            ("max_income", "Tope anual"),
+            ("id", "Categoría"),
+            ("services", "Servicios"),
+            ("goods", "Bienes"),
+        ],
+        Kind::Health => &[
+            ("service", "Servicio"),
+            ("status", "Estado"),
+            ("app", "App"),
+            ("database", "Datos"),
+            ("auth", "Acceso"),
+        ],
+        Kind::Recent => &[
+            ("number", "Número"),
+            ("total", "Total"),
+            ("currency", "Moneda"),
+            ("issue_date", "Fecha"),
+            ("state", "Estado"),
+        ],
         Kind::Profiles => &[
             ("alias", "Perfil"),
+            ("environment", "Ambiente"),
             ("class", "Clase"),
             ("point_of_sale", "Punto"),
-            ("environment", "Ambiente"),
             ("issuer", "CUIT"),
         ],
         Kind::Invoices => &[
             ("customer_name", "Receptor"),
             ("total", "Total"),
+            ("state", "Estado"),
             ("voucher_type", "Tipo"),
             ("number", "Nro."),
             ("issue_date", "Fecha"),
@@ -286,6 +382,7 @@ fn summary(row: &Value) -> String {
 }
 
 pub(super) fn invoice(data: &Value) -> Vec<String> {
+    let export = &data["export"];
     let mut result = vec![
         format!(
             "{}   {}-{}   ·   {}",
@@ -294,14 +391,72 @@ pub(super) fn invoice(data: &Value) -> Vec<String> {
             read(data, "number"),
             display(data, "issue_date")
         ),
-        format!(
-            "Receptor  ·  {}   {}   IVA {}",
-            read(data, "customer_name"),
-            display(data, "document_number"),
-            read(data, "vat_status")
-        ),
+        if export.is_object() {
+            format!(
+                "Receptor  ·  {}   ID {}",
+                read(data, "customer_name"),
+                masked(&read(export, "customer_id"))
+            )
+        } else {
+            format!(
+                "Receptor  ·  {}   {}   IVA {}",
+                read(data, "customer_name"),
+                display(data, "document_number"),
+                read(data, "vat_status")
+            )
+        },
     ];
-    if let Some(o) = data["originals"].as_array().and_then(|o| o.first()) {
+    if data["identification_not_required"] == true {
+        result.push("Consumidor final  ·  Confirmaste que no corresponde identificarlo.".into());
+    }
+    let credit = &data["credit"];
+    if credit.is_object() {
+        result.push(format!(
+            "MiPyME  ·  CBU {}  ·  Canal {}  ·  Vence {}",
+            masked(&read(credit, "cbu")),
+            read(credit, "channel"),
+            read(credit, "due")
+        ));
+        result.push(format!(
+            "Titular verificado  ·  {}    Sin remitos  ·  {}",
+            read(credit, "owner_verified"),
+            read(credit, "no_delivery_notes")
+        ));
+    }
+    if data["credit_note"].is_object() {
+        result.push(format!(
+            "Anulación  ·  {}",
+            read(&data["credit_note"], "annulment")
+        ));
+    }
+    if data["period"].is_object() {
+        result.push(format!(
+            "Período  ·  {} a {}",
+            read(&data["period"], "start"),
+            read(&data["period"], "end")
+        ));
+    }
+    if export.is_object() {
+        result.push(format!(
+            "WSFEX  ·  ID {}  ·  Destino {}  ·  Idioma {}",
+            read(export, "id"),
+            read(export, "destination"),
+            read(export, "language")
+        ));
+        result.push(format!("Domicilio  ·  {}", read(export, "address")));
+        result.push(format!(
+            "Pago  ·  {}  {}",
+            read(export, "payment"),
+            read(export, "payment_date")
+        ));
+        result.push(format!(
+            "Moneda  ·  {} a {}  ·  Unidad {}",
+            read(export, "currency"),
+            read(export, "rate"),
+            read(export, "unit")
+        ));
+    }
+    for o in data["originals"].as_array().into_iter().flatten() {
         result.push(format!(
             "Origen  ·  {}   {}-{}   {}",
             display(o, "voucher_type"),
@@ -323,10 +478,11 @@ pub(super) fn invoice(data: &Value) -> Vec<String> {
         result.push(String::new());
         for (n, line) in lines.iter().enumerate() {
             result.push(format!(
-                "{}. {}   ·   {} × $ {}   ·   {}",
+                "{}. {}   ·   {} × {} {}   ·   {}",
                 n + 1,
                 read(line, "description"),
                 read(line, "quantity"),
+                export["currency"].as_str().unwrap_or("$"),
                 read(line, "unit_price"),
                 display(line, "vat")
             ));
@@ -338,6 +494,34 @@ pub(super) fn invoice(data: &Value) -> Vec<String> {
 pub(super) fn details(data: &Value) -> Vec<String> {
     let mut lines = vec![];
     if data["invoice"].is_object() {
+        match data["state"].as_str() {
+            Some("pending" | "conflict") => {
+                lines.push("No reenvíes. Usá X para conciliar el registro con ARCA.".into())
+            }
+            Some("rejected") => lines.push(
+                "ARCA rechazó el envío. Consultá arca invoice --help antes de corregirlo.".into(),
+            ),
+            Some("approved" | "observed") => {
+                let authorization = &data["authorization"];
+                lines.push(format!(
+                    "{}   ·   CAE {}   ·   Vence {}",
+                    display(data, "state"),
+                    masked(&read(authorization, "cae")),
+                    display(authorization, "expires")
+                ));
+            }
+            _ => {}
+        }
+        if let Some(codes) = data["authorization"]["codes"].as_array() {
+            let text = codes
+                .iter()
+                .filter_map(|v| v.as_i64().map(|n| n.to_string()))
+                .collect::<Vec<_>>()
+                .join(", ");
+            if !text.is_empty() {
+                lines.push(format!("Códigos de ARCA  ·  {text}"));
+            }
+        }
         lines.extend(invoice(&data["invoice"]));
     }
     for (key, label) in COMMON {
@@ -356,7 +540,11 @@ pub(super) fn details(data: &Value) -> Vec<String> {
     }
     if !data["invoice"].is_object() {
         for row in rows(data) {
-            let row = summary(row);
+            let row = if row["check"].is_string() {
+                format!("{}   ·   {}", read(row, "check"), display(row, "status"))
+            } else {
+                summary(row)
+            };
             if !row.is_empty() {
                 lines.push(row);
             }
@@ -397,7 +585,7 @@ impl Frame {
         let s = &app.summary;
         let first = read(s, "profile").is_empty();
         let counts = if first {
-            "Elegí cómo empezar. Usá datos de prueba.".into()
+            "Elegí tu ambiente. Podés cambiar de perfil en cualquier momento.".into()
         } else {
             let count = |key: &str, label: &str| {
                 let n = s[key].as_u64().unwrap_or(0);
@@ -431,7 +619,16 @@ impl Frame {
             let title = format!("[{}]  {}", item.key.to_ascii_uppercase(), item.title);
             let hint = if wide {
                 let text = if i == 0 {
-                    "EN ESTE EQUIPO".to_owned()
+                    if first {
+                        "PRIMEROS PASOS"
+                    } else if app.connected() {
+                        "CREDENCIALES VINCULADAS"
+                    } else if app.remote() {
+                        "VINCULÁ WSAA CON L → V"
+                    } else {
+                        "EN ESTE EQUIPO"
+                    }
+                    .to_owned()
                 } else if i == 1 {
                     menu[pos].hint.into()
                 } else if i == 3 && !recent.is_empty() {
@@ -449,18 +646,87 @@ impl Frame {
             };
             self.selected(i == pos, &hint);
         }
-        "↑↓ Elegir   Enter Abrir   F1 Ayuda   Q Salir".into()
+        "↑↓ Elegir   Enter Abrir   R Actualizar   F1 Ayuda   Q Salir".into()
+    }
+
+    fn hub(&mut self, hub: Hub, pos: usize) -> String {
+        let entries = hub.entries();
+        let title = if hub == Hub::Tutorial {
+            "Guía  /  Homologación"
+        } else {
+            "ARCA  /  Solo consultas"
+        };
+        self.line(
+            Tone::Section,
+            align(
+                title,
+                &format!("{} / {}", pos + 1, entries.len()),
+                self.width,
+            ),
+        );
+        let hint = wrap(entries[pos].hint, self.width);
+        let size = self.room().saturating_sub(hint.len() + 1).max(1);
+        let start = window(pos, entries.len(), size);
+        for (i, item) in entries.iter().enumerate().skip(start).take(size) {
+            self.selected(
+                pos == i,
+                &format!("[{}]  {}", item.key.to_ascii_uppercase(), item.title),
+            );
+        }
+        if self.room() > hint.len() {
+            self.space();
+        }
+        for line in hint.iter().take(self.room()) {
+            self.line(Tone::Brand, line);
+        }
+        "↑↓ Elegir   Enter Abrir   Esc Atrás".into()
     }
 
     fn form(&mut self, form: &Form) -> String {
         let f = &form.fields[form.focus];
         let step = format!("{} / {}", form.focus + 1, form.fields.len());
-        let title = if form.source.is_empty() || form.goal == Goal::Pdf {
+        let title = if form.goal == Goal::Import && !form.source.is_empty() {
+            "Corregir comprobante rechazado"
+        } else if form.source.is_empty() || form.goal == Goal::Pdf {
             form.goal.title()
         } else {
             &form.source
         };
         self.line(Tone::Section, align(title, &step, self.width));
+        let note = match form.goal {
+            Goal::Setup if form.fields[0].value == "production" => {
+                "Producción  ·  Las emisiones autorizadas tienen validez fiscal."
+            }
+            Goal::Setup if form.fields[0].value == "homologation" => {
+                "Homologación  ·  Usá el certificado y el punto de prueba."
+            }
+            Goal::Setup => "Simulación  ·  Solo en este equipo, con datos ficticios.",
+            Goal::Promote => {
+                "Nuevo perfil, mismo emisor y clase. Necesitás un certificado de producción."
+            }
+            Goal::Identification => {
+                "Verificá si corresponde identificar al receptor, incluso si solicita deducción."
+            }
+            Goal::Access => {
+                "Solo rutas absolutas. La contraseña se pide por separado, sin mostrarla."
+            }
+            Goal::Import if !form.source.is_empty() => {
+                "Usá un archivo corregido con el mismo ID y los datos fiscales actualizados."
+            }
+            Goal::Import => {
+                "Las series E y MiPyME también se pueden importar. Revisá el número y el emisor del archivo."
+            }
+            Goal::Simulate => "Referencia local. Si omitís parámetros, la simulación será parcial.",
+            _ => "",
+        };
+        if !note.is_empty() {
+            for line in wrap(note, self.width)
+                .into_iter()
+                .take(self.room().saturating_sub(2))
+            {
+                self.line(Tone::Warning, line);
+            }
+        }
         let room = self.room().saturating_sub(1);
         let start = window(form.focus, form.fields.len(), room);
         let label = (self.width / 3).min(22);
@@ -486,6 +752,8 @@ impl Frame {
                 ));
             } else if value.is_empty() {
                 value = "—".into();
+            } else {
+                value = field.review();
             }
             self.selected(active, &format!("{}  {value}", pad(field.label, label)));
         }
@@ -498,18 +766,37 @@ impl Frame {
                 "Enter Sigue  F2 Agenda  F5 Revisar  Esc Atrás"
             }
             Goal::Item => "Enter Sigue  F3 Plantilla  F5 Agregar  Esc Atrás",
+            Goal::Lookup | Goal::Rate | Goal::Series | Goal::Recent => {
+                "F5 Consultar en ARCA   Esc Atrás"
+            }
             _ => "Enter Sigue  ↑↓ Campo  F5 Revisar  Esc Atrás",
         }
         .into()
     }
 
-    fn table(&mut self, t: &Table) -> String {
+    fn table(&mut self, t: &Table, remote: bool) -> String {
         let count = t.visible.len();
         let index = if count == 0 { 0 } else { t.selected + 1 };
         self.line(
             Tone::Section,
             align(t.kind.title(), &format!("{index} / {count}"), self.width),
         );
+        if t.kind == Kind::Categories {
+            if t.data["in_period"] == true {
+                self.line(
+                    Tone::Brand,
+                    format!(
+                        "Desde {}   ·   Topes anuales y cuotas mensuales en ARS",
+                        read(&t.data, "effective_from")
+                    ),
+                );
+            } else {
+                self.line(
+                    Tone::Warning,
+                    "Tabla histórica. Verificá los topes vigentes en ARCA.",
+                );
+            }
+        }
         if t.searching || !t.query.is_empty() {
             self.line(
                 Tone::Brand,
@@ -540,6 +827,19 @@ impl Frame {
             for (i, &row) in t.visible.iter().enumerate().skip(start).take(self.room()) {
                 self.selected(i == t.selected, &show(rows(&t.data).get(row)));
             }
+        } else if t.query.is_empty()
+            && matches!(t.kind, Kind::Activities | Kind::Points)
+            && let Some(message) = t.data["message"].as_str()
+        {
+            if t.data["code"].is_number() {
+                self.line(
+                    Tone::Warning,
+                    format!("WSFE {}  ·  Sin resultados", read(&t.data, "code")),
+                );
+            }
+            for line in wrap(message, self.width).into_iter().take(self.room()) {
+                self.line(Tone::Warning, line);
+            }
         } else {
             self.space();
             self.line(
@@ -565,9 +865,15 @@ impl Frame {
             return "Enter Aplicar   Esc Limpiar".into();
         }
         match t.kind {
-            Kind::Profiles => "Enter Cambiar   N Nuevo   / Filtrar   Esc Atrás",
+            Kind::Categories => "Enter Detalle  S Simular  / Filtrar  Esc Atrás",
+            Kind::Profiles => {
+                "Enter Cambiar  N Nuevo  V Acceso activo  B Respaldo  / Filtrar  Esc Atrás"
+            }
             Kind::Templates | Kind::Contacts => {
-                "N Agregar   F Facturar   Enter Ver   / Filtrar   Esc Atrás"
+                "N Nuevo  E Editar  B Quitar  F Facturar  Enter Ver  / Filtrar  Esc Atrás"
+            }
+            Kind::Items if remote && count > 0 => {
+                "Enter Consultar número y revisar  A Agregar  E Editar  B Quitar  Esc Atrás"
             }
             Kind::Items => "Enter Revisar   A Agregar   E Editar   B Quitar   Esc Atrás",
             Kind::Invoices => "Enter Ver   F Facturar   / Filtrar   Esc Atrás",
@@ -577,7 +883,61 @@ impl Frame {
         .into()
     }
 
-    fn page(&mut self, p: &Page) -> String {
+    fn challenge(
+        &mut self,
+        p: &Page,
+        approval: &Approval,
+        input: &str,
+        production: bool,
+    ) -> String {
+        let invoice = &p.source["invoice"];
+        self.line(
+            Tone::Warning,
+            if production {
+                "PRODUCCIÓN  /  Emisión fiscal"
+            } else {
+                "HOMOLOGACIÓN  /  Prueba"
+            },
+        );
+        self.line(
+            Tone::Section,
+            format!(
+                "{}  ·  {} {}",
+                read(&p.source, "id"),
+                read(&p.source, "currency"),
+                read(&p.source, "total")
+            ),
+        );
+        self.line(
+            Tone::Normal,
+            format!("Para  ·  {}", read(invoice, "customer_name")),
+        );
+        if self.room() > 2 {
+            self.line(
+                Tone::Normal,
+                format!("De  ·  {}", read(invoice, "issuer_name")),
+            );
+        }
+        if self.room() > 2 {
+            self.space();
+        }
+        self.line(Tone::Brand, format!("Escribí  {}", approval.expected));
+        self.cursor = Some((self.left + 2 + input.width(), self.lines.len()));
+        self.selected(true, input);
+        "Enter Enviar a ARCA   Esc Volver".into()
+    }
+
+    fn page(&mut self, p: &Page, app: &App<'_>) -> String {
+        if let Intent::Issue(approval) = &p.intent
+            && let Some(input) = approval.input.as_deref()
+        {
+            return self.challenge(
+                p,
+                approval,
+                input,
+                app.summary["environment"] == "production",
+            );
+        }
         let lines = p
             .lines
             .iter()
@@ -599,8 +959,48 @@ impl Frame {
             self.line(Tone::Normal, line);
         }
         match p.intent {
+            Intent::Confirm(ref action) if action.first().is_some_and(|a| a == "login") => {
+                "S Vincular con WSAA   Esc Volver"
+            }
+            Intent::Confirm(ref action) if action.get(1).is_some_and(|a| a == "reconcile") => {
+                "S Conciliar con ARCA   Esc Volver"
+            }
+            Intent::Confirm(ref action) if action.get(1).is_some_and(|a| a == "remove") => {
+                "S Confirmar baja   Esc Volver"
+            }
             Intent::Confirm(_) => "S Guardar   Esc Corregir   ↑↓ Desplazar",
-            Intent::Invoice => "P PDF   R Repetir   N Crédito   D Débito   Esc Atrás",
+            Intent::Issue(_) if start + visible < lines.len() => {
+                "Fin Revisar hasta el final   Esc Corregir"
+            }
+            Intent::Issue(_) => "E Confirmar envío   Esc Corregir   ↑↓ Desplazar",
+            Intent::Access => "V Vincular   R Actualizar   Esc Volver",
+            Intent::Invoice | Intent::Saved if p.source["invoice"].is_object() => {
+                match p.source["state"].as_str() {
+                    Some("pending" | "conflict") => "X Conciliar  L Consultar ARCA  Esc Volver",
+                    Some("rejected") => "K Corregir con JSON  L Consultar ARCA  Esc Volver",
+                    _ if p.source["invoice"]["voucher_type"]
+                        .as_u64()
+                        .is_some_and(|kind| kind >= 19)
+                        && app.remote() =>
+                    {
+                        "P PDF  L Consultar ARCA  Esc Volver"
+                    }
+                    _ if p.source["invoice"]["voucher_type"]
+                        .as_u64()
+                        .is_some_and(|kind| kind >= 19) =>
+                    {
+                        "P PDF  Esc Volver"
+                    }
+                    _ if app.remote() => {
+                        "P PDF  L Consultar  R Repetir  N Crédito  D Débito  Esc Volver"
+                    }
+                    _ => "P PDF   R Repetir   N Crédito   D Débito   Esc Volver",
+                }
+            }
+            Intent::Saved if app.remote() && !app.connected() => {
+                "V Vincular WSAA  H Guía  Enter Inicio"
+            }
+            Intent::Saved if app.remote() => "L Consultas  F Facturar  H Guía  Enter Inicio",
             Intent::Saved => "Enter Inicio   ↑↓ Desplazar",
             _ => "Esc Volver   ↑↓ Desplazar   Inicio / Fin",
         }
@@ -636,6 +1036,8 @@ pub(super) fn render(app: &App<'_>, cols: usize, height: usize) -> Frame {
     }
     let s = &app.summary;
     let env = match s["environment"].as_str() {
+        _ if read(s, "profile").is_empty() => "INICIO",
+        Some("production") => "PRODUCCIÓN",
         Some("sandbox") => "SIMULACIÓN",
         Some("homologation") => "HOMOLOGACIÓN",
         _ => "LOCAL",
@@ -650,12 +1052,18 @@ pub(super) fn render(app: &App<'_>, cols: usize, height: usize) -> Frame {
             read(s, "point_of_sale")
         )
     };
-    frame.line(Tone::Brand, align(&identification, env, width));
+    let accent = if env == "PRODUCCIÓN" {
+        Tone::Warning
+    } else {
+        Tone::Brand
+    };
+    frame.line(accent, align(&identification, env, width));
     frame.line(Tone::Brand, "─".repeat(width));
     let footer = match app.current() {
         Screen::Home(pos) => frame.menu(app, *pos),
-        Screen::Table(table) => frame.table(table),
-        Screen::Page(page) => frame.page(page),
+        Screen::Hub(hub, index) => frame.hub(*hub, *index),
+        Screen::Table(table) => frame.table(table, app.remote()),
+        Screen::Page(page) => frame.page(page, app),
         Screen::Form(form) => frame.form(form),
     };
     while frame.room() > 0 {
@@ -675,10 +1083,11 @@ pub(super) fn render(app: &App<'_>, cols: usize, height: usize) -> Frame {
     } else if !profile.is_empty() {
         frame.line(
             Tone::Normal,
-            if env == "SIMULACIÓN" {
-                "Solo en este equipo · Sin validez fiscal"
-            } else {
-                "Consultas locales · Sin envíos a ARCA"
+            match env {
+                "SIMULACIÓN" => "Solo en este equipo · Sin validez fiscal",
+                "PRODUCCIÓN" => "Producción · Los comprobantes autorizados tienen validez fiscal",
+                "HOMOLOGACIÓN" => "ARCA de prueba · Sin validez fiscal",
+                _ => "Revisá el ambiente activo en Configuración",
             },
         );
     }
