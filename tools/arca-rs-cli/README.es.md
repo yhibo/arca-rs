@@ -22,7 +22,7 @@ Compilá con `cargo build --locked -p arca-rs-cli` y probá `target/debug/arca -
 
 ## Lotes de QR desde archivos
 
-Los tres comandos `qr` admiten `--input ARCHIVO` en lugar de la entrada estándar. Agregá `--csv` antes de `--input` para leer el perfil CSV local. Probá `arca qr check --csv --input ejemplo.csv` con este [ejemplo público](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf) adaptado al formato de la herramienta.
+Los comandos `qr` admiten `--input ARCHIVO` en lugar de la entrada estándar. Agregá `--csv` antes de `--input` para leer el perfil CSV local. Probá `arca qr check --csv --input ejemplo.csv` con este [ejemplo público](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf) adaptado al formato de la herramienta.
 
 ```csv
 ver,fecha,cuit,ptoVta,tipoCmp,nroCmp,importe,moneda,ctz,tipoDocRec,nroDocRec,tipoCodAut,codAut
@@ -30,6 +30,16 @@ ver,fecha,cuit,ptoVta,tipoCmp,nroCmp,importe,moneda,ctz,tipoDocRec,nroDocRec,tip
 ```
 
 Usá el encabezado exacto, UTF-8 sin BOM, una fila por línea, punto decimal y el código de autorización de 14 dígitos con sus ceros iniciales. Cada valor admite comillas dobles exteriores. Ningún campo admite comillas internas, separadores o saltos de línea. Si corresponde omitir el receptor, dejá ambos campos vacíos. Los importes se leen como texto decimal. Evitá abrir los datos en hojas de cálculo que reformateen los códigos. Las 10.000 filas se cuentan sin el encabezado y los 8 MiB lo incluyen. Esta plantilla sirve para intercambiar datos de QR entre aplicaciones, sin presentaciones fiscales.
+
+## Preparar una constatación WSCDC
+
+Con la feature opcional `checks`, la CLI puede validar que cada QR del lote permita armar la solicitud de WSCDC. Guardá el CSV anterior en una carpeta temporal y reemplazá `muestra.csv` por su ruta.
+
+```sh
+cargo run --locked -p arca-rs-cli --features checks -- qr wscdc --original-currency --csv --input muestra.csv
+```
+
+El ejemplo está en dólares. Sin `--original-currency` se aceptan únicamente importes en pesos. Con la opción se conserva el importe original, sin conversión. El resultado de cada fila válida es `{"valid_request":true,"submitted":false,"authorization":"unchecked"}`. Si falla una fila, el lote no emite resultados. El contenido queda en el equipo. La aceptación de divisas por el servicio sigue pendiente de confirmación. Para comprobar la respuesta posterior o preparar una consulta de CAI, usá [arca-rs-checks](../../crates/arca-rs-checks/README.es.md).
 
 ## Versión y evidencia
 

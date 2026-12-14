@@ -24,6 +24,8 @@ const HELP: &str = "arca · offline tools / herramientas locales
   arca status SERVICE OPERATION          evidence from this development checkout
   arca qr check|encode|decode [--csv] [--input FILE]
                                         QR JSON or URL per line, or QR v1 CSV
+  arca qr wscdc [--original-currency] [--csv] [--input FILE]
+                                        validate offline WSCDC input (feature checks)
   arca preview a4|58|80                  one JSON or QR URL on stdin, draft PDF without QR
   arca doctor pem CERT KEY               inspect matching, unencrypted PEM files
   arca doctor encrypted CERT KEY         read passphrase from a pipe
@@ -163,7 +165,18 @@ fn preview(document: &Document, paper: Paper) -> Result<Vec<u8>> {
         .map_err(|_| Failure::Input)
 }
 
-fn batch(mode: &str, args: &[&str]) -> Result<Zeroizing<String>> {
+#[derive(Clone, Copy)]
+enum QrMode {
+    Encode,
+    Decode,
+    Check,
+    #[cfg(feature = "checks")]
+    Wscdc {
+        original_currency: bool,
+    },
+}
+
+fn batch(mode: QrMode, args: &[&str]) -> Result<Zeroizing<String>> {
     let (csv, args) = match args {
         ["--csv", rest @ ..] => (true, rest),
         other => (false, other),
@@ -194,10 +207,22 @@ fn batch(mode: &str, args: &[&str]) -> Result<Zeroizing<String>> {
             document(line)?
         };
         match mode {
-            "encode" => output.push_str(&doc.qr_url()),
-            "decode" => output.push_str(&doc.qr_json()),
-            "check" => output.push_str("{\"valid_structure\":true}"),
-            _ => return Err(Failure::Usage),
+            QrMode::Encode => output.push_str(&doc.qr_url()),
+            QrMode::Decode => output.push_str(&doc.qr_json()),
+            QrMode::Check => output.push_str("{\"valid_structure\":true}"),
+            #[cfg(feature = "checks")]
+            QrMode::Wscdc { original_currency } => {
+                use arca_rs_checks::Check;
+                if original_currency {
+                    Check::from_original_currency(&doc)
+                } else {
+                    Check::from_document(&doc)
+                }
+                .map_err(|_| Failure::Input)?;
+                output.push_str(
+                    r#"{"valid_request":true,"submitted":false,"authorization":"unchecked"}"#,
+                );
+            }
         }
         output.push('\n');
     }
@@ -213,7 +238,27 @@ fn run(args: &[String]) -> Result<()> {
         ["preflight", env, service, op] => write(output, preflight::inspect(env, service, op)?),
         ["relationship", rest @ ..] => write(output, relationship::guide(rest)?),
         ["status", service, op] => write(output, status(service, op)?),
-        ["qr", mode @ ("encode" | "decode" | "check"), rest @ ..] => {
+        ["qr", command, args @ ..] => {
+            let (mode, rest) = match (*command, args) {
+                ("encode", rest) => (QrMode::Encode, rest),
+                ("decode", rest) => (QrMode::Decode, rest),
+                ("check", rest) => (QrMode::Check, rest),
+                #[cfg(feature = "checks")]
+                ("wscdc", ["--original-currency", rest @ ..]) => (
+                    QrMode::Wscdc {
+                        original_currency: true,
+                    },
+                    rest,
+                ),
+                #[cfg(feature = "checks")]
+                ("wscdc", rest) => (
+                    QrMode::Wscdc {
+                        original_currency: false,
+                    },
+                    rest,
+                ),
+                _ => return Err(Failure::Usage),
+            };
             write(output, batch(mode, rest)?.as_bytes())
         }
         ["preview", medium] => {

@@ -384,3 +384,45 @@ fn anchored_chain_and_overlapping_rotation() -> Result<(), Box<dyn std::error::E
     }
     Ok(())
 }
+
+#[cfg(feature = "checks")]
+#[test]
+fn voucher_preflight_never_reports_authorization_or_echoes_input() {
+    let command = ["qr", "wscdc", "--original-currency"];
+    let report = b"{\"valid_request\":true,\"submitted\":false,\"authorization\":\"unchecked\"}\n";
+    let pesos = std::str::from_utf8(EXAMPLE)
+        .unwrap()
+        .replace("DOL", "PES")
+        .replace("\"ctz\":65", "\"ctz\":1");
+    let csv = format!("{HEADER}\n{ROW}\n");
+    assert_eq!(
+        run(
+            &["qr", "wscdc", "--original-currency", "--csv"],
+            csv.as_bytes()
+        )
+        .stdout,
+        report
+    );
+    let dollar = run(&["qr", "wscdc"], EXAMPLE);
+    assert_eq!(dollar.status.code(), Some(1));
+    assert!(dollar.stdout.is_empty());
+    assert_eq!(run(&["qr", "wscdc"], pesos.as_bytes()).stdout, report);
+    let qr = run(&["qr", "encode"], EXAMPLE);
+    let data = [qr.stdout.as_slice(), EXAMPLE, b"\n"].concat();
+    let result = run(&command, &data);
+    assert!(result.status.success());
+    assert_eq!(result.stdout, report.repeat(2));
+    assert!(result.stderr.is_empty());
+    let mixed = run(&command, &[data.as_slice(), b"PRIVATE_INPUT"].concat());
+    assert_eq!(mixed.status.code(), Some(1));
+    assert!(mixed.stdout.is_empty());
+    assert_eq!(mixed.stderr, b"Invalid or unavailable input\n");
+}
+
+#[cfg(not(feature = "checks"))]
+#[test]
+fn offline_voucher_preflight_is_opt_in() {
+    let result = run(&["qr", "wscdc"], b"");
+    assert_eq!(result.status.code(), Some(2));
+    assert!(result.stdout.is_empty());
+}

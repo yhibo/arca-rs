@@ -22,7 +22,7 @@ Build from the checkout with `cargo build --locked -p arca-rs-cli`. Run `target/
 
 ## QR batches from files
 
-All three `qr` commands accept `--input FILE` instead of stdin. Pass `--csv` before `--input` to read the local CSV profile. Try `arca qr check --csv --input example.csv` with this [public example](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf) adapted to the CLI format.
+All `qr` commands accept `--input FILE` instead of stdin. Pass `--csv` before `--input` to read the local CSV profile. Try `arca qr check --csv --input example.csv` with this [public example](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf) adapted to the CLI format.
 
 ```csv
 ver,fecha,cuit,ptoVta,tipoCmp,nroCmp,importe,moneda,ctz,tipoDocRec,nroDocRec,tipoCodAut,codAut
@@ -30,6 +30,16 @@ ver,fecha,cuit,ptoVta,tipoCmp,nroCmp,importe,moneda,ctz,tipoDocRec,nroDocRec,tip
 ```
 
 Use the exact header, UTF-8 without BOM, one row per line, a decimal point and all 14 authorization digits including leading zeros. Outer double quotes are optional around individual values. Embedded quotes, separators and line breaks are invalid in every field. Leave both recipient fields empty when they do not apply. Amounts are read as decimal text. Avoid spreadsheet conversions that can change identifiers. The 10,000-row limit excludes the header. The 8 MiB budget includes it. This template is for exchanging QR data between applications without any tax filing.
+
+## Prepare a WSCDC voucher check
+
+Enable the optional `checks` feature to check whether every QR in the batch can build a WSCDC request. Save the CSV example above in a temporary directory and replace `muestra.csv` with its path.
+
+```sh
+cargo run --locked -p arca-rs-cli --features checks -- qr wscdc --original-currency --csv --input muestra.csv
+```
+
+The sample is in dollars. Without `--original-currency` only peso amounts are accepted. With it the printed amount is preserved without conversion. Each valid row produces `{"valid_request":true,"submitted":false,"authorization":"unchecked"}`. One invalid row prevents output for the entire batch. Data stays on the machine. Foreign-currency acceptance by the service still needs independent confirmation. To check the eventual response or prepare a CAI lookup, use [arca-rs-checks](../../crates/arca-rs-checks/README.md).
 
 ## Match the evidence to the version
 

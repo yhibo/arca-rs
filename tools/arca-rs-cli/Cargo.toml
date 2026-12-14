@@ -19,7 +19,12 @@ dbg_macro = "deny"
 todo = "deny"
 unimplemented = "deny"
 
+[features]
+default = []
+checks = ["dep:arca-rs-checks"]
+
 [dependencies]
+arca-rs-checks = { version = "0.1", path = "../../crates/arca-rs-checks", optional = true }
 arca-rs = { version = "0.1", path = "../..", default-features = false }
 arca-rs-documents = { version = "0.1", path = "../../crates/arca-rs-documents" }
 arca-rs-pdf = { version = "0.1", path = "../../crates/arca-rs-pdf" }
