@@ -13,6 +13,8 @@ Build from the checkout with `cargo build --locked -p arca-rs-cli`. Run `target/
 | `arca preview 58` | Read one URL or QR object and write a single draft PDF to stdout. Also supports 80 and a4. |
 | `arca doctor pem CERT KEY` | Check a local certificate and plaintext PEM key. |
 | `arca doctor encrypted CERT KEY` | Check a certificate and encrypted PEM key using a passphrase from a pipe. |
+| `arca doctor --trust ENV ROOTS pfx BUNDLE` | Validate the pair and chain against explicit PEM roots. Also supports `pem` and `encrypted`. |
+| `arca rotation ENV ROOTS CURRENT NEXT` | Compare two valid PEM chains locally. Does not change certificates, keys or grants. |
 | `arca doctor pfx BUNDLE` | Check a password-protected PKCS#12 key and leaf certificate locally. |
 | `arca csr SUBJECT_JSON ENCRYPTED_KEY` | Use an existing encrypted RSA key to sign a PKCS#10 request. Redirect stdout to a private file. No upload. |
 
@@ -41,6 +43,12 @@ For example, `arca status wsrgiva consultarConstanciaPorLote_v2` reports a possi
 
 Keep keys, subjects and output in a restricted directory outside Git. Use separate material for each environment and a private file creation mask such as `umask 077`. For encrypted inputs, pipe a single nonempty passphrase directly from a secret manager. No secret belongs in a command argument or shell history. Limit the passphrase to 4096 input bytes including an optional line ending. PFX requires UTF-8. Key files, bundles and subjects are limited to 1 MiB each.
 
-Doctor checks key strength, matching and validity times. It reports remaining whole days and a 30-day warning. It does not verify an issuing authority, environment, delegations or service access. Check the [official certificate process](https://www.arca.gob.ar/ws/documentacion/wsaa.asp) separately. CSR input is a JSON object with exactly three string fields, `organization`, `common_name` and `cuit`. Use an existing encrypted RSA key of at least 2048 bits. The request uses the [official subject layout](https://www.arca.gob.ar/ws/WSASS/html/generarcsr.html), SHA-256 and a self-signature check. The resulting CSR contains taxpayer data.
+Doctor checks key strength, matching and validity times. It reports remaining whole days and a 30-day warning. By default it checks the pair only. Check the [official certificate process](https://www.arca.gob.ar/ws/documentacion/wsaa.asp) separately. CSR input is a JSON object with exactly three string fields, `organization`, `common_name` and `cuit`. Use an existing encrypted RSA key of at least 2048 bits. The request uses the [official subject layout](https://www.arca.gob.ar/ws/WSASS/html/generarcsr.html), SHA-256 and a self-signature check. The resulting CSR contains taxpayer data.
 
 Batches accept up to 10,000 lines and 8 MiB. Invalid input aborts the entire batch before writing. A writer failure can leave a partial output file. Never infer authorization from a QR. Exit 0 means the local command completed, 1 means invalid data or I/O failure, and 2 indicates incorrect usage.
+
+## Prepare a rollover
+
+Use `homologation` or `production` for ENV. This label identifies the trust bundle you selected. Verify its provenance independently. ROOTS contains explicit trust anchors. CURRENT and NEXT each start with the leaf certificate followed by intermediates. Extra certificates inside PKCS#12 are untrusted intermediates. Chain verification uses the local clock and does not check revocation or contact a remote service.
+
+During overlap, require the same holder in the serialNumber field with the `CUIT …` format, a new public key and a later expiration. Validate the new key pair with `doctor --trust` and independently verify grants per service. Provision the new certificate scope, keep store generations separate and retain the previous scope until outstanding operations are reconciled. This report never authorizes activation.

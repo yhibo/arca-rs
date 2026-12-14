@@ -15,7 +15,9 @@ use openssl::{
 use serde::Deserialize;
 use zeroize::Zeroizing;
 
+mod trust;
 use super::{Failure, Result, bounded, file};
+pub(super) use trust::rotation;
 
 const DAY_SECONDS: u64 = 24 * 60 * 60;
 const RENEWAL_DAYS: u64 = 30;
@@ -39,13 +41,25 @@ fn secret() -> Result<Zeroizing<Vec<u8>>> {
 }
 
 pub(super) fn doctor(args: &[&str]) -> Result<String> {
-    // The environment is an inert label for this local validity check.
-    // It does not establish which CA signed the certificate.
-    let env = Environment::Homologation;
+    let (trust, args) = match args {
+        ["--trust", env, roots, rest @ ..] => (Some(trust::Authority::new(env, roots)?), rest),
+        _ => (None, args),
+    };
+    // Without a trust bundle the environment is only an inert label.
+    let env = trust
+        .as_ref()
+        .map_or(Environment::Homologation, |t| t.environment);
     let creds = match args {
-        ["pem", cert, key] => Credentials::from_pem(env, &file(cert)?, &file(key)?),
-        ["encrypted", cert, key] => {
-            Credentials::from_encrypted_pem(env, &file(cert)?, &file(key)?, &secret()?)
+        [mode @ ("pem" | "encrypted"), cert, key] => {
+            let pem = file(cert)?;
+            if let Some(authority) = &trust {
+                authority.verify_pem(&pem)?;
+            }
+            if *mode == "pem" {
+                Credentials::from_pem(env, &pem, &file(key)?)
+            } else {
+                Credentials::from_encrypted_pem(env, &pem, &file(key)?, &secret()?)
+            }
         }
         ["pfx", path] => {
             let pass = secret()?;
@@ -53,11 +67,14 @@ pub(super) fn doctor(args: &[&str]) -> Result<String> {
             let parts = Pkcs12::from_der(&file(path)?)
                 .and_then(|p| p.parse2(pass))
                 .map_err(|_| Failure::Material)?;
-            let pem = parts
-                .cert
-                .ok_or(Failure::Material)?
-                .to_pem()
-                .map_err(|_| Failure::Material)?;
+            let cert = parts.cert.ok_or(Failure::Material)?;
+            if let Some(authority) = &trust {
+                let chain = parts
+                    .ca
+                    .unwrap_or(openssl::stack::Stack::new().map_err(|_| Failure::Material)?);
+                authority.verify(&cert, &chain)?;
+            }
+            let pem = cert.to_pem().map_err(|_| Failure::Material)?;
             let key = Zeroizing::new(
                 parts
                     .pkey
@@ -77,7 +94,7 @@ pub(super) fn doctor(args: &[&str]) -> Result<String> {
     let days = remaining.as_secs() / DAY_SECONDS;
     let result = serde_json::json!({"pair_valid":true,"whole_days_left":days,
         "within_30_days":remaining.as_secs()<=RENEWAL_DAYS*DAY_SECONDS,
-        "authority_checked":false,"service_access_checked":false});
+        "authority_checked":trust.is_some(), "environment":trust.as_ref().map(|t|t.label),"service_access_checked":false,"revocation_checked":false});
     Ok(format!("{result}\n"))
 }
 

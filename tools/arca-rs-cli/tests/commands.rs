@@ -296,3 +296,91 @@ fn qr_csv_rejects_a_whole_batch_on_bad_header_or_row() {
         ));
     }
 }
+
+#[test]
+fn anchored_chain_and_overlapping_rotation() -> Result<(), Box<dyn std::error::Error>> {
+    use openssl::x509::extension::{BasicConstraints, KeyUsage};
+    let temp = tempfile::tempdir()?;
+    let path = |name: &str| temp.path().join(name).to_str().unwrap().to_owned();
+    let root_key = PKey::from_rsa(Rsa::generate(2048)?)?;
+    let mut name = X509Name::builder()?;
+    name.append_entry_by_nid(Nid::COMMONNAME, "fixture anchor")?;
+    let name = name.build();
+    let mut root = X509::builder()?;
+    root.set_version(2)?;
+    let serial = BigNum::from_u32(1)?;
+    root.set_serial_number(Asn1Integer::from_bn(&serial)?.as_ref())?;
+    root.set_subject_name(&name)?;
+    root.set_issuer_name(&name)?;
+    root.set_pubkey(&root_key)?;
+    root.set_not_before(Asn1Time::days_from_now(0)?.as_ref())?;
+    root.set_not_after(Asn1Time::days_from_now(365)?.as_ref())?;
+    root.append_extension(BasicConstraints::new().critical().ca().build()?)?;
+    root.append_extension(KeyUsage::new().critical().key_cert_sign().build()?)?;
+    root.sign(&root_key, MessageDigest::sha256())?;
+    let root = root.build();
+    let ca = path("anchor");
+    fs::write(&ca, root.to_pem()?)?;
+    let issue = |serial: u32, days, holder: &str| -> Result<_, Box<dyn std::error::Error>> {
+        let key = PKey::from_rsa(Rsa::generate(2048)?)?;
+        let mut subject = X509Name::builder()?;
+        subject.append_entry_by_nid(Nid::SERIALNUMBER, holder)?;
+        let mut leaf = X509::builder()?;
+        leaf.set_version(2)?;
+        let number = BigNum::from_u32(serial)?;
+        leaf.set_serial_number(Asn1Integer::from_bn(&number)?.as_ref())?;
+        leaf.set_issuer_name(root.subject_name())?;
+        leaf.set_subject_name(&subject.build())?;
+        leaf.set_pubkey(&key)?;
+        leaf.set_not_before(Asn1Time::days_from_now(0)?.as_ref())?;
+        leaf.set_not_after(Asn1Time::days_from_now(days)?.as_ref())?;
+        leaf.append_extension(BasicConstraints::new().critical().build()?)?;
+        leaf.sign(&root_key, MessageDigest::sha256())?;
+        let cert = leaf.build();
+        let pem = path(&format!("leaf-{serial}"));
+        fs::write(&pem, cert.to_pem()?)?;
+        Ok((pem, cert, key))
+    };
+    let owner = "CUIT 30000000007";
+    let (old, _, _) = issue(2, 1, owner)?;
+    let (new, cert, key) = issue(3, 90, owner)?;
+    let (other, _, _) = issue(4, 120, "CUIT 20000000001")?;
+    let pass = "fixture-only";
+    let pfx = path("bundle");
+    let mut chain = openssl::stack::Stack::new()?;
+    chain.push(root)?;
+    fs::write(
+        &pfx,
+        Pkcs12::builder()
+            .cert(&cert)
+            .pkey(&key)
+            .ca(chain)
+            .build2(pass)?
+            .to_der()?,
+    )?;
+    let inspect = |anchor: &str| {
+        run(
+            &["doctor", "--trust", "homologation", anchor, "pfx", &pfx],
+            pass.as_bytes(),
+        )
+    };
+    let result = inspect(&ca);
+    assert!(result.status.success());
+    assert_eq!(
+        serde_json::from_slice::<Value>(&result.stdout)?["authority_checked"],
+        true
+    );
+    assert!(!inspect(&old).status.success());
+    let rotate = |a: &str, b: &str| run(&["rotation", "homologation", &ca, a, b], b"");
+    let out = rotate(&old, &new);
+    assert!(out.status.success());
+    let json: Value = serde_json::from_slice(&out.stdout)?;
+    assert_eq!(json["activated"], false);
+    assert_eq!(json["service_access_checked"], false);
+    assert!(!String::from_utf8(out.stdout)?.contains(owner));
+    for result in [rotate(&old, &other), rotate(&old, &old), rotate(&new, &old)] {
+        assert!(!result.status.success());
+        assert!(result.stdout.is_empty());
+    }
+    Ok(())
+}

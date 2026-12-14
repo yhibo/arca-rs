@@ -22,6 +22,8 @@ const HELP: &str = "arca · offline tools / herramientas locales
   arca doctor pem CERT KEY               inspect matching, unencrypted PEM files
   arca doctor encrypted CERT KEY         read passphrase from a pipe
   arca doctor pfx BUNDLE                 inspect local PKCS#12, passphrase from a pipe
+  arca doctor --trust ENV ROOTS MODE ... verify chain for pem, encrypted or pfx
+  arca rotation ENV ROOTS CURRENT NEXT   verify a local PEM rollover, no activation
   arca csr SUBJECT_JSON ENCRYPTED_KEY    generate CSR on stdout, passphrase from a pipe
 Usage errors exit 2. Invalid input or I/O exits 1. No network calls.";
 const MAX_FILE: u64 = 1024 * 1024;
@@ -218,6 +220,9 @@ fn run(args: &[String]) -> Result<()> {
                 .map_err(|_| Failure::Input)?
                 .trim_end_matches(['\r', '\n']);
             write(output, preview(&document(line)?, paper)?)
+        }
+        ["rotation", env, roots, current, next] => {
+            write(output, identity::rotation(env, roots, current, next)?)
         }
         ["doctor", rest @ ..] => write(output, identity::doctor(rest)?),
         ["csr", subject, key] => {

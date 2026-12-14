@@ -13,6 +13,8 @@ Compilá con `cargo build --locked -p arca-rs-cli` y probá `target/debug/arca -
 | `arca preview 58` | Lee un JSON o URL y escribe un único borrador en PDF en la salida estándar. También admite 80 y a4. |
 | `arca doctor pem CERT KEY` | Comprueba el certificado y la clave PEM sin cifrar. |
 | `arca doctor encrypted CERT KEY` | Comprueba el certificado y la clave PEM cifrada. Lee la contraseña por entrada estándar. |
+| `arca doctor --trust ENV ROOTS pfx BUNDLE` | Comprueba el par y la cadena contra las raíces PEM indicadas. También admite los modos `pem` y `encrypted`. |
+| `arca rotation ENV ROOTS CURRENT NEXT` | Compara dos cadenas PEM vigentes. No modifica certificados, claves ni permisos. |
 | `arca doctor pfx BUNDLE` | Valida el par de un archivo PKCS#12 protegido con contraseña. |
 | `arca csr SUBJECT_JSON ENCRYPTED_KEY` | Firma una solicitud PKCS#10 con una clave RSA cifrada existente. Redirigí la salida a un archivo privado. No se transmite. |
 
@@ -44,3 +46,9 @@ Guardá los archivos fuera de Git, con permisos restrictivos, por ejemplo con `u
 Doctor verifica vigencia, tipo y coincidencia del par. Informa días completos restantes y alerta a 30 días. El trámite de [certificación y asociación](https://www.arca.gob.ar/ws/documentacion/wsaa.asp), la confianza en la autoridad, el ambiente y los permisos se verifican aparte. Para la solicitud usá un objeto JSON con tres cadenas, `organization`, `common_name` y `cuit`. Se requiere una clave RSA cifrada de al menos 2048 bits. Se usa el [formato oficial](https://www.arca.gob.ar/ws/WSASS/html/generarcsr.html) y se comprueba la firma SHA-256 antes de escribir. El CSR contiene datos del titular.
 
 El lote admite hasta 10.000 líneas y 8 MiB. Si hay datos inválidos se rechaza antes de escribir. Descartá archivos parciales si falla la escritura. Un QR válido no demuestra autorización. Código de salida 0 para operación local completa, 1 para datos inválidos o fallo de entrada o salida y 2 para uso incorrecto.
+
+## Preparar una rotación
+
+Usá `homologation` o `production` como ENV. El ambiente solo identifica el conjunto de raíces que elegiste. Verificá su procedencia por separado. ROOTS contiene anclas de confianza explícitas. En los archivos CURRENT y NEXT poné primero la hoja y después los intermediarios. En PKCS#12 los certificados adicionales se tratan como intermediarios. El comando comprueba la cadena y la hora local sin consultar listas de revocación ni servicios externos.
+
+Durante el solapamiento, exigí el mismo titular en el campo serialNumber con formato `CUIT …`, una clave pública nueva y un vencimiento posterior. Validá el par nuevo con `doctor --trust` y verificá aparte las asociaciones por servicio. Identificá el nuevo alcance por certificado, separá las generaciones del almacén y mantené el anterior hasta conciliar las operaciones en curso. El informe nunca autoriza la activación.
