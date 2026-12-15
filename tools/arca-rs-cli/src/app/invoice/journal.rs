@@ -117,6 +117,7 @@ fn fiscal_fields(req: &Request) -> Result<Value> {
     let mut data = serde_json::to_value(req).map_err(|_| BAD)?;
     let map = data.as_object_mut().ok_or(BAD)?;
     map.remove("issuer_name");
+    map.remove("print");
     map.remove("identification_not_required");
     for key in ["foreign", "export"] {
         if let Some(Value::Object(info)) = map.get_mut(key) {
@@ -297,6 +298,27 @@ pub(super) fn history(profile: &Profile, id: &str) -> Vec<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn commercial_details_change_the_approval_but_not_the_fiscal_request() {
+        let profile = Profile {
+            environment: "production".into(),
+            ..Profile::default()
+        };
+        for kind in ["C", "E", "FCE"] {
+            let mut req: Request =
+                serde_json::from_value(super::super::example(kind).unwrap()).unwrap();
+            let original = fiscal_fields(&req).unwrap();
+            let reviewed = confirmation(&profile, &req).unwrap();
+            req.print = Some(billing::PrintDetails {
+                note: Some("Entrega en local".into()),
+                ..Default::default()
+            });
+            assert_eq!(fiscal_fields(&req).unwrap(), original);
+            assert_ne!(confirmation(&profile, &req).unwrap(), reviewed);
+        }
+    }
+
     #[test]
     fn reformatting_a_rate_is_not_a_fiscal_correction() {
         assert_eq!(canonical_decimal("0001.00"), "1");

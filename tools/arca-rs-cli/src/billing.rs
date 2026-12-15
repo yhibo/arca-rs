@@ -20,6 +20,7 @@ mod response;
 mod tests;
 
 pub use export::last_export_id;
+pub(crate) use print::PrintDetails;
 pub use print::{draft, pdf_for};
 
 type Result<T> = std::result::Result<T, &'static str>;
@@ -36,6 +37,8 @@ const MAX_POINT: u32 = 99_998;
 // Local UI, PDF and network fan-out budgets. These are not fiscal thresholds.
 const MAX_LINES: usize = 256;
 const MAX_ORIGINALS: usize = 32;
+pub(crate) const ISSUER_NAME_LIMIT: usize = 120;
+pub(crate) const CUSTOMER_TEXT_LIMIT: usize = 200;
 pub(crate) const PREFLIGHT_LIFETIME: Duration = Duration::from_secs(60);
 pub(crate) const MAX_RECENT: u32 = 50;
 pub(crate) const RECENT_READ_INTERVAL: Duration = Duration::from_millis(200);
@@ -72,6 +75,9 @@ pub struct Request {
     pub export: Option<Export>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub foreign: Option<Foreign>,
+    // Freeze the printed terms at review. Omission preserves old receipt hashes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) print: Option<PrintDetails>,
 }
 
 fn goods() -> u8 {
@@ -222,7 +228,7 @@ macro_rules! redacted {
         }
     )+};
 }
-redacted!(Request, Summary, Outcome, Prepared<'_>);
+redacted!(Request, Summary, Outcome, Prepared<'_>, PrintDetails);
 
 pub(crate) fn date(s: &str) -> Result<Date> {
     if s.len() != 8 || !s.bytes().all(|b| b.is_ascii_digit()) || s.starts_with("0000") {
@@ -231,7 +237,7 @@ pub(crate) fn date(s: &str) -> Result<Date> {
     Date::parse(s, format_description!("[year][month][day]")).map_err(|_| INVALID)
 }
 
-fn text(s: &str, max: usize) -> bool {
+pub(crate) fn text(s: &str, max: usize) -> bool {
     !s.trim().is_empty() && s.len() <= max && s.chars().all(|c| !c.is_control() && c <= 'ÿ')
 }
 
@@ -279,10 +285,13 @@ fn scope(environment: Environment, issuer: i64) -> Result<Scope> {
 fn common(scope: &Scope, req: &Request) -> Result<()> {
     key(req.point_of_sale, req.voucher_type, req.number)?;
     date(&req.issue_date)?;
+    if let Some(print) = &req.print {
+        print.validate_for(req)?;
+    }
     if !(1..=MAX_LINES).contains(&req.lines.len())
         || req.originals.len() > MAX_ORIGINALS
-        || !text(&req.issuer_name, 120)
-        || !text(&req.customer_name, 200)
+        || !text(&req.issuer_name, ISSUER_NAME_LIMIT)
+        || !text(&req.customer_name, CUSTOMER_TEXT_LIMIT)
         || req.lines.iter().any(|line| !text(&line.description, 200))
         || req.export.is_some() != export_kind(req.voucher_type)
         || req.credit.is_some() != matches!(req.voucher_type, 201 | 206 | 211)

@@ -6,6 +6,90 @@ use arca_rs_pdf::{Paper, Print};
 
 const PRINT_ERROR: &str = "No se pudo representar el comprobante en PDF.";
 const NO_VALIDITY: &str = "SIN VALIDEZ FISCAL";
+// Local UTF-8 byte budgets keep each extra field short on thermal paper.
+const TERM_LIMIT: usize = 120;
+const REGISTRATION_LIMIT: usize = 64;
+const NOTE_LIMIT: usize = 200;
+
+/// Local, immutable commercial data, never part of the SOAP request.
+#[derive(Clone, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct PrintDetails {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) issuer_address: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) issuer_vat: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) gross_income: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) activity_start: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) customer_address: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) payment_terms: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) note: Option<String>,
+}
+
+impl PrintDetails {
+    pub(crate) fn validate(&self) -> Result<()> {
+        for (field, limit, error) in [
+            (
+                &self.issuer_address,
+                CUSTOMER_TEXT_LIMIT,
+                "Revisá el domicilio del emisor.",
+            ),
+            (
+                &self.issuer_vat,
+                TERM_LIMIT,
+                "Revisá la condición de IVA del emisor.",
+            ),
+            (
+                &self.gross_income,
+                REGISTRATION_LIMIT,
+                "Revisá la inscripción en Ingresos Brutos.",
+            ),
+            (
+                &self.customer_address,
+                CUSTOMER_TEXT_LIMIT,
+                "Revisá el domicilio del cliente.",
+            ),
+            (
+                &self.payment_terms,
+                TERM_LIMIT,
+                "Revisá la condición de venta.",
+            ),
+            (&self.note, NOTE_LIMIT, "Revisá la nota para el PDF."),
+        ] {
+            if field.as_deref().is_some_and(|s| !text(s, limit)) {
+                return Err(error);
+            }
+        }
+        if let Some(start) = &self.activity_start {
+            date(start).map_err(|_| "Indicá el inicio de actividades en formato AAAAMMDD.")?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn validate_for(&self, req: &Request) -> Result<()> {
+        self.validate()?;
+        // Both dates are validated, fixed-width YYYYMMDD values.
+        if self
+            .activity_start
+            .as_ref()
+            .is_some_and(|start| start > &req.issue_date)
+        {
+            return Err("El inicio de actividades no puede ser posterior a la emisión.");
+        }
+        if req.export.is_some() && (self.customer_address.is_some() || self.payment_terms.is_some())
+        {
+            return Err(
+                "En comprobantes E indicá el domicilio y el pago solo en export.address y export.payment.",
+            );
+        }
+        Ok(())
+    }
+}
 
 fn label(kind: u16) -> Result<&'static str> {
     Ok(match kind {
@@ -58,7 +142,29 @@ fn lines(
         ));
         rows.push(format!("Fecha {}", req.issue_date));
     }
+    if let Some(info) = &req.print {
+        if let Some(address) = &info.issuer_address {
+            rows.push(format!("Domicilio emisor: {address}"));
+        }
+        if let Some(vat) = &info.issuer_vat {
+            rows.push(format!("IVA emisor: {vat}"));
+        }
+        if let Some(registration) = &info.gross_income {
+            rows.push(format!("Ingresos Brutos: {registration}"));
+        }
+        if let Some(start) = &info.activity_start {
+            rows.push(format!("Inicio de actividades: {start}"));
+        }
+    }
     rows.push(format!("Cliente: {}", req.customer_name));
+    if let Some(info) = &req.print {
+        if let Some(address) = &info.customer_address {
+            rows.push(format!("Domicilio cliente: {address}"));
+        }
+        if let Some(terms) = &info.payment_terms {
+            rows.push(format!("Condición de venta: {terms}"));
+        }
+    }
     if let Some(export) = &req.export {
         rows.push(
             match export.kind() {
@@ -176,6 +282,9 @@ fn lines(
             "Exento {} / No gravado {}",
             row.imp_op_ex, row.imp_tot_conc
         ));
+    }
+    if let Some(note) = req.print.as_ref().and_then(|info| info.note.as_deref()) {
+        rows.push(format!("Nota: {note}"));
     }
     Ok((summary, rows))
 }

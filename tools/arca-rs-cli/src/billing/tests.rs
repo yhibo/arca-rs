@@ -674,6 +674,93 @@ fn contains(pdf: &[u8], needle: &[u8]) -> bool {
 }
 
 #[test]
+fn print_details_survive_reprints_without_changing_the_fiscal_qr() {
+    let env = Environment::Production;
+    let approved = |req: &Request| {
+        Outcome::authorized(CAE.into(), EXPIRY.into(), false, vec![])
+            .bound(response::fingerprint(env, ISSUER, req).unwrap())
+    };
+    let mut req = request(11);
+    assert!(serde_json::to_value(&req).unwrap().get("print").is_none());
+    let original = approved(&req);
+    let (document, _) = print::approved_document(env, ISSUER, &req, &original).unwrap();
+    let info = PrintDetails {
+        issuer_address: Some("Local-42".into()),
+        issuer_vat: Some("Monotributo".into()),
+        gross_income: Some("Ejemplo-12".into()),
+        activity_start: Some("20240229".into()),
+        customer_address: Some("Taller-9".into()),
+        payment_terms: Some("Contado".into()),
+        note: Some("Retiro por caja".into()),
+    };
+    assert_eq!(format!("{info:?}"), "PrintDetails([redacted])");
+    req.print = Some(info);
+    let stored: Request = serde_json::from_slice(&serde_json::to_vec(&req).unwrap()).unwrap();
+    assert_eq!(stored.print, req.print);
+    assert!(original.verify(env, ISSUER, &stored).is_err());
+    let outcome = approved(&stored);
+    let (printed, rows) = print::approved_document(env, ISSUER, &stored, &outcome).unwrap();
+    assert_eq!(printed.qr_json(), document.qr_json());
+    for value in [
+        "Local-42",
+        "Monotributo",
+        "Ejemplo-12",
+        "20240229",
+        "Taller-9",
+        "Contado",
+        "Retiro por caja",
+    ] {
+        assert_eq!(rows.iter().filter(|row| row.contains(value)).count(), 1);
+    }
+    for paper in [Paper::A4, Paper::Roll58, Paper::Roll80] {
+        let draft = draft(ISSUER, &stored, paper).unwrap();
+        let print = pdf_for(env, ISSUER, &stored, &outcome, paper).unwrap();
+        for pdf in [&draft, &print] {
+            assert!(contains(pdf, b"Local-42"));
+            assert!(contains(pdf, b"Taller-9"));
+            assert!(contains(pdf, b"Retiro por caja"));
+        }
+        assert!(!contains(&draft, CAE.as_bytes()));
+        assert!(contains(&print, CAE.as_bytes()));
+    }
+    req.print.as_mut().unwrap().note = None;
+    assert!(pdf_for(env, ISSUER, &req, &outcome, Paper::A4).is_err());
+}
+
+#[test]
+fn print_details_reject_unsupported_or_conflicting_values_before_submission() {
+    assert!(serde_json::from_value::<PrintDetails>(json!({"unknown":true})).is_err());
+    let mut req = request(11);
+    for fields in [
+        json!({"issuer_address":"\n"}),
+        json!({"issuer_vat":"IVA\u{7f}"}),
+        json!({"gross_income":"a".repeat(65)}),
+        json!({"activity_start":"20260229"}),
+        json!({"activity_start":"20261215"}),
+        json!({"customer_address":"á".repeat(101)}),
+        json!({"payment_terms":"  "}),
+        json!({"note":"€"}),
+    ] {
+        req.print = Some(serde_json::from_value(fields).unwrap());
+        assert!(validate(ISSUER, &req).is_err());
+        assert!(draft(ISSUER, &req, Paper::A4).is_err());
+    }
+    let mut export = request(19);
+    for fields in [
+        json!({"payment_terms":"Contado"}),
+        json!({"customer_address":"Otro domicilio"}),
+    ] {
+        export.print = Some(serde_json::from_value(fields).unwrap());
+        assert!(validate(ISSUER, &export).is_err());
+    }
+    export.print = Some(PrintDetails {
+        activity_start: Some(ISSUE.into()),
+        ..Default::default()
+    });
+    assert!(draft(ISSUER, &export, Paper::A4).is_ok());
+}
+
+#[test]
 fn drafts_never_contain_fiscal_qr_and_approvals_roundtrip() {
     for kind in [1, 6, 11, 19, 201] {
         let req = request(kind);
