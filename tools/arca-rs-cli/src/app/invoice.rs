@@ -55,7 +55,7 @@ fn parse_id(p: &Profile, id: &str) -> Result<(u32, u16, u32)> {
     }
     Ok((point, kind, number))
 }
-fn entry<'a>(p: &'a Profile, id: &str) -> Result<(&'a str, &'a Entry)> {
+pub(super) fn entry<'a>(p: &'a Profile, id: &str) -> Result<(&'a str, &'a Entry)> {
     let (point, kind, number) = parse_id(p, id)?;
     p.invoices
         .iter()
@@ -466,14 +466,15 @@ fn simple(p: &Profile, args: &[&str]) -> Result<Request> {
     } else if let Some(contact) = o.take("--customer") {
         let row = p.contacts.get(contact).ok_or("Cliente no registrado.")?;
         let doc = row["doc"].as_str().ok_or(BAD)?;
-        v["customer_name"] = contact.into();
+        v["customer_name"] = row["name"].as_str().unwrap_or(contact).into();
+        if let Some(address) = row["address"].as_str() {
+            v["print"] = json!({"customer_address":address});
+        }
         v["document_number"] = doc.parse::<i64>().map_err(|_| BAD)?.into();
         v["document_type"] = if doc == "0" {
             99
-        } else if doc.len() == 11 {
-            80
         } else {
-            96
+            super::contacts::document_type(doc).ok_or(BAD)?
         }
         .into();
         v["vat_status"] = row["vat"].clone();

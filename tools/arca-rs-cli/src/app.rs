@@ -1,6 +1,7 @@
 //! All terminal and script paths share validation, locking and a write-ahead journal.
 mod bridge;
 mod completion;
+mod contacts;
 mod desktop;
 mod health;
 mod home;
@@ -245,15 +246,10 @@ fn summary(home: &Home) -> Result<Value> {
     .into();
     Ok(r)
 }
-fn records(home: &mut Home, kind: &str, args: &[&str]) -> Result<Value> {
-    let contacts = kind == "contacts";
-    let p = home.profile_mut()?;
-    let collection = if contacts {
-        &mut p.contacts
-    } else {
-        &mut p.templates
-    };
-    let title = if contacts { "Clientes" } else { "Plantillas" };
+fn templates(home: &mut Home, args: &[&str]) -> Result<Value> {
+    let collection = &mut home.profile_mut()?.templates;
+    let title = "Plantillas";
+    let kind = "templates";
     match args {
         ["list"] => Ok(json!({"title":title,"rows":collection.values().collect::<Vec<_>>()})),
         ["get", alias] => collection
@@ -265,21 +261,7 @@ fn records(home: &mut Home, kind: &str, args: &[&str]) -> Result<Value> {
             if collection.contains_key(&key) != (*op == "update") {
                 return Err("Revisá el nombre. Usá add para crear o update para editar.".into());
             }
-            let row = if contacts {
-                let vat = b
-                    .parse::<u16>()
-                    .map_err(|_| "Indicá el código de condición IVA.")?;
-                if !matches!(vat, 1 | 4..=10 | 13 | 15 | 16)
-                    || !(*a == "0" && vat == 5
-                        || (a.len() == 11 && a.parse::<arca_rs::Cuit>().is_ok())
-                        || ((1..=8).contains(&a.len())
-                            && a.bytes().all(|c| c.is_ascii_digit())
-                            && !a.starts_with('0')))
-                {
-                    return Err("Revisá documento y condición IVA. Para consumidor final sin identificar usá 0 y 5.".into());
-                }
-                json!({"alias":key,"doc":a,"vat":vat})
-            } else {
+            let row = {
                 let amount = b
                     .parse::<arca_rs_invoicing::Amount>()
                     .map_err(|_| "Usá un importe exacto, por ejemplo 1500.00.")?;
@@ -438,7 +420,8 @@ fn dispatch(args: &[&str], profile: Option<String>) -> Result<Value> {
         #[cfg(feature = "checks")]
         ["verify", "--manual", path] => network::verify(&h, path, true),
         ["invoice", tail @ ..] => invoice::run(&mut h, tail),
-        [kind @ ("contacts" | "templates"), rest @ ..] => records(&mut h, kind, rest),
+        ["contacts", rest @ ..] => contacts::run(&mut h, rest),
+        ["templates", rest @ ..] => templates(&mut h, rest),
         ["export", format, path] => export(h.profile()?, format, path),
         ["backup", path] => {
             h.backup(path)?;
