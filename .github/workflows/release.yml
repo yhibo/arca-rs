@@ -46,7 +46,11 @@ jobs:
             echo "First upload required. Follow docs/releasing.md before enabling Trusted Publishing." >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: ./.github/actions/prepare-openssl
-      - name: Check the selected crate against its published dependencies
+      - name: Verify prerelease crates together before their siblings reach crates.io
+        if: steps.release.outputs.prerelease == 'true'
+        run: cargo +stable package --locked --all-features --workspace --exclude arca-rs-cli
+      - name: Check the stable crate against its published dependencies
+        if: steps.release.outputs.prerelease == 'false'
         env:
           PACKAGE: ${{ steps.release.outputs.package }}
         run: cargo +stable package --locked -p "$PACKAGE"
@@ -186,7 +190,10 @@ jobs:
 
   publish-crates:
     needs: [verify, github-release]
-    if: needs.verify.outputs.publication == 'publish'
+    # A successful sibling release deliberately skips the root-only build.
+    if: >-
+      !cancelled() && needs.verify.result == 'success' &&
+      needs.github-release.result == 'success' && needs.verify.outputs.publication == 'publish'
     concurrency:
       group: crates-io-${{ github.repository }}-${{ github.ref_name }}
       cancel-in-progress: false

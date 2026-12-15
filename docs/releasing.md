@@ -13,7 +13,7 @@ The companion [publication workflow](../.github/workflows/publish.yml) remains a
 
 ## Package selection and order
 
-Use one signed tag and one release per package. The root SDK (and `arca` CLI release assets) uses `vX.Y.Z`. Publishable workspace siblings use `<crate>-vX.Y.Z`, for example `arca-rs-pdf-v0.1.1`. Prereleases use `vX.Y.Z-rc.1` (or `<crate>-vX.Y.Z-rc.1`) and never publish to crates.io.
+Use one signed tag and one release per package. The root SDK (and `arca` CLI release assets) uses `vX.Y.Z`. Publishable workspace siblings use `<crate>-vX.Y.Z`, for example `arca-rs-pdf-v0.1.1`. Prereleases use `vX.Y.Z-rc.1` (or `<crate>-vX.Y.Z-rc.1`) and never publish to crates.io. The prerelease check packages all publishable siblings together so it can resolve local dependencies that have no registry release yet. Stable tags check the selected crate against crates.io. Wait for each required dependency to become available there before pushing a dependent stable tag.
 
 Publish in topological dependency order:
 
