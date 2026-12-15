@@ -1103,6 +1103,35 @@ fn profile_print_editor_saves_to_the_active_profile_even_with_another_row_select
 }
 
 #[test]
+fn repeating_an_unidentified_peso_sale_keeps_the_buyer_and_renews_the_declaration() {
+    let mut prior = original();
+    prior["customer_name"] = "Consumidor final".into();
+    prior["document_type"] = 99.into();
+    prior["document_number"] = 0.into();
+
+    let mut dispatch = mock;
+    let mut app = App::start(&mut dispatch).unwrap();
+    app.begin(None, None, Some((&prior, 'r'))).unwrap();
+    press(&mut app, &[Code::F(5), Code::Enter]);
+    let draft = preview(&app);
+    assert_eq!(draft["voucher_type"], 11);
+    assert_eq!(draft["number"], 2);
+    assert_eq!(draft["document_type"], 99);
+    assert_eq!(draft["document_number"], 0);
+    assert!(draft["foreign"].is_null());
+
+    prior["identification_not_required"] = true.into();
+    let mut controller = |action: &[String]| remote_mock("production", action);
+    let mut app = App::start(&mut controller).unwrap();
+    app.begin(None, None, Some((&prior, 'r'))).unwrap();
+    press(&mut app, &[Code::F(5)]);
+    assert!(app.key(Code::F(5), 10).is_err());
+    assert!(app.draft["identification_not_required"].is_null());
+    press(&mut app, &[Code::Right, Code::Enter]);
+    assert_eq!(app.draft["identification_not_required"], true);
+}
+
+#[test]
 fn foreign_reuse_and_notes_preserve_denomination_but_require_a_fresh_rate() {
     for operation in ['r', 'n', 'd'] {
         let mut dispatch = mock;

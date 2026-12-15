@@ -872,8 +872,12 @@ impl Form {
         if self.goal == Goal::Customer && self.source.is_empty() {
             let kind = result["document_type"].as_str().unwrap_or("80");
             let number = read(&result, "document_number");
+            // Repeats lock the currency in the draft, outside this form.
+            // submit_invoice checks the effective currency before advancing.
             if kind == "99"
-                && (result["currency"] != "PES"
+                && (result["currency"]
+                    .as_str()
+                    .is_some_and(|code| code != "PES")
                     || number != "0"
                     || result["receipt"] != "0"
                     || result["concept"] != "1"
