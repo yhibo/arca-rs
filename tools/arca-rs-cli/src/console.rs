@@ -12,7 +12,7 @@ mod view;
 use crossterm::event::KeyCode as Code;
 use form::{Form, Goal};
 use issuer::Hub;
-use serde_json::Value;
+use serde_json::{Value, json};
 use submission::Approval;
 
 type Response = Result<Value, String>;
@@ -314,7 +314,14 @@ impl<'a> App<'a> {
     }
 
     fn form(&mut self, goal: Goal) {
-        let form = Form::new(goal, &read(&self.summary, "class"));
+        let mut form = Form::new(goal, &read(&self.summary, "class"));
+        let preferences = &self.summary["printing"];
+        if goal == Goal::Printing {
+            form.prefill(preferences);
+            form.prefill(&preferences["details"]);
+        } else if goal == Goal::Proof {
+            form.prefill(preferences);
+        }
         self.stack.push(Screen::Form(form));
     }
 
@@ -424,6 +431,7 @@ impl<'a> App<'a> {
             "point_of_sale",
             "class",
             "credentials_configured",
+            "printing",
             "next_numbers",
             "next_number",
         ];
@@ -439,7 +447,13 @@ impl<'a> App<'a> {
 
     fn save(&mut self, action: &[String]) -> Result<(), String> {
         self.check_profile()?;
-        let saved = if matches!(
+        let saved = if action.first().is_some_and(|a| a == "profiles")
+            && action.get(1).is_some_and(|a| a == "edit-print")
+        {
+            let mut pinned = args(&["--profile", &read(&self.summary, "profile")]);
+            pinned.extend_from_slice(action);
+            (self.dispatch)(&pinned)?
+        } else if matches!(
             action.first().map(String::as_str),
             Some("init" | "profiles")
         ) {
@@ -473,6 +487,7 @@ impl<'a> App<'a> {
                 .push("El cambio se guardó. Volvé a abrir la consola antes de continuar.".into()),
         }
         if self.remote()
+            && !action.get(1).is_some_and(|a| a == "edit-print")
             && matches!(
                 action.first().map(String::as_str),
                 Some("init" | "profiles" | "promote")
@@ -635,17 +650,55 @@ impl<'a> App<'a> {
             Goal::Series | Goal::Lookup | Goal::Rate | Goal::Recent => {
                 return self.read_form(goal, &values);
             }
-            Goal::Contact => args(&[
-                "contacts",
-                if source.is_empty() { "add" } else { "update" },
-                &if source.is_empty() {
-                    v("alias")
+            Goal::Printing => {
+                let mut details = values.clone();
+                if let Some(map) = details.as_object_mut() {
+                    map.retain(|key, value| key != "issuer_name" && key != "paper" && value != "");
+                }
+                let data =
+                    json!({"issuer_name":v("issuer_name"),"paper":v("paper"),"details":details});
+                args(&["profiles", "edit-print", &data.to_string()])
+            }
+            Goal::Draft | Goal::Proof => {
+                self.check_profile()?;
+                let [.., Screen::Page(page), Screen::Form(_)] = self.stack.as_slice() else {
+                    return Err("Revisá el borrador antes de guardarlo.".into());
+                };
+                let invoice = page.source["invoice"]
+                    .as_object()
+                    .ok_or("Falta el borrador.")?;
+                let mut action = args(&["invoice", "create-json", &json!(invoice).to_string()]);
+                if goal == Goal::Draft {
+                    action.extend(args(&["--save-draft", &v("path")]));
                 } else {
-                    source.clone()
-                },
-                &v("document_number"),
-                &v("vat_status"),
-            ]),
+                    action.extend(args(&["--preview-pdf", &v("path"), "--paper", &v("paper")]));
+                }
+                let saved = self.scoped(&action)?;
+                self.back();
+                self.notice = read(&saved, "message");
+                return Ok(());
+            }
+            Goal::Contact => {
+                let mut action = args(&[
+                    "contacts",
+                    if source.is_empty() { "add" } else { "update" },
+                    &if source.is_empty() {
+                        v("alias")
+                    } else {
+                        source.clone()
+                    },
+                    &v("document_number"),
+                    &v("vat_status"),
+                ]);
+                for key in ["name", "address", "email"] {
+                    if !v(key).is_empty() {
+                        action.extend([format!("--{key}"), v(key)]);
+                    } else if !source.is_empty() {
+                        action.push(format!("--clear-{key}"));
+                    }
+                }
+                action
+            }
             Goal::Template => args(&[
                 "templates",
                 if source.is_empty() { "add" } else { "update" },
@@ -673,13 +726,20 @@ impl<'a> App<'a> {
                     .push(Screen::Table(Table::new(Kind::Services, result)));
                 return Ok(());
             }
-            Goal::Customer | Goal::Dates | Goal::Item | Goal::Identification => {
+            Goal::Customer | Goal::Foreign | Goal::Dates | Goal::Item | Goal::Identification => {
                 return self.submit_invoice(goal, values, index);
             }
         };
         let mut lines = lines;
         if matches!(goal, Goal::Contact | Goal::Template) && !source.is_empty() {
             lines.insert(0, format!("Nombre  ·  {source}"));
+        }
+        if goal == Goal::Printing {
+            lines.insert(
+                0,
+                format!("Perfil activo  ·  {}", read(&self.summary, "profile")),
+            );
+            lines.push("Reemplaza las preferencias. Los datos ya impresos se conservan.".into());
         }
         if goal == Goal::Backup {
             lines.push("Incluye todos los perfiles y su historial. Guardá el archivo en una carpeta privada.".into());
@@ -837,10 +897,20 @@ impl<'a> App<'a> {
                     (Kind::Categories, 's') => self.form(Goal::Simulate),
                     (Kind::Categories, 'c') => self.current_category()?,
                     (Kind::Profiles, 'n') => self.form(Goal::Setup),
+                    (Kind::Profiles, 'p') => self.form(Goal::Printing),
                     (Kind::Profiles, 'v') => self.access()?,
                     (Kind::Profiles, 'b') => self.open('b')?,
                     (Kind::Contacts | Kind::Templates, 'e' | 'b') => {
                         self.record(kind, shortcut, row.ok_or("Elegí una fila.")?)
+                    }
+                    (Kind::Contacts, 'h') => {
+                        let alias = read(&row.ok_or("Elegí un cliente.")?, "alias");
+                        let data = self.scoped(&args(&["contacts", "history", &alias]))?;
+                        if data["omitted"].as_u64().unwrap_or_default() > 0 {
+                            self.notice = "Solo se muestran comprobantes confirmados.".into();
+                        }
+                        self.stack
+                            .push(Screen::Table(Table::new(Kind::Invoices, data)));
                     }
                     (Kind::Contacts, 'n') => self.form(Goal::Contact),
                     (Kind::Templates, 'n') => self.form(Goal::Template),
@@ -860,6 +930,15 @@ impl<'a> App<'a> {
                     return Ok(());
                 }
                 match &mut p.intent {
+                    Intent::Issue(_) | Intent::Confirm(_)
+                        if p.source["invoice"].is_object() && matches!(shortcut, 'j' | 'p') =>
+                    {
+                        self.form(if shortcut == 'j' {
+                            Goal::Draft
+                        } else {
+                            Goal::Proof
+                        });
+                    }
                     Intent::Confirm(action) if shortcut == 's' => {
                         let command = action.clone();
                         self.save(&command)?;

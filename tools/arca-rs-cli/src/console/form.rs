@@ -31,11 +31,15 @@ pub(super) enum Goal {
     Backup,
     Identification,
     Contact,
+    Printing,
+    Draft,
+    Proof,
     Template,
     Export,
     Pdf,
     Services,
     Customer,
+    Foreign,
     Dates,
     Item,
 }
@@ -54,12 +58,16 @@ impl Goal {
             Self::Rate => "ARCA  /  Cotización",
             Self::Backup => "Crear respaldo privado",
             Self::Identification => "Consumidor final sin identificar",
+            Self::Printing => "Impresión del perfil activo",
+            Self::Draft => "Guardar borrador JSON sin emitir",
+            Self::Proof => "Vista previa en PDF sin emitir",
             Self::Contact => "Agregar a la agenda",
             Self::Template => "Guardar plantilla",
             Self::Export => "Exportar comprobantes",
             Self::Pdf => "Guardar PDF",
             Self::Services => "Buscar servicios",
             Self::Customer => "Comprobante  /  Receptor",
+            Self::Foreign => "Comprobante  /  Moneda extranjera",
             Self::Dates => "Comprobante  /  Período de servicio",
             Self::Item => "Comprobante  /  Concepto",
         }
@@ -128,6 +136,7 @@ const FORMAT: Options = &[("csv", "CSV"), ("json", "JSON")];
 #[derive(Clone, Copy)]
 enum Rule {
     Text,
+    OptionalText,
     Choice(Options),
     Date,
     Price,
@@ -138,6 +147,8 @@ enum Rule {
     Cuit,
     Path,
     Code,
+    ExchangeRate,
+    Closures,
     OptionalDate,
 }
 
@@ -310,7 +321,12 @@ impl Field {
     fn checked(&self) -> Result<String, String> {
         let value = self.value.trim();
         let err = |msg: &str| format!("{} · {msg}", self.label);
-        if value.is_empty() && matches!(self.rule, Rule::OptionalDate | Rule::OptionalAmount) {
+        if value.is_empty()
+            && matches!(
+                self.rule,
+                Rule::OptionalDate | Rule::OptionalAmount | Rule::OptionalText | Rule::Closures
+            )
+        {
             return Ok(String::new());
         }
         if value.is_empty() {
@@ -323,6 +339,24 @@ impl Field {
         match self.rule {
             Rule::Choice(options) if !options.iter().any(|o| o.0 == value) => {
                 return Err(err("Elegí una opción disponible."));
+            }
+            Rule::ExchangeRate => {
+                let normalized = value.replace(',', ".");
+                if !crate::billing::positive_rate(&normalized) {
+                    return Err(err(
+                        "Usá una cotización positiva de hasta cuatro enteros y seis decimales.",
+                    ));
+                }
+                return Ok(normalized);
+            }
+            Rule::Closures => {
+                let mut closed = std::collections::BTreeSet::new();
+                for day in value.split(',').map(str::trim) {
+                    if crate::billing::date(day).is_err() || !closed.insert(day) {
+                        return Err(err("Usá fechas AAAAMMDD sin repetir, separadas por comas."));
+                    }
+                }
+                return Ok(closed.into_iter().collect::<Vec<_>>().join(","));
             }
             Rule::Code => {
                 if value.len() != 3 || !value.bytes().all(|b| b.is_ascii_alphanumeric()) {
@@ -586,10 +620,78 @@ impl Form {
             ],
             Goal::Backup => vec![output()],
             Goal::Identification => vec![choice("attest", "Identificación", ATTESTATION)],
-            Goal::Contact => vec![alias(), doc(), vat()],
+            Goal::Contact => vec![
+                alias(),
+                doc(),
+                vat(),
+                text(
+                    "name",
+                    "Razón social",
+                    "Opcional. Si lo dejás vacío, se imprime el alias.",
+                    Rule::OptionalText,
+                ),
+                text(
+                    "address",
+                    "Domicilio",
+                    "Opcional. Se copia al elegir el cliente.",
+                    Rule::OptionalText,
+                ),
+                text(
+                    "email",
+                    "Correo",
+                    "Opcional. Solo para buscarlo en la agenda.",
+                    Rule::OptionalText,
+                ),
+            ],
+            Goal::Printing => vec![
+                text(
+                    "issuer_name",
+                    "Razón social",
+                    "Se imprime en lugar del alias del perfil.",
+                    Rule::Text,
+                ),
+                text(
+                    "issuer_address",
+                    "Domicilio",
+                    "Opcional. Domicilio comercial del emisor.",
+                    Rule::OptionalText,
+                ),
+                text(
+                    "issuer_vat",
+                    "Condición IVA",
+                    "Opcional. Indicá la condición del emisor.",
+                    Rule::OptionalText,
+                ),
+                text(
+                    "gross_income",
+                    "Ingresos Brutos",
+                    "Opcional. Número o leyenda de la inscripción.",
+                    Rule::OptionalText,
+                ),
+                text(
+                    "activity_start",
+                    "Inicio de actividades",
+                    "Opcional. Usá AAAAMMDD.",
+                    Rule::OptionalDate,
+                ),
+                text(
+                    "payment_terms",
+                    "Condición de venta",
+                    "Opcional. Se puede cambiar por comprobante.",
+                    Rule::OptionalText,
+                ),
+                text(
+                    "note",
+                    "Nota al pie",
+                    "Opcional. Se imprime en los nuevos comprobantes.",
+                    Rule::OptionalText,
+                ),
+                choice("paper", "Papel", PAPER),
+            ],
+            Goal::Draft => vec![output()],
             Goal::Template => vec![alias(), description(), amount()],
             Goal::Export => vec![choice("format", "Formato", FORMAT), output()],
-            Goal::Pdf => vec![choice("paper", "Papel", PAPER), output()],
+            Goal::Pdf | Goal::Proof => vec![choice("paper", "Papel", PAPER), output()],
             Goal::Services => vec![text(
                 "query",
                 "Servicio",
@@ -614,9 +716,66 @@ impl Form {
                         if class == "C" { DOC_C } else { DOC },
                     ));
                 }
-                fields.extend([doc(), vat(), choice("concept", "Concepto", CONCEPT)]);
+                fields.extend([
+                    doc(),
+                    vat(),
+                    choice("concept", "Concepto", CONCEPT),
+                    text(
+                        "customer_address",
+                        "Domicilio del receptor",
+                        "Opcional. Revisá el domicilio si cambiaste el receptor.",
+                        Rule::OptionalText,
+                    ),
+                    text(
+                        "payment_terms",
+                        "Condición de venta",
+                        "Opcional. Se aplica solo a este comprobante.",
+                        Rule::OptionalText,
+                    ),
+                    text(
+                        "note",
+                        "Nota al pie",
+                        "Opcional. Revisá el texto que figurará en el PDF.",
+                        Rule::OptionalText,
+                    ),
+                ]);
+                let mut currency = text(
+                    "currency",
+                    "Moneda",
+                    "Código de tres caracteres. PES para pesos o DOL para dólares.",
+                    Rule::Code,
+                );
+                currency.set("PES");
+                fields.push(currency);
                 fields
             }
+            Goal::Foreign => vec![
+                text(
+                    "rate",
+                    "Cotización",
+                    "Importe en pesos por unidad. Hasta seis decimales.",
+                    Rule::ExchangeRate,
+                ),
+                choice(
+                    "same_currency",
+                    "Pago",
+                    &[("1", "Misma moneda"), ("0", "Otra moneda")],
+                ),
+                text(
+                    "closures",
+                    "Cierres cambiarios",
+                    "Fechas AAAAMMDD separadas por comas. Omití los fines de semana.",
+                    Rule::Closures,
+                ),
+                choice(
+                    "checked",
+                    "Calendario",
+                    &[
+                        ("0", "Revisar fecha y cierres"),
+                        ("1", "Revisé la cotización y los cierres"),
+                    ],
+                ),
+            ],
             Goal::Dates => vec![
                 date("start", "Desde"),
                 date("end", "Hasta"),
@@ -696,6 +855,10 @@ impl Form {
                 "El precio máximo solo se usa para venta de bienes. Dejalo en blanco.".into(),
             );
         }
+        if self.goal == Goal::Foreign && result["checked"] != "1" {
+            self.focus = self.fields.len() - 1;
+            return Err("Revisá la cotización y los cierres cambiarios antes de continuar.".into());
+        }
         if self.goal == Goal::Identification && result["attest"] != "1" {
             return Err(
                 "Volvé con Esc para identificar al receptor o confirmá con → si corresponde."
@@ -710,12 +873,13 @@ impl Form {
             let kind = result["document_type"].as_str().unwrap_or("80");
             let number = read(&result, "document_number");
             if kind == "99"
-                && (number != "0"
+                && (result["currency"] != "PES"
+                    || number != "0"
                     || result["receipt"] != "0"
                     || result["concept"] != "1"
                     || result["vat_status"] != "5")
             {
-                return Err("Sin identificar requiere factura C de productos, documento 0 y consumidor final.".into());
+                return Err("Sin identificar requiere factura C de productos en pesos, documento 0 y consumidor final.".into());
             }
             if kind != "99" && (number == "0" || (kind == "96") == (number.len() == 11)) {
                 self.focus = self

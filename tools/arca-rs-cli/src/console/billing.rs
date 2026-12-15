@@ -19,7 +19,11 @@ pub(super) fn contact(form: &mut Form, entry: &Value) -> Result<(), String> {
     if !form.fields.iter().any(|f| f.name == "document_type") && kind != "80" {
         return Err("La clase A requiere CUIT. Elegí otra ficha.".into());
     }
-    form.put("customer_name", &read(entry, "alias"));
+    let name = entry["name"]
+        .as_str()
+        .unwrap_or_else(|| entry["alias"].as_str().unwrap_or_default());
+    form.put("customer_name", name);
+    form.put("customer_address", &read(entry, "address"));
     form.put("document_type", kind);
     form.put("document_number", &doc);
     form.put("vat_status", &read(entry, "vat"));
@@ -69,6 +73,8 @@ impl App<'_> {
         let base = self.base()?;
         let class = read(&self.summary, "class");
         let mut form = Form::new(Goal::Customer, &class);
+        let printing = &self.summary["printing"];
+        form.prefill(&printing["details"]);
         let mut draft = json!({});
         let mut items = vec![];
         if let Some(row) = customer {
@@ -96,8 +102,21 @@ impl App<'_> {
                 .as_array()
                 .filter(|r| !r.is_empty() && r.len() <= 100)
                 .ok_or("Se necesitan entre 1 y 100 conceptos para reutilizar el comprobante.")?;
+            // Item prices are denominated in the original currency. Reuse
+            // its code, never the previous exchange rate or closure calendar.
+            form.fields.retain(|f| f.name != "currency");
+            if original["foreign"].is_object() {
+                let currency = original["foreign"]["currency"]
+                    .as_str()
+                    .ok_or("Falta la moneda del comprobante original.")?;
+                draft["foreign"] = json!({"currency":currency});
+            }
             items = lines.clone();
             form.prefill(original);
+            form.put(
+                "customer_address",
+                &read(&original["print"], "customer_address"),
+            );
             form.put("issue_date", &super::form::today());
             if note {
                 if integer(original, "document_number")? == 0 {
@@ -123,7 +142,12 @@ impl App<'_> {
                 if draft["concept"].is_null() {
                     draft["concept"] = 1.into();
                 }
+                // Keep linked notes on the short date-only path. Their address
+                // belongs to the original buyer, not to a mutable address book.
                 form.fields.retain(|f| f.name == "issue_date");
+                if let Some(address) = original["print"]["customer_address"].as_str() {
+                    draft["print"] = json!({"customer_address":address});
+                }
                 form.source = if key == 'n' {
                     "Nota de crédito"
                 } else {
@@ -135,7 +159,10 @@ impl App<'_> {
             }
         }
         if self.remote() {
-            form.issuer(&read(&self.summary, "profile"));
+            let name = printing["issuer_name"]
+                .as_str()
+                .unwrap_or_else(|| self.summary["profile"].as_str().unwrap_or_default());
+            form.issuer(name);
         }
         self.items = items;
         self.draft = draft;
@@ -185,6 +212,7 @@ impl App<'_> {
                 return Err("Falta la referencia local para guardar el PDF.".into());
             }
             let mut form = Form::new(Goal::Pdf, "");
+            form.prefill(&self.summary["printing"]);
             form.source = id;
             self.stack.push(Screen::Form(form));
             return Ok(());
@@ -200,6 +228,9 @@ impl App<'_> {
         } else if let Some(preset) = self.draft.get("template") {
             template(&mut form, preset);
         }
+        if let Some(code) = self.draft["foreign"]["currency"].as_str() {
+            form.source = format!("Concepto  ·  Precios en {code}");
+        }
         self.stack.push(Screen::Form(form));
     }
 
@@ -209,6 +240,16 @@ impl App<'_> {
         self.refresh_items();
         if self.items.is_empty() {
             self.add_item(None);
+        }
+    }
+
+    fn currency_or_items(&mut self) {
+        if let Some(code) = self.draft["foreign"]["currency"].as_str() {
+            let mut form = Form::new(Goal::Foreign, "");
+            form.source = format!("Cotización y pago  ·  {code}");
+            self.stack.push(Screen::Form(form));
+        } else {
+            self.show_items();
         }
     }
 
@@ -251,12 +292,56 @@ impl App<'_> {
                 if self.remote() {
                     self.draft["issuer_name"] = values["issuer_name"].take();
                 } else {
-                    self.draft["issuer_name"] = self.summary["profile"].clone();
+                    self.draft["issuer_name"] = self.summary["printing"]
+                        .get("issuer_name")
+                        .unwrap_or(&self.summary["profile"])
+                        .clone();
+                }
+                let defaults = &self.summary["printing"];
+                let mut print = if defaults["issuer_name"] == self.draft["issuer_name"]
+                    && defaults["details"].is_object()
+                {
+                    defaults["details"].clone()
+                } else {
+                    json!({})
+                };
+                if let Some(map) = print.as_object_mut() {
+                    for key in ["customer_address", "payment_terms", "note"] {
+                        if let Some(text) = values[key].as_str() {
+                            map.remove(key);
+                            if !text.is_empty() {
+                                map.insert(key.into(), text.into());
+                            }
+                        } else if let Some(text) = self.draft["print"][key].as_str() {
+                            map.insert(key.into(), text.into());
+                        }
+                    }
+                    if defaults.is_object() || !map.is_empty() {
+                        self.draft["print"] = print;
+                    } else if let Some(obj) = self.draft.as_object_mut() {
+                        obj.remove("print");
+                    }
                 }
                 self.draft["point_of_sale"] = integer(&self.summary, "point_of_sale")?.into();
                 self.draft["issue_date"] = values["issue_date"].take();
                 if let Some(obj) = self.draft.as_object_mut() {
                     obj.remove("identification_not_required");
+                }
+                if let Some(currency) = values["currency"].as_str() {
+                    let current = self.draft["foreign"]["currency"].as_str().unwrap_or("PES");
+                    if !self.items.is_empty() && currency != current {
+                        return Err("Los importes ya cargados corresponden a otra moneda. Iniciá un nuevo borrador.".into());
+                    }
+                    if currency == "PES" {
+                        if let Some(obj) = self.draft.as_object_mut() {
+                            obj.remove("foreign");
+                        }
+                    } else {
+                        self.draft["foreign"] = json!({"currency":currency});
+                    }
+                }
+                if self.draft["foreign"].is_object() && self.draft["document_type"] == 99 {
+                    return Err("Identificá al receptor para facturar en moneda extranjera.".into());
                 }
                 if integer(&self.draft, "concept")? > 1 {
                     let mut form = Form::new(Goal::Dates, &class);
@@ -274,7 +359,7 @@ impl App<'_> {
                     {
                         self.form(Goal::Identification);
                     } else {
-                        self.show_items();
+                        self.currency_or_items();
                     }
                 }
             }
@@ -287,6 +372,18 @@ impl App<'_> {
             }
             Goal::Dates => {
                 self.draft["service"] = values;
+                self.currency_or_items();
+            }
+            Goal::Foreign => {
+                let closures = read(&values, "closures");
+                self.draft["foreign"]["closures"] = json!(
+                    closures
+                        .split(',')
+                        .filter(|s| !s.is_empty())
+                        .collect::<Vec<_>>()
+                );
+                self.draft["foreign"]["rate"] = values["rate"].take();
+                self.draft["foreign"]["same_currency"] = (values["same_currency"] == "1").into();
                 self.show_items();
             }
             Goal::Item => {
@@ -366,11 +463,17 @@ impl App<'_> {
                 if self.remote() {
                     return self.review_issue(command, preview, draft);
                 }
+                let currency = preview["currency"].as_str().unwrap_or("PES").to_string();
                 let mut review = preview;
                 review["invoice"] = draft;
                 let lines = view::details(&review);
                 command.push("--confirm".into());
-                self.review(&format!("Revisá el borrador  ·  $ {total}"), lines, command);
+                self.page(
+                    &format!("Revisá el borrador  ·  {currency} {total}"),
+                    lines,
+                    super::Intent::Confirm(command),
+                    review,
+                );
             }
             _ => {}
         }

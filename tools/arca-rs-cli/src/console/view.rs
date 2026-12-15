@@ -206,7 +206,11 @@ pub(super) fn display(row: &Value, key: &str) -> String {
 
 type Column = (&'static str, &'static str);
 const COMMON: &[Column] = &[
-    ("alias", "Nombre"),
+    ("alias", "Alias"),
+    ("name", "Razón social"),
+    ("address", "Domicilio"),
+    ("email", "Correo"),
+    ("queried_at", "Consultado"),
     ("category", "Categoría de referencia"),
     ("partial", "Estimación parcial"),
     ("monthly_reference", "Cuota mensual de referencia"),
@@ -289,9 +293,14 @@ const COMMON: &[Column] = &[
 
 pub(super) fn columns(kind: Kind, row: &Value) -> Vec<Column> {
     let preferred: &[Column] = match kind {
-        Kind::Contacts | Kind::PickContact => {
-            &[("alias", "Nombre"), ("doc", "Documento"), ("vat", "IVA")]
-        }
+        Kind::Contacts | Kind::PickContact => &[
+            ("alias", "Alias"),
+            ("doc", "Documento"),
+            ("vat", "IVA"),
+            ("name", "Razón social"),
+            ("email", "Correo"),
+            ("address", "Domicilio"),
+        ],
         Kind::Templates | Kind::PickTemplate => &[
             ("alias", "Plantilla"),
             ("concept", "Concepto"),
@@ -322,6 +331,7 @@ pub(super) fn columns(kind: Kind, row: &Value) -> Vec<Column> {
             ("auth", "Acceso"),
         ],
         Kind::Recent => &[
+            ("source", "Origen"),
             ("number", "Número"),
             ("total", "Total"),
             ("currency", "Moneda"),
@@ -406,6 +416,43 @@ pub(super) fn invoice(data: &Value) -> Vec<String> {
             )
         },
     ];
+    for (key, label) in [
+        ("issuer_address", "Domicilio del emisor"),
+        ("issuer_vat", "IVA del emisor"),
+        ("gross_income", "Ingresos Brutos"),
+        ("activity_start", "Inicio de actividades"),
+        ("customer_address", "Domicilio del receptor"),
+        ("payment_terms", "Condición de venta"),
+        ("note", "Nota al pie"),
+    ] {
+        if let Some(text) = data["print"][key].as_str() {
+            result.push(format!("{label}  ·  {text}"));
+        }
+    }
+    let foreign = &data["foreign"];
+    if foreign.is_object() {
+        let payment = if foreign["same_currency"] == true {
+            "misma moneda"
+        } else {
+            "otra moneda"
+        };
+        result.push(format!(
+            "Moneda  ·  {} a {} PES   ·   Pago en {payment}",
+            read(foreign, "currency"),
+            read(foreign, "rate")
+        ));
+        let days = foreign["closures"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>();
+        result.push(if days.is_empty() {
+            "Sin cierres cambiarios adicionales.".into()
+        } else {
+            format!("Cierres cambiarios  ·  {}", days.join(", "))
+        });
+    }
     if data["identification_not_required"] == true {
         result.push("Consumidor final  ·  Confirmaste que no corresponde identificarlo.".into());
     }
@@ -482,7 +529,10 @@ pub(super) fn invoice(data: &Value) -> Vec<String> {
                 n + 1,
                 read(line, "description"),
                 read(line, "quantity"),
-                export["currency"].as_str().unwrap_or("$"),
+                export["currency"]
+                    .as_str()
+                    .or_else(|| foreign["currency"].as_str())
+                    .unwrap_or("$"),
                 read(line, "unit_price"),
                 display(line, "vat")
             ));
@@ -782,6 +832,13 @@ impl Frame {
         };
         self.line(Tone::Section, align(title, &step, self.width));
         let note = match form.goal {
+            Goal::Foreign => {
+                "Los precios se expresan en la moneda elegida. Revisá la cotización para esta venta."
+            }
+            Goal::Draft | Goal::Proof => {
+                "Archivo privado nuevo. No reserva un número ni envía datos a ARCA."
+            }
+            Goal::Printing => "Solo el perfil activo. F5 revisa los datos antes de guardarlos.",
             Goal::Setup if form.fields[0].value == "production" => {
                 "Producción  ·  Las emisiones autorizadas tienen validez fiscal."
             }
@@ -901,7 +958,19 @@ impl Frame {
         let index = if count == 0 { 0 } else { t.selected + 1 };
         self.line(
             Tone::Section,
-            align(t.kind.title(), &format!("{index} / {count}"), self.width),
+            align(
+                &if t.kind == Kind::Items {
+                    format!(
+                        "{}  ·  {}",
+                        t.kind.title(),
+                        app.draft["foreign"]["currency"].as_str().unwrap_or("PES")
+                    )
+                } else {
+                    t.kind.title().to_owned()
+                },
+                &format!("{index} / {count}"),
+                self.width,
+            ),
         );
         if t.kind == Kind::Categories {
             if t.data["in_period"] == true {
@@ -992,9 +1061,10 @@ impl Frame {
             }
             Kind::Categories => "Enter Detalle  S Simular  / Filtrar  Esc Atrás",
             Kind::Profiles => {
-                "Enter Cambiar  N Nuevo  V Acceso activo  B Respaldo  / Filtrar  Esc Atrás"
+                "P Impresión activa  Enter Cambiar  N Nuevo  V Acceso  B Respaldo  / Filtrar  Esc Atrás"
             }
-            Kind::Templates | Kind::Contacts => {
+            Kind::Contacts => "F Facturar  H Historial  N Nuevo  E Editar  B Quitar  Enter Ver  / Filtrar",
+            Kind::Templates => {
                 "N Nuevo  E Editar  B Quitar  F Facturar  Enter Ver  / Filtrar  Esc Atrás"
             }
             Kind::Items if app.remote() && count > 0 => {
@@ -1097,11 +1167,14 @@ impl Frame {
             Intent::Confirm(ref action) if action.get(1).is_some_and(|a| a == "remove") => {
                 "S Confirmar baja   Esc Volver"
             }
+            Intent::Confirm(_) if p.source["invoice"].is_object() => {
+                "S Simular  J Borrador JSON  P Vista PDF  Esc Corregir"
+            }
             Intent::Confirm(_) => "S Guardar   Esc Corregir   ↑↓ Desplazar",
             Intent::Issue(_) if start + visible < lines.len() => {
-                "Fin Revisar hasta el final   Esc Corregir"
+                "Fin Revisar hasta el final  J Borrador JSON  P Vista PDF  Esc Corregir"
             }
-            Intent::Issue(_) => "E Confirmar envío   Esc Corregir   ↑↓ Desplazar",
+            Intent::Issue(_) => "E Confirmar envío  J Borrador JSON  P Vista PDF  Esc Corregir",
             Intent::Access => "V Vincular   R Actualizar   Esc Volver",
             Intent::Invoice | Intent::Saved if p.source["invoice"].is_object() => {
                 match p.source["state"].as_str() {
@@ -1161,8 +1234,9 @@ fn compact_footer(app: &App<'_>) -> &'static str {
             Kind::Items => "Enter Revisar A + E Editar B −",
             Kind::Categories if app.connected() => "C Consultar ARCA S Simular Esc",
             Kind::Categories => "Enter Detalle  S Simular  Esc",
-            Kind::Contacts | Kind::Templates => "N Alta E Editar B Baja F Factura",
-            Kind::Profiles => "Enter Usar N Alta V WSAA B Copia",
+            Kind::Contacts => "F Factura H Historial N Alta E Editar B Baja",
+            Kind::Templates => "N Alta E Editar B Baja F Factura",
+            Kind::Profiles => "P Impresión activa  Enter Usar  N Alta  V WSAA  B Copia",
             _ => "Enter Ver  / Filtrar  Esc Atrás",
         },
         Screen::Page(Page {

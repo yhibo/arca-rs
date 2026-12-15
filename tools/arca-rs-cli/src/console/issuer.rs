@@ -332,6 +332,7 @@ impl App<'_> {
         form.fields.retain(|field| field.name != "alias");
         form.source = name;
         if contact {
+            form.prefill(&row);
             form.put("document_number", &read(&row, "doc"));
             form.put("vat_status", &read(&row, "vat"));
         } else {

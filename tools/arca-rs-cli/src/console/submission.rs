@@ -59,10 +59,11 @@ impl App<'_> {
             self.review_issue(command, preview, invoice)
         } else if self.summary["environment"] == "sandbox" {
             command.push("--confirm".into());
-            self.review(
+            self.page(
                 "Revisá el borrador importado",
                 view::details(&preview),
-                command,
+                Intent::Confirm(command),
+                preview,
             );
             Ok(())
         } else {

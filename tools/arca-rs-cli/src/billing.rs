@@ -326,6 +326,14 @@ fn common(scope: &Scope, req: &Request) -> Result<()> {
 
 // Both WSFE and WSFEX accept exact, positive 4+6 peso exchange rates.
 fn valid_rate(currency: &str, rate: &str) -> bool {
+    positive_rate(rate)
+        && (currency != "PES" || {
+            let (whole, fraction) = rate.split_once('.').unwrap_or((rate, ""));
+            whole.trim_start_matches('0') == "1" && fraction.trim_end_matches('0').is_empty()
+        })
+}
+
+pub(crate) fn positive_rate(rate: &str) -> bool {
     let (whole, fraction) = match rate.split_once('.') {
         Some((a, b)) if !b.is_empty() && b.len() <= 6 => (a, b),
         None => (rate, ""),
@@ -336,8 +344,6 @@ fn valid_rate(currency: &str, rate: &str) -> bool {
         && whole.len() <= 4
         && digits.clone().all(|b| b.is_ascii_digit())
         && digits.clone().any(|b| b != b'0')
-        && (currency != "PES"
-            || whole.trim_start_matches('0') == "1" && fraction.trim_end_matches('0').is_empty())
 }
 
 fn subtotal(req: &Request, vat: &str) -> Result<Amount> {

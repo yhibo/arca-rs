@@ -1017,3 +1017,121 @@ fn stale_table_omits_amounts_without_hiding_a_reported_category() {
     assert!(text.contains("2027-01-31"));
     assert!(!text.contains("300.00"));
 }
+
+#[test]
+fn preferences_and_saved_contact_appear_in_review_and_file_only_actions() {
+    let calls = RefCell::new(Vec::new());
+    let mut dispatch = |call: &[String]| {
+        calls.borrow_mut().push(call.to_vec());
+        match call.join(" ").as_str() {
+            "summary" => {
+                let mut info = summary();
+                info["printing"] = json!({"issuer_name":"Lo de Ana","paper":"80","details":{"issuer_address":"Plaza 1","payment_terms":"Transferencia"}});
+                Ok(info)
+            }
+            "contacts list" => Ok(
+                json!({"rows":[{"alias":"Sur","name":"Taller Sur","address":"Local 2","doc":"12345678","vat":5,"email":"sur@example.invalid"}]}),
+            ),
+            _ => mock(call),
+        }
+    };
+    let mut app = App::start(&mut dispatch).unwrap();
+    basic(&mut app);
+    let first = preview(&app);
+    assert_eq!(first["issuer_name"], "Lo de Ana");
+    assert_eq!(first["customer_name"], "Taller Sur");
+    assert_eq!(first["print"]["issuer_address"], "Plaza 1");
+    assert_eq!(first["print"]["customer_address"], "Local 2");
+    assert_eq!(first["print"]["payment_terms"], "Transferencia");
+    assert!(!first.to_string().contains("example.invalid"));
+    for (key, flag, path) in [
+        ('j', "--save-draft", "venta.json"),
+        ('p', "--preview-pdf", "borrador.pdf"),
+    ] {
+        press(&mut app, &[Code::Char(key)]);
+        let Some(Screen::Form(form)) = app.stack.last_mut() else {
+            panic!()
+        };
+        form.put("path", path);
+        press(&mut app, &[Code::F(5)]);
+        let log = calls.borrow();
+        let action = log.last().unwrap();
+        assert_eq!(action[3], flag);
+        assert_eq!(action[4], path);
+        if key == 'p' {
+            assert_eq!(&action[5..], ["--paper", "80"]);
+        }
+        assert!(
+            !action
+                .iter()
+                .any(|s| matches!(s.as_str(), "--confirm" | "--submit" | "--approve"))
+        );
+        assert_eq!(preview(&app), first);
+    }
+}
+
+#[test]
+fn profile_print_editor_saves_to_the_active_profile_even_with_another_row_selected() {
+    let mut dispatch = |call: &[String]| match call.join(" ").as_str() {
+        "profiles list" => Ok(json!({"rows":[{"alias":"Otro perfil"}]})),
+        _ => mock(call),
+    };
+    let mut app = App::start(&mut dispatch).unwrap();
+    press(&mut app, &[Code::Char('g'), Code::Char('p')]);
+    let Some(Screen::Form(form)) = app.stack.last_mut() else {
+        panic!()
+    };
+    form.put("issuer_name", "Práctica");
+    form.put("activity_start", "01/10/2024");
+    form.put("paper", "58");
+    press(&mut app, &[Code::F(5)]);
+    let Screen::Page(Page {
+        intent: Intent::Confirm(action),
+        lines,
+        ..
+    }) = app.current()
+    else {
+        panic!()
+    };
+    assert!(lines[0].contains("Práctica"));
+    assert_eq!(action[1], "edit-print");
+    let data: Value = serde_json::from_str(&action[2]).unwrap();
+    assert_eq!(
+        data,
+        json!({"issuer_name":"Práctica","paper":"58","details":{"activity_start":"20241001"}})
+    );
+}
+
+#[test]
+fn foreign_reuse_and_notes_preserve_denomination_but_require_a_fresh_rate() {
+    for operation in ['r', 'n', 'd'] {
+        let mut dispatch = mock;
+        let mut app = App::start(&mut dispatch).unwrap();
+        let mut prior = original();
+        prior["foreign"] = json!({"currency":"DOL","rate":"987.654321","closures":["20261211"],"same_currency":false});
+        app.begin(None, None, Some((&prior, operation))).unwrap();
+        press(&mut app, &[Code::F(5)]);
+        let Some(Screen::Form(form)) = app.stack.last_mut() else {
+            panic!()
+        };
+        assert!(form.goal == Goal::Foreign);
+        assert!(form.source.contains("DOL"));
+        assert!(form.values().is_err());
+        form.put("rate", "1234,567890");
+        assert!(form.values().is_err());
+        form.put("checked", "1");
+        form.put("closures", "20260231");
+        assert!(form.values().is_err());
+        form.put("closures", "20261209, 20261208");
+        press(&mut app, &[Code::F(5), Code::Enter]);
+        let req = preview(&app);
+        assert_eq!(
+            req["foreign"],
+            json!({"currency":"DOL","rate":"1234.567890","same_currency":true,"closures":["20261208","20261209"]})
+        );
+        let lines = view::invoice(&req).join(" ");
+        assert!(lines.contains("DOL a 1234.567890 PES"));
+        assert!(lines.contains("DOL 121.00"));
+        assert!(!lines.contains("987.654321"));
+    }
+}

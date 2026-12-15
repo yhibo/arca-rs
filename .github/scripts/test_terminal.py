@@ -28,13 +28,32 @@ def read_frame(fd, timeout=15):
     return data
 
 
-def demo(master):
+def demo(master, cwd):
     assert b"Taller Demo" in read_frame(master)
     enter, f2, f3, f5 = b"\r", b"\x1bOQ", b"\x1bOR", b"\x1b[15~"
     for key in [b"f", f2, enter, f5, f3, enter, f5, enter]:
         os.write(master, key)
         frame = read_frame(master)
     assert b"100.00" in frame and b"borrador" in frame
+    # Both shortcuts return to the same review, without saving the sale.
+    for shortcut, filename in [(b"j", "review.json"), (b"p", "preview.pdf")]:
+        os.write(master, shortcut)
+        read_frame(master)
+        if shortcut == b"p":
+            os.write(master, enter)
+            read_frame(master)
+        file = cwd / filename
+        os.write(master, b"\x1b[200~" + os.fsencode(file) + b"\x1b[201~")
+        read_frame(master)
+        os.write(master, f5)
+        assert b"borrador" in read_frame(master)
+        assert file.stat().st_mode & 0o077 == 0
+        if shortcut == b"p":
+            assert file.read_bytes().startswith(b"%PDF-")
+        else:
+            payload = json.loads(file.read_bytes())
+            assert payload["number"] == 1 and "confirmation" not in payload
+        assert not json.loads((cwd / "state" / "workspace.json").read_bytes())["profiles"]["Taller Demo"]["invoices"]
     os.write(master, b"s")
     assert b"0001-00000001" in read_frame(master)
 
@@ -120,7 +139,7 @@ def check(binary, cwd):
 
     synthetic = run("init", "--demo")
     assert synthetic["environment"] == "sandbox"
-    interactive(binary, env, cwd, demo)
+    interactive(binary, env, cwd, lambda fd: demo(fd, cwd))
     rows = run("invoice", "list")["rows"]
     assert len(rows) == 1 and rows[0]["total"] == "100.00" and rows[0]["state"] == "simulated"
     with subprocess.Popen(
