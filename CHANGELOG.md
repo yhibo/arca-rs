@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Highlight the issuer, sections and approved amount on A4. Use `Print::emphasize_lines` to mark headings by line index while preserving the thermal layout.
 - Store print preferences per issuer profile, keep each voucher’s commercial details and export reviewed drafts as JSON or a marked PDF. Separate contact aliases from printed names, search the address book and inspect confirmed customer history.
 - Add profile-scoped offline reads and explicit refresh to voucher queries. Request a new exchange rate when repeating a foreign currency voucher in the assistant.
 

@@ -72,6 +72,66 @@ fn drafts_have_no_code_or_copies() {
 }
 
 #[test]
+fn section_indexes_apply_to_logical_lines_only_on_a4() {
+    let wrapped = "W".repeat(200);
+    let lines = [wrapped.as_str(), "Cliente", "TOTAL PES 100.00", "CAE"];
+    let plain = Print::draft("Ejemplo").lines(&lines);
+    let marked = plain.clone().emphasize_lines(&[1, 1]);
+    let a4 = marked.render(Paper::A4).unwrap();
+    assert_eq!(
+        a4,
+        plain
+            .clone()
+            .emphasize_lines(&[1])
+            .render(Paper::A4)
+            .unwrap()
+    );
+    let baseline = plain.render(Paper::A4).unwrap();
+    assert_eq!(
+        occurrences(&a4, b"/Display "),
+        occurrences(&baseline, b"/Display ") + 1
+    );
+    assert_eq!(occurrences(&a4, b"W"), occurrences(&baseline, b"W"));
+    assert_eq!(occurrences(&a4, b"TOTAL PES 100.00"), 1);
+    assert_eq!(occurrences(&a4, b"/QR Do"), 0);
+    for paper in [Paper::Roll58, Paper::Roll80] {
+        assert_eq!(plain.render(paper).unwrap(), marked.render(paper).unwrap());
+    }
+
+    let mut output = Vec::new();
+    assert_eq!(
+        marked.lines(&["One"]).write_to(Paper::A4, &mut output),
+        Err(Error::Field("emphasize_lines"))
+    );
+    assert!(output.is_empty());
+}
+
+#[test]
+fn full_a4_page_fits_a_logo_dense_sections_and_the_approved_total() {
+    let doc = data();
+    // Four issuer fields, 25 wide section rows and three authorization rows.
+    let wide = "@".repeat(72);
+    let lines = [wide.as_str(); 25];
+    let indexes: Vec<_> = (0..lines.len()).collect();
+    let pdf = Print::new(&doc, "Ejemplo")
+        .margin_mm(20)
+        .logo(Logo {
+            width: 1,
+            height: 1,
+            pixels: &[127],
+        })
+        .lines(&lines)
+        .emphasize_lines(&indexes)
+        .render(Paper::A4)
+        .unwrap();
+    assert_eq!(occurrences(&pdf, wide.as_bytes()), lines.len());
+    assert_eq!(occurrences(&pdf, b"Hoja 1 / 1"), 1);
+    assert_eq!(occurrences(&pdf, b"/Logo Do"), 1);
+    assert_eq!(occurrences(&pdf, b"/QR Do"), 1);
+    assert_eq!(occurrences(&pdf, b"TOTAL PES 120.05"), 1);
+}
+
+#[test]
 fn pages_share_resources_and_keep_copy_labels() {
     let doc = data();
     let lines = ["Av. de la Constitución"; 100];

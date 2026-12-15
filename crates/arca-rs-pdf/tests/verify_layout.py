@@ -41,7 +41,10 @@ def verify(binary, paper, width_mm, long):
             words = [pymupdf.Rect(word[:4]) for word in page.get_text("words")]
             assert all(page.rect.contains(word) for word in words)
             fonts = {font[3] for font in page.get_fonts()}
-            assert fonts == {"Courier", "Courier-Bold"}
+            expected_fonts = {"Courier", "Courier-Bold"}
+            if paper == "a4":
+                expected_fonts.update({"Helvetica", "Helvetica-Bold"})
+            assert fonts == expected_fonts
             assert all(font[1] == "n/a" for font in page.get_fonts())
             if i % pages == 0:
                 assert "EJEMPLO SIN VALIDEZ" in text

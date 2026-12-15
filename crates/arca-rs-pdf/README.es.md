@@ -28,7 +28,8 @@ let pdf = Print::new(data, "Empresa de ejemplo")
 
 La aplicación aporta el detalle, las leyendas y los datos obligatorios de su régimen. Un error de impresión nunca justifica repetir la emisión. Para previsualizar usá `Print::draft`, que genera una única copia marcada sin QR. Podés reimprimir desde datos confiables archivados con [arca-rs-documents](../arca-rs-documents).
 
-- `lines` admite datos del emisor, receptor y tributos. Cada entrada se ajusta al ancho del papel. Se usa Courier y Courier-Bold con WinAnsi. Solo se acepta texto Latin-1 imprimible sin caracteres de control.
+- `lines` admite datos del emisor, receptor y tributos. Cada entrada se ajusta al ancho del papel. Se usan Courier y Courier-Bold con WinAnsi. A4 suma Helvetica y Helvetica-Bold. Solo se acepta texto Latin-1 imprimible sin caracteres de control.
+- Usá `.emphasize_lines(&[0, 3])` para destacar la primera y la cuarta línea adicional como títulos de sección en A4. Los índices empiezan en cero antes de ajustar el texto al ancho. Un índice fuera de rango falla la validación. Los tickets térmicos ignoran los destacados válidos.
 - `items` recibe importes finales y descuentos con signo en centésimos de la moneda. Si se incluyen, deben sumar el total autorizado. Incluí todos los ajustes.
 - `logo` acepta hasta 1024 × 1024 píxeles en escala de grises de 8 bits sin comprimir. Usá `footer` para el mensaje final.
 - Se admiten hasta 4096 líneas después del ajuste y 128 KiB de entrada, incluidos los campos generados. Se pagina el resultado. `write_to` valida y arma el PDF completo en memoria antes de escribir. Protegé el archivo y descartá las salidas parciales si falla la escritura.
@@ -122,7 +123,7 @@ Elegí una de las dos variantes para `Details::form`. Mantené las plantillas es
 
 Autorizá el acceso y verificá la integridad del archivo, el ambiente y su asociación con el comprobante. `ArchivedPdf::from_trusted(&saved, &bytes)?` solo revisa el inicio y fin del PDF. `archive.reprint_to(&expected, writer)?` compara el documento guardado con el esperado y copia los bytes originales sin cambios. Usá esta vía para las M electrónicas históricas. Separá el proceso de impresión del de emisión.
 
-Configurá `margin_mm` entre 12 y 20 en A4, 5 y 8 en 58 mm o 4 y 14 en 80 mm. El PDF referencia dos fuentes estándar sin incluir sus archivos. Para verificar límites de página, copias, descuentos, fuentes y contenido del QR a 203 y 300 dpi, usá Python con PyMuPDF, Pillow y zxing-cpp desde la raíz del workspace. La prueba opcional procesa seis PDF de ejemplo en memoria, uno por vez.
+Configurá `margin_mm` entre 12 y 20 en A4, 5 y 8 en 58 mm o 4 y 14 en 80 mm. El PDF referencia fuentes estándar sin incluir sus archivos. Para verificar límites de página, copias, descuentos, fuentes y contenido del QR a 203 y 300 dpi, usá Python con PyMuPDF, Pillow y zxing-cpp desde la raíz del workspace. La prueba opcional procesa seis PDF de ejemplo en memoria, uno por vez.
 
 ```sh
 cargo test --frozen -p arca-rs-pdf --all-features

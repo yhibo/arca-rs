@@ -72,7 +72,7 @@ The [0.1.0 lockfile](https://github.com/yhibo/arca-rs/blob/v0.1.0/Cargo.lock) co
 
 ### Workspace changes
 
-The optional document conversion links a pure value and QR crate. The root never depends on rendering, databases or the CLI. `pdf-writer` writes PDF objects and escapes text without an HTML engine. `qrcode` runs without its default image and export features. [The four-module border](https://www.qrcode.com/en/howto/code.html) is included in the shared monochrome image. Each PDF uses the standard Courier fonts. No external resources are fetched.
+The optional document conversion links a pure value and QR crate. The root never depends on rendering, databases or the CLI. `pdf-writer` writes PDF objects and escapes text without an HTML engine. `qrcode` runs without its default image and export features. [The four-module border](https://www.qrcode.com/en/howto/code.html) is included in the shared monochrome image. All formats use the standard Courier family. A4 also uses Helvetica and Helvetica-Bold for headings and body text. No external resources are fetched.
 
 The PostgreSQL adapter uses `tokio-postgres` and `deadpool-postgres` to let the caller supply a TLS-configured pool. The adapter uses a new transaction for each authorized operation. The protocol depends on a digest implementation for database authentication, independently of the SDK's WSAA provider. Only install a database adapter in an application that uses that store.
 

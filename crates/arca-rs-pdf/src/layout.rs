@@ -53,9 +53,22 @@ impl Layout {
     }
 }
 
+/// The caller controls custom section headings, never the authorized total.
+/// Keep the role through line wrapping so layout never has to parse a string.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Role {
+    Body,
+    Issuer,
+    Strong,
+    Section,
+    Item,
+    Total,
+    Footer,
+}
+
 pub(crate) struct Row {
     pub bytes: Vec<u8>,
-    pub bold: bool,
+    pub role: Role,
     pub keep_next: bool,
 }
 
@@ -66,7 +79,7 @@ struct Rows {
 }
 
 impl Rows {
-    fn push(&mut self, text: &str, bold: bool) -> Result<(), Error> {
+    fn push(&mut self, text: &str, role: Role) -> Result<(), Error> {
         self.remaining = self.remaining.checked_sub(text.len()).ok_or(Error::Limit)?;
         if self.rows.len() >= MAX_LINES {
             return Err(Error::Limit);
@@ -96,7 +109,7 @@ impl Rows {
             }
             self.rows.push(Row {
                 bytes: rest[..end].to_vec(),
-                bold,
+                role,
                 keep_next: false,
             });
             rest = &rest[end..];
@@ -129,8 +142,17 @@ impl Print<'_> {
         {
             return Err(Error::Logo);
         }
-        if self.lines.len() > MAX_LINES || self.items.len() > MAX_LINES {
+        if self.lines.len() > MAX_LINES
+            || self.items.len() > MAX_LINES
+            || self.emphasis.len() > MAX_LINES
+        {
             return Err(Error::Limit);
+        }
+        let mut emphasis = vec![false; self.lines.len()];
+        for &index in self.emphasis {
+            *emphasis
+                .get_mut(index)
+                .ok_or(Error::Field("emphasize_lines"))? = true;
         }
         let mut out = Rows {
             cols,
@@ -143,26 +165,26 @@ impl Print<'_> {
         if let Some(details) = self.details {
             let doc = self.document.ok_or(Error::Field("approval"))?;
             let title = details.title(doc, self.items)?;
-            out.push(title, true)?;
+            out.push(title, Role::Strong)?;
         }
-        out.push(self.issuer, true)?;
+        out.push(self.issuer, Role::Issuer)?;
         if let Some(doc) = self.document {
             let d = doc.data();
-            out.push(&format!("CUIT {}", d.issuer_cuit), false)?;
+            out.push(&format!("CUIT {}", d.issuer_cuit), Role::Body)?;
             out.push(
                 &format!(
                     "Tipo {:03}  {:05}-{:08}",
                     d.voucher_type, d.point_of_sale, d.voucher_number
                 ),
-                true,
+                Role::Strong,
             )?;
-            out.push(&format!("Fecha {}", d.issue_date), false)?;
+            out.push(&format!("Fecha {}", d.issue_date), Role::Body)?;
             if let Some(details) = self.details {
-                details.disclosures(|text| out.push(text, false))?;
+                details.disclosures(|text| out.push(text, Role::Body))?;
                 details.associations(doc, |group| {
                     let start = out.rows.len();
                     for text in group {
-                        out.push(text, false)?;
+                        out.push(text, Role::Body)?;
                     }
                     let end = out.rows.len().saturating_sub(1).max(start);
                     for row in &mut out.rows[start..end] {
@@ -174,12 +196,12 @@ impl Print<'_> {
             if let Some(r) = d.recipient {
                 out.push(
                     &format!("Receptor {} / {}", r.document_type, r.document_number),
-                    false,
+                    Role::Body,
                 )?;
             }
         }
-        for line in self.lines {
-            out.push(line, false)?;
+        for (line, heading) in self.lines.iter().zip(emphasis) {
+            out.push(line, if heading { Role::Section } else { Role::Body })?;
         }
         let mut sum = 0_i128;
         for (index, item) in self.items.iter().enumerate() {
@@ -189,9 +211,9 @@ impl Print<'_> {
             sum += i128::from(item.hundredths);
             if matches!(self.details.map(|d| d.form), Some(Form::Tourism { refund_index, .. }|Form::TourismNote{refund_index:Some(refund_index),..}) if refund_index == index)
             {
-                out.push("REINTEGRO IVA", true)?;
+                out.push("REINTEGRO IVA", Role::Strong)?;
             }
-            out.push(item.description, false)?;
+            out.push(item.description, Role::Item)?;
             let n = item.hundredths.unsigned_abs();
             let sign = if item.hundredths < 0 { "-" } else { "" };
             let price = format!("{sign}{}.{:02}", n / 100, n % 100);
@@ -205,7 +227,7 @@ impl Print<'_> {
                 if let Some(row) = out.rows.last_mut() {
                     row.keep_next = true;
                 }
-                out.push(&format!("{price:>cols$}"), false)?;
+                out.push(&format!("{price:>cols$}"), Role::Item)?;
             }
         }
         if let Some(doc) = self.document {
@@ -215,18 +237,18 @@ impl Print<'_> {
                 return Err(Error::Total);
             }
             let total = out.rows.len();
-            out.push(&format!("TOTAL {} {}", d.currency, d.amount), true)?;
-            out.push(&format!("Cotización {}", d.exchange_rate), false)?;
+            out.push(&format!("TOTAL {} {}", d.currency, d.amount), Role::Total)?;
+            out.push(&format!("Cotización {}", d.exchange_rate), Role::Body)?;
             let auth = match d.authorization {
                 Authorization::Cae(code) => format!("CAE {code}"),
                 Authorization::Caea(code) => format!("CAEA {code}"),
             };
-            out.push(&auth, true)?;
+            out.push(&auth, Role::Strong)?;
             // Keep a short footer with the authorization and the final QR.
             // Longer disclosures can still paginate independently.
             let last_auth = out.rows.len() - 1;
             if !self.footer.is_empty() {
-                out.push(self.footer, false)?;
+                out.push(self.footer, Role::Footer)?;
             }
             let through = if out.rows.len() - total <= style.capacity {
                 out.rows.len() - 1
@@ -237,7 +259,7 @@ impl Print<'_> {
                 row.keep_next = true;
             }
         } else if !self.footer.is_empty() {
-            out.push(self.footer, false)?;
+            out.push(self.footer, Role::Footer)?;
         }
         Ok(out.rows)
     }

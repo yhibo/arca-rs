@@ -84,6 +84,7 @@ pub struct Print<'a> {
     details: Option<Details<'a>>,
     issuer: &'a str,
     lines: &'a [&'a str],
+    emphasis: &'a [usize],
     items: &'a [Item<'a>],
     footer: &'a str,
     copies: Copies,
@@ -106,6 +107,7 @@ impl<'a> Print<'a> {
             details: None,
             issuer,
             lines: &[],
+            emphasis: &[],
             items: &[],
             footer: "",
             copies: Copies::Original,
@@ -145,6 +147,16 @@ impl<'a> Print<'a> {
     /// Each line is wrapped independently. Use printable Latin-1, without control codes.
     pub fn lines(mut self, lines: &'a [&'a str]) -> Self {
         self.lines = lines;
+        self
+    }
+
+    /// Highlight selected [custom lines](Self::lines) as section headings on A4.
+    ///
+    /// Indexes start at zero and refer to the original lines before wrapping.
+    /// Repeated indexes have no extra effect. Rendering rejects indexes outside
+    /// the final set of lines. Valid selections leave thermal output unchanged.
+    pub fn emphasize_lines(mut self, indexes: &'a [usize]) -> Self {
+        self.emphasis = indexes;
         self
     }
 

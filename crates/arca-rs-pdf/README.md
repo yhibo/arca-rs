@@ -28,7 +28,8 @@ let pdf = Print::new(data, "Empresa de ejemplo")
 
 The application supplies the required tax, item and commercial disclosures for its regime. This is a presentation layer. Never retry issuance after a print error. For a preview use `Print::draft`, which emits a marked single copy without a QR. `Print::new` also accepts a trusted document built with [arca-rs-documents](../arca-rs-documents). Reprinting requires only the archived data.
 
-- Use `lines` for addresses, tax information and legal text. Each entry wraps separately. Use printable Latin-1 without control characters. The PDF uses Courier and Courier-Bold with WinAnsi encoding. Other characters return an error.
+- Use `lines` for addresses, tax information and legal text. Each entry wraps separately. Use printable Latin-1 without control characters. The PDF uses Courier and Courier-Bold with WinAnsi encoding. A4 adds Helvetica and Helvetica-Bold. Other characters return an error.
+- Use `.emphasize_lines(&[0, 3])` to highlight the first and fourth custom lines as section headings on A4. Indexes start at zero before wrapping. An out-of-range index fails validation. Thermal layouts ignore valid highlights.
 - Use `items` for extended amounts and discounts, signed in hundredths of the document currency. Include all adjustments. The sum must match the authorized total exactly when items are provided.
 - Use `logo` with raw 8-bit grayscale pixels up to 1024 × 1024, and `footer` for a final message. The renderer does not fetch remote resources.
 - Up to 4096 wrapped lines with a 128 KiB layout input budget including generated fields. Jobs are paginated. `write_to` validates and buffers the completed PDF before writing. Protect the output and dispose of partial files on I/O failure.
@@ -122,7 +123,7 @@ Set `Details::form` to one of these variants. Keep the dedicated export, tourism
 
 Authenticate the reader and verify the archive's integrity, environment and document binding first. `ArchivedPdf::from_trusted(&saved, &bytes)?` checks PDF framing only. Call `archive.reprint_to(&expected, writer)?` to compare the saved document with the expected one and copy the original bytes unchanged. Use this path for historical electronic M invoices. Keep the print worker separate from issuance.
 
-Set `margin_mm` within 12–20 on A4, 5–8 on 58 mm or 4–14 on 80 mm. Both standard PDF fonts are referenced without embedding font files. To check page boundaries, copy labels, discounts, fonts and QR payloads at 203 and 300 dpi, use Python with PyMuPDF, Pillow and zxing-cpp from the workspace root. This optional test processes six example PDFs in memory, one job at a time.
+Set `margin_mm` within 12–20 on A4, 5–8 on 58 mm or 4–14 on 80 mm. The renderer references standard PDF fonts without embedding font files. To check page boundaries, copy labels, discounts, fonts and QR payloads at 203 and 300 dpi, use Python with PyMuPDF, Pillow and zxing-cpp from the workspace root. This optional test processes six example PDFs in memory, one job at a time.
 
 ```sh
 cargo test --frozen -p arca-rs-pdf --all-features
