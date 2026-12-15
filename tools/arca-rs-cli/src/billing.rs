@@ -37,8 +37,8 @@ const MAX_POINT: u32 = 99_998;
 const MAX_LINES: usize = 256;
 const MAX_ORIGINALS: usize = 32;
 pub(crate) const PREFLIGHT_LIFETIME: Duration = Duration::from_secs(60);
-const MAX_RECENT: u32 = 50;
-const RECENT_READ_INTERVAL: Duration = Duration::from_millis(200);
+pub(crate) const MAX_RECENT: u32 = 50;
+pub(crate) const RECENT_READ_INTERVAL: Duration = Duration::from_millis(200);
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -224,7 +224,7 @@ macro_rules! redacted {
 }
 redacted!(Request, Summary, Outcome, Prepared<'_>);
 
-fn date(s: &str) -> Result<Date> {
+pub(crate) fn date(s: &str) -> Result<Date> {
     if s.len() != 8 || !s.bytes().all(|b| b.is_ascii_digit()) || s.starts_with("0000") {
         return Err(INVALID);
     }
@@ -424,32 +424,7 @@ pub async fn lookup(
     }
 }
 
-/// Return verified summaries in descending order. Read sequentially so
-/// one CLI invocation cannot fan out into parallel requests to ARCA.
-/// No partial list is presented as complete when one lookup fails.
-pub async fn recent(
-    client: &Client,
-    issuer: i64,
-    point_of_sale: u32,
-    voucher_type: u16,
-    limit: u32,
-) -> Result<Vec<Value>> {
-    if !(1..=MAX_RECENT).contains(&limit) {
-        return Err("Elegí un límite de 1 a 50 comprobantes.");
-    }
-    client_scope(client, issuer)?;
-    let latest = last(client, point_of_sale, voucher_type).await?;
-    let mut rows = Vec::new();
-    for number in recent_numbers(latest, limit) {
-        if !rows.is_empty() {
-            tokio::time::sleep(RECENT_READ_INTERVAL).await;
-        }
-        rows.push(lookup(client, issuer, point_of_sale, voucher_type, number).await?);
-    }
-    Ok(rows)
-}
-
-fn recent_numbers(latest: u32, limit: u32) -> impl Iterator<Item = u32> {
+pub(crate) fn recent_numbers(latest: u32, limit: u32) -> impl Iterator<Item = u32> {
     (latest.saturating_sub(limit)..latest).rev().map(|n| n + 1)
 }
 

@@ -32,7 +32,7 @@ const LOGIN: &str = "Usá arca login --help para vincular las credenciales de es
 const ACCESS: &str = "WSAA no confirmó el acceso. Verificá la asociación y si hay un ticket vigente para el servicio.";
 const CACHE: &str = "No se pudo abrir la clave de tickets. Usá una clave privada de 32 bytes separada del directorio de datos.";
 
-fn hex_id(bytes: &[u8]) -> String {
+pub(super) fn hex_id(bytes: &[u8]) -> String {
     use std::fmt::Write;
     let mut id = String::with_capacity(bytes.len() * 2);
     for byte in bytes {

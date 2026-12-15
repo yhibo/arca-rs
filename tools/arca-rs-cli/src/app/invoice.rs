@@ -2,6 +2,7 @@
 //! Persist a pending entry before dispatch. Nothing retries a write.
 mod batch;
 mod journal;
+mod queries;
 #[cfg(test)]
 mod tests;
 use super::{
@@ -614,49 +615,7 @@ pub fn run(home: &mut Home, args: &[&str]) -> Result<Value> {
             }
             Ok(result)
         }
-        ["lookup", id] => {
-            let (point, kind, n) = parse_id(p, id)?;
-            let c = network::client(home)?;
-            let r = network::runtime()?.block_on(billing::lookup(&c, p.issuer, point, kind, n))?;
-            Ok(r)
-        }
-        ["recent"] | ["recent", _] | ["recent", _, _] => {
-            let kind = args
-                .get(1)
-                .map(|n| n.parse::<u16>())
-                .transpose()
-                .map_err(|_| BAD)?
-                .unwrap_or_else(|| p.kind());
-            let limit = args
-                .get(2)
-                .map(|n| n.parse::<u32>())
-                .transpose()
-                .map_err(|_| BAD)?
-                .unwrap_or(5);
-            if !(1..=50).contains(&limit) {
-                return Err("Elegí entre 1 y 50 comprobantes.".into());
-            }
-            billing::series(p.point_of_sale, kind)?;
-            let rows = if p.sandbox() {
-                listed(p)
-                    .into_iter()
-                    .filter(|r| r["voucher_type"] == kind)
-                    .take(limit as usize)
-                    .collect()
-            } else {
-                let client = network::client(home)?;
-                network::runtime()?.block_on(billing::recent(
-                    &client,
-                    p.issuer,
-                    p.point_of_sale,
-                    kind,
-                    limit,
-                ))?
-            };
-            Ok(
-                json!({"title":"Últimos comprobantes de la serie","rows":rows,"voucher_type":kind,"count":rows.len()}),
-            )
-        }
+        ["lookup" | "recent", ..] => queries::run(home, args),
         ["last"] | ["last", _] => {
             let kind = match args.get(1) {
                 Some(k) => k.parse().map_err(|_| BAD)?,
