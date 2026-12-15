@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use arca-rs in software or research, please cite it using this metadata."
+type: software
+title: "arca-rs: Async Rust SDK and CLI for Argentina's ARCA (formerly AFIP)"
+abstract: "Independent async Rust workspace and CLI covering 65 ARCA web services including WSAA authentication, WSFEv1 electronic invoicing, taxpayer registries, offline QR/PDF generation, and PostgreSQL ticket sharing."
+authors:
+  - alias: "yhibo"
+    name: "Yhibo"
+version: "0.1.0"
+date-released: "2026-12-13"
+license: "MIT OR Apache-2.0"
+repository-code: "https://github.com/yhibo/arca-rs"
+url: "https://arca.yhibo.dev/"
+keywords:
+  - rust
+  - arca
+  - afip
+  - argentina
+  - electronic-invoicing
+  - wsfev1
+  - wsaa
+  - soap
+  - sdk

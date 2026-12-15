@@ -1,0 +1,40 @@
+name: Bug report
+description: Report an unexpected SDK, CLI, PDF, or WSAA/SOAP behavior
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste real CUITs, certificates, private keys, WSAA tokens, or live fiscal payloads. Use synthetic fixtures only.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected package
+      options:
+        - arca-rs
+        - arca-rs-cli (arca)
+        - arca-rs-documents
+        - arca-rs-invoicing
+        - arca-rs-pdf
+        - arca-rs-registry
+        - arca-rs-checks
+        - arca-rs-postgres
+        - arca-rs-sqlx
+        - arca-rs-workflows
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the expected vs actual behavior with redacted/synthetic inputs.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal offline reproduction
+      description: Exact Cargo features, Rust version, OS, and commands or test case.
+    validations:
+      required: true

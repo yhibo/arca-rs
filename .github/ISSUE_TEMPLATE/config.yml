@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private Advisory)
+    url: https://github.com/yhibo/arca-rs/security/advisories/new
+    about: Report security or credential-handling issues privately — never post real CUITs, certificates, or keys.
+  - name: Developer Guide & Service Explorer
+    url: https://arca.yhibo.dev/
+    about: Search all 805 typed ARCA operations, Cargo features, and CLI guides.

@@ -1,0 +1,23 @@
+name: Feature or ARCA service request
+description: Propose a new capability, ergonomic helper, or ARCA WSDL contract update
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Use case and motivation
+      description: Explain the workflow or ARCA service operation needed.
+    validations:
+      required: true
+  - type: textarea
+    id: contract
+    attributes:
+      label: Official ARCA manual / WSDL reference
+      description: Link to public ARCA documentation, service name, and operation(s).
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Scope checks
+      options:
+        - label: Compatible with homologación-first defaults and offline contract tests

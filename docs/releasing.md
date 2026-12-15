@@ -1,55 +1,99 @@
 # Releasing arca-rs
 
-The [publication workflow](../.github/workflows/publish.yml) runs only when a stable GitHub Release is published. Pushing a tag, editing a draft and publishing a prerelease do not upload a crate. The workflow excludes the initial 0.1.0 tags. Each new crate needs its own first upload and publisher configuration.
+`arca-rs` uses **Trunk-Based Development**, **Semantic Versioning 2.0.0**, **Conventional Commits**, and a **signed-tag release pipeline** ([`.github/workflows/release.yml`](../.github/workflows/release.yml)).
 
-## Package selection
+Pushing an SSH-signed annotated tag from a verified commit on `main` automatically:
 
-Use one signed tag and one release per package. The SDK uses `vX.Y.Z`. Siblings use their full crate name followed by `-vX.Y.Z`, for example `arca-rs-pdf-v0.1.1`. The CLI is local only. Review the allowlist in the workflow and the environment's permitted tag patterns before releasing a new member.
+1. Verifies the signed tag, signed commit, `main` lineage, manifest version, and passing **Rust SDK** and **Dependency security** runs on that exact commit.
+2. Builds portable `arca` CLI release binaries (`x86_64-unknown-linux-gnu`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`), generates `SHA256SUMS`, and attaches GitHub **SLSA Build Provenance** attestations (`actions/attest-build-provenance`) for root `vX.Y.Z` releases.
+3. Generates grouped release notes from [`cliff.toml`](../cliff.toml) and publishes the GitHub Release (automatically marking `-rc` / `-alpha` / `-beta` tags as prereleases).
+4. Publishes stable crates to crates.io via **Trusted Publishing (OIDC)** inside the protected `crates-io` environment (idempotently skipping versions already on crates.io and printing bootstrap instructions for brand-new crates that still require an initial manual publish).
 
-Start with `arca-rs-documents`, then publish any needed SDK update and the PDF renderer. Publish adapters against compatible registry versions of their dependencies. Release `arca-rs-postgres` before `arca-rs-sqlx` so SQLx can reuse its migration without enabling the default driver. A successful workspace package build can use the local registry created by Cargo. Repeat the individual dry run against crates.io after upstream versions are available. A new SDK version is required for changes to the published root.
+The companion [publication workflow](../.github/workflows/publish.yml) remains available if a stable GitHub Release is published manually from the GitHub UI without going through `release.yml`.
 
+## Package selection and order
 
-## Prepare a version
+Use one signed tag and one release per package. The root SDK (and `arca` CLI release assets) uses `vX.Y.Z`. Publishable workspace siblings use `<crate>-vX.Y.Z`, for example `arca-rs-pdf-v0.1.1`. Prereleases use `vX.Y.Z-rc.1` (or `<crate>-vX.Y.Z-rc.1`) and never publish to crates.io.
 
-1. Set the version in the selected package manifest, refresh its entry in [Cargo.lock](../Cargo.lock) and update both READMEs and the [changelog](../CHANGELOG.md). Keep the release notes clear about the scope of live verification.
-2. Follow the [contributor checks](../CONTRIBUTING.md). Check [third-party notices](third-party.md) and the distribution file list. Never put local ARCA records, credentials or raw responses in a package.
-3. Push signed commits to `main`. Wait for **Rust SDK** and **Dependency security** on that exact commit. From a clean checkout, run the following checks.
+Publish in topological dependency order:
+
+1. `arca-rs-documents`
+2. `arca-rs` and `arca-rs-pdf`
+3. `arca-rs-invoicing`, `arca-rs-registry`, `arca-rs-postgres`, `arca-rs-workflows`, `arca-rs-checks`
+4. `arca-rs-sqlx` (depends on `arca-rs-postgres`)
+
+## Prepare a release
+
+Use [`scripts/release.py`](../scripts/release.py) from a clean, up-to-date `main` checkout. It defaults to `--dry-run`.
 
 ```sh
-package=arca-rs
+# 1. Preview a root SDK release (updates Cargo.toml, Cargo.lock, CHANGELOG.md, CITATION.cff)
+python3 scripts/release.py 0.2.0
+
+# 2. Preview a single sibling crate release
+python3 scripts/release.py 0.1.1 --package arca-rs-pdf
+
+# 3. Preview a coordinated workspace version bump
+python3 scripts/release.py 0.2.0 --workspace
+
+# 4. Run contributor & packaging checks before executing
 cargo package --locked --workspace --exclude arca-rs-cli --all-features
-cargo package --locked --list -p "$package"
-cargo publish --locked --dry-run --registry crates-io -p "$package"
+cargo publish --locked --dry-run --registry crates-io -p arca-rs
+
+# 5. Execute locally (creates signed commit + signed annotated tag, does NOT push)
+python3 scripts/release.py 0.2.0 --execute
+
+# 6. Push main first, verify CI is green on that commit, then push the signed tag
+git push origin main
+# After Rust SDK and Dependency security succeed on main:
+git push origin v0.2.0
 ```
 
-4. Create an annotated, signed tag using the package convention above and its exact version. Verify it with the maintainer’s trusted signing key. Push just that tag and check its Actions runs. Prepare a GitHub Release draft against the existing tag. Do not move a published tag.
+If a commit on `main` already carries the target version, create only the signed tag with:
 
-## First upload only
+```sh
+python3 scripts/release.py 0.2.0 --tag-only --execute
+git push origin v0.2.0
+```
 
-The crate owner needs a [crates.io account with a verified email address](https://doc.rust-lang.org/cargo/reference/publishing.html). Use a short-lived token authorized to publish a new crate. Use the interactive Cargo prompt or an approved credential provider. Keep the token out of shell arguments, logs and version control.
+Never move or delete a published tag. Fix any release defect in a new patch version.
 
-Verify that the clean checkout is the signed initial release commit for the selected package, then do a final dry run. Only after approving the actual upload, run `cargo publish --locked --registry crates-io -p "$package"`. Confirm that the registry checksum matches the SHA-256 of the uploaded archive. Revoke the temporary token and remove any temporary local login. Publish the prepared GitHub Release after confirming the registry entry.
+## First upload of a new crate
 
-## Subsequent uploads
+crates.io Trusted Publishing (OIDC) only applies to crates that already exist in the registry. For the initial upload of any brand-new sibling crate:
 
-After the first upload of each package, add a [Trusted Publisher](https://crates.io/docs/trusted-publishing) in the crate’s settings. Match these values exactly.
+1. Create a short-lived crates.io token scoped to publish new crates. Keep it out of shell arguments, logs, and version control.
+2. Verify the clean, signed checkout and run `cargo publish --locked --dry-run --registry crates-io -p "$package"`.
+3. Run `cargo publish --locked --registry crates-io -p "$package"`, confirm the registry checksum, revoke the temporary token, and remove any temporary local login.
+4. Configure Trusted Publishing on crates.io before cutting the next version.
+
+## Subsequent uploads (Trusted Publishing)
+
+After a crate's initial upload, add a [Trusted Publisher](https://crates.io/docs/trusted-publishing) in its crates.io settings with these exact values:
 
 | Field | Value |
 | --- | --- |
 | Provider | GitHub Actions |
 | Repository owner | `yhibo` |
 | Repository | `arca-rs` |
-| Workflow filename | `publish.yml` |
+| Workflow filename | `release.yml` (and optionally `publish.yml` for manual UI releases) |
 | GitHub environment | `crates-io` |
 
-Restrict the GitHub environment to release tags and review its protection rules. No long-lived crates.io secret is needed. Publishing a stable GitHub Release requests an upload. The verification job checks the version, the signed annotated tag and signed commit, membership in the history of `main`, successful push workflows for that commit on `main`, and a fresh dry run. Only the upload job can request an OpenID Connect token. Both jobs check out the same commit.
+Restrict the `crates-io` GitHub environment to release tags (`v*`, `arca-rs-*-v*`) and review its protection rules. No long-lived `CARGO_REGISTRY_TOKEN` secret is required.
+
+## Verify downloaded CLI binaries
+
+Every `vX.Y.Z` GitHub Release includes `SHA256SUMS` and SLSA build provenance attestations:
+
+```sh
+sha256sum -c SHA256SUMS --ignore-missing
+gh attestation verify arca-v0.2.0-aarch64-apple-darwin.tar.gz --repo yhibo/arca-rs
+```
 
 ## After publication
 
-Check the version and downloads on [crates.io](https://crates.io/crates/arca-rs), the [docs.rs build](https://docs.rs/crate/arca-rs/latest/builds) and installation in a fresh project. A version cannot be overwritten. If a workflow fails after upload, check the registry before retrying. Correct a released package in a new patch version. Consider [yanking](https://doc.rust-lang.org/cargo/commands/cargo-yank.html) an affected version if new users should avoid it.
+Check the published version on [crates.io](https://crates.io/crates/arca-rs), verify the [docs.rs build](https://docs.rs/crate/arca-rs/latest/builds), and test installation in a fresh project. If an affected version should not be used by new consumers, run `cargo yank`.
 
 ## Keep the public guide in sync
 
-The [Pages workflow](../.github/workflows/pages.yml) publishes just the [static site](https://github.com/yhibo/arca-rs/tree/main/site) and the SDK logo. Before updating the advertised release, check both translations against the registry package, the [service matrix](services.md) and the versioned Rust API. Update the two code examples, service counts, structured data and [text index](https://github.com/yhibo/arca-rs/blob/main/site/llms.txt) together. Keep claims about sandbox checks separate from local test coverage.
-
-To move the guide, configure the new domain in GitHub Pages, update DNS, check HTTPS and rerun **Developer guide** on main. It obtains the canonical base URL from Pages at build time. Verify both languages and the sitemap on the new host, update the homepage in `Cargo.toml` and both README links, and check the repository’s website link. Preserve the old paths with permanent redirects, including `/en/` and `/sitemap.xml`.
+The [Pages workflow](../.github/workflows/pages.yml) publishes the [static site](https://github.com/yhibo/arca-rs/tree/main/site) and the SDK logo. Before updating the advertised release, check both translations against the registry package, the [service matrix](services.md), and the versioned Rust API. Update the code examples, service counts, structured data (`site/index.html`, `site/en/index.html`), and [text indexes](../llms.txt) together. Keep claims about live homologación checks separate from offline contract coverage.

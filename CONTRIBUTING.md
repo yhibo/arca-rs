@@ -122,6 +122,16 @@ The two GitHub Actions badges show the status of [Rust SDK](https://github.com/y
 
 The SDK is available under either the [MIT License](LICENSE-MIT) or the [Apache License, Version 2.0](LICENSE-APACHE), at the user’s option. Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in this project, as defined in the Apache License, Version 2.0, will be dual licensed under those terms without additional conditions.
 
+## Git workflow and commits
+
+`arca-rs` follows **Trunk-Based Development**:
+
+- Keep `main` always green and releasable.
+- Develop on short-lived branches (`feat/...`, `fix/...`, `docs/...`, `chore/...`) and merge via pull request.
+- Use [Conventional Commits](https://www.conventionalcommits.org/) for PR titles and commits (`feat:`, `fix:`, `perf:`, `security:`, `docs:`, `refactor:`, `test:`, `build:`, `ci:`, `chore:`). PR titles are validated automatically by [PR & workflow checks](.github/workflows/pr-checks.yml).
+- Sign all commits and release tags cryptographically. Do not add AI co-author trailers (`Co-Authored-By`).
+- Cut releases from `main` with [`scripts/release.py`](scripts/release.py) and follow the [release guide](docs/releasing.md).
+
 ## Submit a change
 
 Keep each commit focused. Check `git diff --cached` for unrelated files and sensitive content. Describe the behavior, applicable contract, commands run and remaining verification gaps in the pull request. Report security concerns privately to the maintainers with a synthetic reproduction.

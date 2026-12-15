@@ -1,0 +1,40 @@
+# arca-rs · Async Rust SDK & CLI for Argentina's ARCA (formerly AFIP)
+
+> `arca-rs` is an independent, memory-safe (`#![forbid(unsafe_code)]`) async Rust workspace and CLI for Argentina's ARCA (formerly AFIP) web services. It covers 805 typed operations across 65 services including WSAA authentication, WSFEv1 electronic invoicing, Padrón taxpayer lookups by CUIT, agriculture, customs, tax, and SETI payments. The default build uses pure RustCrypto + rustls with zero OpenSSL or C toolchain requirement, and defaults strictly to ARCA's `homologación` test environment unless the `production` feature and explicit runtime opt-in are enabled.
+
+- Website & Service Explorer: [https://arca.yhibo.dev/](https://arca.yhibo.dev/) ([English](https://arca.yhibo.dev/en/))
+- Crates.io: [https://crates.io/crates/arca-rs](https://crates.io/crates/arca-rs)
+- API Documentation: [https://docs.rs/arca-rs](https://docs.rs/arca-rs)
+- Source Repository: [https://github.com/yhibo/arca-rs](https://github.com/yhibo/arca-rs)
+
+## Documentation & Guides
+
+- [English README](https://github.com/yhibo/arca-rs/blob/main/README.md): installation, CLI quickstart, Rust SDK examples, and workspace overview.
+- [Spanish README (ES-AR)](https://github.com/yhibo/arca-rs/blob/main/README.es.md): guía principal en español argentino.
+- [Workspace architecture](https://github.com/yhibo/arca-rs/blob/main/docs/workspace.md): crate boundaries, dependency order, and feature matrix.
+- [Operation coverage matrix](https://github.com/yhibo/arca-rs/blob/main/docs/coverage.md): all 805 typed operations across 65 ARCA services.
+- [Service verification status](https://github.com/yhibo/arca-rs/blob/main/docs/services.md): offline contract tests vs live homologación evidence.
+- [Certificates & environments](https://github.com/yhibo/arca-rs/blob/main/docs/security.md): WSASS/Clave Fiscal enrollment, encrypted PKCS#8 keys, and homologación vs production isolation.
+- [Cryptographic providers & dependencies](https://github.com/yhibo/arca-rs/blob/main/docs/dependencies.md): default RustCrypto + rustls vs optional `aws-lc-rs` and `openssl`.
+- [Verification & quality gates](https://github.com/yhibo/arca-rs/blob/main/docs/verification.md): reproducible offline test commands and test evidence.
+- [Release process](https://github.com/yhibo/arca-rs/blob/main/docs/releasing.md): SemVer, signed tags, SLSA provenance, and crates.io Trusted Publishing.
+
+## Workspace Crates
+
+- [arca-rs](https://github.com/yhibo/arca-rs/blob/main/Cargo.toml): core async SDK (`invoicing` and `registry` features enabled by default; opt-in `agriculture`, `customs`, `tax`, `seti`, `documents`, `resilience`, `production`, `aws-lc-rs`, `openssl`).
+- [arca-rs-documents](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.md): offline invoice models and official ARCA verification QR payloads.
+- [arca-rs-invoicing](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.md): offline drafts, exact decimal tax totals, WSFEv1 batches, MTXCA, export, tourism, and MiPyME workflows.
+- [arca-rs-pdf](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/README.md): offline A4, 80 mm, and 58 mm thermal PDF receipts with embedded verification QR codes.
+- [arca-rs-registry](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-registry/README.md): typed taxpayer registry lookups and offline matching.
+- [arca-rs-checks](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.md): WSCDC voucher verification and reconciliation for CAE, CAEA, and CAI.
+- [arca-rs-postgres](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.md): shared PostgreSQL storage for encrypted WSAA tickets.
+- [arca-rs-sqlx](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-sqlx/README.md): SQLx PostgreSQL adapter for WSAA tickets (MSRV 1.94).
+- [arca-rs-workflows](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-workflows/README.md): sector recovery queries and local validation helpers.
+- [arca-rs-cli (`arca`)](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md): interactive and scriptable billing CLI, offline demo, loopback sandbox, and read-only MCP server.
+
+## Governance & Security
+
+- [Security policy](https://github.com/yhibo/arca-rs/blob/main/SECURITY.md): private vulnerability disclosure and supported versions.
+- [Contributing guide](https://github.com/yhibo/arca-rs/blob/main/CONTRIBUTING.md): Trunk-Based Development, Conventional Commits, and local checks.
+- [Changelog](https://github.com/yhibo/arca-rs/blob/main/CHANGELOG.md): Keep a Changelog release history.
+- [Site plain-text index](https://arca.yhibo.dev/llms.txt): deployed guide index for `arca.yhibo.dev`.
