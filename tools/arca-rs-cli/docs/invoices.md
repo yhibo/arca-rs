@@ -16,7 +16,7 @@ arca --profile Business invoice last 11
 arca --profile Business invoice create invoice.json
 ```
 
-Add `--encrypted` to `login` for an encrypted key. Prepare `invoice.json` with [your transaction details](#json-request). The samples in this guide use synthetic data for local practice. With `invoice new`, set the printed issuer name with `--issuer-name`. It defaults to the profile name.
+Add `--encrypted` to `login` for an encrypted key. Prepare `invoice.json` with [your transaction details](#json-request). The samples in this guide use synthetic data for local practice. With `invoice new`, set the printed issuer name with `--issuer-name`. It defaults to the configured issuer name, falling back to the profile alias.
 
 **Before issuing**, review the profile, CUIT, point, date, number, recipient, description and amounts. Confirm that the voucher type and regime apply to this transaction. To issue, replace `ID` and `TOKEN` with `id` and `confirmation` from that preview.
 
@@ -56,6 +56,23 @@ arca invoice pdf 0001-00000001 --paper a4 --output invoice.pdf
 
 The first `create` validates the file. The second saves a simulation. The printed draft omits the CAE and QR. The paper choices also include `58` and `80` in millimeters. If you have already used the profile, run `arca invoice last 11` and choose the next available number. Use the ID returned by the command. The usual format is `POINT-NUMBER`. For a different type use `TYPE-POINT-NUMBER`.
 
+## Print details
+
+Stay in the demo profile and choose new filenames to prepare a sale without submitting it. This example saves the issuer preferences, creates a draft and previews it on 80 mm paper.
+
+```sh
+arca profiles print example > impresion.json
+arca profiles print set impresion.json
+arca --json profiles print show
+arca invoice new --template Muestra --customer "Cliente de prueba" --save-draft pedido.json
+arca invoice create pedido.json --preview-pdf vista.pdf --paper 80
+```
+
+- `profiles print set FILE` replaces the profile settings. Use `profiles print set -` for standard input. The JSON limit is 8 KiB. Use `issuer_name` for the printed issuer name, `paper` for the paper size (`"a4"` by default, `"58"` or `"80"`) and `details` for the print fields shown below, except `customer_address`. Set the customer's address on the contact or transaction.
+- `profiles print show` displays the current settings. `profiles print clear --confirm` removes defaults for future drafts. In the console, press `G` then `P` to edit the active profile. Use `--customer-address`, `--payment-terms` and `--note` with `invoice new` or its shortcuts to customize one sale.
+- Choose **one output** at the end of `invoice new`, a shortcut or `invoice create`. `--save-draft FILE` saves only the JSON request to reopen with `invoice create`. Check the issuer and profile before reopening it. `--preview-pdf FILE` creates a draft without a CAE or QR. Append `--paper a4`, `--paper 58` or `--paper 80` after the PDF path to change the size. Both outputs work offline, including in a production profile. For `invoice new` outside sandbox, supply the series number with `--number` before choosing the output. They reject confirmation options and leave numbering and journal entries unchanged. In the console review screen, save with `J` or `P`.
+- On a saved invoice or receipt matching the profile class, `R` starts a new sale with up to 100 lines. Check the new date, number and current terms. For another copy of the original, use `P` on its detail screen or `invoice pdf ID --output copia.pdf`. Reprints use the saved transaction details even if the contact or issuer settings change. You can select a different paper size.
+
 ## JSON request
 
 Unknown fields are rejected. Use JSON integers for codes, quantities, document numbers and sequence numbers. Dates are `YYYYMMDD` strings. Monetary values are exact decimal strings with a decimal point and up to two fractional digits. Keep private data out of shell history. The CLI also accepts standard input through `arca invoice create -`. For submission with an encrypted key, use a JSON file because the passphrase requires standard input.
@@ -72,6 +89,15 @@ Unknown fields are rejected. Use JSON integers for codes, quantities, document n
   "document_number": 12345678,
   "vat_status": 5,
   "concept": 1,
+  "print": {
+    "issuer_address": "Calle de prueba 123",
+    "issuer_vat": "Responsable inscripto",
+    "gross_income": "Ejemplo-42",
+    "activity_start": "20240101",
+    "customer_address": "Local de prueba 4",
+    "payment_terms": "Transferencia",
+    "note": "Retiro en el local"
+  },
   "lines": [
     {"description": "Sample product", "quantity": 2, "unit_price": "100.00", "vat": "21"}
   ]
@@ -79,6 +105,19 @@ Unknown fields are rejected. Use JSON integers for codes, quantities, document n
 ```
 
 The B example yields a net of 200.00, VAT of 42.00 and a total of 242.00 pesos. The issuer comes from the profile. The file supplies the printed name. The point must match the profile and fall between 1 and 99,998. Voucher numbers range from 1 to 99,999,999 per series.
+
+Use `print` for local print details. The object and each field are optional. Omit the object to inherit profile `details` when `issuer_name` matches the configured name exactly. Supplying `print` replaces the entire set. Use `"print": {}` to omit all defaults. When reopening a file that omits `print`, review any inherited values. Editing print details requires a fresh production confirmation and does not by itself qualify as a fiscal correction.
+
+| `print` field | UTF-8 byte limit or format |
+| --- | --- |
+| `issuer_address`, `customer_address`, `note` | 200 each |
+| `issuer_vat`, `payment_terms` | 120 each |
+| `gross_income` | 64 for gross income tax registration text |
+| `activity_start` | `YYYYMMDD`, on or before the issue date |
+
+For E vouchers, supply the customer's address and payment only in `export.address` and `export.payment`. The CLI skips the profile's payment terms for exports. Keep preferences, contacts, JSON files, PDFs and backups in a private directory outside Git. These files contain plain text data.
+
+### Domestic voucher types
 
 | Class | Invoice | Debit note | Credit note | Receipt | FCE |
 | --- | --- | --- | --- | --- | --- |
@@ -102,6 +141,8 @@ The implemented exception covers dates from July 1, 2026 and whole transactions 
 ## Foreign currency in WSFE
 
 `arca invoice example B-foreign` creates a B invoice with this top-level object.
+
+To use the keyboard, press `F` and choose an identified recipient. Set the currency on the recipient form and press `F5`. The exchange rate accepts a decimal point or comma. Enter additional closure dates as comma-separated `YYYYMMDD` values. Repeating a voucher or preparing a linked note keeps its currency and requires a new rate and calendar review.
 
 ```json
 {
@@ -207,10 +248,34 @@ Generate a complete request using `arca invoice example 21` or `arca invoice exa
 
 The CLI retrieves the original authorization from WSFE and the account from WSFEcred. Both must agree on invoice type, number, buyer, CAE and amount. The SDK accepts a first adjustment on a modifiable account within the acceptance window and limits credit to the invoice total. Setting `annulment` to `true` requires a full credit note for an FCE rejected in the registry. That invoice already has a CAE. The separate `--correct-rejected` flow applies to an explicitly rejected CAE request. MiPyME service notes, subsequent adjustments and account status changes are outside this workflow. Reconciliation compares the note's WSFE detail including its annulment flag.
 
+## Online and offline queries
+
+`invoice lookup ID` shows a summary. `invoice recent [TYPE [LIMIT]]` lists the latest vouchers in a series, newest first. The defaults are the profile's invoice class and up to five vouchers. Choose a limit from 1 to 50.
+
+This example requires a linked homologation profile. For `lookup`, use the type, point and number of a row from the first query. Skip the last command if no vouchers were returned. For an encrypted key, supply the passphrase on standard input for the online query.
+
+```sh
+arca --json --profile Practice invoice recent 11 5 --refresh
+arca --json --profile Practice invoice recent 11 5 --offline
+arca --json --profile Practice invoice lookup 011-0001-00000001 --offline
+```
+
+| Mode | `lookup` | `recent` |
+| --- | --- | --- |
+| Default | Uses a fresh cached summary when available, otherwise reads from ARCA. | Reads the latest number from ARCA and fetches only missing or expired summaries. |
+| `--refresh` | Fetches the summary from ARCA. | Reads the latest number and all requested summaries from ARCA. |
+| `--offline` | Reads the cache without opening keys or connecting to ARCA. | Requires the last number from a prior `recent` query and all requested rows in the cache. |
+
+Choose at most one trailing option. Missing offline data results in an error. When a remote read fails the CLI never returns a partial list or substitutes an older result. In sandbox both commands always use the simulation history.
+
+A reading expires **24 hours after the original query**. Cache hits leave the timestamp unchanged. Expired data may remain on disk. In `--json` check each row's `source` and `queried_at`. In `recent` the top-level fields describe the series number. `cached_count` and `fetched_count` report reused and newly fetched rows. `cache_saved: false` means the query succeeded but the local copy could not be saved.
+
+`ARCA_HOME/queries/` holds up to 200 summaries and 256 KiB per profile, scoped by environment, issuer, point, class and alias. It stores service, type, point, number, date, total, currency, status and timestamps in plain text. Names, recipient document numbers and CAE codes are excluded. `arca backup` excludes the cache. Cached results cannot authorize issuance, select the next number or settle an uncertain submission.
+
 ## Queries, recovery and PDF
 
 - `invoice last TYPE` reads the last authorized number. **It does not reserve the next one.** An exhausted series returns `null` for `next`. Coordinate with any other systems that issue on that series.
-- `invoice get ID` and `invoice list` read local history. `invoice lookup ID` returns a remote summary. `invoice recent 11 5` reads the latest five C invoices, newest first. The limit is 1 to 50. Connected profiles request the last number and then one lookup per voucher. Sandbox reads local history. These queries cannot settle an uncertain submission.
+- `invoice get ID` and `invoice list` read the profile journal. Use `invoice lookup ID --refresh` for a [fresh summary](#online-and-offline-queries). Use `invoice reconcile ID` to resolve uncertain submissions.
 - `invoice batch FILE` validates an array of 1 to 100 JSON requests with consecutive numbers by type. In sandbox save it with `--confirm`. In production review every row and use `invoice batch FILE --submit --confirm ID --approve TOKEN` with the batch ID and confirmation. Omit `--approve TOKEN` for homologation. WSFEX request IDs must be consecutive across E types. Submission runs sequentially with a journal record for each voucher. An interruption leaves earlier approvals intact. Check each result and reconcile pending items before continuing.
 
 Before submission the CLI verifies the next number and the previous voucher date when available. A failed read blocks submission. A pending attempt is recorded before requesting authorization. Each attempt submits at most once.

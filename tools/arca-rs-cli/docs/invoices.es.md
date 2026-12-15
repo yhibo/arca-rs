@@ -16,7 +16,7 @@ arca --profile Negocio invoice last 11
 arca --profile Negocio invoice create factura.json
 ```
 
-Agregá `--encrypted` a `login` para una clave cifrada. Prepará `factura.json` con [los datos de la operación](#solicitud-json). Los ejemplos de esta guía contienen datos ficticios para el simulador. Quien usa `invoice new` puede indicar la razón social con `--issuer-name`. Si se omite, se imprime el nombre del perfil.
+Agregá `--encrypted` a `login` para una clave cifrada. Prepará `factura.json` con [los datos de la operación](#solicitud-json). Los ejemplos de esta guía contienen datos ficticios para el simulador. Quien usa `invoice new` puede indicar la razón social con `--issuer-name`. Si se omite, se usa la razón social configurada para impresión o, en su ausencia, el alias del perfil.
 
 **Antes de emitir**, revisá el perfil, la CUIT, el punto, la fecha, la numeración, el receptor, la descripción y los importes. Verificá que el tipo y régimen correspondan a tu operación. Si decidís emitir, reemplazá `ID` y `TOKEN` por `id` y `confirmation` de esa vista previa.
 
@@ -56,6 +56,23 @@ arca invoice pdf 0001-00000001 --paper a4 --output factura.pdf
 
 La primera llamada a `create` valida. La segunda guarda una simulación. El borrador impreso no lleva CAE ni QR. También se admite papel `58` y `80` en milímetros. Si ya usaste el perfil, consultá `arca invoice last 11` y elegí un número libre que siga la serie. Usá el ID que devuelve el comando. El formato habitual es `PUNTO-NÚMERO`. Para otro tipo, `TIPO-PUNTO-NÚMERO`.
 
+## Datos de impresión
+
+Para preparar la próxima venta sin emitir, seguí en el perfil de práctica y usá archivos nuevos. El siguiente ejemplo guarda las preferencias del emisor, crea un borrador y genera una vista previa en 80 mm.
+
+```sh
+arca profiles print example > impresion.json
+arca profiles print set impresion.json
+arca --json profiles print show
+arca invoice new --template Muestra --customer "Cliente de prueba" --save-draft pedido.json
+arca invoice create pedido.json --preview-pdf vista.pdf --paper 80
+```
+
+- `profiles print set ARCHIVO` reemplaza la configuración del perfil. También acepta `profiles print set -` por entrada estándar. El JSON admite hasta 8 KiB. Usá `issuer_name` para la razón social, `paper` para el papel (`"a4"` por defecto, `"58"` o `"80"`) y `details` para los campos de impresión del ejemplo de abajo, salvo `customer_address`. El domicilio del receptor va en la agenda o en la operación.
+- `profiles print show` muestra los datos vigentes. `profiles print clear --confirm` borra las preferencias para futuros borradores. En la consola, `G` y luego `P` edita el perfil activo. `invoice new` y sus atajos permiten ajustar `--customer-address`, `--payment-terms` y `--note` para una venta.
+- Al final de `invoice new`, un atajo o `invoice create` elegí **una sola salida**. `--save-draft ARCHIVO` guarda solo la solicitud JSON para abrirla con `invoice create`. Revisá el perfil y el emisor al volver a abrirla. `--preview-pdf ARCHIVO` genera un borrador sin CAE ni QR. Podés agregar `--paper a4`, `--paper 58` o `--paper 80` después de la ruta del PDF. Ambas salidas funcionan sin conexión, incluso en un perfil de producción. En `invoice new` fuera de sandbox, indicá el número de la serie con `--number` antes de elegir la salida. No admiten opciones de confirmación, no reservan un número ni modifican el historial. La vista previa en consola permite guardar con `J` o `P`.
+- `R` en el detalle de una factura o recibo de la clase del perfil prepara una venta nueva con hasta 100 conceptos. Revisá la fecha, numeración y condiciones actuales. Para otra copia del mismo comprobante, usá `P` en el detalle o `invoice pdf ID --output copia.pdf`. La reimpresión toma los datos guardados con la operación aunque después cambies la agenda o el emisor. El papel se puede volver a elegir.
+
 ## Solicitud JSON
 
 Se rechazan campos desconocidos. Usá números enteros JSON para códigos, cantidades, documentos y numeración. Las fechas son cadenas `AAAAMMDD`. Los importes son cadenas decimales exactas con punto y hasta dos decimales. Evitá guardar datos en el historial de la terminal. Podés leer la entrada con `arca invoice create -`. Al enviar con una clave cifrada, usá un archivo JSON porque la contraseña requiere la entrada estándar.
@@ -72,6 +89,15 @@ Se rechazan campos desconocidos. Usá números enteros JSON para códigos, canti
   "document_number": 12345678,
   "vat_status": 5,
   "concept": 1,
+  "print": {
+    "issuer_address": "Calle de prueba 123",
+    "issuer_vat": "Responsable inscripto",
+    "gross_income": "Ejemplo-42",
+    "activity_start": "20240101",
+    "customer_address": "Local de prueba 4",
+    "payment_terms": "Transferencia",
+    "note": "Retiro en el local"
+  },
   "lines": [
     {"description": "Artículo de muestra", "quantity": 2, "unit_price": "100.00", "vat": "21"}
   ]
@@ -79,6 +105,19 @@ Se rechazan campos desconocidos. Usá números enteros JSON para códigos, canti
 ```
 
 El ejemplo B da 200,00 netos, 42,00 de IVA y 242,00 pesos en total. El emisor se toma del perfil. El nombre impreso lo aporta el archivo. El punto debe coincidir con el perfil y estar entre 1 y 99.998. Los números van de 1 a 99.999.999 por serie.
+
+Usá `print` para los datos de impresión local. Tanto el objeto como cada campo son opcionales. Si omitís el objeto y `issuer_name` coincide exactamente con la razón social configurada, la CLI copia `details` del perfil. Si incluís `print`, el objeto reemplaza todas las preferencias. Usá `"print": {}` para omitirlas. Al volver a abrir un archivo que no incluya `print`, revisá los valores heredados. Un cambio en los datos impresos requiere revisar nuevamente la confirmación de producción y por sí solo no corrige un rechazo fiscal.
+
+| Campo de `print` | Límite en bytes UTF-8 o formato |
+| --- | --- |
+| `issuer_address`, `customer_address`, `note` | 200 cada uno |
+| `issuer_vat`, `payment_terms` | 120 cada uno |
+| `gross_income` | 64 para el texto de Ingresos Brutos |
+| `activity_start` | `AAAAMMDD`, hasta la fecha de emisión inclusive |
+
+En comprobantes E usá solo `export.address` y `export.payment` para el domicilio del cliente y el pago. La CLI omite la condición de venta del perfil en este caso. Guardá las preferencias, la agenda, los JSON, los PDF y sus respaldos fuera de Git en un directorio privado. Los archivos contienen datos en claro.
+
+### Tipos de comprobante nacionales
 
 | Clase | Factura | Débito | Crédito | Recibo | FCE |
 | --- | --- | --- | --- | --- | --- |
@@ -102,6 +141,8 @@ La excepción implementada cubre fechas desde el 1 de julio de 2026 y operacione
 ## Moneda extranjera en WSFE
 
 `arca invoice example B-foreign` genera una factura B con este bloque en la raíz de la solicitud.
+
+Para cargarlo con el teclado, usá `F` y elegí un receptor identificado. Indicá la moneda en el formulario del receptor y avanzá con `F5`. El paso de cotización acepta coma o punto decimal. Cargá los cierres adicionales como fechas `AAAAMMDD` separadas por comas. Al repetir o asociar un comprobante, la consola conserva la moneda, pide la cotización y vuelve a solicitar la revisión del calendario.
 
 ```json
 {
@@ -207,10 +248,34 @@ Generá un JSON completo con `arca invoice example 21` o `arca invoice example 2
 
 La CLI consulta la autorización original en WSFE y la cuenta en WSFEcred. Ambas deben coincidir en tipo, numeración, comprador, CAE e importe. El SDK admite el primer ajuste sobre una cuenta modificable dentro de la ventana de aceptación y limita el crédito al importe de la factura. `annulment` en `true` exige una nota de crédito por el importe total de una FCE rechazada en el registro. Esa factura ya tiene un CAE. El rechazo de una solicitud de CAE se trata por separado con `--correct-rejected`. Las notas de servicios MiPyME, los ajustes sucesivos y los cambios de estado de cuenta quedan fuera de este flujo. La conciliación consulta el detalle WSFE de la nota y contrasta también la opción de anulación.
 
+## Consultas con y sin conexión
+
+`invoice lookup ID` muestra un resumen. `invoice recent [TIPO [LÍMITE]]` devuelve los últimos de la serie, del más reciente al más antiguo. Si omitís los parámetros, usa la clase del perfil y hasta cinco comprobantes. Podés pedir entre 1 y 50.
+
+Este ejemplo requiere un perfil de homologación vinculado. En `lookup` usá el tipo, punto y número de una fila de la primera consulta. Si no hay comprobantes, omití el último comando. Si la clave está cifrada, pasá la contraseña por entrada estándar para la consulta en línea.
+
+```sh
+arca --json --profile Pruebas invoice recent 11 5 --refresh
+arca --json --profile Pruebas invoice recent 11 5 --offline
+arca --json --profile Pruebas invoice lookup 011-0001-00000001 --offline
+```
+
+| Modo | `lookup` | `recent` |
+| --- | --- | --- |
+| Predeterminado | Usa el resumen vigente si está guardado. Si falta, consulta ARCA. | Lee el último número en ARCA y consulta solo los resúmenes faltantes o vencidos. |
+| `--refresh` | Actualiza el resumen desde ARCA. | Consulta la numeración y todos los resúmenes solicitados en ARCA. |
+| `--offline` | Lee solo la caché sin abrir claves ni conectarse. | Requiere el último número de una consulta `recent` anterior y todas las filas solicitadas en caché. |
+
+Elegí como máximo una opción al final. Si falta evidencia en modo local, la CLI devuelve un error. Si falla una lectura remota, no devuelve una lista parcial ni la sustituye con datos anteriores. En sandbox ambos comandos usan siempre el historial de simulaciones.
+
+Cada lectura vence **24 horas después de la consulta original**. Leer la caché no renueva el plazo. Los datos vencidos pueden permanecer en disco. En `--json` revisá `source` y `queried_at` en cada fila. En `recent` los campos generales se refieren a la numeración. `cached_count` y `fetched_count` indican cuántas filas se reutilizaron y cuántas se leyeron en línea. `cache_saved: false` indica que la respuesta llegó pero no se pudo guardar.
+
+`ARCA_HOME/queries/` conserva hasta 200 resúmenes y 256 KiB por perfil, separados por ambiente, emisor, punto, clase y alias. Guarda en claro servicio, tipo, punto, número, fecha, total, moneda, estado y marcas de tiempo, sin nombres, documentos del receptor ni CAE. No forma parte de `arca backup`. La caché no autoriza una emisión, define el siguiente número ni resuelve un envío incierto.
+
 ## Consultas, conciliación y PDF
 
 - `invoice last TIPO` consulta el último autorizado. **No reserva el siguiente número**. Si se agotó la serie, `next` vale `null`. Coordiná cualquier otro sistema emisor que use esa serie.
-- `invoice get ID` e `invoice list` consultan el historial local. `invoice lookup ID` devuelve un resumen remoto. `invoice recent 11 5` busca los cinco últimos de la serie C, del más reciente al más antiguo. Acepta de 1 a 50. Con un perfil conectado hace una consulta del último número y otra por comprobante. En sandbox usa el historial local. Estas lecturas no resuelven un envío incierto.
+- `invoice get ID` e `invoice list` leen el historial del perfil. Si necesitás una [consulta actualizada](#consultas-con-y-sin-conexión), usá `invoice lookup ID --refresh`. Para resolver un envío incierto usá `invoice reconcile ID`.
 - `invoice batch ARCHIVO` valida un arreglo JSON de 1 a 100 solicitudes consecutivas por tipo. En sandbox se guarda con `--confirm`. En producción, revisá todas las filas y usá `invoice batch ARCHIVO --submit --confirm ID --approve TOKEN` con la identificación y confirmación del lote. En homologación omití `--approve TOKEN`. Los identificadores de WSFEX deben ser consecutivos aunque cambie el tipo E. El envío es secuencial, con un registro por comprobante. Si se interrumpe, los anteriores conservan sus autorizaciones. Verificá cada resultado y conciliá cualquier pendiente antes de continuar.
 
 Antes del envío se verifican el siguiente número y la fecha del anterior, si existe. Una lectura fallida bloquea el envío. La CLI registra el intento pendiente antes de pedir autorización. Cada intento se envía como máximo una vez.

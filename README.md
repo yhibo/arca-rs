@@ -49,6 +49,8 @@ arca invoice new --template Muestra --customer "Cliente de prueba"
 
 The total should be **100.00 PES**, with `state` set to `draft` and `submitted` set to `false`. The demo selects the local `Taller Demo` profile. The draft leaves its number available. Run `arca` to open the Spanish-language assistant, press `F` to start an invoice or `F1` for help. The [CLI guide](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md) walks through saving a simulation, printing a draft PDF and testing your app against the local HTTP server. Demo vouchers have no fiscal validity.
 
+To preview the result on paper, run `arca fc --template Muestra --customer "Cliente de prueba" --preview-pdf vista.pdf` in a private directory. This saves a local draft without registering the sale. In the assistant, press `G` then `P` to configure the active profile’s print settings. Press `H` in the address book for customer history.
+
 ### Add the SDK to your application
 
 Install [arca-rs from crates.io](https://crates.io/crates/arca-rs) in your Cargo project. Use `arca-rs` in Cargo and `arca_rs` in Rust imports. The examples use Tokio.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Store print preferences per issuer profile, keep each voucher’s commercial details and export reviewed drafts as JSON or a marked PDF. Separate contact aliases from printed names, search the address book and inspect confirmed customer history.
+- Add profile-scoped offline reads and explicit refresh to voucher queries. Request a new exchange rate when repeating a foreign currency voucher in the assistant.
+
 - Make RustCrypto and rustls the default for signing and HTTPS. Use bundled trust roots and select an explicit client provider without changing global state. New features `aws-lc-rs` and `openssl` opt into native providers. OpenSSL takes precedence when both features are enabled. See [migration notes](docs/dependencies.md#choosing-a-cryptographic-provider) before changing the TLS or key-file configuration.
 - Support encrypted PKCS#8 PEM keys with PBES2. Convert legacy encrypted RSA PEM files before upgrading. Preserve encrypted WSAA store compatibility and expose the validated leaf digest through `Credentials::certificate_sha256`.
 - Add `Client::authenticate` for ticket acquisition without invoking a business operation.

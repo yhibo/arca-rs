@@ -49,6 +49,8 @@ arca invoice new --template Muestra --customer "Cliente de prueba"
 
 El total debería ser **100.00 PES**. Verificá que `state` sea `draft` y `submitted` sea `false`. La demo selecciona el perfil local `Taller Demo`. El borrador deja libre el número. Ejecutá `arca` para abrir el asistente en castellano, presioná `F` para facturar o `F1` para ver la ayuda. La [guía de la CLI](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md) te muestra cómo guardar una simulación, imprimir un PDF de borrador y probar tu aplicación contra el servidor HTTP local. Los comprobantes de la demo no tienen validez fiscal.
 
+Para ver el resultado en papel, usá `arca fc --template Muestra --customer "Cliente de prueba" --preview-pdf vista.pdf` en una carpeta privada. Genera un borrador local sin registrar la operación. En el asistente, `G` y luego `P` configuran los datos de impresión del perfil activo. En la agenda, `H` consulta el historial del cliente.
+
 ### Agregá el SDK a tu aplicación
 
 Instalá [arca-rs desde crates.io](https://crates.io/crates/arca-rs) en tu proyecto de Cargo. Usá `arca-rs` en Cargo y `arca_rs` para importar la biblioteca en Rust. Los ejemplos usan Tokio.

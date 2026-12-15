@@ -7,6 +7,7 @@ Use a production profile for each issuer and point of sale. Review invoices, req
 | Goal | Start here | Where the data lives |
 |---|---|---|
 | Set up production | [Getting started](#production) or `arca guide` | ARCA and local journal |
+| Review a sale before issuing | [Customer, print settings and draft](#print-settings-and-drafts) | Profile and private local files |
 | Practice with the keyboard | `arca init --demo` then `arca` | Persistent local profile |
 | Integrate an application | [HTTP simulator](#http-simulator) | Process memory |
 | Explore the SDK from an assistant | [MCP](#mcp) | No profile access |
@@ -52,7 +53,7 @@ arca --profile Negocio invoice create factura.json
 |---|---|
 | Check the issuer | `readiness` checks WSAA, active point of sale, activities and numbering. Investigate `ready: false`. It does not reserve numbers. |
 | WSFE 602 | `points list` and `activities list` return `status: no_results`, `code: 602` and `rows: []` when WSFE [finds no records](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf#page=21). Review the issuer, environment and Web Services registration. A test result cannot establish the production registration. |
-| History and tables | `invoice recent 11 5` looks up up to five class C invoices, with a maximum of 50 per series. See `tables currencies` and `help tables` for available catalogs. |
+| History and tables | `invoice recent 11 5` looks up the latest five C invoices. Append `--offline` or `--refresh` to [use the cache or refresh the results](docs/invoices.md#online-and-offline-queries). See `tables currencies` and `help tables` for available catalogs. |
 | Registration and FCE | `taxpayer lookup self` reports VAT evidence for review. `fce threshold CUIT AAAAMMDD` retrieves the dated credit invoice threshold. Avoid identifiers in shared shell history. |
 | Verification | `verify ARCHIVO_QR` or `verify --manual datos.json` to check CAI, CAE or CAEA in pesos. Run `help verify` for the fields. |
 | Monotributo | `monotributo categories` and `monotributo simulate -` compare local inputs with a [dated table](docs/monotributo.md). `monotributo current` checks the issuer’s registration. |
@@ -86,6 +87,38 @@ The generator always proposes number 1. Running `init --demo` again selects the 
 
 Confirming the same simulated request again returns the existing entry with `reused: true` and `submitted: false`. Changing its contents while keeping the same ID produces an error.
 
+### Print settings and drafts
+
+Stay in the demo profile. Save the printed issuer name and your usual paper size. Then prepare a sale and preview it on 58 mm paper.
+
+```sh
+arca profiles print example > impresion.json
+arca profiles print set impresion.json
+arca --json profiles print show
+arca fc --template Muestra --customer "Cliente de prueba" --save-draft venta.json
+arca invoice create venta.json --preview-pdf vista.pdf --paper 58
+```
+
+Reopen `venta.json` with `arca invoice create venta.json` or press `J` from the console home screen. `vista.pdf` is marked as a draft without a CAE or QR. Each option creates a new file. Saving a draft leaves the journal and numbering unchanged and sends nothing to ARCA. Use either option with `invoice new` or `invoice create` separately from confirmation.
+
+To load preferences from standard input, use `arca profiles print set - < impresion.json`. `arca profiles print clear --confirm` removes preferences for the selected profile. Saved vouchers retain their data. Review [print fields and limits](docs/invoices.md#print-details) before entering business information.
+
+### Contacts and history
+
+With `Taller Demo` active, add a fictional customer, find them by document number and save a local simulation.
+
+```sh
+arca contacts add Sur 87654321 5 --name "Almacén Sur" --address "Calle de prueba 12" --email caja@example.invalid
+arca contacts search 87.654.321
+arca contacts update Sur 87654321 5 --clear-email
+arca fc --customer Sur --template Muestra --payment-terms Contado --note "Retiro en local" --confirm
+arca contacts history Sur
+```
+
+Each profile has its own contacts. Use the alias to select a customer in the terminal. The voucher shows `--name` when set and otherwise the alias. The email stays in the address book. `search` matches an alias, name, address, email or part of a document number. Supply the alias, document and VAT status again when editing. `update` preserves omitted optional fields. Use `--clear-name`, `--clear-address` or `--clear-email` to remove them.
+
+To add a recipient from a saved voucher, use `arca contacts from-invoice ALIAS ID` with a new alias. It copies the name, document, VAT status and address if available. A DNI or CUIT can only appear once per profile. `history` tracks document type and number even if the name changes. Both operations require an identified recipient and a saved simulation or a locally verifiable authorization. In the history, `omitted` counts matching entries without sufficient confirmation.
+
 ## Interactive assistant
 
 Open `arca` or `arca ui` in a terminal. Choose `N` for production, `H` for the tutorial or `D` for offline practice. With an active profile use `L` for queries, `J` to review a JSON file and `M` for monotributo.
@@ -94,8 +127,9 @@ Open `arca` or `arca ui` in a terminal. Choose `N` for production, `H` for the t
 |---|---|
 | Home | `F` invoice, `C` vouchers, `A` contacts, `P` templates, `E` export, `V` activity, `S` services, `G` settings |
 | Form | `Tab` and `Shift+Tab` move between fields. `F2` opens contacts when entering a recipient and `F3` picks a template when adding a line. `F5` validates. |
-| Review | Check the customer, items and total. In sandbox, `S` saves a simulation. For ARCA, `E` opens manual confirmation. |
-| Lists | `/` filters and `Enter` opens a row. From the detail view you can generate a PDF or prepare a note. |
+| Profile and contacts | Press `G` then `P` to edit print settings for the **active profile**. In `A` select a contact and press `H` for their history. |
+| Review | Check the customer, items and total. `J` saves the JSON and `P` previews the PDF. Neither submits the voucher. In sandbox, `S` saves a simulation. For ARCA, `E` opens manual confirmation. |
+| Lists | `/` filters and `Enter` opens a row. On a saved voucher, `P` reprints it and `R` starts a new draft from a supported invoice or receipt. |
 | Help and exit | `F1` shows the guide, `Esc` goes back and `Ctrl+C` exits. |
 
 For line-by-line navigation use `ARCA_CONSOLE=plain arca` and enter `:ayuda`. Use `NO_COLOR=1 arca` to disable color. When input or output is redirected, `arca` without arguments prints help.
@@ -125,13 +159,15 @@ arca export csv historial.csv
 arca export json historial.json
 ```
 
-- `contacts` takes a name, CUIT or DNI and a VAT status code. `0 5` means an unidentified final consumer and is limited to class C product invoices. `templates` takes a name, description and amount. Both support `list`, `get NAME`, `update` with the same arguments as `add` and `remove NAME --confirm`. Removing an entry preserves existing vouchers.
+- `contacts` takes an alias, CUIT or DNI and a VAT status code. `0 5` means an unidentified final consumer and is limited to class C product invoices. `templates` takes a name, description and amount. Both support `list`, `get NAME`, `update` with the same arguments as `add` and `remove NAME --confirm`. Removing an entry preserves existing vouchers.
 - For a single line use `arca invoice new --description Muestra --amount 100.00`. Classes A and B require `--customer` or `--name`, `--document-type`, `--document` and `--vat-status`. You can supply `--date YYYYMMDD`, `--number N` and `--vat 21` where applicable. In sandbox, append `--confirm` to save.
 - For multiple lines, notes, receipts, MiPyME credit invoices or service exports, see the [JSON schema and limits by type](docs/invoices.md). `arca invoice example` generates `A`, `B`, `C`, `E` or `FCE` examples. Supply amounts as decimal strings such as `"100.00"`. `invoice create` accepts a file of up to 1 MiB or `-` for standard input.
 - To generate a debit or credit note, use its numeric code, for example `arca invoice example 21`. Debit/credit pairs are 20/21 for E and 202/203, 207/208 or 212/213 for MiPyME classes A, B or C. Consult the [voucher guide](docs/invoices.md) for original document references and limits by regime.
 - `arca invoice batch lote.json` validates a JSON array of 1 to 100 vouchers, up to 8 MiB, numbered consecutively per type. In sandbox, `--confirm` saves locally. For ARCA review [sequential submission and recovery](docs/invoices.md#queries-recovery-and-pdf). `export` saves profile summaries. For a full voucher, read the `invoice` field of `arca --json invoice get ID`.
 
 The shortcuts `fa fb fc`, `ra rb rc`, `nca ncb ncc` and `nda ndb ndc` select invoices, receipts, credit notes and debit notes by class. They use the `invoice new` review. For services use `--service-start`, `--service-end` and `--due` in YYYYMMDD. For a simple adjustment add `--original ID --original-date YYYYMMDD`. See `invoice example B-foreign`, `invoice example E-goods` and `invoice example E-other` for foreign currency and export examples.
+
+In the assistant, an identified recipient lets you choose a currency other than `PES`. Enter the ARCA code, the peso exchange rate per unit and the payment currency. Check the exchange market closures before proceeding. Repeating a foreign currency voucher or creating a linked note keeps the original currency and asks for a new rate. Enter line prices in the selected currency.
 
 ## HTTP simulator
 
@@ -213,7 +249,7 @@ Only when you intend to transmit, use `leer-secreto | arca --profile Pruebas inv
 | `rejected` | Review the explicit rejection. Read the codes with `invoice get ID` before preparing a correction. |
 | `pending` or `conflict` | Run `leer-secreto \| arca --profile Pruebas invoice reconcile ID`. The lookup compares the response against the local record. An empty result leaves the case unresolved. |
 
-`invoice get ID` reads local history. `invoice lookup ID` queries ARCA without changing the record. `invoice reconcile ID` updates the record without resubmitting. A pending or conflicting operation blocks further submissions of the same type in that profile. For exports, this blocks E submissions across all points of sale in the workspace for the same issuer and environment.
+`invoice get ID` reads local history. `invoice lookup ID` returns a summary that may come from the cache. `invoice lookup ID --refresh` forces a read from ARCA without changing the journal. `invoice reconcile ID` updates the record without resubmitting. A pending or conflicting operation blocks further submissions of the same type in that profile. For exports, this blocks E submissions across all points of sale in the workspace for the same issuer and environment.
 
 **Only after an explicit rejection in homologation**, use `invoice last TYPE` to check that the number is still available and validate the corrected file without submitting. To request authorization for the same ID, use `leer-secreto | arca --profile Pruebas invoice create corregido.json --correct-rejected --submit --confirm ID`. Fiscal data must differ from previous rejected attempts. Earlier codes remain in `rejected_attempts`. Read the [correction guide](docs/invoices.md#correcting-an-explicit-rejection) before confirming.
 
@@ -239,7 +275,9 @@ arca --json logs --limit 10
 
 Single-user state lives in **unencrypted** JSON in `~/.arca` or the absolute path `ARCA_HOME`. The limit is 64 MiB. On Unix use mode `700` on the directory and `600` or `400` on private keys. If another command holds the lock, wait and check the state. The lock does not coordinate with other machines or directories.
 
-- `arca backup copia.json` saves all profiles, linked paths, events and vouchers. The daily copy under `backups/` preserves the state before the first change that day to an existing file. Protect both copies like the original. They exclude key material and tickets.
+Contacts, email addresses, print settings and vouchers are stored in plain text, including in backups. Use the same care with drafts, PDFs and exports. Use the interactive console to keep names and addresses out of shell history. Command-line arguments may be visible to others.
+
+- `arca backup copia.json` saves all profiles, linked paths, events and vouchers. The daily copy under `backups/` preserves the state before the first change that day to an existing file. Protect both copies like the original. They exclude key material, tickets and the [query cache](docs/invoices.md#online-and-offline-queries).
 - `arca restore copia.json` requires a new, empty `ARCA_HOME`. Only use your own trusted backups. Restoring unlinks credentials. Link them again and check numbering and outstanding operations against ARCA before continuing.
 - Encrypted tickets live in `tickets/`. The key is generated in `.arca-session-keys` next to the data directory or in the private absolute path `ARCA_KEY_HOME`. Supply an existing 32-byte binary key with `login --ticket-key FILE` alongside `--cert` and `--key`. Keep it separate from the data. `arca logout` unlinks profile paths and leaves files, grants and tickets intact.
 

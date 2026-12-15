@@ -31,6 +31,8 @@
 - [arca-rs-sqlx](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-sqlx/README.md): SQLx PostgreSQL adapter for WSAA tickets (MSRV 1.94).
 - [arca-rs-workflows](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-workflows/README.md): sector recovery queries and local validation helpers.
 - [arca-rs-cli (`arca`)](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md): interactive and scriptable billing CLI, offline demo, loopback sandbox, and read-only MCP server.
+- `arca profiles print show` displays local issuer settings. `arca contacts history ALIAS` matches an identified recipient within the profile. New vouchers keep a snapshot of their commercial details.
+- Use `arca invoice create factura.json --save-draft venta.json` or `--preview-pdf vista.pdf` to save a private review copy without submission or a number reservation. For recent summaries, `--offline` requires a complete local result under 24 hours old, and `--refresh` reads from ARCA. Reconciliation always uses the service.
 
 ## Governance & Security
 
