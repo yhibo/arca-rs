@@ -121,19 +121,47 @@ fn label(kind: u16) -> Result<&'static str> {
     })
 }
 
+// A line's role is assigned by the formatter. A customer's name or an item
+// description that happens to look like a total is still ordinary content.
+#[derive(Default)]
+pub(super) struct ReceiptLines {
+    pub(super) text: Vec<String>,
+    sections: Vec<usize>,
+}
+
+impl ReceiptLines {
+    fn push(&mut self, line: String) {
+        self.text.push(line);
+    }
+
+    fn section(&mut self, line: String) {
+        self.sections.push(self.text.len());
+        self.push(line);
+    }
+
+    fn render(&self, job: Print<'_>, paper: Paper) -> Result<Vec<u8>> {
+        let borrowed: Vec<_> = self.text.iter().map(String::as_str).collect();
+        job.lines(&borrowed)
+            .emphasize_lines(&self.sections)
+            .render(paper)
+            .map_err(|_| PRINT_ERROR)
+    }
+}
+
 fn lines(
     environment: Environment,
     issuer: i64,
     req: &Request,
     simulation: bool,
-) -> Result<(Summary, Vec<String>)> {
+    paper: Paper,
+) -> Result<(Summary, ReceiptLines)> {
     let (summary, details) = preview(environment, issuer, req)?;
-    let mut rows = Vec::new();
+    let mut rows = ReceiptLines::default();
     // Repeat the test warning beside the QR, even on a 58 mm roll.
     if environment == Environment::Homologation {
         rows.push(NO_VALIDITY.to_owned());
     }
-    rows.push(label(req.voucher_type)?.to_owned());
+    rows.section(label(req.voucher_type)?.to_owned());
     if simulation {
         rows.push(format!("CUIT {issuer}"));
         rows.push(format!(
@@ -156,7 +184,7 @@ fn lines(
             rows.push(format!("Inicio de actividades: {start}"));
         }
     }
-    rows.push(format!("Cliente: {}", req.customer_name));
+    rows.section(format!("Cliente: {}", req.customer_name));
     if let Some(info) = &req.print {
         if let Some(address) = &info.customer_address {
             rows.push(format!("Domicilio cliente: {address}"));
@@ -259,6 +287,9 @@ fn lines(
             .to_owned(),
         );
     }
+    if paper == Paper::A4 {
+        rows.section("Detalle".into());
+    }
     for line in &req.lines {
         let tax = match line.vat.as_str() {
             "class_c" => "Clase C".into(),
@@ -297,18 +328,13 @@ fn exchange_rate(req: &Request) -> Option<&str> {
 }
 
 pub fn draft(issuer: i64, req: &Request, paper: Paper) -> Result<Vec<u8>> {
-    let (summary, mut rows) = lines(Environment::Homologation, issuer, req, true)?;
-    rows.push(format!("TOTAL {} {}", summary.currency, summary.total));
+    let (summary, mut rows) = lines(Environment::Homologation, issuer, req, true, paper)?;
+    rows.section(format!("TOTAL {} {}", summary.currency, summary.total));
     if let Some(rate) = exchange_rate(req) {
         rows.push(format!("Cotización {rate}"));
     }
-    let borrowed: Vec<_> = rows.iter().map(String::as_str).collect();
     let heading = format!("SIMULACIÓN LOCAL / {}", req.issuer_name);
-    Print::draft(&heading)
-        .lines(&borrowed)
-        .footer(NO_VALIDITY)
-        .render(paper)
-        .map_err(|_| PRINT_ERROR)
+    rows.render(Print::draft(&heading).footer(NO_VALIDITY), paper)
 }
 
 pub(super) fn approved_document(
@@ -316,9 +342,10 @@ pub(super) fn approved_document(
     issuer: i64,
     req: &Request,
     outcome: &Outcome,
-) -> Result<(Document, Vec<String>)> {
+    paper: Paper,
+) -> Result<(Document, ReceiptLines)> {
     let (cae, expires) = outcome.verify(environment, issuer, req)?;
-    let (summary, mut rows) = lines(environment, issuer, req, false)?;
+    let (summary, mut rows) = lines(environment, issuer, req, false, paper)?;
     // ARCA QR v1: include both recipient fields only where applicable.
     // Match InvoiceC::document for unidentified consumers.
     let recipient = if req.export.is_some() || req.document_type == 99 {
@@ -355,8 +382,7 @@ pub fn pdf_for(
     outcome: &Outcome,
     paper: Paper,
 ) -> Result<Vec<u8>> {
-    let (document, rows) = approved_document(environment, issuer, req, outcome)?;
-    let borrowed: Vec<_> = rows.iter().map(String::as_str).collect();
+    let (document, rows) = approved_document(environment, issuer, req, outcome, paper)?;
     let heading;
     let job = match environment {
         Environment::Homologation => {
@@ -365,5 +391,5 @@ pub fn pdf_for(
         }
         Environment::Production => Print::new(&document, &req.issuer_name),
     };
-    job.lines(&borrowed).render(paper).map_err(|_| PRINT_ERROR)
+    rows.render(job, paper)
 }

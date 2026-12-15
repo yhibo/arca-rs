@@ -683,7 +683,7 @@ fn print_details_survive_reprints_without_changing_the_fiscal_qr() {
     let mut req = request(11);
     assert!(serde_json::to_value(&req).unwrap().get("print").is_none());
     let original = approved(&req);
-    let (document, _) = print::approved_document(env, ISSUER, &req, &original).unwrap();
+    let (document, _) = print::approved_document(env, ISSUER, &req, &original, Paper::A4).unwrap();
     let info = PrintDetails {
         issuer_address: Some("Local-42".into()),
         issuer_vat: Some("Monotributo".into()),
@@ -699,7 +699,8 @@ fn print_details_survive_reprints_without_changing_the_fiscal_qr() {
     assert_eq!(stored.print, req.print);
     assert!(original.verify(env, ISSUER, &stored).is_err());
     let outcome = approved(&stored);
-    let (printed, rows) = print::approved_document(env, ISSUER, &stored, &outcome).unwrap();
+    let (printed, rows) =
+        print::approved_document(env, ISSUER, &stored, &outcome, Paper::A4).unwrap();
     assert_eq!(printed.qr_json(), document.qr_json());
     for value in [
         "Local-42",
@@ -710,7 +711,10 @@ fn print_details_survive_reprints_without_changing_the_fiscal_qr() {
         "Contado",
         "Retiro por caja",
     ] {
-        assert_eq!(rows.iter().filter(|row| row.contains(value)).count(), 1);
+        assert_eq!(
+            rows.text.iter().filter(|row| row.contains(value)).count(),
+            1
+        );
     }
     for paper in [Paper::A4, Paper::Roll58, Paper::Roll80] {
         let draft = draft(ISSUER, &stored, paper).unwrap();
@@ -1229,7 +1233,8 @@ fn wsfe_foreign_quote_and_recovery_keep_all_six_decimal_places() {
         assert_eq!(recovered.state, State::Approved);
         let bytes = pdf_for(env, ISSUER, &req, &recovered, Paper::A4).unwrap();
         assert!(contains(&bytes, b"TOTAL DOL"));
-        let (document, _) = print::approved_document(env, ISSUER, &req, &recovered).unwrap();
+        let (document, _) =
+            print::approved_document(env, ISSUER, &req, &recovered, Paper::A4).unwrap();
         let decoded = arca_rs_documents::Document::from_qr_url(&document.qr_url()).unwrap();
         assert_eq!(decoded.data().exchange_rate, "1000.123456");
         assert_eq!(decoded.data().amount, summary.total);
