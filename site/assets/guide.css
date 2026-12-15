@@ -459,6 +459,9 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 }
 .cli-paper div { display: flex; justify-content: space-between; gap: .55em; flex-wrap: wrap; padding-block: .32em }
 .cli-paper div:last-child { border-top: 1px dashed #6b819a; margin-top: .6em; padding-top: .65em; color: var(--lake); justify-content: center; font-weight: 700 }
+.cli-samples { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 0 .9rem; font-size: .88rem; margin-bottom: .7rem }
+.cli-samples span { color: #c5d7ed }
+.cli-samples a { display: inline-flex; align-items: center; min-height: 2.75rem; white-space: nowrap }
 .cli-step p { color: #c5d7ed; font-size: .98rem; max-width: 64ch; margin-top: auto }
 .cli-step p code { background: #173354; color: #f4faff; white-space: nowrap }
 .cli-actions { border-radius: 0 0 14px 14px; border-top: 1px solid #29405a; gap: .4rem }

@@ -89,6 +89,7 @@ class Guide(HTMLParser):
         self.cli_commands = []
         self.command_parent = False
         self.in_command = False
+        self.samples = []
         self.cli_text = []
         self.row = None
         self.feed(path.read_text())
@@ -99,6 +100,7 @@ class Guide(HTMLParser):
         check(self.cli_targets, steps, f"{path} CLI controls")
         check(self.cli_routes, ["cli-direct", "cli-tutorial"], f"{path} CLI routes")
         check(self.cli_commands, CLI_COMMANDS, f"{path} CLI command sequence")
+        check(self.samples, ["draft-a4.pdf", "draft-80.pdf", "draft-58.pdf"], f"{path} CLI samples")
         cli = "".join(self.cli_text)
         for term in ("Rust", "TLS", "WSAA", "openssl", "aws-lc-rs", "0.1.0", "100.00 PES", "602", "no_results"):
             check(term in cli, True, f"{path} CLI context {term}")
@@ -110,6 +112,12 @@ class Guide(HTMLParser):
         if tag == "section":
             self.in_cli = attr.get("id") == "cli"
         if self.in_cli:
+            if tag == "a" and "assets/examples/" in attr.get("href", ""):
+                sample = self.path.parent / attr["href"]
+                self.samples.append(sample.name)
+                data = sample.read_bytes()
+                check(data.startswith(b"%PDF-") and b"BORRADOR" in data and b"/QR" not in data,
+                      True, f"{sample} demonstration draft")
             if attr.get("class") == "cli-step":
                 check("hidden" in attr, False, f"{self.path} CLI fallback")
                 self.cli_steps.append(attr["id"])
