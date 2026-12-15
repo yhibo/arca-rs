@@ -171,8 +171,9 @@ tokio = { version = <span class="str">"1"</span>, features = [
         <div class="cli-step" id="cli-step-4">
           <h3>Revisá el borrador</h3>
           <div class="cli-command"><span aria-hidden="true">$</span><code>arca <span>--profile</span> Negocio invoice create factura.json</code><button type="button" hidden aria-label="Copiar arca --profile Negocio invoice create factura.json">Copiar</button></div>
+          <div class="cli-command"><span aria-hidden="true">$</span><code>arca <span>--profile</span> Negocio invoice create factura.json <span>--preview-pdf</span> vista.pdf</code><button type="button" hidden aria-label="Copiar arca --profile Negocio invoice create factura.json --preview-pdf vista.pdf">Copiar</button></div>
           <div class="cli-paper"><div><strong>Factura C</strong><span>Ejemplo</span></div><div><span>1 × Muestra</span><strong>100.00 PES</strong></div><div>Borrador · Sin emitir</div></div>
-          <p>Prepará <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md">tu archivo JSON</a> y comprobá el emisor, el receptor, la fecha, el número y el total. Este comando solo valida el borrador. Para emitir en producción necesitás confirmar el ID y aprobar el envío con el código de la CLI.</p>
+          <p>Prepará <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md">tu archivo JSON</a> y comprobá el emisor, el receptor, la fecha, el número y el total. El segundo comando crea una vista previa sin CAE ni QR. Usá una ruta privada nueva. Para emitir en producción necesitás confirmar el ID y aprobar el envío con el código de la CLI.</p>
         </div>
       </div>
       <div class="cli-actions" hidden>
@@ -187,6 +188,16 @@ tokio = { version = <span class="str">"1"</span>, features = [
         <p>TLS y WSAA usan Rust puro por defecto. Podés activar <code>openssl</code> o <code>aws-lc-rs</code> con Cargo. Si activás ambas, tiene prioridad <code>openssl</code>. El <a href="#guide">SDK 0.1.0 publicado</a> tiene otros requisitos.</p>
       </div>
       <div>
+        <details>
+          <summary>Clientes, borradores y papel <span aria-hidden="true">+</span></summary>
+          <p>Desde <kbd>G</kbd>, presioná <kbd>P</kbd> para configurar la impresión del perfil activo. En la revisión, <kbd>J</kbd> guarda el JSON y <kbd>P</kbd> genera un PDF de prueba. Ambos dejan el número disponible.</p>
+          <dl>
+            <div><dt><code>arca profiles print show</code></dt><dd>Revisá qué datos del emisor se van a imprimir y cuál es el papel preferido.</dd></div>
+            <div><dt><code>arca contacts search Sur</code></dt><dd>Buscá por alias, razón social, domicilio, correo o documento.</dd></div>
+            <div><dt><code>arca contacts history Sur</code></dt><dd>Consultá el historial de un receptor identificado en este perfil.</dd></div>
+            <div><dt><code>arca invoice create factura.json --save-draft venta.json</code></dt><dd>Guardá el borrador en un archivo privado. Abrilo de nuevo con <kbd>J</kbd> y revisá la numeración antes de emitir.</dd></div>
+          </dl>
+        </details>
         <details>
           <summary>Uso diario y revisión de lotes <span aria-hidden="true">+</span></summary>
           <p>En la terminal, <kbd>F</kbd> inicia una factura y <kbd>J</kbd> abre un archivo JSON para revisarlo. Con <kbd>M</kbd> podés simular el monotributo sin conexión. Si tenés credenciales, <kbd>C</kbd> consulta tu categoría en el padrón.</p>
@@ -211,6 +222,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
           <p>Usá el perfil y los permisos de cada servicio. Con clave cifrada, enviá la contraseña por una tubería en cada consulta. Protegé los resultados y el historial de la terminal.</p>
           <dl>
             <div><dt><code>arca invoice recent 11 5</code></dt><dd>Consultá en ARCA hasta cinco facturas C recientes del punto de venta.</dd></div>
+            <div><dt><code>arca invoice recent 11 5 --offline</code></dt><dd>Leé una consulta completa de las últimas 24 horas. Usá <code>--refresh</code> para volver a consultar ARCA.</dd></div>
             <div><dt><code>arca tables currencies</code></dt><dd>Consultá las monedas de WSFE. Para tipos de comprobante usá <code>tables vouchers</code>.</dd></div>
             <div><dt><code>arca fce threshold CUIT AAAAMMDD</code></dt><dd>Consultá la obligación y el umbral de FCE para un receptor y fecha. La CUIT aparece en los argumentos del proceso.</dd></div>
             <div><dt><code>arca verify --manual datos.json</code></dt><dd>Contrastá un comprobante con WSCDC a partir de sus datos. Para un QR usá <code>arca verify ARCHIVO</code>.</dd></div>

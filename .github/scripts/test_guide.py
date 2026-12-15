@@ -15,7 +15,7 @@ PROBE = """
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <body>
-<iframe width="320" height="700" src="LANG#operations/wsfev1/FECAESolicitar"></iframe>
+<iframe width="320" height="700" src="LANG#ENTRY"></iframe>
 <script>
 const frame = document.querySelector("iframe");
 const check = (ok, message) => { if (!ok) throw Error(message); };
@@ -24,6 +24,9 @@ frame.onload = async () => {
   try {
     const doc = frame.contentDocument;
     const find = selector => doc.querySelector(selector);
+    if (frame.contentWindow.location.hash === "#cli") {
+      frame.contentWindow.location.hash = "#operations/wsfev1/FECAESolicitar";
+    }
     for (let i = 0; i < 80 && !find(".recovery a"); i++) await tick();
     check(find(".recovery a")?.innerText === "FECompConsultar", "lost response");
     check(find("#op-results details").open, "deep link");
@@ -149,7 +152,8 @@ def main():
             Thread(target=server.serve_forever, daemon=True).start()
             try:
                 for lang in ("./", "en/"):
-                    (site / "probe.html").write_text(PROBE.replace("LANG", lang))
+                    entry = "cli" if lang == "./" else "operations/wsfev1/FECAESolicitar"
+                    (site / "probe.html").write_text(PROBE.replace("LANG", lang).replace("#ENTRY", "#" + entry))
                     result = subprocess.run(
                         [
                             browser, "--headless", "--disable-background-networking",

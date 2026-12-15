@@ -315,12 +315,23 @@ function loadOperations() {
   });
 }
 if ("IntersectionObserver" in window && !location.hash.startsWith("#operations/")) {
+  // A nested operation route has no element to scroll to until the index
+  // exists. Load it on an in-page navigation even far from the catalog.
+  let requested = false;
+  function requestIndex() {
+    if (requested) return;
+    requested = true;
+    observer.disconnect();
+    window.removeEventListener("hashchange", onRoute);
+    loadOperations();
+  }
+  function onRoute() {
+    if (location.hash.startsWith("#operations/")) requestIndex();
+  }
   const observer = new IntersectionObserver((entries) => {
-    if (entries.some((entry) => entry.isIntersecting)) {
-      observer.disconnect();
-      loadOperations();
-    }
+    if (entries.some((entry) => entry.isIntersecting)) requestIndex();
   }, { rootMargin: "500px 0px" });
+  window.addEventListener("hashchange", onRoute);
   observer.observe(byId("operations"));
 } else {
   loadOperations();

@@ -171,8 +171,9 @@ tokio = { version = <span class="str">"1"</span>, features = [
         <div class="cli-step" id="cli-step-4">
           <h3>Review the draft</h3>
           <div class="cli-command"><span aria-hidden="true">$</span><code>arca <span>--profile</span> Negocio invoice create factura.json</code><button type="button" hidden aria-label="Copy arca --profile Negocio invoice create factura.json">Copy</button></div>
+          <div class="cli-command"><span aria-hidden="true">$</span><code>arca <span>--profile</span> Negocio invoice create factura.json <span>--preview-pdf</span> vista.pdf</code><button type="button" hidden aria-label="Copy arca --profile Negocio invoice create factura.json --preview-pdf vista.pdf">Copy</button></div>
           <div class="cli-paper"><div><strong>Invoice C</strong><span>Example</span></div><div><span>1 × Sample</span><strong>100.00 PES</strong></div><div>Draft · Not issued</div></div>
-          <p>Prepare <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.md">your JSON file</a> and check the issuer, recipient, date, number and total. This command only validates the draft. Production issuance requires confirming the ID and approving the request with the CLI code.</p>
+          <p>Prepare <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.md">your JSON file</a>. Review the issuer, recipient, date, number and total. The second command saves a preview without a CAE or QR code. Choose a new private path. Production submission requires both the ID and an approval code.</p></p>
         </div>
       </div>
       <div class="cli-actions" hidden>
@@ -187,6 +188,16 @@ tokio = { version = <span class="str">"1"</span>, features = [
         <p>TLS and WSAA use pure Rust by default. Cargo features let you select <code>openssl</code> or <code>aws-lc-rs</code>. If both are enabled, <code>openssl</code> takes precedence. The <a href="#guide">published SDK 0.1.0</a> has different requirements.</p>
       </div>
       <div>
+        <details>
+          <summary>Customers, drafts and paper size <span aria-hidden="true">+</span></summary>
+          <p>From <kbd>G</kbd>, press <kbd>P</kbd> to set the active profile’s print preferences. At review time, <kbd>J</kbd> saves JSON and <kbd>P</kbd> previews the PDF. Neither reserves a number.</p>
+          <dl>
+            <div><dt><code>arca profiles print show</code></dt><dd>Review the issuer details and the default paper size.</dd></div>
+            <div><dt><code>arca contacts search Sur</code></dt><dd>Search by alias, legal name, address, email or document.</dd></div>
+            <div><dt><code>arca contacts history Sur</code></dt><dd>Check the history of an identified recipient in this profile.</dd></div>
+            <div><dt><code>arca invoice create factura.json --save-draft venta.json</code></dt><dd>Save a private draft. Reopen it with <kbd>J</kbd> and check the number before you issue it.</dd></div>
+          </dl>
+        </details>
         <details>
           <summary>Daily tools and batch review <span aria-hidden="true">+</span></summary>
           <p>In the terminal, <kbd>F</kbd> starts an invoice and <kbd>J</kbd> opens a JSON file for review. Use <kbd>M</kbd> for a local monotributo estimate. With credentials, <kbd>C</kbd> checks your category against the registry.</p>
@@ -211,6 +222,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
           <p>Use the profile and permissions for each service. With an encrypted key, pipe the passphrase into each call. Protect your results and shell history.</p>
           <dl>
             <div><dt><code>arca invoice recent 11 5</code></dt><dd>Fetch up to five recent C invoices for this point of sale from ARCA.</dd></div>
+            <div><dt><code>arca invoice recent 11 5 --offline</code></dt><dd>Read a complete result from the last 24 hours. Use <code>--refresh</code> to query ARCA again.</dd></div>
             <div><dt><code>arca tables currencies</code></dt><dd>List WSFE currencies. Use <code>tables vouchers</code> for document types.</dd></div>
             <div><dt><code>arca fce threshold CUIT AAAAMMDD</code></dt><dd>Check the FCE obligation and threshold for a recipient and date. The CUIT appears in process arguments.</dd></div>
             <div><dt><code>arca verify --manual datos.json</code></dt><dd>Check invoice data against WSCDC. For a QR payload, use <code>arca verify FILE</code>.</dd></div>
