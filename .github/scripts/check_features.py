@@ -7,7 +7,7 @@ def graph(*packages, edges="normal"):
     args = [arg for name in packages for arg in ("-p", name)]
     return subprocess.check_output(
         [
-            "cargo", "tree", "--frozen", "--edges", edges, "--prefix", "none",
+            "cargo", "tree", "--color", "never", "--frozen", "--edges", edges, "--prefix", "none",
             "--format", "{p} |{f}", *args,
         ],
         text=True,
