@@ -2,10 +2,10 @@ name: Rust SDK
 
 "on":
   push:
+    branches: [main]
   pull_request:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -19,6 +19,8 @@ env:
 # opt-in code paths. All test traffic stays on local fixture servers.
 jobs:
   quality:
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -84,6 +86,8 @@ jobs:
           done
 
   features:
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -112,6 +116,8 @@ jobs:
           done
 
   crypto:
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     strategy:
@@ -148,6 +154,8 @@ jobs:
             jq -e --arg name "$PROVIDER" '.crypto_backend == $name and .production == true and .default_environment == "homologation"'
 
   msrv:
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -163,6 +171,8 @@ jobs:
       - run: cargo +1.94.0 check --locked -p arca-rs-sqlx --all-targets
 
   coverage:
+    permissions:
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:

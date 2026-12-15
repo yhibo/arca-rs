@@ -2,147 +2,73 @@ name: Release
 
 "on":
   push:
-    tags:
-      - "v[0-9]+.[0-9]+.[0-9]+*"
-      - "arca-rs-documents-v[0-9]+.[0-9]+.[0-9]+*"
-      - "arca-rs-invoicing-v[0-9]+.[0-9]+.[0-9]+*"
-      - "arca-rs-pdf-v[0-9]+.[0-9]+.[0-9]+*"
-      - "arca-rs-postgres-v[0-9]+.[0-9]+.[0-9]+*"
-      - "arca-rs-sqlx-v[0-9]+.[0-9]+.[0-9]+*"
-      - "arca-rs-workflows-v[0-9]+.[0-9]+.[0-9]+*"
-      - "arca-rs-registry-v[0-9]+.[0-9]+.[0-9]+*"
-      - "arca-rs-checks-v[0-9]+.[0-9]+.[0-9]+*"
+    tags: ["v*", "arca-rs-*-v*"]
 
 permissions: {}
 
 concurrency:
-  group: release-${{ github.repository }}-${{ github.ref_name }}
+  group: release-${{ github.repository }}-${{ github.ref }}
   cancel-in-progress: false
-
-env:
-  CARGO_TERM_COLOR: always
 
 jobs:
   verify:
-    if: github.repository == 'yhibo/arca-rs'
+    if: github.repository == 'yhibo/arca-rs' && !github.event.deleted
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    outputs:
-      package: ${{ steps.release.outputs.package }}
-      version: ${{ steps.release.outputs.version }}
-      prerelease: ${{ steps.release.outputs.prerelease }}
-      is_root: ${{ steps.release.outputs.is_root }}
-      crate_exists: ${{ steps.crates.outputs.crate_exists }}
-      version_exists: ${{ steps.crates.outputs.version_exists }}
+    timeout-minutes: 90
     permissions:
       actions: read
       contents: read
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      prerelease: ${{ steps.release.outputs.prerelease }}
+      package: ${{ steps.release.outputs.package }}
+      publication: ${{ steps.release.outputs.publication }}
+      is_root: ${{ steps.release.outputs.is_root }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-
-      - name: Verify signed tag, commit lineage, manifest version and CI status
+      - name: Verify the maintainer signatures, tag target, versions and main CI
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        shell: bash
         run: |
-          set -euo pipefail
-          case "$RELEASE_TAG" in
-            v*)
-              package="arca-rs"
-              prefix="v"
-              is_root="true"
-              ;;
-            arca-rs-documents-v*|arca-rs-invoicing-v*|arca-rs-pdf-v*|arca-rs-postgres-v*|arca-rs-sqlx-v*|arca-rs-workflows-v*|arca-rs-registry-v*|arca-rs-checks-v*)
-              package="${RELEASE_TAG%-v*}"
-              prefix="$package-v"
-              is_root="false"
-              ;;
-            *)
-              echo "::error::Unsupported release tag pattern: $RELEASE_TAG"
-              exit 1
-              ;;
-          esac
-
-          version=$(cargo metadata --locked --no-deps --format-version 1 |
-            jq -er --arg package "$package" '.packages[] | select(.name == $package) | .version')
-
-          if [[ "$RELEASE_TAG" != "$prefix$version" ]]; then
-            echo "::error::Tag $RELEASE_TAG does not match Cargo.toml version $version for $package"
-            exit 1
-          fi
-
-          prerelease="false"
-          if [[ "$version" == *-* ]]; then
-            prerelease="true"
-          fi
-
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-
-          repo="repos/$GITHUB_REPOSITORY"
-          tag_oid=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{tag}")
-          gh api "$repo/git/tags/$tag_oid" |
-            jq -e --arg sha "$GITHUB_SHA" --arg tag "$RELEASE_TAG" '
-              .verification.verified == true and
-              .tag == $tag and
-              .object.type == "commit" and
-              .object.sha == $sha'
-
-          gh api "$repo/commits/$GITHUB_SHA" | jq -e '.commit.verification.verified == true'
-
-          for workflow in ci.yml dependencies.yml; do
-            echo "Checking $workflow for $GITHUB_SHA on main"
-            status=$(gh api --method GET "$repo/actions/workflows/$workflow/runs" \
-              -f branch=main -f head_sha="$GITHUB_SHA" -f per_page=5 \
-              --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')
-            if [[ "$status" -lt 1 ]]; then
-              echo "::error::Required workflow $workflow has not succeeded for $GITHUB_SHA on main"
-              exit 1
-            fi
-          done
-
-          {
-            echo "package=$package"
-            echo "version=$version"
-            echo "prerelease=$prerelease"
-            echo "is_root=$is_root"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Check crates.io publication state
-        id: crates
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          python3 -B scripts/verify_release.py
+      - name: Report registry decision
         env:
+          STATE: ${{ steps.release.outputs.publication }}
           PACKAGE: ${{ steps.release.outputs.package }}
-          VERSION: ${{ steps.release.outputs.version }}
-        shell: bash
         run: |
-          set -euo pipefail
-          crate_code=$(curl -s -o /dev/null -w "%{http_code}" -H "User-Agent: arca-rs-release-ci" "https://crates.io/api/v1/crates/$PACKAGE")
-          if [[ "$crate_code" == "200" ]]; then
-            echo "crate_exists=true" >> "$GITHUB_OUTPUT"
-            ver_code=$(curl -s -o /dev/null -w "%{http_code}" -H "User-Agent: arca-rs-release-ci" "https://crates.io/api/v1/crates/$PACKAGE/$VERSION")
-            if [[ "$ver_code" == "200" ]]; then
-              echo "version_exists=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "version_exists=false" >> "$GITHUB_OUTPUT"
-            fi
-          else
-            echo "crate_exists=false" >> "$GITHUB_OUTPUT"
-            echo "version_exists=false" >> "$GITHUB_OUTPUT"
+          echo "crates.io ($PACKAGE) — $STATE" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$STATE" == bootstrap ]]; then
+            echo "First upload required. Follow docs/releasing.md before enabling Trusted Publishing." >> "$GITHUB_STEP_SUMMARY"
           fi
-
       - uses: ./.github/actions/prepare-openssl
-      - name: Dry-run crate packaging
+      - name: Check the selected crate against its published dependencies
         env:
           PACKAGE: ${{ steps.release.outputs.package }}
-        run: |
-          rustup toolchain install stable --profile minimal
-          cargo +stable package -p "$PACKAGE" --locked
+        run: cargo +stable package --locked -p "$PACKAGE"
+      - name: Generate notes for this tag
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
+        env:
+          GIT_CLIFF_TAG_PATTERN: "^$"
+          GIT_CLIFF_TAG: ${{ github.ref_name }}
+        with:
+          version: v2.14.2
+          config: cliff.toml
+          args: --strip all --output release-notes.md ${{ steps.release.outputs.notes_range }}
+      - name: Check release notes
+        run: test -s release-notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notes
+          path: release-notes.md
+          if-no-files-found: error
+          retention-days: 3
 
-  build-cli:
+  build:
     needs: verify
     if: needs.verify.outputs.is_root == 'true'
     strategy:
@@ -172,10 +98,6 @@ jobs:
 
       - name: Install Rust toolchain
         run: rustup toolchain install stable --profile minimal --target "${{ matrix.target }}"
-
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          key: arca-cli-${{ matrix.target }}
 
       - name: Build and smoke-test arca CLI (portable RustCrypto + rustls)
         shell: bash
@@ -208,14 +130,17 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: arca-cli-${{ matrix.target }}
+          name: dist-${{ matrix.target }}
           path: dist/arca-*.${{ matrix.ext }}
           if-no-files-found: error
           retention-days: 1
 
   github-release:
-    needs: [verify, build-cli]
-    if: always() && needs.verify.result == 'success' && (needs.build-cli.result == 'success' || needs.build-cli.result == 'skipped')
+    needs: [verify, build]
+    if: >-
+      !cancelled() && needs.verify.result == 'success' &&
+      ((needs.verify.outputs.is_root == 'true' && needs.build.result == 'success') ||
+       (needs.verify.outputs.is_root == 'false' && needs.build.result == 'skipped'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -223,43 +148,34 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Download CLI archives
+          name: notes
+      - name: Download release archives
         if: needs.verify.outputs.is_root == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          pattern: dist-*
           path: release-assets
           merge-multiple: true
-
-      - name: Generate SHA256SUMS
+      - name: Verify archive count and generate SHA256SUMS
         if: needs.verify.outputs.is_root == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          (
-            cd release-assets
-            sha256sum arca-* > SHA256SUMS
-            cat SHA256SUMS
-          )
-
-      - name: Attest CLI build provenance (SLSA)
+          cd release-assets
+          shopt -s nullglob
+          archives=(*.zip *.tar.gz)
+          [[ ${#archives[@]} == 3 && $(find . -mindepth 1 | wc -l) == 3 ]]
+          sha256sum -- "${archives[@]}" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - name: Attest archives and checksums
         if: needs.verify.outputs.is_root == 'true'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: "release-assets/arca-*"
-
-      - name: Generate release notes with git-cliff
-        id: cliff
-        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
-        with:
-          config: cliff.toml
-          args: --latest --strip header --output release-notes.md
-
-      - name: Publish GitHub Release
+          subject-path: release-assets/*
+          create-storage-record: false
+      - name: Create or update the GitHub Release
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           name: "${{ needs.verify.outputs.package }} ${{ needs.verify.outputs.version }}"
@@ -270,57 +186,28 @@ jobs:
 
   publish-crates:
     needs: [verify, github-release]
-    if: >-
-      needs.verify.outputs.prerelease == 'false' &&
-      needs.verify.outputs.crate_exists == 'true' &&
-      needs.verify.outputs.version_exists == 'false'
+    if: needs.verify.outputs.publication == 'publish'
+    concurrency:
+      group: crates-io-${{ github.repository }}-${{ github.ref_name }}
+      cancel-in-progress: false
     environment: crates-io
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
       contents: read
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
-
       - uses: ./.github/actions/prepare-openssl
-
-      - name: Authenticate with crates.io via OIDC Trusted Publishing
-        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - run: rustup toolchain install stable --profile minimal
+      - name: Authenticate with crates.io using Trusted Publishing
         id: auth
-
-      - name: Publish verified package to crates.io
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - name: Publish the verified package
         env:
           PACKAGE: ${{ needs.verify.outputs.package }}
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        run: |
-          rustup toolchain install stable --profile minimal
-          cargo +stable publish -p "$PACKAGE" --locked --registry crates-io
-
-  publish-notice:
-    needs: [verify, github-release]
-    if: >-
-      needs.verify.outputs.prerelease == 'false' &&
-      needs.verify.outputs.crate_exists == 'false'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - name: First crates.io upload notice
-        env:
-          PACKAGE: ${{ needs.verify.outputs.package }}
-          VERSION: ${{ needs.verify.outputs.version }}
-        shell: bash
-        run: |
-          {
-            echo "## Initial crates.io publication required for \`$PACKAGE\`"
-            echo ""
-            echo "crates.io Trusted Publishing (OIDC) can only publish subsequent versions of an existing crate."
-            echo "Perform the initial \`$VERSION\` upload manually using a short-lived token, then configure Trusted Publishing for \`release.yml\` (and \`publish.yml\`) in the \`crates-io\` environment."
-            echo ""
-            echo "\`\`\`sh"
-            echo "cargo publish --locked --registry crates-io -p $PACKAGE"
-            echo "\`\`\`"
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: cargo +stable publish --locked -p "$PACKAGE" --registry crates-io

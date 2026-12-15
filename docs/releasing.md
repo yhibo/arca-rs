@@ -4,7 +4,7 @@
 
 Pushing an SSH-signed annotated tag from a verified commit on `main` automatically:
 
-1. Verifies the signed tag, signed commit, `main` lineage, manifest version, and passing **Rust SDK** and **Dependency security** runs on that exact commit.
+1. Verifies the signed tag, signed commit, `main` lineage, manifest version, and passing **Rust SDK**, **Dependency security** and **PR & workflow checks** runs on that exact commit.
 2. Builds portable `arca` CLI release binaries (`x86_64-unknown-linux-gnu`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`), generates `SHA256SUMS`, and attaches GitHub **SLSA Build Provenance** attestations (`actions/attest-build-provenance`) for root `vX.Y.Z` releases.
 3. Generates grouped release notes from [`cliff.toml`](../cliff.toml) and publishes the GitHub Release (automatically marking `-rc` / `-alpha` / `-beta` tags as prereleases).
 4. Publishes stable crates to crates.io via **Trusted Publishing (OIDC)** inside the protected `crates-io` environment (idempotently skipping versions already on crates.io and printing bootstrap instructions for brand-new crates that still require an initial manual publish).
@@ -24,11 +24,13 @@ Publish in topological dependency order:
 
 ## Prepare a release
 
-Use [`scripts/release.py`](../scripts/release.py) from a clean, up-to-date `main` checkout. It defaults to `--dry-run`.
+Use [`scripts/release.py`](../scripts/release.py) from a clean, up-to-date `main` checkout. Use Python 3.11+, Git with SSH signing and git-cliff 2.14.2. Run `cargo fetch --locked` to populate the offline cache. The default is `--dry-run`.
+
+A root bump also updates the CLI, local dependency requirements and citation. Stable bumps update the bilingual guide, versioned API links, text index and Cargo snippet generator. Prereleases leave the stable guide alone. Verify the guide on both languages before updating `main`. For a coordinated bump, push the commit first, then use `--tag-only --package arca-rs-documents` for the first dependency and wait for its registry upload before pushing the SDK tag. Release each later sibling in the order above.
 
 ```sh
 # 1. Preview a root SDK release (updates Cargo.toml, Cargo.lock, CHANGELOG.md, CITATION.cff)
-python3 scripts/release.py 0.2.0
+python3 scripts/release.py 0.2.0 --dry-run
 
 # 2. Preview a single sibling crate release
 python3 scripts/release.py 0.1.1 --package arca-rs-pdf
@@ -45,7 +47,7 @@ python3 scripts/release.py 0.2.0 --execute
 
 # 6. Push main first, verify CI is green on that commit, then push the signed tag
 git push origin main
-# After Rust SDK and Dependency security succeed on main:
+# After all required main workflows succeed:
 git push origin v0.2.0
 ```
 
@@ -97,3 +99,7 @@ Check the published version on [crates.io](https://crates.io/crates/arca-rs), ve
 ## Keep the public guide in sync
 
 The [Pages workflow](../.github/workflows/pages.yml) publishes the [static site](https://github.com/yhibo/arca-rs/tree/main/site) and the SDK logo. Before updating the advertised release, check both translations against the registry package, the [service matrix](services.md), and the versioned Rust API. Update the code examples, service counts, structured data (`site/index.html`, `site/en/index.html`), and [text indexes](../llms.txt) together. Keep claims about live homologación checks separate from offline contract coverage.
+
+## Signature and CI requirements
+
+The workflow verifies both Git objects with the maintainer public key in [release-signers](../.github/release-signers). Update this file through a reviewed change when rotating the key. The annotated tag must name the exact checked-out commit and that commit must be reachable from `origin/main`. The verifier waits up to 65 minutes for push checks on that SHA. When using `--execute --push`, Git pushes the branch and tag atomically. If the signed commit succeeded but tag creation failed, inspect the commit and retry with `--tag-only`. Never push a failed or unverified tag.

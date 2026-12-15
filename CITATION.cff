@@ -8,7 +8,9 @@ authors:
     name: "Yhibo"
 version: "0.1.0"
 date-released: "2026-12-13"
-license: "MIT OR Apache-2.0"
+license:
+  - MIT
+  - Apache-2.0
 repository-code: "https://github.com/yhibo/arca-rs"
 url: "https://arca.yhibo.dev/"
 keywords:
