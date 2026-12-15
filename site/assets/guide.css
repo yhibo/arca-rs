@@ -500,6 +500,8 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
   .cli-command { gap: .4rem; align-items: start; margin-top: .48rem }
   .cli-command button { margin-top: -.65rem; font-size: .83rem }
   .cli-bar span:nth-child(2) { display: none }
+  .cli-samples span { flex-basis: 100%; text-align: center }
+  .cli-samples a { min-width: 2.75rem; justify-content: center }
   .cli-paper { width: 100%; padding-inline: .8rem; font-size: .8rem }
   #cli-route { gap: .2rem .9rem; font-size: .86rem }
   .cli-ready { gap: .9rem .65rem }
