@@ -11,7 +11,7 @@ use super::{
     json, network,
 };
 use crate::{
-    Paper,
+    app::printing::Size,
     billing::{self, Request},
 };
 use journal::Intent;
@@ -169,7 +169,11 @@ pub fn listed(p: &Profile) -> Vec<Value> {
         .map(|(k, e)| summary(k, e))
         .collect()
 }
-fn prepare(p: &Profile, r: Request) -> Result<Entry> {
+fn prepare(p: &Profile, mut r: Request) -> Result<Entry> {
+    // A supplied print block is a complete snapshot, including an empty one.
+    if r.print.is_none() && p.printing.is_some() && p.issuer_name() == r.issuer_name {
+        r.print = Some(p.print_details(&r.issuer_name, r.export.is_some()));
+    }
     if r.point_of_sale != p.point_of_sale {
         return Err("El punto de venta del JSON difiere del perfil activo.".into());
     }
@@ -212,7 +216,48 @@ fn allocate(p: &mut Profile, e: Entry) -> Result<String> {
     p.invoices.insert(id.clone(), e);
     Ok(id)
 }
+// File-only commands never enter the submission path. Do not export approval
+// codes, pending reservations, file bindings or a new instruction to issue.
+fn save_preview(p: &Profile, e: Entry, flags: &[&str]) -> Result<Value> {
+    let (path, bytes, format, paper) = match flags {
+        ["--save-draft", path] => (
+            path,
+            serde_json::to_vec_pretty(&e.invoice).map_err(|_| BAD)?,
+            "json",
+            None,
+        ),
+        ["--preview-pdf", path, rest @ ..] => {
+            let mut opts = Options::new(rest, &["--paper"], &[])?;
+            let size = Size::select(p, opts.take("--paper"))?;
+            (
+                path,
+                billing::draft(p.issuer, &e.invoice, size.paper())?,
+                "pdf",
+                Some(size),
+            )
+        }
+        _ => {
+            return Err(
+                "Elegí --save-draft ARCHIVO o --preview-pdf ARCHIVO sin opciones de emisión."
+                    .into(),
+            );
+        }
+    };
+    if path.is_empty() || path.starts_with('-') {
+        return Err("Indicá una ruta privada nueva para el borrador.".into());
+    }
+    home::save(Path::new(path), &bytes, false)?;
+    Ok(
+        json!({"title":"Borrador guardado", "format":format,"paper":paper,"bytes":bytes.len(),
+        "state":"draft","submitted":false,"id":identifier(p, &e.invoice),"total":e.total,
+        "currency":e.currency,"message":"Sin envío ni reserva de número. El archivo contiene datos privados."}),
+    )
+}
+
 fn submit(home: &mut Home, e: Entry, flags: &[&str]) -> Result<Value> {
+    if matches!(flags.first(), Some(&"--save-draft" | &"--preview-pdf")) {
+        return save_preview(home.profile()?, e, flags);
+    }
     let [action @ .., "--pdf", path] = flags else {
         return issue(home, e, flags, &mut None);
     };
@@ -358,6 +403,9 @@ fn simple(p: &Profile, args: &[&str]) -> Result<Request> {
             "--date",
             "--number",
             "--issuer-name",
+            "--payment-terms",
+            "--customer-address",
+            "--note",
             "--kind",
             "--quantity",
             "--original",
@@ -430,7 +478,9 @@ fn simple(p: &Profile, args: &[&str]) -> Result<Request> {
         .take("--description")
         .or_else(|| template?.get("concept")?.as_str())
         .ok_or("Indicá --description o --template.")?;
-    v["issuer_name"] = o.take("--issuer-name").unwrap_or(&p.alias).into();
+    let issuer = o.take("--issuer-name").unwrap_or_else(|| p.issuer_name());
+    v["issuer_name"] = issuer.into();
+    let mut print = p.print_details(issuer, false);
     if o.flag("--identification-not-required") {
         v["identification_not_required"] = true.into();
     }
@@ -467,9 +517,7 @@ fn simple(p: &Profile, args: &[&str]) -> Result<Request> {
         let row = p.contacts.get(contact).ok_or("Cliente no registrado.")?;
         let doc = row["doc"].as_str().ok_or(BAD)?;
         v["customer_name"] = row["name"].as_str().unwrap_or(contact).into();
-        if let Some(address) = row["address"].as_str() {
-            v["print"] = json!({"customer_address":address});
-        }
+        print.customer_address = row["address"].as_str().map(str::to_owned);
         v["document_number"] = doc.parse::<i64>().map_err(|_| BAD)?.into();
         v["document_type"] = if doc == "0" {
             99
@@ -485,6 +533,18 @@ fn simple(p: &Profile, args: &[&str]) -> Result<Request> {
         v["vat_status"] = 5.into();
     } else {
         return Err("Indicá un cliente con --customer.".into());
+    }
+    for (key, field) in [
+        ("--customer-address", &mut print.customer_address),
+        ("--payment-terms", &mut print.payment_terms),
+        ("--note", &mut print.note),
+    ] {
+        if let Some(s) = o.take(key) {
+            *field = Some(s.to_owned());
+        }
+    }
+    if print != billing::PrintDetails::default() {
+        v["print"] = json!(print);
     }
     v["number"] = match o.take("--number") {
         Some(n) => n.parse::<u32>().map_err(|_| BAD)?,
@@ -568,12 +628,8 @@ fn batch(home: &mut Home, path: &str, flags: &[&str]) -> Result<Value> {
 fn pdf(p: &Profile, id: &str, args: &[&str]) -> Result<Value> {
     let mut opts = Options::new(args, &["--paper", "--output"], &[])?;
     let path = opts.take("--output").ok_or("Elegí --output ARCHIVO.pdf")?;
-    let paper = match opts.take("--paper").unwrap_or("a4") {
-        "a4" => Paper::A4,
-        "58" => Paper::Roll58,
-        "80" => Paper::Roll80,
-        _ => return Err("Usá --paper a4, 58 u 80.".into()),
-    };
+    let size = Size::select(p, opts.take("--paper"))?;
+    let paper = size.paper();
     let (id, e) = entry(p, id)?;
     let bytes=match (&*e.state,&e.outcome){
         ("simulated",None) if p.sandbox()=>billing::draft(p.issuer,&e.invoice,paper)?,
@@ -582,7 +638,7 @@ fn pdf(p: &Profile, id: &str, args: &[&str]) -> Result<Value> {
     };
     home::save(Path::new(path), &bytes, false)?;
     Ok(
-        json!({"title":"PDF guardado","id":id,"draft":p.sandbox(),"bytes":bytes.len(),"message":if p.sandbox(){"Borrador sin validez fiscal."}else if p.environment=="production" {"Comprobante de producción. Archivo privado."} else {"Solo homologación. Sin validez fiscal."}}),
+        json!({"title":"PDF guardado","id":id,"paper":size,"draft":p.sandbox(),"bytes":bytes.len(),"message":if p.sandbox(){"Borrador sin validez fiscal."}else if p.environment=="production" {"Comprobante de producción. Archivo privado."} else {"Solo homologación. Sin validez fiscal."}}),
     )
 }
 pub fn run(home: &mut Home, args: &[&str]) -> Result<Value> {
@@ -600,7 +656,16 @@ pub fn run(home: &mut Home, args: &[&str]) -> Result<Value> {
         ["new", opts @ ..] => {
             let end = opts
                 .iter()
-                .position(|s| matches!(*s, "--confirm" | "--submit" | "--correct-rejected"))
+                .position(|s| {
+                    matches!(
+                        *s,
+                        "--confirm"
+                            | "--submit"
+                            | "--correct-rejected"
+                            | "--save-draft"
+                            | "--preview-pdf"
+                    )
+                })
                 .unwrap_or(opts.len());
             let req = simple(p, &opts[..end])?;
             submit(home, prepare(p, req)?, &opts[end..])

@@ -26,6 +26,7 @@ Comprobantes
   invoice create ARCHIVO                Revisar el borrador, sin enviar
   invoice list · get · pdf · last       Historial, comprobantes y numeración
   invoice recent · lookup · reconcile   Consultas y recuperación sin reemitir
+  profiles print show                   Preferencias del PDF por emisor
   contacts · templates · export         Agenda, conceptos y exportación
   points list · rates DOL               Consultas WSFE del perfil activo
   taxpayer lookup CUIT|self · verify QR Constancia y constatación WSCDC
@@ -75,12 +76,19 @@ arca init --profile NOMBRE (--issuer CUIT | --issuer-file RUTA) --point PUNTO --
 Con opciones nombradas, el ambiente inicial es homologation. La demo es local.
 arca --profile Pruebas promote --profile Negocio --point PUNTO
 arca profiles list · arca profiles use NOMBRE · arca [--profile NOMBRE] summary
+arca profiles print example > datos.json       Plantilla local de impresión
+arca profiles print set datos.json             Reemplazar preferencias del perfil
+arca profiles print set -                      Leer desde stdin
+arca profiles print show · arca profiles print clear --confirm
 ARCA_HOME define una carpeta privada absoluta. Por defecto se usa ~/.arca."
         }
         "fa"|"fb"|"fc"|"ra"|"rb"|"rc"|"nca"|"ncb"|"ncc"|"nda"|"ndb"|"ndc"|"invoice" => {
             "arca invoice example A|B|C|E|FCE|B-foreign|E-goods|E-other > factura.json
 También admite 19–21, 201–203, 206–208 y 211–213.
 arca invoice create factura.json               Revisar sin enviar
+arca invoice create factura.json --preview-pdf prueba.pdf [--paper a4|58|80]
+arca invoice create factura.json --save-draft borrador.json
+Ambas salidas también admiten invoice new y sus atajos. Nunca reservan un número.
 arca invoice create factura.json --confirm     Registrar en sandbox
 arca invoice create factura.json --submit --confirm ID   Homologación
 arca invoice create factura.json --submit --confirm ID --approve TOKEN   Producción
@@ -90,7 +98,8 @@ Para corregir un rechazo explícito agregá --correct-rejected antes de --submit
 Si hay dudas sobre el resultado usá invoice reconcile ID antes de volver a operar.
 arca invoice new --template NOMBRE [--customer NOMBRE] [--number N] [--confirm]
 arca invoice new --amount 100.00 --description Muestra [--date AAAAMMDD]
-Para producción indicá --issuer-name NOMBRE y el número vigente.
+Para producción revisá --issuer-name NOMBRE o profiles print y el número vigente.
+--customer-address DOMICILIO · --payment-terms CONDICIÓN · --note NOTA
 Solo si corresponde C de productos sin identificar, usá --identification-not-required.
 Atajos de invoice new por clase · fa fb fc · ra rb rc · nca ncb ncc · nda ndb ndc
 --quantity CANTIDAD · --original ID --original-date AAAAMMDD
@@ -102,11 +111,16 @@ El lote se procesa en orden y se detiene ante el primer rechazo o resultado inci
 arca invoice recent [TIPO [LÍMITE]]            De 1 a 50. Por defecto 5.
 arca invoice list · arca invoice get ID · arca invoice last [TIPO]
 arca invoice lookup ID · arca invoice reconcile ID
+Para lookup y recent, --offline usa la copia local de 24 h y --refresh fuerza la consulta.
+La numeración en línea y la conciliación siempre usan ARCA en perfiles remotos.
 arca invoice pdf ID --output ticket.pdf [--paper a4|58|80]
 ID = 0001-00000001 o TIPO-0001-00000001. Sin reenvío automático."
         }
         "contacts" | "templates" | "export" => {
-            "arca contacts add|update NOMBRE CUIT_O_DNI CODIGO_IVA
+            "arca contacts add|update ALIAS CUIT_O_DNI CODIGO_IVA [--name RAZÓN_SOCIAL] [--address DOMICILIO] [--email CORREO]
+En update, --clear-name, --clear-address y --clear-email quitan esos datos.
+arca contacts search TEXTO · arca contacts history ALIAS
+arca contacts from-invoice ALIAS ID             Guardar el receptor del comprobante
 arca templates add|update NOMBRE DESCRIPCION IMPORTE
 arca contacts|templates list · get NOMBRE · remove NOMBRE --confirm
 arca export json|csv ARCHIVO     El archivo debe ser nuevo."
@@ -238,7 +252,7 @@ fn fit(raw: &str, width: usize) -> String {
     s + " ".repeat(width.saturating_sub(used)).as_str()
 }
 fn rows(out: &mut String, data: &[Value]) {
-    let Some(fields) = data.first().and_then(Value::as_object) else {
+    if data.is_empty() {
         return;
     };
     let w = if io::stdout().is_terminal() {
@@ -246,12 +260,23 @@ fn rows(out: &mut String, data: &[Value]) {
     } else {
         180
     };
-    let mut keys = fields.keys().map(String::as_str).collect::<Vec<_>>();
+    let mut keys = data
+        .iter()
+        .filter_map(Value::as_object)
+        .flat_map(|row| row.keys().map(String::as_str))
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect::<Vec<_>>();
     let order = [
         "id",
         "service",
         "operation",
         "alias",
+        "name",
+        "doc",
+        "vat",
+        "address",
+        "email",
         "description",
         "issue_date",
         "customer_name",
@@ -316,7 +341,7 @@ pub fn output(value: Value, machine: bool) -> Result<()> {
             }
         }
     }
-    if value["environment"] != "sandbox" && value["state"] == "draft" {
+    if value["state"] == "draft" && (value["invoice"].is_object() || value["invoices"].is_array()) {
         out.push_str("  Datos completos del borrador\n");
         out.push_str(
             &serde_json::to_string_pretty(value.get("invoices").unwrap_or(&value["invoice"]))

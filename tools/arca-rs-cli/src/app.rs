@@ -9,6 +9,7 @@ mod invoice;
 mod monotributo;
 mod network;
 mod present;
+mod printing;
 use home::{Home, Profile, label};
 use serde_json::{Value, json};
 use std::{
@@ -229,6 +230,9 @@ fn summary(home: &Home) -> Result<Value> {
     .collect::<BTreeMap<_, _>>();
     r["profile"] = p.alias.clone().into();
     r["title"] = "Resumen".into();
+    if let Some(print) = &p.printing {
+        r["printing"] = json!(print);
+    }
     r["invoice_count"] = p.invoices.len().into();
     r["contact_count"] = p.contacts.len().into();
     r["template_count"] = p.templates.len().into();
@@ -399,6 +403,7 @@ fn dispatch(args: &[&str], profile: Option<String>) -> Result<Value> {
         ["promote", rest @ ..] => promote(&mut h, rest),
         ["readiness"] => network::readiness(&h),
         ["init", rest @ ..] => init(&mut h, rest),
+        ["profiles", "print", rest @ ..] => printing::run(&mut h, rest),
         ["profiles", "list"] => Ok(
             json!({"title":"Perfiles","active":h.state.active,"rows":h.state.profiles.values().map(profile_info).collect::<Vec<_>>()}),
         ),
@@ -465,6 +470,10 @@ fn execute(args: &[&str], machine: bool) -> Result<()> {
             crate::console::run(|action| {
                 let fields = action.iter().map(String::as_str).collect::<Vec<_>>();
                 match fields.as_slice() {
+                    ["--profile", name, "profiles", "edit-print", data] => {
+                        let mut home = Home::open(Some(label(name, 64)?))?;
+                        printing::edit(&mut home, data)
+                    }
                     ["--profile", name, rest @ ..] => dispatch(rest, Some(label(name, 64)?)),
                     other => dispatch(other, None),
                 }
@@ -483,8 +492,12 @@ fn execute(args: &[&str], machine: bool) -> Result<()> {
         ["logs", tail @ ..] => present::logs(tail, machine),
         ["sandbox", "start", opts @ ..] => bridge::serve(opts, machine),
         ["mcp"] | ["mcp", "serve"] => bridge::mcp(),
-        ["invoice", "example", kind] => {
-            let v = invoice::example(kind)?;
+        ["invoice", "example", _] | ["profiles", "print", "example"] => {
+            let v = if cmd[0] == "invoice" {
+                invoice::example(cmd[2])?
+            } else {
+                printing::example()
+            };
             writeln!(
                 io::stdout().lock(),
                 "{}",

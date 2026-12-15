@@ -48,6 +48,8 @@ pub struct Profile {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rejected_attempts: Vec<super::invoice::Record>,
     pub login: Option<Files>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) printing: Option<super::printing::Settings>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]

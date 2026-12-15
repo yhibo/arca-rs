@@ -637,7 +637,7 @@ fn shortcuts_do_not_bypass_validation_or_review() {
         "20250101",
     ]);
     assert_eq!(w.read(&["data", "status"])["invoice_count"], 0);
-    w.read(&["contacts", "add", "Consumidor", "12345678", "5"]);
+    w.read(&["contacts", "add", "Consumidor", "87654321", "5"]);
     assert_eq!(
         w.read(&[
             "rc",
@@ -669,4 +669,151 @@ fn extended_examples_validate_locally() {
         assert_eq!(result["submitted"], false, "{kind}");
         assert_eq!(result["currency"], "DOL");
     }
+}
+
+#[test]
+fn private_previews_do_not_issue_reserve_or_overwrite() {
+    let w = Workspace::new();
+    w.demo();
+    let pref = w.read(&["profiles", "print", "example"]);
+    w.file("print.json", &pref);
+    w.read(&["profiles", "print", "set", "print.json"]);
+    assert_eq!(w.read(&["profiles", "print", "show"])["printing"], pref);
+    let base = [
+        "fc",
+        "--template",
+        "Muestra",
+        "--customer",
+        "Cliente de prueba",
+    ];
+    let cmd = |suffix: &[&str]| w.read(&[&base[..], suffix].concat());
+    let draft = cmd(&["--save-draft", "review.json"]);
+    assert_eq!(draft["submitted"], false);
+    let file = w.0.path().join("review.json");
+    let payload: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+    assert_eq!(payload["print"], pref["details"]);
+    assert_eq!(payload["issuer_name"], pref["issuer_name"]);
+    assert!(payload.get("confirmation").is_none() && payload.get("profile").is_none());
+    for paper in ["a4", "58", "80"] {
+        let path = format!("review-{paper}.pdf");
+        let preview = cmd(&["--preview-pdf", &path, "--paper", paper]);
+        assert_eq!(preview["paper"], paper);
+        assert_eq!(preview["submitted"], false);
+        assert!(
+            fs::read(w.0.path().join(&path))
+                .unwrap()
+                .starts_with(b"%PDF-")
+        );
+        w.fail(&["invoice", "create", "review.json", "--preview-pdf", &path]);
+    }
+    for args in [
+        &["--save-draft", "review.json"][..],
+        &["--save-draft", "extra.json", "--confirm"],
+        &["--preview-pdf", "extra.pdf", "--submit"],
+        &["--preview-pdf", "extra.pdf", "--paper", "letter"],
+        &["--confirm", "--save-draft", "extra.json"],
+        &["--save-draft", "--confirm"],
+    ] {
+        w.fail(&[&base[..], args].concat());
+    }
+    assert!(!w.0.path().join("extra.pdf").exists());
+    assert!(!w.0.path().join("extra.json").exists());
+    assert_eq!(w.read(&["invoice", "list"])["rows"], json!([]));
+    assert_eq!(w.read(&["invoice", "last"])["next"], 1);
+    assert_eq!(
+        w.read(&["invoice", "create", "review.json"])["invoice"],
+        payload
+    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(fs::metadata(file).unwrap().permissions().mode() & 0o077, 0);
+    }
+}
+
+#[test]
+fn printing_is_a_profile_default_not_a_retroactive_edit() {
+    let w = Workspace::new();
+    w.demo();
+    let print = json!({"issuer_name":"Almacén del Sur","paper":"58",
+        "details":{"issuer_address":"Local de prueba","payment_terms":"Contado","note":"Gracias"}});
+    w.file("shop.json", &print);
+    w.read(&["profiles", "print", "set", "shop.json"]);
+    let saved = w.read(&[
+        "fc",
+        "--template",
+        "Muestra",
+        "--customer",
+        "Cliente de prueba",
+        "--customer-address",
+        "Local 1",
+        "--payment-terms",
+        "Transferencia",
+        "--confirm",
+        "--pdf",
+        "original.pdf",
+    ]);
+    assert_eq!(saved["pdf_saved"], true);
+    let inv = &saved["invoice"];
+    assert_eq!(inv["issuer_name"], print["issuer_name"]);
+    assert_eq!(inv["print"]["customer_address"], "Local 1");
+    assert_eq!(inv["print"]["payment_terms"], "Transferencia");
+    let reprint = |file: &str| w.read(&["invoice", "pdf", ID, "--output", file]);
+    assert_eq!(reprint("ticket.pdf")["paper"], "58");
+    let mut changed = print.clone();
+    changed["details"]["issuer_address"] = "Local 2".into();
+    w.file("change.json", &changed);
+    w.read(&["profiles", "print", "set", "change.json"]);
+    w.read(&["profiles", "print", "clear", "--confirm"]);
+    assert_eq!(w.read(&["profiles", "print", "show"])["configured"], false);
+    assert_eq!(w.read(&["invoice", "get", ID])["invoice"], *inv);
+    assert_eq!(reprint("a4.pdf")["paper"], "a4");
+    w.read(&[
+        "invoice", "pdf", ID, "--output", "copy.pdf", "--paper", "58",
+    ]);
+    assert_eq!(
+        fs::read(w.0.path().join("original.pdf")).unwrap(),
+        fs::read(w.0.path().join("copy.pdf")).unwrap()
+    );
+}
+
+#[test]
+fn conflicting_or_invalid_print_preferences_never_mix_issuers() {
+    let w = Workspace::new();
+    let mut req = w.demo();
+    for invalid in [
+        json!({"issuer_name":"Ejemplo","details":{"customer_address":"Receptor"}}),
+        json!({"issuer_name":"Ejemplo","details":{"activity_start":"20260231"}}),
+        json!({"issuer_name":"Ejemplo","details":{"issuer_vat":"texto\nextra"}}),
+        json!({"issuer_name":"Ejemplo","paper":"Letter"}),
+        json!({"issuer_name":"Ejemplo","unknown":"ignored?"}),
+    ] {
+        w.file("invalid.json", &invalid);
+        w.fail(&["profiles", "print", "set", "invalid.json"]);
+    }
+    let mut pref = w.read(&["profiles", "print", "example"]);
+    pref["issuer_name"] = "Otro negocio".into();
+    w.file("settings.json", &pref);
+    w.read(&["profiles", "print", "set", "settings.json"]);
+    w.file("different.json", &req);
+    assert!(
+        w.read(&["invoice", "create", "different.json"])["invoice"]
+            .get("print")
+            .is_none()
+    );
+    req["issuer_name"] = pref["issuer_name"].clone();
+    req["print"] = json!({"note":"Solo este comprobante"});
+    w.file("own.json", &req);
+    assert_eq!(
+        w.read(&["invoice", "create", "own.json"])["invoice"]["print"],
+        req["print"]
+    );
+    let mut export = w.read(&["invoice", "example", "E"]);
+    export["issuer_name"] = pref["issuer_name"].clone();
+    w.file("e.json", &export);
+    let details = &w.read(&["invoice", "create", "e.json"])["invoice"]["print"];
+    assert_eq!(details["issuer_address"], pref["details"]["issuer_address"]);
+    assert!(details.get("payment_terms").is_none());
+    w.read(&["init", "Otro", &30_000_000_007_i64.to_string(), "7", "C"]);
+    assert_eq!(w.read(&["profiles", "print", "show"])["configured"], false);
 }
