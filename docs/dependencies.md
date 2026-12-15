@@ -78,6 +78,8 @@ The PostgreSQL adapter uses `tokio-postgres` and `deadpool-postgres` to let the 
 
 Several platform-specific build dependencies require different major versions. The x86-64 implementation of curve25519-dalek uses syn 2 through its derive macro while other macros use syn 3. On WASI, `mio` requires Preview 1 bindings and `tokio-postgres → whoami → wasite` requires Preview 2. These APIs have incompatible major lines. Both appear when reviewing every platform, neither was present in the native macOS build. The [policy](../deny.toml) pins the Preview 2 exception to 0.14.7 and the macro exception to syn 2.0.119. Review this entry on every dependency update and remove it when either path changes. All RustSec and license checks still apply to both. There are no advisory exceptions.
 
+The Android dependency path through `rustls-platform-verifier` brings in `jni` 0.22.5, which requires `windows-link` 0.100. The Windows paths through `parking_lot_core` and `windows-sys` still require 0.2. The duplicate-version exception covers only `windows-link` 0.100.0. Remove it when these requirements converge.
+
 The [workflow](../.github/workflows/dependencies.yml) audits locked and fresh resolutions. Matching graphs share results. It checks vulnerability, maintenance, unsoundness, yank, license, source and duplicate findings and rejects unused direct dependencies. The [contributor guide](../CONTRIBUTING.md) describes reproduction and remediation. A successful run only covers known issues and the checked resolution.
 
 ### SQLx integration
