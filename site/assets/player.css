@@ -33,6 +33,9 @@
   font-variant-numeric: tabular-nums; border-right: 1px solid #365063;
   padding-right: .95rem; margin-right: .5rem;
 }
+@media (min-width: 360px) {
+  .movie-time::after { content: " / " attr(data-total) }
+}
 .movie-controls .movie-chapter {
   flex: 0 1 auto; min-width: 0; gap: .42rem; padding: 0 .5rem;
   font-size: .845rem; font-weight: 550; margin-right: auto;

@@ -27,6 +27,10 @@ async function viewport(width, href) {
   frame.width = width;
   await tick();
   check(find('header a[href="' + href + '"]').offsetHeight, "Product navigation " + width);
+  const ridge = find(".horizon").getBoundingClientRect();
+  const peak = ridge.top + ridge.height * .22;
+  const links = find(".requirements, .quick-links").getBoundingClientRect();
+  check(peak > links.bottom && peak + frame.contentWindow.scrollY < frame.height, "Andes in view " + width);
   const menu = find(".nav-toggle");
   if (width <= 920) {
     check(menu.offsetHeight && !find("#sections").offsetHeight, "mobile sections " + width);
@@ -232,6 +236,8 @@ async function cli(doc, version) {
     for (const width of widths) {
       await viewport(width, "../");
       check(codes.every(button => button.offsetHeight >= 44), "voucher targets " + width);
+      const chapter = find(".cli-player .movie-chapter span");
+      if (chapter) check(chapter.scrollWidth <= chapter.clientWidth, "chapter label " + width);
       check(uiCommand.getClientRects().length === 1, "Wrapped TUI command " + width);
       if (width >= 1024) {
         const left = element => element.getBoundingClientRect().left;

@@ -86,6 +86,7 @@ document.querySelectorAll(".movie > video").forEach((video, _, recordings) => {
     toggle.setAttribute("aria-label", toggle.title);
   }
   const clock = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+  time.dataset.total = clock(duration);
   const chapterAt = at => starts.filter(start => start <= at).length - 1;
   let chapter = -1;
   const items = names.map((name, i) => {
@@ -151,7 +152,7 @@ document.querySelectorAll(".movie > video").forEach((video, _, recordings) => {
   }, options);
   function sync() {
     const at = progress();
-    const label = clock(at) + " / " + clock(duration);
+    const label = clock(at);
     if (time.textContent !== label) {
       time.textContent = label;
       const elapsed = Math.floor(at);
