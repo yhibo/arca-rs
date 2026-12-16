@@ -70,22 +70,71 @@ function terminalTour() {
 }
 terminalTour();
 
-// Each link also opens the original file without scripting or in a new tab.
+// Keep the complete command available for copying as the recording advances.
 const movie = byId("frame-tour");
-const views = document.querySelectorAll(".cli-player [data-frame]");
-for (const link of views) {
-  link.addEventListener("click", (event) => {
-    if (event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-    event.preventDefault();
-    if (link.dataset.frame !== "tour") movie.pause();
-    for (const item of views) {
-      const current = item === link;
-      byId("frame-" + item.dataset.frame).hidden = !current;
-      if (current) item.setAttribute("aria-current", "true");
-      else item.removeAttribute("aria-current");
-    }
+const lines = [...byId("equivalent").children];
+movie.parentElement.addEventListener("chapterchange", ({ detail }) => {
+  const line = [0, 1, 1, 2, 2, 2][detail];
+  lines.forEach((span, i) => span.classList.toggle("active", i === line));
+});
+movie.addEventListener("play", () => {
+  if (movie.currentTime === 0) lines[0].classList.add("active");
+});
+movie.addEventListener("ended", () => lines.forEach(span => span.classList.remove("active")));
+
+// With no dialog support the keyboard guide remains an inline disclosure.
+function enableScenes() {
+  if (!window.HTMLDialogElement?.prototype.showModal) return;
+  const details = document.querySelector(".transcript");
+  const summary = details.querySelector("summary");
+  const dialog = document.createElement("dialog");
+  dialog.className = "scene-modal";
+  dialog.setAttribute("aria-labelledby", "scene-title");
+  dialog.innerHTML = '<form method="dialog"><h2 id="scene-title"></h2><button autofocus>×</button></form>';
+  dialog.querySelector("button").setAttribute("aria-label", es ? "Cerrar" : "Close");
+  dialog.querySelector("h2").textContent = summary.textContent;
+  dialog.append(byId("scenes"));
+  const open = document.createElement("button");
+  open.id = "open-scenes";
+  open.type = "button";
+  open.setAttribute("aria-haspopup", "dialog");
+  open.append(...summary.childNodes);
+  details.replaceWith(open, dialog);
+  open.addEventListener("click", () => {
+    movie.pause();
+    open.focus({preventScroll: true});
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target.closest("a[href^='#']")) dialog.close();
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) dialog.close();
   });
 }
+enableScenes();
+
+
+// Keep all three PDF links available when scripts are disabled.
+function paperPreview() {
+  const picker = byId("paper");
+  const sheet = document.querySelector(".invoice-sheet");
+  const formats = document.querySelectorAll("#pdf [data-paper]");
+  const command = byId("sample-command");
+  function selectPaper() {
+    const size = picker.querySelector(":checked").value;
+    for (const item of formats) item.hidden = item.dataset.paper !== size;
+    sheet.href = sheet.querySelector("img:not([hidden])").src;
+    command.firstElementChild.textContent = `--paper ${size}`;
+    command.lastElementChild.textContent = `--output ${size}.pdf`;
+  }
+  picker.addEventListener("change", selectPaper);
+  selectPaper();
+  picker.hidden = false;
+}
+paperPreview();
 
 // The static table and explanations remain available without scripting.
 function enableTemplates() {
@@ -99,6 +148,7 @@ function enableTemplates() {
     const kind = table.rows[0].cells[cell.cellIndex].textContent;
     byId("type-name").textContent = kind + " " + row.cells[0].textContent;
     byId("type-code").textContent = button.textContent;
+    byId("foreign").hidden = button.textContent !== "6";
     for (const family of families) byId(family).hidden = row.dataset.family !== family;
     byId("note").hidden = ![2, 3].includes(cell.cellIndex);
   }
@@ -107,6 +157,9 @@ function enableTemplates() {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = cell.textContent;
+    const column = table.rows[0].cells[cell.cellIndex].textContent;
+    const group = cell.parentElement.cells[0].textContent;
+    button.setAttribute("aria-label", column + " " + group + " · " + button.textContent);
     button.addEventListener("click", () => {
       choose(button);
       if (byId("type-code").getBoundingClientRect().bottom > innerHeight) {

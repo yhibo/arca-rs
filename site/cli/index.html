@@ -14,6 +14,7 @@
   <link rel="preload" href="../assets/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/guide.css">
   <link rel="stylesheet" href="../assets/cli.css">
+  <link rel="stylesheet" href="../assets/player.css">
   <link rel="sitemap" type="application/xml" href="../sitemap.xml">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="arca-rs">
@@ -49,6 +50,7 @@
 }
   </script>
   <script defer src="../assets/common.js"></script>
+  <script defer src="../assets/player.js"></script>
   <script defer src="../assets/cli.js"></script>
 </head>
 <body class="cli-page">
@@ -58,13 +60,13 @@
       <a class="brand" href="../"><img src="../assets/logo.svg" alt="" width="38" height="38">arca-rs</a>
       <a class="release" href="https://github.com/yhibo/arca-rs/releases/tag/v0.2.1">v0.2.1</a>
       <nav aria-label="Navegación principal">
-        <a class="section-link" href="../">SDK</a>
+        <div class="products"><a href="../">SDK</a><a href="./" aria-current="page">CLI</a></div>
         <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="sections" hidden>
           <span class="sr">Secciones</span>
           <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         </button>
         <div id="sections">
-          <a href="#setup">Inicio</a>
+          <a href="#setup">Instalación</a>
           <a href="#vouchers">Comprobantes</a>
           <a href="#pdf">PDF</a>
           <a href="#automation">Scripts</a>
@@ -79,49 +81,62 @@
     <div class="console">
       <div class="inner cli-showcase">
         <div class="cli-story">
-          <span class="prompt"><span aria-hidden="true">›_</span> arca-rs-cli</span>
-          <h1>Facturá desde<br> la terminal<span>.</span></h1>
-          <p>Usá el SDK de ARCA sin escribir Rust. El comando <code>arca</code> automatiza tareas y <code>arca ui</code> abre la interfaz interactiva (TUI) para facturar paso a paso.</p>
+          <h1>Facturá desde<br>la terminal<span class="caret" aria-hidden="true"></span></h1>
+          <p>Usá el SDK de ARCA sin escribir Rust. Integrá <code>arca</code> en tus scripts o abrí la interfaz interactiva (TUI) con <code>arca ui</code>.</p>
           <div class="command"><span aria-hidden="true">$</span><code id="install-cli">cargo install arca-rs-cli <span>--locked</span></code><button type="button" class="clip" data-copy="install-cli" aria-label="Copiar comando" title="Copiar comando" hidden><svg class="icon copy" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/></svg><svg class="icon ok" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></button></div>
-          <div class="quick-links"><a href="#setup">Configurar ↓</a><a href="#automation">Automatizar ↓</a></div>
+          <div class="quick-links">
+            <a href="#setup">Primeros pasos <svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+            <details class="transcript">
+              <summary><svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M6 12h.2m3.8 0h.2m3.8 0h.2m3.8 0h.2M9 15h6"/></svg> Teclas y capturas</summary>
+              <div id="scenes">
+                <ol id="tui-keys">
+                  <li>Instalá <a href="#setup">arca-rs-cli</a> y verificá la versión con <code>arca --version</code>.</li>
+                  <li>En el primer inicio de <code>arca ui</code>, presioná <kbd>D</kbd> para practicar, confirmá con <kbd>S</kbd> y entrá a Taller Demo con <kbd>Enter</kbd>.</li>
+                  <li>Presioná <kbd>F</kbd>. Elegí el cliente con <kbd>F2</kbd> y <kbd>Enter</kbd>, avanzá con <kbd>F5</kbd> y seleccioná la plantilla con <kbd>F3</kbd> y <kbd>Enter</kbd>. Revisá la venta con <kbd>F5</kbd> y <kbd>Enter</kbd>.</li>
+                  <li>Elegí <kbd>G</kbd>. Presioná <kbd>Enter</kbd> para ver el papel y otra vez para aceptar A4. Escribí <code>venta.pdf</code>. Con <kbd>F5</kbd> guardás la simulación y el PDF sin CAE ni QR.</li>
+                </ol>
+                <div class="stills">
+                  <a data-frame="dashboard" href="../assets/cli/dashboard.png"><img loading="lazy" width="1920" height="1080" src="../assets/cli/dashboard.png" alt="Inicio de Taller Demo con los últimos comprobantes simulados"><span>Inicio ↗</span></a>
+                  <a data-frame="palette" href="../assets/cli/palette.png"><img loading="lazy" width="1920" height="1080" src="../assets/cli/palette.png" alt="Buscador de acciones de la consola"><span>Acciones ↗</span></a>
+                  <a data-frame="invoice" href="../assets/cli/invoice.png"><img loading="lazy" width="1920" height="1080" src="../assets/cli/invoice.png" alt="Selección del receptor de la factura"><span>Cliente ↗</span></a>
+                  <a data-frame="review" href="../assets/cli/review.png"><img loading="lazy" width="1920" height="1080" src="../assets/cli/review.png" alt="Detalle de la venta y total antes de simular"><span>Revisión ↗</span></a>
+                </div>
+              </div>
+            </details>
+          </div>
         </div>
         <figure class="cli-player">
-          <div class="cli-stage">
-            <video id="frame-tour" aria-describedby="tui-keys" controls playsinline muted preload="none" width="1920" height="1080" poster="../assets/cli/dashboard.png" aria-label="Cómo guardar un PDF en la TUI · sin audio">
+          <div class="movie" data-duration="33.5" data-chapters="6.1 14.6 17.3 22.5 25">
+            <video id="frame-tour" aria-describedby="tui-keys equivalent" controls playsinline muted preload="none" width="1920" height="1080" poster="../assets/cli/dashboard.png" aria-label="Cómo guardar un PDF en la TUI · sin audio">
               <source src="../assets/cli/walkthrough.mp4" type="video/mp4">
               <a href="../assets/cli/walkthrough.mp4">Recorrido de la consola (MP4)</a>
             </video>
-            <a id="frame-dashboard" href="../assets/cli/dashboard.png" hidden><img loading="lazy" width="1920" height="1080" src="../assets/cli/dashboard.png" alt="Inicio de Taller Demo con los últimos comprobantes simulados"></a>
-            <a id="frame-palette" href="../assets/cli/palette.png" hidden><img loading="lazy" width="1920" height="1080" src="../assets/cli/palette.png" alt="Buscador de acciones de la consola"></a>
-            <a id="frame-invoice" href="../assets/cli/invoice.png" hidden><img loading="lazy" width="1920" height="1080" src="../assets/cli/invoice.png" alt="Selección del receptor de la factura"></a>
-            <a id="frame-review" href="../assets/cli/review.png" hidden><img loading="lazy" width="1920" height="1080" src="../assets/cli/review.png" alt="Detalle de la venta y total antes de simular"></a>
           </div>
-          <figcaption aria-label="Vistas de la CLI" role="group">
-            <a data-frame="tour" href="../assets/cli/walkthrough.mp4" aria-current="true"><span aria-hidden="true">▶</span> Video</a>
-            <a data-frame="dashboard" href="../assets/cli/dashboard.png">Inicio</a>
-            <a data-frame="palette" href="../assets/cli/palette.png">Acciones</a>
-            <a data-frame="invoice" href="../assets/cli/invoice.png">Cliente</a>
-            <a data-frame="review" href="../assets/cli/review.png">Revisión</a>
+          <figcaption>
+            <div class="snippet-head">
+              <svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m4 5 7 7-7 7m9-1h7"/></svg><span>Comando equivalente</span>
+              <span class="local">Simulación local</span>
+              <button type="button" class="clip" data-copy="equivalent" aria-label="Copiar comando equivalente" title="Copiar comando equivalente" hidden><svg class="icon copy" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/></svg><svg class="icon ok" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></button>
+            </div>
+            <pre><code id="equivalent"><span><b>arca</b> --profile <i>'Taller Demo'</i> fc \</span>
+<span>  --customer <i>'Cliente de prueba'</i> <span>--template <i>Muestra</i></span> \</span>
+<span>  --issue <em>sandbox</em> --pdf venta.pdf</span></code></pre>
+            <details class="prepare">
+              <summary>Preparar la demo<span aria-hidden="true">+</span></summary>
+              <p>En una carpeta privada vacía, prepará la demo con estos comandos de Unix.</p>
+              <div class="prep-code"><pre><code id="demo-init">export ARCA_HOME="$PWD/state"
+arca init --demo</code></pre><button type="button" class="clip" data-copy="demo-init" aria-label="Copiar preparación" title="Copiar preparación" hidden><svg class="icon copy" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/></svg><svg class="icon ok" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></button></div>
+              <p>Se guarda una factura C en <code>venta.pdf</code> sin enviarla a ARCA. Usá una ruta nueva para repetir la simulación. <a href="../assets/cli/borrador.pdf">Ver PDF ↗</a></p>
+            </details>
           </figcaption>
         </figure>
       </div>
-      <div class="inner transcript">
-        <span>Simulación local · Sin validez fiscal</span>
-        <details>
-          <summary>Pasos del video <span aria-hidden="true">+</span></summary>
-          <ol id="tui-keys">
-            <li>Instalá <a href="#setup">arca-rs-cli</a> y verificá la versión con <code>arca --version</code>.</li>
-            <li>En el primer inicio de <code>arca ui</code>, presioná <kbd>D</kbd> para practicar, confirmá con <kbd>S</kbd> y entrá a Taller Demo con <kbd>Enter</kbd>.</li>
-            <li>Presioná <kbd>F</kbd>. Elegí el cliente con <kbd>F2</kbd> y <kbd>Enter</kbd>, avanzá con <kbd>F5</kbd> y seleccioná la plantilla con <kbd>F3</kbd> y <kbd>Enter</kbd>. Revisá la venta con <kbd>F5</kbd> y <kbd>Enter</kbd>.</li>
-            <li>Elegí <kbd>G</kbd>. Presioná <kbd>Enter</kbd> para ver el papel y otra vez para aceptar A4. Escribí <code>venta.pdf</code>. Con <kbd>F5</kbd> guardás la simulación y el PDF sin CAE ni QR.</li>
-          </ol>
-        </details>
-      </div>
+      <div class="horizon" aria-hidden="true"></div>
     </div>
     <section class="inner cli-tour" id="setup" aria-labelledby="setup-title">
       <div class="cli-index">
-        <h2 id="setup-title">De cero al borrador</h2>
-        <p>Con Rust 1.90+, Cargo y el enlazador del sistema, configurá el punto de venta y revisá una factura sin emitirla. Podés practicar primero en homologación.</p>
+        <h2 id="setup-title">Tu primer borrador</h2>
+        <p>Instalá la CLI con Rust 1.90+, Cargo y el enlazador del sistema. Configurá tu punto de venta y revisá una factura antes de emitirla.</p>
         <div id="cli-steps" hidden aria-label="Pasos de la guía de la CLI">
           <button type="button" id="cli-tab-1" aria-controls="cli-step-1"><span aria-hidden="true">01</span><span class="cli-wide">Instalá la CLI</span><span class="cli-short">Inicio</span></button>
           <button type="button" id="cli-tab-2" aria-controls="cli-step-2"><span aria-hidden="true">02</span><span class="cli-wide">Creá tu perfil</span><span class="cli-short">Perfil</span></button>
@@ -131,7 +146,7 @@
         <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/README.es.md">Guía de la CLI ↗</a>
       </div>
       <div class="cli-window">
-        <div class="cli-bar"><span aria-hidden="true">›_</span> arca <span> / wsfev1</span><strong>Sin emisión</strong></div>
+        <div class="cli-bar"><svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m4 5 7 7-7 7m9-1h7"/></svg> arca <span> / wsfev1</span><strong>Sin emisión</strong></div>
         <div class="cli-screen">
           <div class="cli-step" id="cli-step-1">
             <h3>Instalá la CLI</h3>
@@ -190,7 +205,7 @@
     <section id="vouchers" aria-labelledby="voucher-title">
       <div class="inner">
         <h2 id="voucher-title">¿Qué vas a emitir?</h2>
-        <p>Elegí el tipo de factura, nota o recibo para ver un ejemplo. La habilitación depende del emisor, el punto de venta y el servicio.</p>
+        <p>Elegí un código para generar una plantilla JSON. Verificá que tu punto de venta esté habilitado para ese comprobante.</p>
         <a class="skip" href="#template">Ir a la plantilla JSON</a>
         <div class="type-grid">
           <table id="types">
@@ -213,7 +228,7 @@
             <div aria-live="polite" aria-atomic="true">
               <h3 id="type-name">Factura C</h3>
               <div class="shell"><code>arca invoice example <span id="type-code">11</span></code><button type="button" hidden>Copiar</button></div>
-              <p id="domestic"><strong>WSFEv1</strong> · Revisá documento, condición de IVA y alícuotas por ítem. Para una factura B en moneda extranjera usá <code>B-foreign</code>.</p>
+              <p id="domestic"><strong>WSFEv1</strong> · Revisá documento, condición de IVA y alícuotas por ítem. <span id="foreign">Para una factura B en moneda extranjera usá <code>B-foreign</code>.</span></p>
               <p id="export"><strong>WSFEXv1</strong> · Revisá destino, moneda y el ID de exportación. Usá <code>E</code> para servicios, <code>E-goods</code> para bienes o <code>E-other</code> para otras exportaciones.</p>
               <p id="credit"><strong>WSFEv1</strong> · Consultá el umbral con <code>arca fce threshold</code>. Para la factura revisá CUIT, CBU, vencimiento y opción de transferencia. Las notas MiPyME requieren una factura de productos en pesos.</p>
               <p id="note">Para una nota, identificá el comprobante original en <code>originals</code>.</p>
@@ -228,36 +243,48 @@
     </section>
     <section class="inner print" id="pdf" aria-labelledby="pdf-title">
       <div>
-        <span class="prompt">PDF / A4 · 80 mm · 58 mm</span>
         <h2 id="pdf-title">Factura A con QR</h2>
-        <p>Generá esta muestra con el CAE y el QR del ejemplo público de ARCA. No tiene validez fiscal. Los borradores y las simulaciones se imprimen sin CAE ni QR.</p>
-        <div class="shell"><code>arca invoice sample --output ejemplo.pdf</code><button type="button" hidden>Copiar</button></div>
-        <p>Usá una ruta nueva. Para un ticket, agregá <code>--paper 80</code> o <code>--paper 58</code>.</p>
-        <div class="cli-samples"><span>PDF</span><a href="../assets/examples/sample-a4.pdf" aria-label="Factura A con QR de ejemplo, A4 (PDF)">A4</a><a href="../assets/examples/sample-80.pdf" aria-label="Factura A con QR de ejemplo, 80 mm (PDF)">80 mm</a><a href="../assets/examples/sample-58.pdf" aria-label="Factura A con QR de ejemplo, 58 mm (PDF)">58 mm</a></div>
-        <a class="cli-draft" href="../assets/cli/borrador.pdf">Abrir borrador de la demo (PDF) ↗</a>
+        <p>Probá la impresión en A4 o en papel térmico con el CAE y el QR del ejemplo público de ARCA. La muestra no tiene validez fiscal.</p>
+        <fieldset id="paper" hidden>
+          <legend class="sr">Formato de papel</legend>
+          <label><input type="radio" name="paper" value="a4" checked><span>A4</span></label>
+          <label><input type="radio" name="paper" value="80"><span>80 mm</span></label>
+          <label><input type="radio" name="paper" value="58"><span>58 mm</span></label>
+        </fieldset>
+        <div class="shell"><code id="sample-command">arca invoice sample <span>--paper a4</span> <span>--output a4.pdf</span></code><button type="button" hidden>Copiar</button></div>
+        <div class="cli-samples">
+          <a href="../assets/examples/sample-a4.pdf" data-paper="a4">Abrir PDF · A4 <span aria-hidden="true">↗</span></a>
+          <a href="../assets/examples/sample-80.pdf" data-paper="80">Abrir PDF · 80 mm <span aria-hidden="true">↗</span></a>
+          <a href="../assets/examples/sample-58.pdf" data-paper="58">Abrir PDF · 58 mm <span aria-hidden="true">↗</span></a>
+        </div>
+        <p>Los borradores y las simulaciones se imprimen sin CAE ni QR. <a class="cli-draft" href="../assets/cli/borrador.pdf">Ver borrador (PDF)</a></p>
       </div>
       <a href="../assets/cli/sample-a4.webp" class="invoice-sheet">
-        <img src="../assets/cli/sample-a4.webp" loading="lazy" width="1019" height="1440" alt="Ampliar factura A de muestra con IVA, total en dólares y QR sin validez fiscal">
+        <img src="../assets/cli/sample-a4.webp" data-paper="a4" loading="lazy" width="1019" height="1440" alt="Ampliar factura A de muestra con QR · A4">
+        <img src="../assets/cli/sample-80.webp" data-paper="80" loading="lazy" width="468" height="1440" alt="Ampliar factura A de muestra con QR · 80 mm" hidden>
+        <img src="../assets/cli/sample-58.webp" data-paper="58" loading="lazy" width="358" height="1440" alt="Ampliar factura A de muestra con QR · 58 mm" hidden>
       </a>
     </section>
     <section id="automation" aria-labelledby="automation-title">
       <div class="inner">
-        <h2 id="automation-title">Una venta, un comando</h2>
+        <h2 id="automation-title">Facturación por script</h2>
         <p>Si tu aplicación ya aprobó la venta, usá <code>--issue</code> y <code>--pdf</code> para emitir y guardar el PDF en una sola llamada. Para revisar primero, <a href="#setup">generá un borrador</a>.</p>
         <div class="automation-grid">
           <div id="script-demo">
             <h3>Simulación local</h3>
-            <p>En una terminal de Unix, abrí una carpeta privada vacía. Separá el perfil de práctica de tus otros perfiles y creá una factura C ficticia.</p>
+            <p>Para partir de un archivo JSON, abrí otra carpeta privada vacía en una terminal de Unix. Usá estos comandos para crear el perfil y la factura C.</p>
             <pre><code>export ARCA_HOME="$PWD/state"
 arca init --demo
 arca invoice example C &gt; venta.json</code></pre>
-            <p>Guardá la simulación y el PDF. El JSON informa <code>simulated</code>. No se envía nada a ARCA. El video usa <code>jq</code> para resumir la salida.</p>
+            <p>Guardá el PDF sin enviar nada a ARCA. El estado es <code>simulated</code>. El video usa <code>jq</code> para resumir la respuesta.</p>
             <pre><code>arca --json --profile 'Taller Demo' invoice create venta.json <span>--issue sandbox</span> --pdf venta.pdf</code></pre>
           </div>
-          <video controls playsinline muted preload="none" width="1920" height="1080" poster="../assets/cli/automation.png" aria-describedby="script-demo" aria-label="Factura simulada y PDF con un script · sin audio">
+          <div class="movie" data-duration="21.92" data-chapters="3.33 5.33 8.17 13.5">
+            <video id="frame-script" controls playsinline muted preload="none" width="1920" height="1080" poster="../assets/cli/automation.png" aria-describedby="script-demo" aria-label="Factura simulada y PDF con un script · sin audio">
             <source src="../assets/cli/automation.mp4" type="video/mp4">
             <a href="../assets/cli/automation.mp4">Demo sin interfaz interactiva (MP4)</a>
           </video>
+          </div>
         </div>
         <div class="automation-guide">
           <div>

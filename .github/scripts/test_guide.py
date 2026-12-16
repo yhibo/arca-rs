@@ -111,7 +111,6 @@ async function cli(doc, version) {
     check(find("#cli-step-1 code").textContent === "cargo install arca-rs-cli --locked", "CLI install");
     check(find("#install-cli").textContent === find("#cli-step-1 code").textContent, "CLI hero install");
     check(find("a.language").hash === "#vouchers", "bilingual CLI anchor");
-    check(find("#automation video").controls && !find("#automation video").autoplay, "script video");
     const codes = [...doc.querySelectorAll("#types button")];
     check(codes.map(b => b.textContent).join() ===
       "1,2,3,4,6,7,8,9,11,12,13,15,19,20,21,201,202,203,206,207,208,211,212,213", "voucher catalog");
@@ -133,16 +132,47 @@ async function cli(doc, version) {
     const guide = find('#automation a[href*="/docs/direct"]');
     check(guide.href.includes("/blob/v" + version + "/tools/arca-rs-cli/"), "versioned integration guide");
     const movie = find("#frame-tour");
-    check(movie.controls && !movie.autoplay && movie.preload === "none", "CLI video");
-    for (const name of ["dashboard", "palette", "invoice", "review", "tour"]) {
-      const control = find('[data-frame="' + name + '"]');
-      control.click();
-      check(control.getAttribute("aria-current") === "true", "CLI current view");
-      const visible = doc.querySelectorAll(".cli-stage > :not([hidden])");
-      check(visible.length === 1 && visible[0].id === "frame-" + name, "CLI frame");
+    for (const video of [movie, find("#automation video")]) {
+      const container = video.closest(".movie");
+      check(!video.autoplay && video.preload === "none", "no autoplay or preloading");
+      const range = container.querySelector(".movie-seek");
+      if (video.controls) continue; // Some test browsers cannot decode H.264.
+      check(range?.max === container.dataset.duration && range.value === "0", "timeline");
+      check(container.querySelector(".movie-toggle").getAttribute("aria-label"), "video play button");
+      check(container.querySelector(".movie-controls").offsetHeight === 44, "control bar height");
     }
+    const equivalent = find("#equivalent");
+    const command = equivalent.textContent.replaceAll(String.fromCharCode(92, 10), "").replace(/ +/g, " ");
+    check(command === "arca --profile 'Taller Demo' fc --customer 'Cliente de prueba' --template Muestra --issue sandbox --pdf venta.pdf", "equivalent command");
+    check(find("#demo-init").textContent === 'export ARCA_HOME="$PWD/state"' + String.fromCharCode(10) + 'arca init --demo', "isolated demo setup");
+    for (const [chapter, line] of [0,1,1,2,2,2].entries()) {
+      movie.parentElement.dispatchEvent(new CustomEvent("chapterchange", {detail: chapter}));
+      check(equivalent.children[line].classList.contains("active"), "matching video chapter");
+      check(equivalent.querySelectorAll(".active").length === 1, "one highlighted line");
+    }
+    movie.dispatchEvent(new Event("ended"));
+    check(!equivalent.querySelector(".active"), "complete example after playback");
+    find("#open-scenes").click();
+    const modal = find(".scene-modal");
+    check(modal.open && modal.contains(find("#tui-keys")), "keyboard guide");
+    for (const name of ["dashboard", "palette", "invoice", "review"]) {
+      const link = find('[data-frame="' + name + '"]');
+      check(link.offsetHeight && link.href === link.querySelector("img").src, "full screenshot");
+    }
+    modal.close();
     const uiCommand = find(".cli-story p code:last-of-type");
     check(uiCommand.textContent === "arca ui" && find(".cli-story p").textContent.includes("TUI"), "Interactive command");
+    check(doc.activeElement === find("#open-scenes"), "keyboard guide returns focus");
+    const sheet = find(".invoice-sheet");
+    for (const size of ["80", "58", "a4"]) {
+      find('#paper input[value="' + size + '"]').click();
+      const preview = find("#pdf img:not([hidden])");
+      const pdf = find("#pdf a[data-paper]:not([hidden])");
+      check(pdf.href.endsWith("sample-" + size + ".pdf"), "paper sample");
+      check(sheet.href === preview.src && preview.src.endsWith("sample-" + size + ".webp"), "preview");
+      check(find("#sample-command").textContent === "arca invoice sample --paper " + size
+        + " --output " + size + ".pdf", "print command");
+    }
     const steps = [...doc.querySelectorAll("#cli-steps [role=tab]")];
     check(steps.length === 4, "CLI selector");
     const selected = i => {

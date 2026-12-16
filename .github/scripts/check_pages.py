@@ -137,7 +137,7 @@ class Guide(HTMLParser):
         check(self.cli_targets, steps, f"{path} CLI controls")
         check(self.cli_routes, ["cli-direct", "cli-tutorial"], f"{path} CLI routes")
         check(self.cli_commands, CLI_COMMANDS, f"{path} CLI command sequence")
-        check(self.frames, ["tour", "dashboard", "palette", "invoice", "review"], f"{path} CLI tour")
+        check(self.frames, ["dashboard", "palette", "invoice", "review"], f"{path} CLI tour")
         check(self.drafts, ["borrador.pdf"], f"{path} CLI draft")
         check(self.samples, ["sample-a4.pdf", "sample-80.pdf", "sample-58.pdf"], f"{path} CLI samples")
         cli = "".join(self.cli_text)
@@ -185,7 +185,7 @@ class Guide(HTMLParser):
                 frame = attr["data-frame"]
                 self.frames.append(frame)
                 media = self.path.parent / attr["href"]
-                name = "walkthrough.mp4" if frame == "tour" else f"{frame}.png"
+                name = f"{frame}.png"
                 check(media.name, name, f"{self.path} tour link")
                 check(0 < media.stat().st_size <= 3_000_000, True, f"{name} media budget")
             if tag == "a" and attr.get("class") == "cli-draft":
