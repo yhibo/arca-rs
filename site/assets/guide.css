@@ -6,7 +6,9 @@
   src: url("space-grotesk.woff2") format("woff2");
 }
 :root {
-  --ink: #0b203d;
+  --ink: #102239;
+  --display: "Space Grotesk", system-ui, sans-serif;
+  --ease: cubic-bezier(.2,.75,.2,1);
   --sky: #93ddff;
   --lake: #075aae;
   --sun: #ffca57;
@@ -14,7 +16,8 @@
   --line: #d9e2ec;
   --soft: #455c73;
   --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  font: 16px/1.55 "Space Grotesk", system-ui, sans-serif;
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
   color: var(--ink);
   background: #fff;
   scrollbar-color: #8499af #f1f6fc;
@@ -40,12 +43,12 @@ p code { color: var(--ink); background: #e9f1f8; padding: .09em .25em; border-ra
 .inner { width: min(1160px, 88%); margin-inline: auto }
 .mast, .night, footer { background: var(--deep); color: #f4faff }
 header, nav, .brand, .editor-foot, .actions, .command, .section-head, label.search, #finder, footer .inner, summary, .expand, .tabs { display: flex; align-items: center }
-header { min-height: 84px; flex-wrap: wrap; gap: 14px; border-bottom: 1px solid #233b57 }
+header { min-height: 76px; flex-wrap: wrap; gap: 14px; border-bottom: 1px solid #233b57 }
 nav { flex-wrap: wrap; margin-left: auto; gap: clamp(16px, 2.45vw, 36px); font-size: .94rem; font-weight: 500 }
 nav a, .brand, .actions a, .editor-foot a, .release { text-decoration: none; color: inherit }
 nav a, .actions a, .editor-foot a { display: inline-flex; gap: .27em; align-items: center; min-height: 44px }
 :is(nav,.actions,.editor-foot,.requirements) a:hover, .brand:hover { color: var(--sun) }
-.brand { font-size: 1.71rem; font-weight: 700; letter-spacing: -.04em; gap: .35em; line-height: 1.15 }
+.brand { font: 700 1.55rem var(--display); letter-spacing: -.04em; gap: .35em; line-height: 1.15 }
 .release { font: .79rem var(--mono); color: var(--sky); background: #132e4c; padding: .34em .61em; border-radius: 5px }
 .release:hover { background: #214369 }
 .icon { flex: none; vertical-align: middle }
@@ -62,16 +65,17 @@ nav .external { color: #9dbce1 }
 }
 .hero { display: grid; grid-template-columns: 1fr 1.02fr; align-items: center; gap: 4.2%; padding-block: clamp(52px,5vw,82px) clamp(165px,15.7vw,290px) }
 .hero > * { min-width: 0 }
-h1, h2 { text-wrap: balance; font-weight: 700; letter-spacing: -.04em; line-height: 1.07 }
+h1, h2, h3 { font-family: var(--display) }
+h1, h2 { text-wrap: balance; font-weight: 650; letter-spacing: -.05em; line-height: 1.07 }
 h1 { font-size: clamp(3.5rem,5.74vw,5.05rem); white-space: nowrap }
 h1 span { color: var(--sun) }
-.intro > p:not(.requirements) { margin-top: 1.35rem; color: #c5d7ed; font-size: clamp(1.06rem,1.44vw,1.23rem); line-height: 1.57; text-wrap: pretty }
+.intro > p:not(.requirements) { margin-top: 1.35rem; color: #bfcee1; font-size: clamp(1.02rem,1.32vw,1.15rem); line-height: 1.65; max-width: 48ch; text-wrap: pretty }
 .actions { flex-wrap: wrap; gap: 16px 24px; margin-top: 2.1rem; font-weight: 600 }
 .actions a { gap: .3em; color: #c7eeff }
 .actions .arrow { margin-left: 3px; transform: rotate(90deg) }
-.command { padding-left: 17px; gap: .62rem; background: var(--sky); color: var(--deep); border-radius: 8px; min-height: 51px }
+.command { padding-left: 17px; gap: .62rem; background: #d0edff; color: var(--deep); border-radius: 9px; min-height: 49px }
 .command > span { color: #2c6281; font-family: var(--mono) }
-.command code { font-size: .97rem; font-weight: 600 }
+.command code { font-size: .92rem; font-weight: 500 }
 .clip { display: none; place-items: center; width: 46px; height: 44px; border-radius: 6px; color: inherit; position: relative }
 .clip:not([hidden]) { display: grid }
 .clip:hover { background: #ffffff24 }
@@ -81,19 +85,18 @@ h1 span { color: var(--sun) }
   background: #fff; color: var(--ink); padding: 5px 10px; border-radius: 5px;
   font: 600 .85rem/1.4 "Space Grotesk", sans-serif; white-space: nowrap;
 }
-.command .clip:hover { background: #1876b222 }
 .command .clip:focus-visible { outline-color: #043c7a; outline-offset: -4px }
 .requirements { margin-top: 1.35rem; font-size: .88rem; color: #b3cde7 }
 .requirements span { margin-inline: .52em; color: #6b8eae }
 .requirements a { color: inherit }
-.editor { background: #061224; border-radius: 14px; border: 1px solid #335576; color: #e2efff }
+.editor { box-shadow: 0 22px 54px -24px #010816cc; background: #061224; border-radius: 14px; border: 1px solid #335576; color: #e2efff }
 .tabs, .editor-foot { padding: 0 1rem; background: #0c1d35 }
 .tabs { border-bottom: 1px solid #233b57; border-radius: 14px 14px 0 0; gap: .5rem }
 .tabs button[data-file] { padding: 0 .8em; height: 50px; color: #a9bed8; font: .87rem var(--mono); border-bottom: 2px solid transparent }
 .tabs button[data-file]:hover { color: white }
 .tabs button[aria-pressed=true] { color: var(--sky); border-color: var(--sky) }
 .tabs .clip { margin-left:auto; color: #c7dff6; width: 38px }
-.editor pre { font-size: clamp(.78rem,1vw,.91rem); line-height: 1.50; overflow-x: auto; padding: 1.3em 1.55em; scrollbar-width: thin; scrollbar-color:#456283 #061224 }
+.editor pre { font-size: clamp(.8rem,1.025vw,.93rem); line-height: 1.50; overflow-x: auto; padding: 1.3em 1.55em; scrollbar-width: thin; scrollbar-color:#456283 #061224 }
 .editor pre:focus-visible { outline-offset: -4px }
 .editor .kw { color: #ff9caa }
 .editor .type { color: var(--sky) }
@@ -104,7 +107,7 @@ h1 span { color: var(--sun) }
 .editor-foot .arrow { width: 14px }
 .editor-foot span::before { content: ""; display: inline-block; height: .48rem; width: .48rem; background: var(--sun); margin-right: .52rem; border-radius: 50%; vertical-align: .08em }
 .directory { padding-block: clamp(50px,5.6vw,85px) 64px }
-h2 { font-size: clamp(2rem,3.4vw,3rem) }
+h2 { font-size: clamp(1.9rem,3vw,2.6rem); font-weight: 600; letter-spacing: -.04em }
 .section-head { gap: 1rem; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap }
 .section-head a, .questions a { font-weight: 600 }
 .directory > p, .questions p { color: var(--soft); line-height: 1.65; text-wrap: pretty }
@@ -131,10 +134,10 @@ td:last-child { font-weight: 600; color: #096750 }
 tbody tr:hover { background: #f6faff }
 .expand { margin: 14px auto; gap: .5rem; font-weight: 600; color: var(--lake); padding: .75rem 1rem; border-radius: 6px }
 .expand:hover { background: #eaf5ff }
+.expand[aria-expanded="true"] .more { transform: rotate(180deg) }
 #empty { margin: 28px auto; text-align: center }
 .legend { font-size: .94rem; margin-top: 16px }
 .legend a, .terminal > a:last-child { display: inline-block }
-#guide { background: #f1f6fb }
 .questions { display: grid; grid-template-columns: 36% 1fr; gap: 8%; padding-block: clamp(48px,6vw,90px) }
 .questions p { margin-block: 1.25rem }
 .questions h2 { text-wrap: balance }
@@ -225,7 +228,7 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
   .actions a { font-size: .82rem }
   .editor-foot span::before { display: none }
 }
-.manual { position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%); background: var(--ink); color: white; padding: .7em 1.1em; border-radius: 6px }
+.manual { position: fixed; z-index: 6; bottom: 2rem; left: 50%; transform: translateX(-50%); background: var(--ink); color: white; padding: .7em 1.1em; border-radius: 6px }
 @media (scripting: none) {
   .tabs { display: none }
   .command { padding-right: 14px }
@@ -241,6 +244,8 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 }
 @media (max-width: 350px) {
   .editor { width: 96% }
+  header nav { gap: 0 }
+  .products a { min-width: 35px }
   .editor pre { font-size: .70rem; padding-inline: 8px }
   .editor-foot { font-size: .68rem }
   .actions { gap: 4px 8px }
@@ -268,7 +273,7 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 .op-badge.issue { color: #985100 }
 .ecosystem h2 { margin-bottom: 1rem }
 .ecosystem dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 28px; margin: 28px 0 0 }
-.ecosystem dl div { padding-top: 18px; border-top: 3px solid var(--lake) }
+.ecosystem dl div { padding-top: 18px; border-top: 1px solid var(--line) }
 .ecosystem dt { font-weight: 650; color: var(--lake); overflow-wrap: anywhere }
 .ecosystem dd { margin: 10px 0 0; color: var(--soft); line-height: 1.65 }
 @media (max-width: 885px) {
@@ -374,30 +379,39 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 
 /* The SDK and CLI share one navigation pattern. */
 #sections { display: flex; flex-wrap: wrap; gap: inherit }
-.section-link, .intro p a { color: var(--sky) }
-.section-link { font-weight: 700 }
+.intro p a { color: var(--sky) }
 .nav-toggle { display: none; place-items: center; width: 44px; height: 44px }
 .nav-toggle[aria-expanded="true"] { color: var(--sun) }
-header nav { gap: clamp(16px,2.15vw,33px) }
+header nav { gap: clamp(16px,2vw,30px); flex: 1; font-size: .89rem; color: #c8d6e7 }
+.products { display: flex; gap: .25rem; margin-right: auto; padding-left: .85rem; position: relative }
+.products::before { content: ""; position: absolute; height: 20px; left: 0; top: 12px; width: 1px; background: #38516e }
+.products a { position: relative; justify-content: center; min-width: 46px; font-weight: 600; z-index: 0 }
+.products [aria-current] { color: var(--sky) }
+.products a::before { content: ""; position: absolute; inset: 6px 0; z-index: -1; border-radius: 7px }
+.products [aria-current]::before { background: #163350 }
+.products a:not([aria-current]):hover::before { background: #102944 }
 .prompt { color: var(--lake); display: inline-flex; align-items: center; gap: .65rem; font: .93rem var(--mono) }
 .prompt span { color: #096750; font-weight: 700 }
 .terminal-preview { display: grid; grid-template-columns: .85fr 1.15fr; align-items: center; gap: 7%; padding-block: clamp(45px,5.6vw,88px); border-bottom: 1px solid var(--line) }
 .terminal-preview h2 { margin-top: .8rem }
-.terminal-preview p { color: var(--soft); margin: 1rem 0 1.4rem; font-size: 1.06rem; text-wrap: pretty }
+.terminal-preview p { max-width: 47ch; color: var(--soft); margin: 1rem 0 1.4rem; font-size: 1.06rem; text-wrap: pretty }
 .terminal-preview p code { white-space: nowrap }
 .terminal-preview div > a { display: inline-flex; align-items: center; min-height: 46px; font-weight: 600 }
 .primary { color: white; background: var(--ink); gap: 1rem; text-decoration: none; padding-inline: 1rem; border-radius: 7px; margin-right: 1.15rem }
 .primary:hover { background: var(--lake) }
-.primary span { color: var(--sky); font-size: 1.24rem }
+.primary svg { color: var(--sky) }
 .poster { position: relative; display: block; border-radius: 12px; box-shadow: 0 12px 32px -10px #08274f40 }
 .poster img { display: block; width: 100%; height: auto; border-radius: inherit }
 .poster > span { position: absolute; bottom: 1rem; right: 1rem; display: flex; gap: .6rem; align-items: center; font-size: .87rem; font-weight: 600; padding: .6rem .85rem; background: var(--sky); color: var(--ink); border-radius: 5px }
 .poster:hover > span, .poster:focus-visible > span { background: var(--sun) }
+@media (min-width: 921px) and (max-width: 1000px) {
+  header .release { display: none }
+}
 @media (max-width: 1040px) {
   header nav { gap: .95rem }
 }
 @media (max-width: 920px) {
-  header nav { gap: .75rem; flex-wrap: nowrap }
+  header nav { gap: .75rem; flex-wrap: nowrap; flex: initial }
   .nav-toggle:not([hidden]) { display: grid }
   .nav-toggle:not([hidden])[aria-expanded="false"] + #sections { display: none }
   .nav-toggle:not([hidden]) + #sections {
@@ -410,17 +424,101 @@ header nav { gap: clamp(16px,2.15vw,33px) }
   header nav:has(.nav-toggle[hidden]) { width: 100%; flex-wrap: wrap; gap: 0 1.5rem }
   .nav-toggle[hidden] + #sections { display: contents }
   .language { min-width: 44px; justify-content: center; padding-left: .65rem }
-  .section-link { justify-content: center; min-width: 44px }
   .terminal-preview { grid-template-columns: minmax(0,1fr); gap: 1.8rem }
 }
 @media (max-width: 570px) {
   header nav { gap: .3rem }
+  .products { gap: 0; padding-left: 0 }
+  .products::before, header .release { display: none }
+  .products a { min-width: 40px }
+  header .brand { flex-shrink: 0 }
   .poster > span { font-size: .8rem; right: .6rem; bottom: .6rem }
   .terminal-preview p { font-size: 1rem }
   .terminal-preview div > a { font-size: .94rem }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .primary span, .poster > span { transition: transform .18s ease-out }
-  .primary:hover span { transform: translateX(3px) }
+  .primary svg, .poster > span { transition: transform .18s ease-out }
+  .primary:hover svg { transform: translateX(3px) }
   .poster:hover > span { transform: translateY(-3px) }
+}
+
+/* Details remain usable without animation or scripting. */
+.command { position: relative; isolation: isolate }
+.command:has(.clip:not([hidden])) { cursor: copy }
+.command .clip { position: static }
+.command .clip::after { content: ""; position: absolute; inset: 0; border-radius: 9px }
+.command .clip:focus-visible { outline: none }
+.command:has(:focus-visible) { outline: 2px solid white; outline-offset: 4px }
+.command .clip[data-done]::before { right: .25rem }
+.clip[data-done] { color: #6ce6c4 }
+.command .clip[data-done] { color: #066448 }
+.shell button, .cli-command button { min-width: 4.6em }
+.clip .icon { pointer-events: none }
+.editor pre { min-block-size: calc(13lh + 2.6em) }
+.editor .tabs { gap: 1rem }
+.editor .tabs button[data-file] { padding-inline: .4rem }
+#catalog td { padding-block: .9rem }
+#catalog td:first-child a { font-weight: 550 }
+#catalog td:not(:first-child) { font: .86rem/1.5 var(--mono) }
+#catalog td:last-child { color: #07654f }
+#catalog td:first-child code { color: #526982; margin-top: .28rem }
+#catalog tr:focus-within { background: #eff7fe }
+#catalog th { color: #334c66; font-size: .84rem }
+#catalog th:first-child { border-radius: 8px 0 0 8px }
+#catalog th:last-child { border-radius: 0 8px 8px 0 }
+.ecosystem :is(dt,dd) { font-size: .95rem }
+.ecosystem dt a { text-decoration: none; font-family: var(--mono); font-weight: 600 }
+.ecosystem dt a:is(:hover,:focus-visible) { text-decoration: underline }
+.ecosystem dd { margin-top: .55rem }
+.ecosystem .lab { border: 1px solid #e3eaf2; background: #f6f9fc }
+.lab button:active:not(:disabled), .op-index button:active:not(:disabled) { color: var(--ink) }
+#modules label { min-height: 44px; cursor: pointer }
+#modules label:has(:checked) { background: #edf7ff }
+#modules input { cursor: inherit }
+#guide { background: #f6f9fc }
+@media (max-width: 660px) {
+  #catalog th { font-size: .75rem }
+  #catalog td:not(:first-child) { font-size: .8rem }
+  .editor .tabs { gap: .4rem }
+  .editor pre { min-block-size: calc(13lh + 28px) }
+}
+@media (hover: hover) {
+  .command:has(.clip:not([hidden])):hover { background: #e0f4ff }
+  .command:hover .clip { color: #075aae }
+  .command .clip:hover { background: transparent }
+  .mast #sections a:hover, .mast .language:hover { color: white }
+  .mast #sections a:hover .external { transform: translate(2px,-2px) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.command, .primary, .op-index button, .expand, .clip) {
+    transition: background-color .16s, color .16s, transform .17s var(--ease);
+  }
+  :is(.primary, .expand, .op-index button, .clip:not(.command *), .command:has(.clip:not([hidden]))):active {
+    transform: scale(.976);
+  }
+  .products a::before, .tabs button[data-file] { transition: background-color .16s, color .16s, border-color .16s }
+  #sections a, .mast .language, .quick-links > * { transition: color .16s }
+  :is(.mast .external, .more, .editor-foot .arrow, .expand svg, .quick-links a svg, summary span[aria-hidden]) {
+    transition: transform .2s var(--ease);
+  }
+  .editor-foot a:hover .arrow { transform: translateX(3px) }
+  .quick-links > a:hover svg { transform: translateY(2px) rotate(90deg) }
+  .clip[data-done] .ok { animation: check-in .22s var(--ease) }
+  .clip[data-done]::before { animation: copy-feedback .16s var(--ease) }
+  @keyframes check-in { from { transform: scale(.6); opacity: 0 } 65% { transform: scale(1.1) } }
+  @keyframes copy-feedback { from { opacity: 0; transform: translateY(3px) } }
+  @media (max-width: 920px) {
+    .nav-toggle[aria-expanded="true"]:not(:focus-visible) + #sections {
+      transform-origin: top; animation: menu .17s var(--ease);
+    }
+    @keyframes menu { from { opacity: 0; transform: translateY(-4px) } }
+  }
+  @supports (interpolate-size: allow-keywords) {
+    :is(.answers, .cli-page) details { interpolate-size: allow-keywords }
+    :is(.answers, .cli-page) details:not(:has(summary:focus-visible))::details-content {
+      transition: block-size .2s var(--ease), content-visibility .2s allow-discrete;
+      block-size: 0; overflow: clip;
+    }
+    :is(.answers, .cli-page) details[open]:not(:has(summary:focus-visible))::details-content { block-size: auto }
+  }
 }

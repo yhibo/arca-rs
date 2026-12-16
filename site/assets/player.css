@@ -1,0 +1,57 @@
+/* The recordings keep their native aspect ratio above a separate transport bar. */
+.movie {
+  --player-bg: #0a1a28;
+  --player-accent: #6ce6c4;
+  min-width: 0;
+  background: var(--player-bg);
+}
+.movie > video { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: contain }
+.movie > video:not([controls]) { cursor: pointer }
+.movie:fullscreen { display: grid; grid-template-rows: minmax(0,1fr) auto; background: black }
+.movie:fullscreen > video { height: 100%; min-height: 0 }
+.movie-controls {
+  display: flex; align-items: center; height: 44px; padding-inline: 3px;
+  background: var(--player-bg); box-shadow: inset 0 1px #243849; color: #e2f2fa;
+}
+.movie-controls button {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px;
+  border-radius: 6px;
+}
+.movie-controls button:not(.is-active) path:last-child,
+.movie-controls button.is-active path:first-child { display: none }
+.movie-controls .movie-toggle { color: var(--player-accent) }
+.movie-controls :focus-visible { outline: 2px solid var(--player-accent); outline-offset: -3px }
+.movie-time {
+  margin-left: clamp(9px, 1vw, 16px); white-space: nowrap;
+  font: 500 .75rem/1 var(--mono); color: #c2d5e1; font-variant-numeric: tabular-nums;
+}
+.movie-timeline { position: relative; flex: 1; height: 100%; min-width: 0 }
+.movie-track {
+  position: absolute; inset: 20px 5px; border-radius: 4px;
+  background: linear-gradient(to right, var(--player-accent) var(--played), #567283 var(--played));
+}
+.movie-track i { position: absolute; inset-block: 0; width: 2px; background: var(--player-bg) }
+.movie-seek {
+  position: relative; appearance: none; opacity: 1; cursor: pointer; touch-action: pan-y;
+  margin: 0; padding: 0; width: 100%; height: 100%; border: 0; border-radius: 6px; background: transparent;
+}
+.movie-seek::-webkit-slider-thumb {
+  appearance: none; width: 10px; height: 10px; border-radius: 50%; background: var(--player-accent);
+}
+.movie-seek::-moz-range-thumb {
+  width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--player-accent);
+}
+@media (hover: hover) {
+  .movie-controls button:hover { background: #ffffff0e; color: white }
+  .movie-seek:hover::-webkit-slider-thumb { background: white }
+  .movie-seek:hover::-moz-range-thumb { background: white }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .movie-controls button { transition: color .15s, background-color .15s }
+  .movie-controls button svg { transition: transform .18s cubic-bezier(.23,1,.32,1) }
+  .movie-controls button:active svg { transform: scale(.88) }
+}
+@media (forced-colors: active) {
+  .movie-track { display: none }
+  .movie-seek { appearance: auto }
+}
