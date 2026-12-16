@@ -39,6 +39,13 @@ def read_frame(fd, timeout=15, *, until=None):
     return data
 
 
+def send(master, keys, expected):
+    os.write(master, keys)
+    frame = read_frame(master)
+    assert expected in frame, f"Missing screen marker {expected!r}"
+    return frame
+
+
 def welcome(master):
     frame = read_frame(master)
     assert b"38;2;" in frame and b"48;2;" in frame
@@ -49,6 +56,13 @@ def welcome(master):
     assert "Guía de homologación".encode() in read_frame(master)
     os.write(master, b"\r")
     assert b"Perfil de prueba" in read_frame(master)
+    # Tab accepts the default environment. Picking the last field must not
+    # submit the form, even when all the other fields are valid.
+    send(master, b"n\tEjemplo\r20000000001\r8\r", b"5 / 5")
+    send(master, b"\r", b"Elegir")
+    os.write(master, b"\x1b[B\r")
+    assert b"Crear perfil" not in read_frame(master)
+    send(master, b"\x1b[15~", b"Crear perfil")
 
 
 def demo(master, cwd):
@@ -59,13 +73,17 @@ def demo(master, cwd):
         os.write(master, key)
         frame = read_frame(master)
     assert b"$ 100,00" in frame and b"borrador" in frame
+    # A repeated Enter may open the menu but cannot confirm a sale.
+    send(master, enter, b"Acciones")
+    send(master, enter, b"S para confirmar")
     # Both shortcuts return to the same review, without saving the sale.
     for shortcut, filename in [(b"j", "review.json"), (b"p", "preview.pdf")]:
         os.write(master, shortcut)
         read_frame(master)
         if shortcut == b"p":
-            os.write(master, enter)
-            read_frame(master)
+            options = send(master, enter, b"Enter Elegir")
+            assert b"58 mm" in options and b"80 mm" in options
+            assert b"58 mm" in send(master, b"58\r", b"2 / 2")
         file = cwd / filename
         os.write(master, b"\x1b[200~" + os.fsencode(file) + b"\x1b[201~")
         read_frame(master)
@@ -80,6 +98,10 @@ def demo(master, cwd):
         assert not json.loads((cwd / "state" / "workspace.json").read_bytes())["profiles"]["Taller Demo"]["invoices"]
     os.write(master, b"s")
     assert b"0001-00000001" in read_frame(master)
+    assert b"PDF" in send(master, enter, b"Acciones")
+    send(master, b"p", b"Guardar PDF")
+    send(master, b"\x1b", b"0001-00000001")
+    send(master, b"\x1b", b"Todas las acciones")
 
 
 def agenda(master):
@@ -88,24 +110,22 @@ def agenda(master):
     def paste(value):
         return b"\x1b[200~" + value + b"\x1b[201~"
 
-    def send(keys, expected):
-        os.write(master, keys)
-        frame = read_frame(master)
-        assert expected in frame, f"Missing agenda screen marker {expected!r}"
-        return frame
-
     right, f2, f3, f5 = b"\x1b[C", b"\x1bOQ", b"\x1bOR", b"\x1b[15~"
-    send(b"an" + paste(b"AAA Demo") + b"\r" + right * 2, b"CUIL")
-    send(b"\r" + paste(b"20000000001") + b"\r" * 5 + paste(b"A 30 dias")
+    send(master, b"an" + paste(b"AAA Demo") + b"\r\r", b"Enter Elegir")
+    # Cancel a tentative change. Two right arrows must still start at DNI.
+    send(master, b"\x1b[B\x1b", b"DNI")
+    send(master, right * 2, b"CUIL")
+    send(master, b"\t" + paste(b"20000000001") + b"\r\t\r\r\r" + paste(b"A 30 dias")
          + b"\r" + paste(b"Muestra TUI") + f5, b"A 30 dias")
-    send(b"s\r", b"Todas las acciones")
-    send(b"ae", b"CUIL")
-    send(right + f5, b"CDI")
-    send(b"s\r", b"Todas las acciones")
-    frame = send(b"f" + f2 + b"\r", b"A 30 dias")
+    send(master, b"s\x1b", b"Todas las acciones")
+    send(master, b"ae", b"CUIL")
+    send(master, b"\r", b"Enter Elegir")
+    send(master, b"\x1b[B\r" + f5, b"CDI")
+    send(master, b"s\x1b", b"Todas las acciones")
+    frame = send(master, b"f" + f2 + b"\r", b"A 30 dias")
     assert b"Muestra TUI" in frame and b"CDI" in frame
-    send(f5 + f3 + b"\r" + f5 + b"\r", b"borrador")
-    send(b"s", b"0001-00000001")
+    send(master, f5 + f3 + b"\r" + f5 + b"\r", b"borrador")
+    send(master, b"s", b"0001-00000001")
 
 
 def promote(master, cwd):
@@ -121,7 +141,8 @@ def promote(master, cwd):
     assert "Pasar a PRODUCCIÓN".encode() in read_frame(master)
     os.write(master, b"s")
     assert "Producción · perfil nuevo y activo".encode() in read_frame(master)
-    os.write(master, b"\rf")
+    send(master, b"\x1b", b"Todas las acciones")
+    os.write(master, b"f")
     assert b"Acceso  /  WSAA" in read_frame(master)
     os.write(master, b"v")
     frame = read_frame(master)

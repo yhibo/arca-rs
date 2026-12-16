@@ -306,6 +306,24 @@ impl App<'_> {
     pub(super) fn record(&mut self, kind: Kind, key: char, row: Value) -> Result<(), String> {
         let contact = kind == Kind::Contacts;
         let name = read(&row, "alias");
+        if key == 'f' {
+            return if contact {
+                self.begin(Some(&row), None, None)
+            } else {
+                self.begin(None, Some(&row), None)
+            };
+        }
+        if key == 'h' {
+            if contact {
+                let data = self.scoped(&args(&["contacts", "history", &name]))?;
+                if data["omitted"].as_u64().unwrap_or_default() > 0 {
+                    self.notice = "Solo se muestran comprobantes confirmados.".into();
+                }
+                self.stack
+                    .push(Screen::Table(Table::new(Kind::Invoices, data)));
+            }
+            return Ok(());
+        }
         if key == 'b' {
             let mut lines = view::details(&row);
             lines.push("Se conservarán los comprobantes existentes.".into());

@@ -74,6 +74,10 @@ pub(super) fn template(form: &mut Form, entry: &Value) {
     form.focus = 1;
 }
 
+fn receipt_type(base: u64) -> u64 {
+    if base == 11 { 15 } else { base + 3 }
+}
+
 impl App<'_> {
     fn billable(&self) -> Result<(), String> {
         if self.connected()
@@ -96,6 +100,27 @@ impl App<'_> {
             "C" => Ok(11),
             _ => Err("Elegí un perfil de clase A, B o C.".into()),
         }
+    }
+
+    pub(super) fn reusable_type(&self, original: &Value, key: char) -> Result<u64, String> {
+        let base = self.base()?;
+        let kind = integer(original, "voucher_type")?;
+        let receipt = receipt_type(base);
+        let note = key != 'r';
+        if kind != base
+            && !(kind == receipt && !note)
+            && !(note
+                && matches!(kind, 2 | 3 | 7 | 8 | 12 | 13)
+                && (base..=base + 2).contains(&kind))
+        {
+            return Err(
+                "Elegí una factura de la clase del perfil, o repetí un recibo de esa clase.".into(),
+            );
+        }
+        if note && integer(original, "document_number")? == 0 {
+            return Err("La nota requiere un receptor identificado.".into());
+        }
+        Ok(kind)
     }
 
     pub(super) fn begin(
@@ -122,20 +147,8 @@ impl App<'_> {
             draft["template"] = row.clone();
         }
         if let Some((original, key)) = prior {
-            let kind = integer(original, "voucher_type")?;
-            let receipt = if base == 11 { 15 } else { base + 3 };
+            let kind = self.reusable_type(original, key)?;
             let note = key != 'r';
-            if kind != base
-                && !(kind == receipt && !note)
-                && !(note
-                    && matches!(kind, 2 | 3 | 7 | 8 | 12 | 13)
-                    && (base..=base + 2).contains(&kind))
-            {
-                return Err(
-                    "Elegí una factura de la clase del perfil, o repetí un recibo de esa clase."
-                        .into(),
-                );
-            }
             let lines = original["lines"]
                 .as_array()
                 .filter(|r| !r.is_empty() && r.len() <= 100)
@@ -157,9 +170,6 @@ impl App<'_> {
             );
             form.put("issue_date", &super::form::today());
             if note {
-                if integer(original, "document_number")? == 0 {
-                    return Err("La nota requiere un receptor identificado.".into());
-                }
                 let voucher = if key == 'n' { base + 2 } else { base + 1 };
                 draft["voucher_type"] = voucher.into();
                 draft["originals"] = json!([{
@@ -192,7 +202,7 @@ impl App<'_> {
                     "Nota de débito"
                 }
                 .into();
-            } else if kind == receipt {
+            } else if kind == receipt_type(base) {
                 form.put("receipt", "1");
             }
         }
@@ -312,7 +322,7 @@ impl App<'_> {
                 if self.draft.get("originals").is_none() {
                     let base = self.base()?;
                     let kind = if values["receipt"] == "1" {
-                        if base == 11 { 15 } else { base + 3 }
+                        receipt_type(base)
                     } else {
                         base
                     };

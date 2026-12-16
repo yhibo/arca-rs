@@ -74,7 +74,7 @@ impl Goal {
     }
 }
 
-type Options = &'static [(&'static str, &'static str)];
+pub(super) type Options = &'static [(&'static str, &'static str)];
 const ENVIRONMENTS: Options = &[
     ("production", "Producción"),
     ("homologation", "Homologación"),
@@ -180,7 +180,7 @@ fn choice(name: &'static str, label: &'static str, options: Options) -> Field {
     let mut field = text(
         name,
         label,
-        "Elegí con ← y → o escribí el código.",
+        "Enter abre las opciones. ← → cambian el valor.",
         Rule::Choice(options),
     );
     field.set(options[0].0);
@@ -199,7 +199,7 @@ fn date(name: &'static str, label: &'static str) -> Field {
 }
 
 impl Field {
-    fn options(&self) -> Options {
+    pub(super) fn options(&self) -> Options {
         match self.rule {
             Rule::Choice(rows) => rows,
             _ => &[],
@@ -260,7 +260,7 @@ impl Field {
                 self.set(code);
                 return Ok(());
             }
-            return Err("Usá ← o → para cambiar la opción.".into());
+            return Err("Ingresá el código completo o elegí una opción con Enter.".into());
         }
         if self.replace {
             self.set("");
@@ -275,9 +275,6 @@ impl Field {
     }
 
     pub fn edit(&mut self, key: Code) -> Result<(), String> {
-        if let Code::Char(c) = key {
-            return self.insert(&c.to_string());
-        }
         let opts = self.options();
         if !opts.is_empty() {
             let count = opts.len();
@@ -294,6 +291,9 @@ impl Field {
             };
             self.set(opts[next].0);
             return Ok(());
+        }
+        if let Code::Char(c) = key {
+            return self.insert(&c.to_string());
         }
         if matches!(key, Code::Backspace | Code::Delete) {
             self.edited = true;
@@ -944,7 +944,20 @@ impl Form {
 
 #[cfg(test)]
 mod tests {
-    use super::{Code, Form, Goal, Rule, text};
+    use super::{Code, Form, Goal, Rule, TAX, VAT, choice, text};
+
+    #[test]
+    fn choices_accept_complete_codes_without_applying_individual_digits() {
+        for (options, code) in [(VAT, "15"), (TAX, "10.5")] {
+            let mut field = choice("vat", "IVA", options);
+            for digit in code.chars() {
+                field.edit(Code::Char(digit)).unwrap();
+                assert_eq!(field.value, options[0].0);
+            }
+            field.insert(code).unwrap();
+            assert_eq!(field.value, code);
+        }
+    }
 
     #[test]
     fn ignored_keys_preserve_replacement_of_prefilled_text() {

@@ -4,6 +4,7 @@ mod billing;
 mod form;
 mod issuer;
 mod palette;
+mod picker;
 mod submission;
 mod terminal;
 #[cfg(test)]
@@ -13,6 +14,7 @@ mod view;
 use crossterm::event::KeyCode as Code;
 use form::{Form, Goal};
 use issuer::Hub;
+use picker::Picker;
 use serde_json::{Value, json};
 use submission::Approval;
 
@@ -133,6 +135,7 @@ impl Table {
 enum Intent {
     Help,
     Detail,
+    Record(Kind),
     Saved,
     Invoice,
     Access,
@@ -161,6 +164,7 @@ struct App<'a> {
     dispatch: &'a mut Dispatch<'a>,
     summary: Value,
     stack: Vec<Screen>,
+    picker: Option<Picker>,
     notice: String,
     draft: Value,
     items: Vec<Value>,
@@ -296,6 +300,7 @@ impl<'a> App<'a> {
             dispatch,
             summary,
             stack: vec![Screen::Home(0)],
+            picker: None,
             notice: String::new(),
             draft: Value::Null,
             items: vec![],
@@ -557,6 +562,9 @@ impl<'a> App<'a> {
                     }
                 }
             }
+            Kind::Contacts | Kind::Templates => {
+                self.page(kind.title(), view::details(&row), Intent::Record(kind), row);
+            }
             _ => self.page(kind.title(), view::details(&row), Intent::Detail, row),
         }
         Ok(())
@@ -772,6 +780,10 @@ impl<'a> App<'a> {
     }
 
     fn paste(&mut self, paste: &str) -> Result<(), String> {
+        if let Some(picker) = &mut self.picker {
+            self.notice.clear();
+            return picker.filter(paste);
+        }
         if self.approving() {
             self.approve_key(Code::Delete)?;
             return Err("Escribí el código a mano para confirmar el envío.".into());
@@ -794,7 +806,11 @@ impl<'a> App<'a> {
 
     fn key(&mut self, key: Code, page: usize) -> Result<(), String> {
         self.notice.clear();
+        if self.picker.is_some() && key != Code::F(1) {
+            return self.picker_key(key, page);
+        }
         if key == Code::F(1) {
+            self.picker = None;
             if matches!(
                 self.current(),
                 Screen::Page(Page {
@@ -840,6 +856,15 @@ impl<'a> App<'a> {
             self.back();
             return Ok(());
         }
+        if key == Code::Enter
+            && let Screen::Page(p) = self.current()
+        {
+            let actions = p.actions(self, self.viewport);
+            if !actions.is_empty() {
+                self.picker = Some(Picker::actions(actions));
+                return Ok(());
+            }
+        }
         let menu = self.menu();
         let shortcut = match key {
             Code::Char(c) => c.to_ascii_lowercase(),
@@ -879,6 +904,15 @@ impl<'a> App<'a> {
             }
             Screen::Form(form) => {
                 let goal = form.goal;
+                let field = &form.fields[form.focus];
+                if field.is_choice() && matches!(key, Code::Enter | Code::Char(_)) {
+                    let mut picker = Picker::field(field);
+                    if let Code::Char(ch) = key {
+                        picker.filter(&ch.to_string())?;
+                    }
+                    self.picker = Some(picker);
+                    return Ok(());
+                }
                 match key {
                     Code::F(2) if goal == Goal::Customer && form.source.is_empty() => {
                         self.list(Kind::PickContact)?
@@ -939,22 +973,11 @@ impl<'a> App<'a> {
                     (Kind::Profiles, 'p') => self.form(Goal::Printing),
                     (Kind::Profiles, 'v') => self.access()?,
                     (Kind::Profiles, 'b') => self.open('b')?,
-                    (Kind::Contacts | Kind::Templates, 'e' | 'b') => {
-                        self.record(kind, shortcut, row.ok_or("Elegí una fila.")?)?
-                    }
-                    (Kind::Contacts, 'h') => {
-                        let alias = read(&row.ok_or("Elegí un cliente.")?, "alias");
-                        let data = self.scoped(&args(&["contacts", "history", &alias]))?;
-                        if data["omitted"].as_u64().unwrap_or_default() > 0 {
-                            self.notice = "Solo se muestran comprobantes confirmados.".into();
-                        }
-                        self.stack
-                            .push(Screen::Table(Table::new(Kind::Invoices, data)));
-                    }
                     (Kind::Contacts, 'n') => self.form(Goal::Contact),
                     (Kind::Templates, 'n') => self.form(Goal::Template),
-                    (Kind::Contacts, 'f') => self.begin(row.as_ref(), None, None)?,
-                    (Kind::Templates, 'f') => self.begin(None, row.as_ref(), None)?,
+                    (Kind::Contacts | Kind::Templates, 'e' | 'b' | 'f') | (Kind::Contacts, 'h') => {
+                        self.record(kind, shortcut, row.ok_or("Elegí una fila.")?)?;
+                    }
                     (Kind::Invoices, 'f') => self.begin(None, None, None)?,
                     (Kind::Invoices, 'r' | 'p') => {
                         let selected = row.ok_or("Elegí un comprobante.")?;
@@ -994,6 +1017,11 @@ impl<'a> App<'a> {
                             );
                         }
                         approval.begin();
+                    }
+                    Intent::Record(kind) if matches!(shortcut, 'e' | 'b' | 'f' | 'h') => {
+                        let kind = *kind;
+                        let row = p.source.clone();
+                        self.record(kind, shortcut, row)?;
                     }
                     Intent::Access if shortcut == 'v' => self.form(Goal::Access),
                     Intent::Access if shortcut == 'r' => self.reload()?,

@@ -298,6 +298,7 @@ fn full(
                         }
                         Code::Char('u') => {
                             if app.approving()
+                                || app.picker.is_some()
                                 || matches!(app.current(), Screen::Palette(_))
                                 || matches!(app.current(), Screen::Table(t) if t.searching)
                             {
@@ -337,7 +338,7 @@ fn full(
     Ok(())
 }
 
-fn line(app: &mut App<'_>, value: &str) -> Result<(), String> {
+pub(super) fn line(app: &mut App<'_>, value: &str) -> Result<(), String> {
     let key = match value {
         ":atras" => Code::Esc,
         ":arriba" => Code::Up,
@@ -350,7 +351,21 @@ fn line(app: &mut App<'_>, value: &str) -> Result<(), String> {
         ":agenda" => Code::F(2),
         ":plantilla" => Code::F(3),
         ":revisar" => Code::F(5),
-        "" => Code::Enter,
+        ":opciones"
+            if app.picker.is_none()
+                && matches!(app.current(), Screen::Form(f) if f.fields[f.focus].is_choice()) =>
+        {
+            Code::Enter
+        }
+        ":opciones" => return Err("Usá :opciones en un campo con varias opciones.".into()),
+        ":limpiar"
+            if app.picker.is_some() || matches!(app.current(), Screen::Table(t) if t.searching) =>
+        {
+            Code::Delete
+        }
+        "" if app.picker.is_some() => Code::Enter,
+        _ if app.picker.as_ref().is_some_and(|p| p.searchable) => return app.paste(value),
+        "" if !matches!(app.current(), Screen::Form(_)) => Code::Enter,
         _ if matches!(app.current(), Screen::Palette(_)) => return app.paste(value),
         _ if app.approving() => {
             if !value
@@ -368,10 +383,16 @@ fn line(app: &mut App<'_>, value: &str) -> Result<(), String> {
         _ if matches!(app.current(), Screen::Form(_)) => {
             if let Some(Screen::Form(f)) = app.stack.last_mut() {
                 let field = &mut f.fields[f.focus];
-                field.replace = true;
-                field.insert(value)?;
+                if !value.is_empty() {
+                    field.replace = true;
+                    field.insert(value)?;
+                }
+                // A complete line already accepts the value, including an option code.
+                if f.focus + 1 < f.fields.len() {
+                    return app.key(Code::Tab, 12);
+                }
             }
-            Code::Enter
+            Code::F(5)
         }
         _ if matches!(app.current(),Screen::Table(t) if t.searching) => {
             app.paste(value)?;
@@ -387,7 +408,7 @@ fn plain(app: &mut App<'_>) -> io::Result<()> {
     let mut out = io::stdout();
     writeln!(
         out,
-        "Modo lineal. Enter continúa. :atras, :arriba, :abajo, :anterior, :siguiente, :agenda, :plantilla, :revisar, :ayuda, :salir"
+        "Modo lineal. Enter continúa. :opciones, :atras, :arriba, :abajo, :anterior, :siguiente, :agenda, :plantilla, :revisar, :ayuda, :salir"
     )?;
     loop {
         app.viewport = (90, 20);

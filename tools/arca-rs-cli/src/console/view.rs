@@ -2,6 +2,7 @@
 mod chrome;
 mod document;
 mod navigation;
+mod picker;
 
 use super::{
     App, Approval, Form, Goal, Hub, Intent, Kind, Page, Screen, Table, Value, printable, read, rows,
@@ -27,7 +28,8 @@ pub(super) const GUIDE: &[&str] = &[
     "/ o Ctrl+K busca acciones desde Inicio. Escribí parte del nombre y presioná Enter.",
     "F1 abre o cierra esta guía. Esc vuelve. Ctrl+C sale.",
     "En listas, / filtra, Enter abre, Inicio y Fin van a los extremos. En la agenda y las plantillas, E edita y B quita.",
-    "En formularios, Tab avanza y Mayús+Tab vuelve. Las flechas cambian opciones.",
+    "En formularios, Tab avanza y Mayús+Tab vuelve. En campos con opciones, Enter abre la lista. Buscá por nombre o código, elegí con Enter o cancelá con Esc.",
+    "En revisiones, comprobantes, clientes y plantillas, Enter muestra las acciones. Esc cierra el menú. S confirma los cambios.",
     "Al escribir reemplazás el valor sugerido. Usá ← o → para editarlo. Ctrl+U limpia el campo activo. F5 valida el paso completo.",
     "Para lectura lineal, configurá ARCA_CONSOLE=plain antes de abrir arca.",
     "",
@@ -964,7 +966,9 @@ impl Frame {
         if self.room() > 1 {
             self.space();
         }
-        let hint = if f.hint.width() <= self.width {
+        let hint = if self.plain && f.is_choice() {
+            "Ingresá el código completo o usá :opciones para ver la lista."
+        } else if f.hint.width() <= self.width {
             f.hint
         } else if f.is_choice() {
             "← y → cambian la opción."
@@ -984,19 +988,51 @@ impl Frame {
         } else if !side_help {
             self.line(Tone::Brand, hint);
         }
-        match form.goal {
-            Goal::Customer if form.source.is_empty() => {
-                "Enter Sigue  F2 Agenda  F5 Revisar  Esc Atrás"
-            }
-            Goal::Item => "Enter Sigue  F3 Plantilla  F5 Agregar  Esc Atrás",
-            Goal::Proof => "Enter Sigue  ↑↓ Campo  F5 Guardar PDF  Esc Atrás",
-            Goal::Draft => "F5 Guardar JSON  Esc Atrás",
-            Goal::Lookup | Goal::Rate | Goal::Series | Goal::Recent => {
-                "F5 Consultar en ARCA   Esc Atrás"
-            }
-            _ => "Enter Sigue  ↑↓ Campo  F5 Revisar  Esc Atrás",
+        let action = match form.goal {
+            Goal::Proof => "Guardar PDF",
+            Goal::Draft => "Guardar JSON",
+            Goal::Item => "Agregar",
+            Goal::Series | Goal::Recent | Goal::Lookup | Goal::Rate => "Consultar",
+            Goal::Simulate => "Simular",
+            Goal::Services => "Buscar",
+            Goal::Customer | Goal::Foreign | Goal::Dates | Goal::Identification => "Continuar",
+            _ => "Revisar",
+        };
+        let mut keys = Vec::new();
+        let choice = f.is_choice() && !self.plain;
+        let more = form.focus + 1 < form.fields.len();
+        if choice {
+            keys.push("Enter Opciones");
+        } else if more {
+            keys.push("Enter Sigue");
         }
-        .into()
+        let pick = match form.goal {
+            Goal::Customer if form.source.is_empty() => Some("F2 Agenda"),
+            Goal::Item => Some("F3 Plantilla"),
+            _ => None,
+        };
+        if let Some(pick) = pick {
+            keys.push(pick);
+        }
+        if more && choice {
+            keys.push("Tab Sigue");
+        }
+        let submit = format!("F5 {action}");
+        keys.push(&submit);
+        keys.push("Esc Atrás");
+        let full = keys.join("  ");
+        if full.width() <= self.width {
+            return full;
+        }
+        if choice {
+            let mut compact = format!("Enter Opciones  {}", pick.unwrap_or(&submit));
+            if pick.is_some() && compact.width() + 4 <= self.width {
+                compact.push_str("  F5");
+            }
+            compact
+        } else {
+            format!("{}  {submit}  Esc", pick.unwrap_or("↑↓ Campo"))
+        }
     }
 
     fn table(&mut self, t: &Table, app: &App<'_>) -> String {
@@ -1276,66 +1312,32 @@ impl Frame {
     }
 
     fn page_keys(&self, p: &Page, app: &App<'_>) -> String {
-        let shortcuts = match p.intent {
-            Intent::Confirm(ref action) if action.first().is_some_and(|a| a == "login") => {
-                "S Vincular con WSAA   Esc Volver"
+        let actions = p.actions(app, (self.width + 3, self.height));
+        if actions.is_empty() {
+            return match p.intent {
+                Intent::Saved => "Enter Inicio  ↑↓ Desplazar",
+                _ => "Enter Volver  ↑↓ Desplazar",
             }
-            Intent::Confirm(ref action) if action.get(1).is_some_and(|a| a == "reconcile") => {
-                "S Conciliar con ARCA   Esc Volver"
-            }
-            Intent::Confirm(ref action) if action.get(1).is_some_and(|a| a == "remove") => {
-                "S Confirmar baja   Esc Volver"
-            }
-            Intent::Confirm(_) if p.source["invoice"].is_object() => {
-                "S Simular  J Borrador JSON  P Vista PDF  Esc Corregir"
-            }
-            Intent::Confirm(_) => "S Guardar   Esc Corregir   ↑↓ Desplazar",
-            Intent::Issue(_) if p.offset < max_scroll(p, (self.width + 3, self.height)) => {
-                "Fin Revisar hasta el final  J Borrador JSON  P Vista PDF  Esc Corregir"
-            }
-            Intent::Issue(_) => "E Confirmar envío  J Borrador JSON  P Vista PDF  Esc Corregir",
-            Intent::Access => "V Vincular   R Actualizar   Esc Volver",
-            Intent::Invoice | Intent::Saved if p.source["invoice"].is_object() => {
-                match p.source["state"].as_str() {
-                    Some("pending" | "conflict") => "X Conciliar  L Consultar ARCA  Esc Volver",
-                    Some("rejected") => "K Corregir con JSON  L Consultar ARCA  Esc Volver",
-                    _ if p.source["invoice"]["voucher_type"]
-                        .as_u64()
-                        .is_some_and(|kind| kind >= 19)
-                        && app.remote() =>
-                    {
-                        "P PDF  L Consultar ARCA  Esc Volver"
-                    }
-                    _ if p.source["invoice"]["voucher_type"]
-                        .as_u64()
-                        .is_some_and(|kind| kind >= 19) =>
-                    {
-                        "P PDF  Esc Volver"
-                    }
-                    _ if app.remote() => {
-                        "P PDF  L Consultar  R Repetir  N Crédito  D Débito  Esc Volver"
-                    }
-                    _ => "P PDF   R Repetir   N Crédito   D Débito   Esc Volver",
-                }
-            }
-            Intent::Saved if app.remote() && !app.connected() => {
-                "V Vincular WSAA  H Guía  Enter Inicio"
-            }
-            Intent::Saved if app.remote() => "L Consultas  F Facturar  H Guía  Enter Inicio",
-            Intent::Saved => "Enter Inicio   ↑↓ Desplazar",
-            _ => "Esc Volver   ↑↓ Desplazar   Inicio / Fin",
-        };
-        if matches!(p.intent, Intent::Saved)
-            && p.source["invoice"].is_object()
-            && self.width > shortcuts.width() + 14
-        {
-            format!(
-                "{}  Enter Inicio",
-                shortcuts.trim_end_matches("  Esc Volver")
-            )
-        } else {
-            shortcuts.into()
+            .into();
         }
+        let mut keys = String::from("Enter Acciones");
+        for action in actions {
+            let key = action.hint();
+            if key.is_empty() {
+                continue;
+            }
+            let hint = format!("  {key} {}", action.label);
+            if keys.width() + hint.width() + "  Esc".width() > self.width {
+                break;
+            }
+            keys.push_str(&hint);
+        }
+        keys.push_str(if keys.width() + "  Esc Volver".width() <= self.width {
+            "  Esc Volver"
+        } else {
+            "  Esc"
+        });
+        keys
     }
 }
 
@@ -1353,14 +1355,7 @@ fn compact_footer(app: &App<'_>) -> &'static str {
         Screen::Home(_) => "/ Buscar  Enter Abrir  Q Salir",
         Screen::Palette(_) => "↑↓ Elegir  Enter Abrir  Esc",
         Screen::Hub(_, _) => "↑↓ Elegir  Enter Abrir  Esc",
-        Screen::Form(form) => match form.goal {
-            Goal::Customer if form.source.is_empty() => "F2 Agenda  F5 Revisar  Esc Atrás",
-            Goal::Item => "F3 Plantilla  F5 Agregar  Esc",
-            Goal::Proof => "F5 Guardar PDF  Esc Atrás",
-            Goal::Draft => "F5 Guardar JSON  Esc Atrás",
-            Goal::Series | Goal::Lookup | Goal::Rate | Goal::Recent => "F5 Consultar  Esc Atrás",
-            _ => "↑↓ Campo  F5 Revisar  Esc Atrás",
-        },
+        Screen::Form(_) => "↑↓ Campo  F5 Continuar  Esc",
         Screen::Table(table) if table.searching => "Enter Aplicar  Esc Limpiar",
         Screen::Table(table) if !table.query.is_empty() => "Enter Abrir  /  Esc Limpiar",
         Screen::Table(table) => match table.kind {
@@ -1372,36 +1367,7 @@ fn compact_footer(app: &App<'_>) -> &'static str {
             Kind::Profiles => "Enter Usar  N Alta  V WSAA  /",
             _ => "Enter Ver  / Filtrar  Esc Atrás",
         },
-        Screen::Page(Page {
-            intent: Intent::Issue(approval),
-            ..
-        }) if approval.input.is_some() => "Enter Enviar a ARCA  Esc Volver",
-        Screen::Page(Page {
-            intent: Intent::Issue(_),
-            ..
-        }) => "Fin Revisar  E Confirmar  Esc",
-        Screen::Page(Page {
-            intent: Intent::Confirm(action),
-            ..
-        }) if action.get(1).is_some_and(|a| a == "reconcile") => "S Conciliar con ARCA  Esc Volver",
-        Screen::Page(Page {
-            intent: Intent::Confirm(_),
-            ..
-        }) => "S Confirmar  Esc Volver",
-        Screen::Page(Page {
-            intent: Intent::Access,
-            ..
-        }) => "V Vincular  R Actualizar  Esc",
-        Screen::Page(p) if p.source["invoice"].is_object() => match p.source["state"].as_str() {
-            Some("pending" | "conflict") => "X Conciliar  L Consultar  Esc",
-            Some("rejected") => "K Corregir  L Consultar  Esc",
-            _ => "P PDF  R Repetir  Esc Volver",
-        },
-        Screen::Page(Page {
-            intent: Intent::Saved,
-            ..
-        }) => "Enter Inicio  V WSAA  H Guía",
-        _ => "↑↓ Leer  Esc Volver",
+        Screen::Page(_) => "Enter Acciones  Esc Volver",
     }
 }
 
@@ -1466,11 +1432,15 @@ fn layout(app: &App<'_>, cols: usize, height: usize, plain: bool) -> Frame {
     } else {
         frame.line(Tone::Warning, format!("! {}", app.notice));
     }
-    frame.shortcuts(if footer.width() > width {
-        compact_footer(app)
+    if let Some(picker) = &app.picker {
+        frame.picker(picker);
     } else {
-        &footer
-    });
+        frame.shortcuts(if footer.width() > width {
+            compact_footer(app)
+        } else {
+            &footer
+        });
+    }
     if !app.notice.is_empty() && app.notice.width() + 2 > width {
         let note = wrap(&app.notice, width - 2);
         if let Some(next) = note.get(1) {

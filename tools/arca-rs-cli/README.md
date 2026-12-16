@@ -143,9 +143,11 @@ Open `arca` or `arca ui` in a terminal. Choose `N` for production, `H` for the t
 
 On the home screen, press `/` or `Ctrl+K` and type `fact` or `homologacion`. Use the arrow keys and `Enter` to choose a command. `Ctrl+U` clears the search and `Esc` returns. In the voucher list, press `R` to repeat or `P` for print options.
 
-To save a PDF during review, press `P`, choose a paper size with `←` or `→` and press `Enter`. Enter a new file path and press `F5` to save. Drafts do not reserve a number or include a CAE or QR code.
+**In development.** A scrollbar shows which part of the home menu is visible. In a choice field, press `Enter` to list the options or type a name or code, such as `15` for the VAT status. A check mark (✓) identifies the current value. Move with `↑` and `↓`, apply with `Enter` or cancel with `Esc`. Press `F5` to continue from the last field. On a review or record, `Enter` lists the available actions.
 
-The home screen shows three actions at a time. Move through the full list with the arrow keys. Use `ARCA_MOTION=off arca` for a still interface, `NO_COLOR=1 arca` to also disable color or `ARCA_CONSOLE=plain arca` for line-by-line output.
+To save a PDF during review, press `P`, choose a paper size with `←` or `→` and press `Tab`. Enter a new file path and press `F5` to save. Drafts do not reserve a number or include a CAE or QR code.
+
+Use `ARCA_MOTION=off arca` for a still interface or `NO_COLOR=1 arca` to also disable color.
 
 | Screen | Keys |
 |---|---|
@@ -156,7 +158,7 @@ The home screen shows three actions at a time. Move through the full list with t
 | Lists | `/` filters and `Enter` opens a row. On a saved voucher, `P` reprints it and `R` starts a new draft from a supported invoice or receipt. |
 | Help and exit | `F1` shows the guide, `Esc` goes back and `Ctrl+C` exits. |
 
-For line-by-line navigation use `ARCA_CONSOLE=plain arca` and enter `:ayuda`. Use `NO_COLOR=1 arca` to disable color. When input or output is redirected, `arca` without arguments prints help.
+For line-by-line navigation use `ARCA_CONSOLE=plain arca` and enter `:ayuda`. In the development version, `:opciones` lists choices for the current field. When input or output is redirected, `arca` without arguments prints help.
 
 ### Desktop shortcut
 

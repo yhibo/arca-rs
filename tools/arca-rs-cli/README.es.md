@@ -143,9 +143,11 @@ Abrí `arca` o `arca ui` en una terminal. Elegí `N` para producción, `H` para 
 
 En Inicio, abrí el buscador con `/` o `Ctrl+K`. Escribí, por ejemplo, `fact` o `homologacion`. Elegí con las flechas y `Enter`. `Ctrl+U` limpia la búsqueda y `Esc` vuelve. En la lista de comprobantes, usá `R` para repetir o `P` para imprimir la selección.
 
-Para guardar un PDF durante la revisión, presioná `P`, elegí el papel con `←` o `→` y presioná `Enter`. Escribí una ruta nueva y guardá con `F5`. El borrador no reserva numeración ni incluye CAE o QR.
+**En desarrollo.** La barra de Inicio indica qué parte de la lista ves. En un campo con opciones, pulsá `Enter` para abrir la lista o escribí un nombre o código, por ejemplo `15` en la condición de IVA. La marca ✓ indica el valor actual. Elegí con `↑` y `↓`, aplicá con `Enter` o cancelá con `Esc`. En el último campo, `F5` continúa. En una revisión o ficha, `Enter` muestra las acciones disponibles.
 
-La pantalla inicial muestra tres acciones a la vez. Las flechas recorren todas las opciones. Si preferís una interfaz estática usá `ARCA_MOTION=off arca`. `NO_COLOR=1 arca` desactiva también el color. Para leer la sesión línea por línea, usá `ARCA_CONSOLE=plain arca`.
+Para guardar un PDF durante la revisión, presioná `P`, elegí el papel con `←` o `→` y avanzá con `Tab`. Escribí una ruta nueva y guardá con `F5`. El borrador no reserva numeración ni incluye CAE o QR.
+
+Usá `ARCA_MOTION=off arca` para desactivar las animaciones o `NO_COLOR=1 arca` para desactivar también el color.
 
 | En la pantalla… | Teclas |
 |---|---|
@@ -156,7 +158,7 @@ La pantalla inicial muestra tres acciones a la vez. Las flechas recorren todas l
 | Listas | `/` filtra y `Enter` abre la fila. En un comprobante guardado, `P` genera otra copia y `R` inicia un borrador nuevo para una factura o recibo compatible. |
 | Ayuda y salida | `F1` muestra la guía, `Esc` vuelve y `Ctrl+C` sale. |
 
-Para lectura lineal probá `ARCA_CONSOLE=plain arca` y escribí `:ayuda`. `NO_COLOR=1 arca` desactiva el color. Si la entrada o la salida están redirigidas, `arca` sin argumentos muestra la ayuda.
+Para lectura lineal probá `ARCA_CONSOLE=plain arca` y escribí `:ayuda`. En la versión en desarrollo, `:opciones` muestra las alternativas del campo activo. Si la entrada o la salida están redirigidas, `arca` sin argumentos muestra la ayuda.
 
 ### Acceso directo al asistente
 
