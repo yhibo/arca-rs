@@ -50,9 +50,13 @@ El total debería ser **100.00 PES**. Verificá que `state` sea `draft` y `submi
 
 Para ver el resultado en papel, usá `arca fc --template Muestra --customer "Cliente de prueba" --preview-pdf vista.pdf` en una carpeta privada. Genera un borrador local sin registrar la operación. En el asistente, `G` y luego `P` configuran los datos de impresión del perfil activo. En la agenda, `H` consulta el historial del cliente.
 
+**En desarrollo en este repositorio.** [Guía interactiva](https://arca.yhibo.dev/cli/) · [Automatización con JSON](tools/arca-rs-cli/docs/direct.es.md) · [Video de emisión simulada y PDF](https://arca.yhibo.dev/assets/cli/automation.mp4)
+
+Compilá con `cargo install --path tools/arca-rs-cli --locked` desde la raíz para probar las novedades. `arca invoice types` enumera 24 tipos y `arca invoice example 13` genera una nota de crédito C. En `arca ui` usá `T` para exportación o MiPyME, `O` para lotes y `G` en la revisión individual para guardar la venta y el PDF juntos. La versión 0.2.0 de crates.io conserva el recorrido anterior.
+
 [![Panel de arca con un perfil de demostración y ventas simuladas](https://arca.yhibo.dev/assets/cli/dashboard.png)](https://arca.yhibo.dev/assets/cli/walkthrough.mp4)
 
-[De la venta al PDF en 37 segundos](https://arca.yhibo.dev/assets/cli/walkthrough.mp4) · [Borrador del video](https://arca.yhibo.dev/assets/cli/borrador.pdf) · Factura A de ejemplo · [A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
+[De la venta al PDF en la TUI](https://arca.yhibo.dev/assets/cli/walkthrough.mp4) · [Borrador del video](https://arca.yhibo.dev/assets/cli/borrador.pdf) · Factura A de ejemplo · [A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
 
 En el inicio, buscá acciones con `Ctrl+K` o `/`. Para probar la impresión con el QR del ejemplo público de ARCA, ejecutá `arca invoice sample --output sample.pdf`. Funciona sin perfil y sin conexión. La muestra no tiene validez fiscal.
 

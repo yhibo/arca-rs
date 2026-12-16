@@ -35,6 +35,13 @@
 - `arca profiles print show` displays local issuer settings. `arca contacts history ALIAS` matches an identified recipient within the profile. New vouchers keep a snapshot of their commercial details.
 - Use `arca invoice create factura.json --save-draft venta.json` or `--preview-pdf vista.pdf` to save a private review copy without submission or a number reservation. For recent summaries, `--offline` requires a complete local result under 24 hours old, and `--refresh` reads from ARCA. Reconciliation always uses the service.
 
+### CLI development checkout
+
+- [Guía de terminal](https://arca.yhibo.dev/cli/) and [English CLI walkthrough](https://arca.yhibo.dev/en/cli/) show local simulations. New controls and direct issuance require the development checkout. Run `cargo install --path tools/arca-rs-cli --locked` at the repository root.
+- `arca invoice types` lists 24 WSFEv1 and WSFEXv1 document types. `arca invoice example 13` creates a class C credit note template. `arca ui` offers special invoices with T, JSON batches with O and combined submission and printing with G at review.
+- [Direct mode](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/direct.md) requires an explicit profile and matching environment. `--issue production` is a real fiscal action. Without `--issue` the reviewed submission workflow remains available. A last number is never a reservation. Reconcile uncertainty before continuing. Recover a failed PDF from the journal without reissuing.
+- [Verification evidence](https://github.com/yhibo/arca-rs/blob/main/docs/verification.md#cli-voucher-verification) distinguishes the 24 authenticated series reads from local simulation and synthetic approvals.
+
 ## Governance & Security
 
 - [Security policy](https://github.com/yhibo/arca-rs/blob/main/SECURITY.md): private vulnerability disclosure and supported versions.

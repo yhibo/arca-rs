@@ -50,9 +50,13 @@ The total should be **100.00 PES**, with `state` set to `draft` and `submitted` 
 
 To preview the result on paper, run `arca fc --template Muestra --customer "Cliente de prueba" --preview-pdf vista.pdf` in a private directory. This saves a local draft without registering the sale. In the assistant, press `G` then `P` to configure the active profile’s print settings. Press `H` in the address book for customer history.
 
+**In development in this repository.** [Interactive guide](https://arca.yhibo.dev/en/cli/) · [JSON automation](tools/arca-rs-cli/docs/direct.md) · [Simulated issue and PDF video](https://arca.yhibo.dev/assets/cli/automation.mp4)
+
+Run `cargo install --path tools/arca-rs-cli --locked` from the workspace root to try these changes. `arca invoice types` lists 24 voucher types and `arca invoice example 13` creates a class C credit note template. In `arca ui` press `T` for exports or MiPyME, `O` for batches and `G` at individual review to save the sale and PDF together. Version 0.2.0 on crates.io retains the earlier flow.
+
 [![arca dashboard showing a demo profile and simulated sales](https://arca.yhibo.dev/assets/cli/dashboard.png)](https://arca.yhibo.dev/assets/cli/walkthrough.mp4)
 
-[From sale to PDF in 37 seconds](https://arca.yhibo.dev/assets/cli/walkthrough.mp4) · [Video draft](https://arca.yhibo.dev/assets/cli/borrador.pdf) · Sample invoice A · [A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
+[From a sale to a PDF in the TUI](https://arca.yhibo.dev/assets/cli/walkthrough.mp4) · [Video draft](https://arca.yhibo.dev/assets/cli/borrador.pdf) · Sample invoice A · [A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
 
 Press `Ctrl+K` or `/` on the home screen to search actions. To test a printer with ARCA’s public example QR, run `arca invoice sample --output sample.pdf`. It works offline without a profile. The sample has no fiscal validity.
 

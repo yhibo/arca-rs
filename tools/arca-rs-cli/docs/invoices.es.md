@@ -1,6 +1,6 @@
 # Facturación con `arca`
 
-[English](invoices.md) · [PDF de ejemplo](#imprimir-un-ejemplo-con-qr) · [Monotributo](monotributo.es.md) · [Manuales de ARCA](https://www.arca.gob.ar/ws/documentacion/ws-factura-electronica.asp)
+[English](invoices.md) · [Emisión directa y automatización](direct.es.md) · [PDF de ejemplo](#imprimir-un-ejemplo-con-qr) · [Monotributo](monotributo.es.md) · [Manuales de ARCA](https://www.arca.gob.ar/ws/documentacion/ws-factura-electronica.asp)
 
 ## Preparar producción
 
@@ -25,6 +25,12 @@ arca --profile Negocio invoice create factura.json --submit --confirm ID --appro
 ```
 
 La confirmación vincula el perfil y el contenido de la solicitud. Si cambia alguno, repetí la vista previa. Es un control de revisión local. La autorización la otorga ARCA. Podés agregar `--pdf factura.pdf` al final para guardar también el PDF. Usá una ruta nueva. Si falla la impresión después de emitirse el comprobante, recuperá el PDF con `invoice pdf` sin repetir el envío.
+
+Si tu aplicación ya revisó y autorizó la venta, el comando
+`arca --json --profile Negocio invoice create venta.json --issue production --pdf venta.pdf`
+puede emitir una factura **real** en una sola invocación. Requiere perfil y ambiente explícitos.
+Antes de habilitarlo, leé la [guía de emisión directa](direct.es.md) con lotes, manejo de contraseñas,
+códigos de salida y recuperación del PDF.
 
 ## Tutorial de homologación
 
@@ -123,7 +129,24 @@ Revisá el emisor, el receptor, la clase y el número de comprobante, la fecha y
 
 ## Solicitud JSON
 
-Se rechazan campos desconocidos. Usá números enteros JSON para códigos, cantidades, documentos y numeración. Las fechas son cadenas `AAAAMMDD`. Los importes son cadenas decimales exactas con punto y hasta dos decimales. Evitá guardar datos en el historial de la terminal. Podés leer la entrada con `arca invoice create -`. Al enviar con una clave cifrada, usá un archivo JSON porque la contraseña requiere la entrada estándar.
+Se rechazan campos desconocidos. Usá números enteros JSON para códigos, cantidades, documentos y numeración. Las fechas son cadenas `AAAAMMDD`. Los importes son cadenas decimales exactas con punto y hasta dos decimales. Evitá guardar datos en el historial de la terminal. Podés leer la entrada con `arca invoice create -`. Con clave cifrada, usá un archivo JSON y pasá la contraseña por stdin, o enviá [ambos por una tubería](direct.es.md#clave-cifrada-y-json-por-la-misma-tubería) con `- --passphrase-line` al emitir.
+
+Consultá los 24 códigos disponibles sin credenciales. Cada ejemplo escribe JSON ficticio en stdout. Reemplazá los datos y verificá la habilitación del emisor antes de cualquier envío remoto.
+
+```sh
+arca --json invoice types
+arca invoice example 1       # Factura A
+arca invoice example 7       # Nota de débito B
+arca invoice example 13      # Nota de crédito C
+arca invoice example 15      # Recibo C
+arca invoice example 19      # Factura de exportación E
+arca invoice example 21      # Nota de crédito de exportación E
+arca invoice example 201     # Factura de crédito MiPyME A
+arca invoice example 208     # Nota de crédito MiPyME B
+arca invoice example batch   # Dos facturas C consecutivas
+```
+
+Ejemplo de la estructura de una factura B.
 
 ```json
 {
@@ -154,7 +177,7 @@ Se rechazan campos desconocidos. Usá números enteros JSON para códigos, canti
 
 El ejemplo B da 200,00 netos, 42,00 de IVA y 242,00 pesos en total. El emisor se toma del perfil. El nombre impreso lo aporta el archivo. El punto debe coincidir con el perfil y estar entre 1 y 99.998. Los números van de 1 a 99.999.999 por serie.
 
-Usá `print` para los datos de impresión local. Tanto el objeto como cada campo son opcionales. Si omitís el objeto y `issuer_name` coincide exactamente con la razón social configurada, la CLI copia `details` del perfil. Si incluís `print`, el objeto reemplaza todas las preferencias. Usá `"print": {}` para omitirlas. Al volver a abrir un archivo que no incluya `print`, revisá los valores heredados. Un cambio en los datos impresos requiere revisar nuevamente la confirmación de producción y por sí solo no corrige un rechazo fiscal.
+Usá `print` para los datos de impresión local. Tanto el objeto como cada campo son opcionales. Si omitís el objeto y `issuer_name` coincide exactamente con la razón social configurada, la CLI copia `details` del perfil. Si incluís `print`, el objeto reemplaza todas las preferencias. Usá `"print": {}` para omitirlas. Al volver a abrir un archivo que no incluya `print`, revisá los valores heredados. En el flujo con revisión, los cambios de impresión requieren una nueva confirmación de producción. Por sí solos no corrigen un rechazo fiscal.
 
 | Campo de `print` | Límite en bytes UTF-8 o formato |
 | --- | --- |
@@ -324,7 +347,7 @@ Cada lectura vence **24 horas después de la consulta original**. Leer la caché
 
 - `invoice last TIPO` consulta el último autorizado. **No reserva el siguiente número**. Si se agotó la serie, `next` vale `null`. Coordiná cualquier otro sistema emisor que use esa serie.
 - `invoice get ID` e `invoice list` leen el historial del perfil. Si necesitás una [consulta actualizada](#consultas-con-y-sin-conexión), usá `invoice lookup ID --refresh`. Para resolver un envío incierto usá `invoice reconcile ID`.
-- `invoice batch ARCHIVO` valida un arreglo JSON de 1 a 100 solicitudes consecutivas por tipo. En sandbox se guarda con `--confirm`. En producción, revisá todas las filas y usá `invoice batch ARCHIVO --submit --confirm ID --approve TOKEN` con la identificación y confirmación del lote. En homologación omití `--approve TOKEN`. Los identificadores de WSFEX deben ser consecutivos aunque cambie el tipo E. El envío es secuencial, con un registro por comprobante. Si se interrumpe, los anteriores conservan sus autorizaciones. Verificá cada resultado y conciliá cualquier pendiente antes de continuar.
+- `invoice batch ARCHIVO` valida un arreglo JSON de 1 a 100 solicitudes consecutivas por tipo. En sandbox se guarda con `--confirm`. Para el flujo con revisión en producción, verificá todas las filas y usá `invoice batch ARCHIVO --submit --confirm ID --approve TOKEN` con la identificación y confirmación del lote. En homologación omití `--approve TOKEN`. Los identificadores de WSFEX deben ser consecutivos aunque cambie el tipo E. El envío es secuencial, con un registro por comprobante. Si se interrumpe, los anteriores conservan sus autorizaciones. Verificá cada resultado y conciliá cualquier pendiente antes de continuar. Para [automatización autorizada](direct.es.md#lotes-y-recuperación), usá `--profile` y `--issue AMBIENTE` explícitos en lugar de los argumentos de revisión.
 
 Antes del envío se verifican el siguiente número y la fecha del anterior, si existe. Una lectura fallida bloquea el envío. La CLI registra el intento pendiente antes de pedir autorización. Cada intento se envía como máximo una vez.
 

@@ -2,6 +2,22 @@
 
 The [0.2.0 release](https://github.com/yhibo/arca-rs/releases/tag/v0.2.0) includes the SDK, eight companion libraries and the CLI. See the [release checks](https://github.com/yhibo/arca-rs/actions/workflows/ci.yml) for package, feature, database and CLI tests. The [operation matrix](coverage.md) now treats twelve additional methods as potential writes. The live results below describe the original run and do not imply new calls to ARCA.
 
+## CLI voucher verification
+
+**2026-12-16 · Development checkout · macOS arm64.** This run concerns the CLI. It does not change the historical SDK operation counts below. The [direct interface](../tools/arca-rs-cli/docs/direct.md) and new terminal shortcuts are unreleased.
+
+| Flow | Evidence | Limits |
+|---|---|---|
+| Public homologación | All 16 `live_status` tests enabled by the workspace passed, including WSFEv1, WSFEXv1, WSCT and WSFEcredAgente. | These are public availability probes without credentials or fiscal data. |
+| Authenticated homologación | Login for WSFEv1, WSFEXv1, registration, WSFEcred and WSCDC. Public health checks, nine WSFE catalogs, the DOL rate and the issuer’s own registration returned usable results. | No customer records, responses, credentials or issuer numbers are part of the fixtures. Login alone does not verify the operations of a service. |
+| Series in homologación | `invoice last` returned successfully for 1–4, 6–9, 11–13, 15, 19–21, 201–203, 206–208 and 211–213. | These are **24 reads**. A last number does not reserve the next number or establish eligibility. Both point-of-sale and activity queries reported WSFE 602 (no results). Readiness remained incomplete. No authorization request was sent. |
+| Local sandbox | [Process tests](../tools/arca-rs-cli/tests/product.rs) and [direct invocation tests](../tools/arca-rs-cli/tests/direct.rs) exercise all 24 templates, journal lookup and PDF generation. [Terminal checks](../.github/scripts/test_terminal.py) exercise real keyboard interaction with fictitious data. | A simulation produces a draft without CAE or fiscal QR. |
+| Authorization, recovery and printing | [Local tests](../tools/arca-rs-cli/src/billing/tests.rs) bind synthetic authorizations to each type in both environment configurations and render A4, 58 and 80 mm. The wrong environment must fail. An independent local run rasterized the 144 synthetic PDFs at 210 dpi with Poppler and decoded them with ZXing. All payloads matched the expected issuer, date, type, number, point, total, currency, exchange rate, authorization and applicable recipient fields. The three public sample sizes and the web preview were independently decoded from pixels and matched all 13 [ARCA QR fields](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf). | Production was simulated. Synthetic approvals test local rendering, not ARCA acceptance or legal suitability for any issuer. The public example is marked as invalid for fiscal use. |
+
+For field constraints see the [voucher guide](../tools/arca-rs-cli/docs/invoices.md), [WSFEv1 manual](https://www.afip.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf) and [WSFEXv1 manual](https://www.afip.gob.ar/ws/documentacion/manuales/WSFEX-Manualparaeldesarrollador_V3.1.1_ARCA.pdf).
+
+## SDK snapshot
+
 **2026-12-13 · 0.1.0 verification snapshot · macOS arm64**
 
 [Results by service](services.md) · [Operation matrix](coverage.md) · [Source register](sources.md) · [Enrollment](security.md) · [Reproduce the checks](../CONTRIBUTING.md)

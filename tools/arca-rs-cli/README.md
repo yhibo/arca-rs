@@ -4,9 +4,13 @@ English · [Español](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-c
 
 `arca-rs-cli` installs `arca`. Automate tasks with CLI commands or run `arca ui` to create invoices in its interactive terminal interface (TUI). Practice with the [homologation tutorial](#homologation) or an offline simulator without credentials.
 
-[![Saving an invoice draft as a PDF during review and finding the simulated sale in the history](https://arca.yhibo.dev/assets/cli/walkthrough.gif)](https://arca.yhibo.dev/en/#cli)
+**Development version.** The videos, `invoice types`, `--issue`, `--passphrase-line` and new shortcuts use this checkout. Run `cargo install --path tools/arca-rs-cli --locked` at the repository root to try them. The crates.io command installs the published release.
 
-[From sale to PDF in 37 seconds](https://arca.yhibo.dev/en/#cli) · [MP4](https://arca.yhibo.dev/assets/cli/walkthrough.mp4) · [Draft PDF from the video](https://arca.yhibo.dev/assets/cli/borrador.pdf) · [First run](https://arca.yhibo.dev/assets/cli/onboarding.png) · [Dashboard](https://arca.yhibo.dev/assets/cli/dashboard.png) · [Actions](https://arca.yhibo.dev/assets/cli/palette.png) · [Customer](https://arca.yhibo.dev/assets/cli/invoice.png) · [Review](https://arca.yhibo.dev/assets/cli/review.png)
+[Automation and JSON contract](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/direct.md) · [Headless demo](https://arca.yhibo.dev/assets/cli/automation.mp4)
+
+[![Simulating a class C sale and saving the resulting draft PDF](https://arca.yhibo.dev/assets/cli/walkthrough.gif)](https://arca.yhibo.dev/en/cli/)
+
+[From a sale to a PDF in the TUI](https://arca.yhibo.dev/en/cli/) · [MP4](https://arca.yhibo.dev/assets/cli/walkthrough.mp4) · [Draft PDF from the video](https://arca.yhibo.dev/assets/cli/borrador.pdf) · [First run](https://arca.yhibo.dev/assets/cli/onboarding.png) · [Dashboard](https://arca.yhibo.dev/assets/cli/dashboard.png) · [Actions](https://arca.yhibo.dev/assets/cli/palette.png) · [Customer](https://arca.yhibo.dev/assets/cli/invoice.png) · [Review](https://arca.yhibo.dev/assets/cli/review.png)
 
 | Goal | Start here | Where the data lives |
 |---|---|---|
@@ -59,7 +63,7 @@ arca --profile Negocio invoice create factura.json
 - For an encrypted key, add `--encrypted` to `login`. The full-screen assistant asks for a hidden passphrase. In scripts, pipe it from your password manager on each operation that uses the key.
 - After [homologation](#homologation), you can replace the first command with `arca --profile Pruebas promote --profile Negocio --point PUNTO`. This creates a new active profile with the same issuer and class. Credentials, vouchers, contacts, templates and test numbering stay separate.
 - The active profile is used when you open `arca`. Pin scripts with `--profile`. Installation alone never selects production. Unscoped `health` always checks homologation. Use `arca --profile Negocio health --all` for live endpoints.
-- **Issuing may create a real tax record.** Review all fields before appending `--submit --confirm ID --approve TOKEN` to the create command. Copy `id` and `confirmation` from the preview. Editing the request or changing the profile invalidates the code. This local review is independent of ARCA authorization.
+- **Issuing may create a real tax record.** In the review workflow, check all fields before appending `--submit --confirm ID --approve TOKEN` to the create command. Copy `id` and `confirmation` from the preview. Editing the request or changing the profile invalidates the code. This local review is independent of ARCA authorization.
 - Append `--pdf factura.pdf` to save the voucher before printing. For an output failure use `invoice get ID` and recover the PDF with `invoice pdf ID --output otra.pdf`. For an uncertain decision use `invoice reconcile ID`. Avoid resubmission.
 - **Evidence** · Production behavior was tested locally with synthetic data. Live tests used [read-only homologation checks](https://github.com/yhibo/arca-rs/blob/main/docs/verification.md). Review the [supported scenarios](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.md) and coordinate numbering with any other systems using your series.
 
@@ -74,6 +78,31 @@ arca --profile Negocio invoice create factura.json
 | Verification | `verify ARCHIVO_QR` or `verify --manual datos.json` to check CAI, CAE or CAEA in pesos. Run `help verify` for the fields. |
 | Monotributo | `monotributo categories` and `monotributo simulate -` compare local inputs with a [dated table](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/monotributo.md). `monotributo current` checks the issuer’s registration. |
 | Local data | `data status` and `data backups` show storage and daily backups. `completions install zsh DIRECTORIO` writes completions without editing shell settings. Bash and Fish are also supported. |
+
+## From JSON to PDF in one call
+
+Start with a fresh private workspace in the development build. These commands create a local profile and simulate a sale.
+
+```sh
+arca init --demo
+arca invoice types
+arca invoice example C > venta.json
+arca --json --profile "Taller Demo" invoice create venta.json --issue sandbox --pdf venta.pdf
+```
+
+The response has `state: simulated`, `submitted: false` and `pdf_saved: true`. The PDF is marked as a draft. For application use, parse the JSON and check the state before continuing. To see a fictitious invoice with a QR code, use `arca invoice sample --output sample.pdf`.
+
+For an authorized integration, `arca --json --profile Negocio invoice create venta.json --issue production --pdf venta.pdf` **requests a real fiscal authorization**. Supply your own data and pin the profile and environment in the application. Use the test profile with `--issue homologation` for ARCA testing. Omit `--issue` to keep the review step.
+
+| Prepare | Example template |
+|---|---|
+| Invoice A, B or C | `arca invoice example A`, `B` or `C` |
+| Debit note B, credit note C, receipt A | `arca invoice example 7`, `13` or `4` |
+| Exports and E notes | `arca invoice example E-goods`, `E`, `E-other`, `20` or `21` |
+| MiPyME A, B, C and notes | `arca invoice example 201`, `206` or `211`. Use `invoice types` to select a note. |
+| Batch | `arca invoice example batch > lote.json` generates two C invoices for a new series. |
+
+For an authorized test profile use `arca --json --profile Pruebas invoice batch lote.json --issue homologation` with your own test data. Each remote row is recorded separately. A rejection or uncertain result stops the remaining rows. For encrypted keys and JSON on the same pipe, see [input framing and recovery](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/direct.md). `invoice last` does not reserve a number. Coordinate issuers using separate `ARCA_HOME` directories.
 
 ## Your first PDF
 
@@ -159,6 +188,14 @@ Use `ARCA_MOTION=off arca` for a still interface or `NO_COLOR=1 arca` to also di
 | Help and exit | `F1` shows the guide, `Esc` goes back and `Ctrl+C` exits. |
 
 For line-by-line navigation use `ARCA_CONSOLE=plain arca` and enter `:ayuda`. In the development version, `:opciones` lists choices for the current field. When input or output is redirected, `arca` without arguments prints help.
+
+### New terminal workflows
+
+- In A and B profiles, choose the class for each invoice, receipt or MiPyME invoice. The profile supplies the default. Changing it requires identifying the recipient again. Notes and repeats retain the original class.
+- Press `T` for exports and MiPyME. Choose `E` for services, `B` for goods, `O` for other exports or `M` for electronic credit invoices. From Home use `A` then `X` to add a foreign customer. `F2` filters compatible contacts.
+- In `C` open the original invoice and choose `N` or `D` for a credit or debit note. Guided MiPyME notes require a goods invoice.
+- On individual review, `G` combines the sale and PDF. Choose paper, press `Tab`, enter a new path and press `F5`. For ARCA, read to the end and enter the code once. Use `P` to save just a draft.
+- At Home, `O` imports a JSON array. Review every row. Use `S` in sandbox. For ARCA, reach the end, choose `E` and enter the code. Open results with `Enter`. Depending on the result, `P` prints, `X` reconciles and `K` corrects a rejection. Use `C` later to recover each voucher by ID.
 
 ### Desktop shortcut
 
@@ -299,6 +336,8 @@ arca --json logs --limit 10
 | `1` | Validation, I/O or service access failed. |
 | `2` | Usage error or incomplete initial setup. |
 | `3` | Service unavailable, `ready: false`, `pdf_saved: false`, batch stopped or a voucher needs attention. Voucher result is `rejected`, `pending` or `conflict`. Read the result on stdout before deciding what to do. |
+
+With `--issue`, exit `3` indicates rejection, `4` requires reconciliation and `5` means the voucher was saved but PDF output failed. Use `invoice pdf ID --output another.pdf` to recover it without resubmission. Other workflows retain the codes above.
 
 Single-user state lives in **unencrypted** JSON in `~/.arca` or the absolute path `ARCA_HOME`. The limit is 64 MiB. On Unix use mode `700` on the directory and `600` or `400` on private keys. If another command holds the lock, wait and check the state. The lock does not coordinate with other machines or directories.
 
