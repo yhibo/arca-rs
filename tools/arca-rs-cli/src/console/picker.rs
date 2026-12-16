@@ -55,6 +55,7 @@ impl Page {
                     (Some("profiles"), Some("use")) => "Cambiar de perfil",
                     (Some("login"), _) => "Vincular con WSAA",
                     (_, Some("reconcile")) => "Conciliar con ARCA",
+                    (_, Some("batch-json")) => "Simular lote",
                     (_, Some("remove")) => "Confirmar baja",
                     _ if invoice.is_object() => "Simular",
                     _ => "Guardar",
@@ -66,11 +67,8 @@ impl Page {
             }
             Intent::Issue(_) => items.push(action(Char('e'), "Confirmar envío")),
             Intent::Record(kind) => {
-                let foreign = self.source["export"].is_object();
-                if !foreign {
-                    items.push(action(Char('f'), "Facturar"));
-                    items.push(action(Char('e'), "Editar"));
-                }
+                items.push(action(Char('f'), "Facturar"));
+                items.push(action(Char('e'), "Editar"));
                 if *kind == Kind::Contacts {
                     items.push(action(Char('h'), "Historial"));
                 }
@@ -119,6 +117,16 @@ impl Page {
             _ => return items,
         }
         if matches!(self.intent, Intent::Issue(_) | Intent::Confirm(_)) && invoice.is_object() {
+            if !app.remote() || self.offset >= view::max_scroll(self, viewport) {
+                items.push(action(
+                    Char('g'),
+                    if app.remote() {
+                        "Enviar y guardar PDF"
+                    } else {
+                        "Simular y guardar PDF"
+                    },
+                ));
+            }
             items.push(action(Char('p'), "Vista PDF"));
             items.push(action(Char('j'), "Borrador JSON"));
         }
@@ -268,7 +276,7 @@ impl App<'_> {
         match target {
             Target::Field(id) => {
                 if let Some(Screen::Form(form)) = self.stack.last_mut() {
-                    form.fields[form.focus].set(id);
+                    form.edit_current(|field| field.insert(id))?;
                     if form.focus + 1 < form.fields.len() {
                         form.focus += 1;
                     }

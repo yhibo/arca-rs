@@ -382,10 +382,11 @@ pub(super) fn line(app: &mut App<'_>, value: &str) -> Result<(), String> {
         }
         _ if matches!(app.current(), Screen::Form(_)) => {
             if let Some(Screen::Form(f)) = app.stack.last_mut() {
-                let field = &mut f.fields[f.focus];
                 if !value.is_empty() {
-                    field.replace = true;
-                    field.insert(value)?;
+                    f.edit_current(|field| {
+                        field.replace = true;
+                        field.insert(value)
+                    })?;
                 }
                 // A complete line already accepts the value, including an option code.
                 if f.focus + 1 < f.fields.len() {
@@ -408,7 +409,7 @@ fn plain(app: &mut App<'_>) -> io::Result<()> {
     let mut out = io::stdout();
     writeln!(
         out,
-        "Modo lineal. Enter continúa. :opciones, :atras, :arriba, :abajo, :anterior, :siguiente, :agenda, :plantilla, :revisar, :ayuda, :salir"
+        "Modo lineal. Enter continúa. :opciones, :atras, :arriba, :abajo, :inicio, :fin, :anterior, :siguiente, :agenda, :plantilla, :revisar, :ayuda, :salir"
     )?;
     loop {
         app.viewport = (90, 20);
@@ -494,11 +495,11 @@ fn progress(action: &[String]) -> Option<&'static str> {
         "login" => Some("Vinculando con WSAA…"),
         "monotributo" if rest == ["current"] => Some("Consultando la constancia del emisor…"),
         "invoice" => match rest.first()?.as_str() {
-            "create-json" if rest.iter().any(|flag| flag == "--submit") => {
+            "create-json" | "batch-json" if rest.iter().any(|flag| flag == "--submit") => {
                 Some("Enviando a ARCA. Esperá el resultado…")
             }
             "reconcile" => Some("Conciliando con ARCA…"),
-            "last" | "lookup" | "recent" => Some("Consultando la serie en ARCA…"),
+            "last" | "lookup" | "recent" => Some("Consultando la serie…"),
             _ => None,
         },
         "activities" | "points" | "taxpayer" | "rates" | "health" | "readiness" => {

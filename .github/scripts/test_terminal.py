@@ -104,6 +104,32 @@ def demo(master, cwd):
     send(master, b"\x1b", b"Todas las acciones")
 
 
+def invoice_with_pdf(master):
+    assert b"Taller Demo" in read_frame(master)
+    f2, f3, f5 = b"\x1bOQ", b"\x1bOR", b"\x1b[15~"
+    send(master, b"f" + f2 + b"\r" + f5 + f3 + b"\r" + f5 + b"\r", b"borrador")
+    send(master, b"g", b"Simular y guardar PDF")
+    send(master, b"\r", b"Enter Elegir")
+    send(master, b"\rventa.pdf" + f5, b"PDF guardado")
+
+
+def linear(master, keys, expected):
+    # One line per prompt. Waiting for the prompt also catches accidental
+    # dependencies on cursor controls or special keys in the linear reader.
+    assert b"Modo lineal" in read_frame(master, until=b"\n> ")
+    screens = []
+    for key in keys:
+        os.write(master, (key + "\n").encode())
+        screens.append(read_frame(master, until=b"\n> "))
+    for marker in expected:
+        assert any(marker.encode() in frame for frame in screens), f"Missing {marker}"
+
+
+def check_private_pdf(path):
+    assert path.read_bytes().startswith(b"%PDF-")
+    assert path.stat().st_mode & 0o077 == 0
+
+
 def agenda(master):
     assert b"Taller Demo" in read_frame(master)
 
@@ -180,9 +206,11 @@ def interactive(binary, env, cwd, scenario):
         ) as child:
             try:
                 scenario(master)
-                os.write(master, b"\x03")
+                plain = env.get("ARCA_CONSOLE") == "plain"
+                os.write(master, b":salir\n" if plain else b"\x03")
                 assert child.wait(timeout=10) == 0
-                assert b"\x1b[?1049l" in read_frame(master)
+                if not plain:
+                    assert b"\x1b[?1049l" in read_frame(master)
                 assert termios.tcgetattr(slave) == initial
             finally:
                 if child.poll() is None:
@@ -259,6 +287,72 @@ def check(binary, cwd):
     assert invoice["document_type"] == 87
     assert invoice["print"]["payment_terms"] == "A 30 dias"
     assert invoice["print"]["note"] == "Muestra TUI"
+
+    # Test the combined action and batch reader on a separate local series.
+    env["ARCA_HOME"] = str(cwd / "combined")
+    assert run("init", "--demo")["environment"] == "sandbox"
+    interactive(binary, env, cwd, invoice_with_pdf)
+    check_private_pdf(cwd / "venta.pdf")
+    first = run("invoice", "get", "0001-00000001")
+    assert first["state"] == "simulated"
+    batch = [dict(first["invoice"], number=n) for n in (2, 3, 4)]
+    (cwd / "lote.json").write_text(json.dumps(batch), encoding="utf-8")
+    env["ARCA_CONSOLE"] = "plain"
+    interactive(binary, env, cwd, lambda fd: linear(
+        fd,
+        ["o", "lote.json", "s", ":abajo", "", "p", "80", "otra.pdf", "s"],
+        ["Revisá el lote", "Lote simulado", "PDF guardado"],
+    ))
+    check_private_pdf(cwd / "otra.pdf")
+    assert len(run("invoice", "list")["rows"]) == 4
+    interactive(binary, env, cwd, lambda fd: linear(
+        fd,
+        ["t", "e", "", "Exterior Ficticio", "ABC12345", "212", "Simulada", "1",
+         "7", "DOL", "1000", "Transferencia", "", "Servicio", "", "200", "", "g",
+         "", "factura-e.pdf"],
+        ["Factura E", "PDF guardado"],
+    ))
+    check_private_pdf(cwd / "factura-e.pdf")
+    result = run("invoice", "get", "019-0001-00000001")
+    assert result["state"] == "simulated" and result["invoice"]["export"]["id"] == 1
+    assert len(run("invoice", "list")["rows"]) == 5
+
+    # Keep the first terminal on an open list while a second process changes
+    # the active issuer. Both profiles deliberately share the same invoice ID.
+    env["ARCA_HOME"] = str(cwd / "switch")
+    run("init", "--demo")
+    for name in ("Primer cliente", "Segundo cliente"):
+        if name == "Segundo cliente":
+            run("init", "--profile", "Otro", "--issuer", "20000000001",
+                "--point", "1", "--class", "C", "--env", "sandbox")
+        payload = dict(first["invoice"], customer_name=name)
+        (cwd / "local.json").write_text(json.dumps(payload), encoding="utf-8")
+        assert run("invoice", "create", "local.json", "--confirm")["id"] == first["id"]
+    run("profiles", "use", "Taller Demo")
+
+    def switch_profile(fd):
+        linear(fd, ["c"], ["Primer cliente"])
+        run("profiles", "use", "Otro")
+        os.write(fd, b"\n")
+        detail = read_frame(fd, until=b"\n> ")
+        assert b"Primer cliente" in detail and b"Segundo cliente" not in detail
+
+    interactive(binary, env, cwd, switch_profile)
+    assert run("summary")["profile"] == "Otro"
+
+    # A class B receipt is also available on a class A profile. The profile
+    # itself and the next number of its original series stay unchanged.
+    run("init", "--profile", "Comercio AB", "--issuer", str(synthetic["issuer"]),
+        "--point", "2", "--class", "A", "--env", "sandbox")
+    interactive(binary, env, cwd, lambda fd: linear(
+        fd,
+        ["f", "B", "1", "", "Cliente ficticio", "96", "12345678", ":revisar",
+         "Servicio", "", "100", "21", "", "s"],
+        ["Clase del comprobante", "Recibo B", "Simulado"],
+    ))
+    saved = run("summary")
+    assert saved["class"] == "A" and saved["rows"][0]["voucher_type"] == 9
+    assert saved["next_numbers"]["1"] == 1 and saved["next_numbers"]["9"] == 2
 
 
 if __name__ == "__main__":

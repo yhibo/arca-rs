@@ -11,27 +11,27 @@ use unicode_width::UnicodeWidthStr;
 // layer a separate run so the renderer can light the mark independently.
 const SIGN: [(&str, &str, &str, &str); 4] = [
     (
-        "     ▄",
-        "▄",
-        "     ",
+        " ▄████████▄ ",
+        "",
+        "",
         "  ▄██████▄   ▄██▀██▄   ▄█████   ▄██████▄ ",
     ),
     (
-        "    ▟█",
-        "█▙",
-        "    ",
+        "",
+        " ▄████████▄ ",
+        "",
         "  ▄▄▄▄▄███  ███  ▀▀▀  ███       ▄▄▄▄▄███ ",
     ),
     (
-        "  ▄██▀",
-        "▀██▄",
-        "  ",
+        "",
+        "",
+        " ▟████▛     ",
         " ███   ███  ███       ███      ███   ███ ",
     ),
     (
-        " ▟██▀",
-        "●",
-        "▀██▙ ",
+        "",
+        " ▟████▛ ",
+        " ▀█▀",
         "  ▀████▀██  ███        ▀█████   ▀████▀██ ",
     ),
 ];
@@ -89,8 +89,8 @@ impl Frame {
                 self.rich(&[
                     (Normal, &space),
                     (LogoSky, left),
-                    (if i == 3 { LogoGold } else { Brand }, mid),
                     (LogoBlue, right),
+                    (if i == 3 { LogoGold } else { Brand }, mid),
                     (Normal, " "),
                     (LogoWhite, word),
                 ]);
@@ -397,7 +397,11 @@ impl Frame {
     pub(super) fn hub(&mut self, hub: Hub, pos: usize) -> String {
         let entries = hub.entries();
         self.title(
-            if hub == Hub::Tutorial {
+            if hub == Hub::ExportContact {
+                "Factura E  /  Tipo de exportación"
+            } else if hub == Hub::Special {
+                "Facturas y notas"
+            } else if hub == Hub::Tutorial {
                 "Guía  /  Homologación"
             } else {
                 "ARCA  /  Solo consultas"
@@ -539,7 +543,7 @@ mod tests {
     }
 
     #[test]
-    fn home_scrolls_by_window_and_marks_the_last_overlapping_page() {
+    fn home_scrolls_by_window_and_marks_the_entire_last_page() {
         let mut dispatch = |_: &[String]| Ok(json!({"profile":"Práctica"}));
         let mut app = App::start(&mut dispatch).unwrap();
         let last = app.menu().len() - 1;
@@ -552,9 +556,10 @@ mod tests {
         assert_eq!(home(0), "┃││││");
         assert_eq!(home(2), home(0));
         assert_eq!(home(3), "│┃│││");
-        assert_eq!(home(last - 1), "│││┃│");
+        assert_eq!(home(last - 3), "│││┃│");
+        assert_eq!(home(last - 1), home(last));
         assert_eq!(home(last), "││││┃");
-        assert_eq!(rail(&render(&app, 140, 36)), "│││││┃┃");
+        assert_eq!(rail(&render(&app, 140, 36)), "││││││┃");
     }
 
     #[test]

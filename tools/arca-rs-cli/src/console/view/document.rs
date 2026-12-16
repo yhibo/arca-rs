@@ -57,7 +57,13 @@ impl Frame {
     pub(super) fn form(&mut self, form: &Form, app: &App<'_>) -> String {
         let bill = matches!(
             form.goal,
-            Goal::Customer | Goal::Item | Goal::Dates | Goal::Foreign
+            Goal::Customer
+                | Goal::Item
+                | Goal::Dates
+                | Goal::Foreign
+                | Goal::Credit
+                | Goal::ExportInvoice(_)
+                | Goal::Adjustment
         );
         if !bill || !self.can_split() {
             return self.form_body(form, false);
@@ -76,7 +82,8 @@ impl Frame {
         panel.sidebar_group("COMPROBANTE");
         panel.sidebar_value("Emisor", &read(data, "profile"));
         panel.sidebar_value("CUIT", &display(data, "issuer"));
-        panel.sidebar_value("Clase", &read(data, "class"));
+        let export = matches!(form.goal, Goal::ExportInvoice(_)) || app.draft["export"].is_object();
+        panel.sidebar_value("Clase", app.displayed_class());
         panel.sidebar_value("Punto de venta", &read(data, "point_of_sale"));
         panel.sidebar_group("RECEPTOR");
         let buyer = current("customer_name");
@@ -84,13 +91,15 @@ impl Frame {
             panel.sidebar_line(Caption, "Completá los datos del cliente.");
         } else {
             panel.sidebar_line(Panel, &buyer);
-            panel.sidebar_line(Caption, &current("document_number"));
+            if !export {
+                panel.sidebar_line(Caption, &current("document_number"));
+            }
         }
         panel.sidebar_group("CAMPO ACTIVO");
         panel.sidebar_line(Panel, focused.label);
         panel.sidebar_line(Caption, focused.hint);
         panel.sidebar_space();
-        if form.goal == Goal::Customer && form.source.is_empty() {
+        if form.can_pick_contact() {
             panel.sidebar_line(Badge, "F2  Abrir agenda");
         } else if form.goal == Goal::Item {
             panel.sidebar_line(Badge, "F3  Usar plantilla");

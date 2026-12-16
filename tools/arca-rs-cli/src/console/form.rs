@@ -19,6 +19,13 @@ pub(super) fn today() -> String {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Goal {
+    Batch,
+    IssuePdf,
+    SimulatePdf,
+    ExportContact,
+    ExportInvoice(u8),
+    Credit,
+    Adjustment,
     Setup,
     Access,
     Promote,
@@ -47,6 +54,15 @@ pub(super) enum Goal {
 impl Goal {
     pub(super) fn title(self) -> &'static str {
         match self {
+            Self::Batch => "Lote de comprobantes  /  Importar JSON",
+            Self::IssuePdf => "Enviar y guardar PDF",
+            Self::SimulatePdf => "Simular y guardar PDF",
+            Self::ExportContact => "Agenda  /  Cliente del exterior",
+            Self::ExportInvoice(1) => "Factura E  /  Bienes",
+            Self::ExportInvoice(2) => "Factura E  /  Servicios",
+            Self::ExportInvoice(_) => "Factura E  /  Otras exportaciones",
+            Self::Credit => "Factura de crédito MiPyME",
+            Self::Adjustment => "Nota vinculada",
             Self::Setup => "Nuevo perfil",
             Self::Promote => "Nuevo perfil de producción",
             Self::Access => "Vincular archivos privados",
@@ -107,6 +123,11 @@ pub(super) const VAT: Options = &[
     ("4", "Exento"),
     ("7", "No categorizado"),
     ("15", "No alcanzado"),
+    ("8", "Proveedor del exterior"),
+    ("9", "Cliente del exterior"),
+    ("10", "IVA liberado"),
+    ("13", "Monotributista social"),
+    ("16", "Trabajador independiente promovido"),
 ];
 const TAX: Options = &[
     ("21", "21 %"),
@@ -126,7 +147,7 @@ pub(super) const DOC_C: Options = &[
     ("87", "CDI"),
     ("99", "Sin identificar · 0"),
 ];
-const CONCEPT: Options = &[
+pub(super) const CONCEPT: Options = &[
     ("1", "Productos"),
     ("2", "Servicios"),
     ("3", "Productos y servicios"),
@@ -145,6 +166,8 @@ enum Rule {
     Integer(u32),
     Document,
     Cuit,
+    Cbu,
+    ExportId,
     Path,
     Code,
     ExchangeRate,
@@ -198,6 +221,200 @@ fn date(name: &'static str, label: &'static str) -> Field {
     field
 }
 
+fn export_contact_fields() -> [Field; 4] {
+    [
+        text(
+            "customer_name",
+            "Receptor",
+            "Nombre o razón social del comprador del exterior.",
+            Rule::Text,
+        ),
+        text(
+            "customer_id",
+            "ID del receptor",
+            "Identificador tributario en el país de destino.",
+            Rule::ExportId,
+        ),
+        text(
+            "destination",
+            "Destino",
+            "Código del país según el catálogo WSFEX.",
+            Rule::Integer(999),
+        ),
+        text(
+            "address",
+            "Domicilio",
+            "Domicilio del comprador en el exterior.",
+            Rule::Text,
+        ),
+    ]
+}
+
+fn export_fields(kind: u8) -> Vec<Field> {
+    let mut unit = text(
+        "unit",
+        "Unidad WSFEX",
+        "Código del catálogo WSFEX. 7 para unidades.",
+        Rule::Integer(98),
+    );
+    unit.set("7");
+    let mut currency = text(
+        "currency",
+        "Moneda",
+        "Código de tres caracteres. Por ejemplo, DOL o PES.",
+        Rule::Code,
+    );
+    currency.set("DOL");
+    let mut fields = vec![date("issue_date", "Fecha de emisión")];
+    fields.extend(export_contact_fields());
+    fields.extend([
+        choice(
+            "language",
+            "Idioma",
+            &[("1", "Español"), ("2", "Inglés"), ("3", "Portugués")],
+        ),
+        unit,
+        currency,
+        text(
+            "rate",
+            "Cotización",
+            "Pesos por unidad de moneda. Si elegiste PES, ingresá 1.",
+            Rule::ExchangeRate,
+        ),
+        text(
+            "payment",
+            "Forma de pago",
+            "Indicá la condición de pago acordada.",
+            Rule::Text,
+        ),
+    ]);
+    if kind == 1 {
+        fields.extend([
+            text(
+                "incoterms",
+                "Incoterm",
+                "Tres letras del catálogo WSFEX. Por ejemplo, FOB.",
+                Rule::Code,
+            ),
+            text(
+                "incoterms_description",
+                "Detalle Incoterm",
+                "Opcional. Hasta 20 caracteres.",
+                Rule::OptionalText,
+            ),
+            text(
+                "permits",
+                "Permisos de embarque",
+                "ID/destino separados por comas o SIN si no hay permisos.",
+                Rule::Text,
+            ),
+        ]);
+    } else {
+        fields.push(date("payment_date", "Fecha de pago"));
+    }
+    fields
+}
+
+fn recipient_fields(class: &str, credit: bool) -> Vec<Field> {
+    let vat: Options = match (class, credit) {
+        ("A", true) => &[("1", "Responsable inscripto"), ("6", "Monotributista")],
+        ("B", true) => &[("4", "Exento")],
+        (_, true) => &[
+            ("1", "Responsable inscripto"),
+            ("6", "Monotributista"),
+            ("4", "Exento"),
+        ],
+        ("A", false) => &[
+            ("1", "Responsable inscripto"),
+            ("6", "Monotributista"),
+            ("13", "Monotributista social"),
+            ("16", "Trabajador independiente promovido"),
+        ],
+        ("B", false) => &[
+            ("5", "Consumidor final"),
+            ("4", "Exento"),
+            ("7", "No categorizado"),
+            ("15", "No alcanzado"),
+            ("8", "Proveedor del exterior"),
+            ("9", "Cliente del exterior"),
+            ("10", "IVA liberado"),
+        ],
+        _ => VAT,
+    };
+    let mut fields = if credit || class == "A" {
+        vec![text(
+            "document_number",
+            "CUIT del receptor",
+            "Ingresá los 11 dígitos de la CUIT.",
+            Rule::Cuit,
+        )]
+    } else {
+        vec![
+            choice(
+                "document_type",
+                "Tipo de documento",
+                if class == "C" { DOC_C } else { DOC },
+            ),
+            text(
+                "document_number",
+                "Documento",
+                "DNI o identificador fiscal del receptor.",
+                Rule::Document,
+            ),
+        ]
+    };
+    fields.push(choice("vat_status", "Condición de IVA", vat));
+    fields
+}
+
+fn credit_fields(class: &str) -> Vec<Field> {
+    let mut fields = vec![
+        date("issue_date", "Fecha de emisión"),
+        text(
+            "customer_name",
+            "Receptor",
+            "Nombre o razón social del comprador.",
+            Rule::Text,
+        ),
+    ];
+    fields.extend(recipient_fields(class, true));
+    fields.extend([
+        choice("concept", "Concepto", CONCEPT),
+        date("due", "Vencimiento de pago"),
+        text(
+            "cbu",
+            "CBU del emisor",
+            "Ingresá los 22 dígitos de la CBU en pesos.",
+            Rule::Cbu,
+        ),
+        choice(
+            "channel",
+            "Circulación",
+            &[
+                ("ADC", "Agente de depósito colectivo"),
+                ("SCA", "Circulación abierta"),
+            ],
+        ),
+        choice(
+            "owner_verified",
+            "Titular de la CBU",
+            &[
+                ("0", "Pendiente de verificar"),
+                ("1", "Verifiqué que es del emisor"),
+            ],
+        ),
+        choice(
+            "no_delivery_notes",
+            "Remitos",
+            &[
+                ("0", "Pendiente de verificar"),
+                ("1", "Confirmo que no hay remitos"),
+            ],
+        ),
+    ]);
+    fields
+}
+
 impl Field {
     pub(super) fn options(&self) -> Options {
         match self.rule {
@@ -227,6 +444,7 @@ impl Field {
                 super::view::masked(&self.value.replace(['-', '.', ' '], ""))
             }
             Rule::Path => "Ruta seleccionada".into(),
+            Rule::Cbu | Rule::ExportId => super::view::private_id(&self.value),
             _ => self.display(),
         }
     }
@@ -354,6 +572,11 @@ impl Field {
         match self.rule {
             Rule::Choice(options) if !options.iter().any(|o| o.0 == value) => {
                 return Err(err("Elegí una opción disponible."));
+            }
+            Rule::Cbu if !crate::billing::valid_cbu(value) => {
+                return Err(err(
+                    "Verificá los 22 dígitos de la CBU y sus dígitos de control.",
+                ));
             }
             Rule::ExchangeRate => {
                 let normalized = value.replace(',', ".");
@@ -594,6 +817,27 @@ impl Form {
                     ),
                 ]
             }
+            Goal::Batch => vec![text(
+                "path",
+                "Archivo JSON",
+                "Ruta a un arreglo de 1 a 100 comprobantes. Se leerá una vez.",
+                Rule::Text,
+            )],
+            Goal::ExportContact => {
+                let mut fields = vec![alias()];
+                fields.extend(export_contact_fields());
+                fields
+            }
+            Goal::ExportInvoice(kind) => export_fields(kind),
+            Goal::Credit => credit_fields(class),
+            Goal::Adjustment => vec![
+                date("issue_date", "Fecha de emisión"),
+                choice(
+                    "annulment",
+                    "Anulación",
+                    &[("0", "Ajuste sin anular"), ("1", "Solicitar anulación")],
+                ),
+            ],
             Goal::Import => vec![text(
                 "path",
                 "Archivo JSON",
@@ -719,7 +963,9 @@ impl Form {
             Goal::Draft => vec![output()],
             Goal::Template => vec![alias(), description(), amount()],
             Goal::Export => vec![choice("format", "Formato", FORMAT), output()],
-            Goal::Pdf | Goal::Proof => vec![choice("paper", "Papel", PAPER), output()],
+            Goal::Pdf | Goal::Proof | Goal::IssuePdf | Goal::SimulatePdf => {
+                vec![choice("paper", "Papel", PAPER), output()]
+            }
             Goal::Services => vec![text(
                 "query",
                 "Servicio",
@@ -737,16 +983,8 @@ impl Form {
                         Rule::Text,
                     ),
                 ];
-                if class != "A" {
-                    fields.push(choice(
-                        "document_type",
-                        "Tipo de documento",
-                        if class == "C" { DOC_C } else { DOC },
-                    ));
-                }
+                fields.extend(recipient_fields(class, false));
                 fields.extend([
-                    doc(),
-                    vat(),
                     choice("concept", "Concepto", CONCEPT),
                     text(
                         "customer_address",
@@ -818,7 +1056,7 @@ impl Form {
                 );
                 quantity.set("1");
                 let mut fields = vec![description(), quantity, amount()];
-                if class != "C" {
+                if matches!(class, "A" | "B") {
                     fields.push(choice("vat", "Alícuota de IVA", TAX));
                 }
                 fields
@@ -831,10 +1069,62 @@ impl Form {
             item: None,
             source: String::new(),
         };
-        if class == "A" {
+        if matches!(goal, Goal::Customer | Goal::Credit) && matches!(class, "A" | "B") {
+            let mut select = choice(
+                "invoice_class",
+                "Clase del comprobante",
+                &[("A", "A"), ("B", "B")],
+            );
+            select.hint = "Solo este borrador. Al cambiar de clase, revisá documento e IVA.";
+            select.set(class);
+            form.fields.insert(0, select);
+        } else if class == "A" {
             form.put("vat_status", "1");
         }
         form
+    }
+
+    pub(super) fn invoice_class(&self) -> Option<&str> {
+        self.fields
+            .first()
+            .filter(|f| f.name == "invoice_class")
+            .map(|f| f.value.as_str())
+    }
+
+    // All four entry points (arrow keys, menu, paste, line reader) must change
+    // the receiver controls together. Never reinterpret a DNI or CUIT under
+    // the new class without asking for identification again.
+    pub(super) fn edit_current(
+        &mut self,
+        edit: impl FnOnce(&mut Field) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let field = &mut self.fields[self.focus];
+        let before = (field.name == "invoice_class").then(|| field.value.clone());
+        edit(field)?;
+        if let Some(previous) = before
+            && field.value != previous
+        {
+            let replacement = recipient_fields(&field.value, self.goal == Goal::Credit);
+            let first = self
+                .fields
+                .iter()
+                .position(|f| matches!(f.name, "document_type" | "document_number"))
+                .ok_or("Falta el documento del receptor.")?;
+            let last = self
+                .fields
+                .iter()
+                .position(|f| f.name == "vat_status")
+                .ok_or("Falta la condición de IVA.")?;
+            self.fields.splice(first..=last, replacement);
+        }
+        Ok(())
+    }
+
+    pub(super) fn can_pick_contact(&self) -> bool {
+        matches!(
+            self.goal,
+            Goal::Customer | Goal::Credit | Goal::ExportInvoice(_)
+        ) && self.source.is_empty()
     }
 
     pub fn issuer(&mut self, name: &str) {
@@ -871,6 +1161,27 @@ impl Form {
                 Err(error) => {
                     self.focus = n;
                     return Err(error);
+                }
+            }
+        }
+        if self.goal == Goal::Credit {
+            for (name, message) in [
+                (
+                    "owner_verified",
+                    "Verificá que la CBU esté a nombre del emisor.",
+                ),
+                (
+                    "no_delivery_notes",
+                    "Confirmá que la operación no tiene remitos asociados.",
+                ),
+            ] {
+                if result[name] != "1" {
+                    self.focus = self
+                        .fields
+                        .iter()
+                        .position(|field| field.name == name)
+                        .unwrap_or(0);
+                    return Err(message.into());
                 }
             }
         }

@@ -5,6 +5,7 @@ mod form;
 mod issuer;
 mod palette;
 mod picker;
+mod special;
 mod submission;
 mod terminal;
 #[cfg(test)]
@@ -57,6 +58,7 @@ enum Kind {
     Contacts,
     Templates,
     Invoices,
+    Batch,
     Events,
     Services,
     Points,
@@ -76,6 +78,7 @@ impl Kind {
             Self::Contacts => "Agenda",
             Self::Templates => "Plantillas",
             Self::Invoices => "Comprobantes",
+            Self::Batch => "Lote  /  Resultados",
             Self::Events => "Actividad",
             Self::Services => "Servicios",
             Self::Points => "ARCA  /  Puntos de venta",
@@ -146,6 +149,7 @@ enum Intent {
 struct Page {
     title: String,
     lines: Vec<String>,
+    wrapped: std::cell::RefCell<view::WrappedLines>,
     offset: usize,
     intent: Intent,
     source: Value,
@@ -226,6 +230,16 @@ const MENU: &[Menu] = &[
         key: 'a',
         title: "Agenda",
         hint: "Clientes y condición de IVA",
+    },
+    Menu {
+        key: 't',
+        title: "Otras facturas",
+        hint: "Exportación E y crédito MiPyME",
+    },
+    Menu {
+        key: 'o',
+        title: "Procesar lote",
+        hint: "Revisar comprobantes desde JSON",
     },
     Menu {
         key: 'j',
@@ -326,7 +340,7 @@ impl<'a> App<'a> {
         if goal == Goal::Printing {
             form.prefill(preferences);
             form.prefill(&preferences["details"]);
-        } else if goal == Goal::Proof {
+        } else if matches!(goal, Goal::Proof | Goal::IssuePdf | Goal::SimulatePdf) {
             form.prefill(preferences);
         }
         self.stack.push(Screen::Form(form));
@@ -336,6 +350,7 @@ impl<'a> App<'a> {
         self.stack.push(Screen::Page(Page {
             title: title.into(),
             lines,
+            wrapped: Default::default(),
             offset: 0,
             intent,
             source,
@@ -357,11 +372,17 @@ impl<'a> App<'a> {
             Kind::Activities => &["activities", "list"],
             Kind::Health => &["health", "--all"],
             Kind::Categories => &["monotributo", "categories"],
-            Kind::Services | Kind::Items | Kind::Recent => {
+            Kind::Services | Kind::Items | Kind::Recent | Kind::Batch => {
                 return Err("Seleccioná primero un origen.".into());
             }
         };
-        let data = self.scoped(&args(command))?;
+        let mut data = self.scoped(&args(command))?;
+        if kind == Kind::PickContact
+            && let Screen::Form(form) = self.current()
+            && let Some(entries) = data["rows"].as_array_mut()
+        {
+            entries.retain(|entry| billing::compatible(form, entry).is_ok());
+        }
         self.stack.push(Screen::Table(Table::new(kind, data)));
         Ok(())
     }
@@ -399,6 +420,8 @@ impl<'a> App<'a> {
             'h' => self.hub(Hub::Tutorial),
             'l' => self.hub(Hub::Queries),
             'm' => self.list(Kind::Categories)?,
+            't' => self.hub(Hub::Special),
+            'o' => self.form(Goal::Batch),
             'j' => self.form(Goal::Import),
             'r' => self.reload()?,
             'b' => self.form(Goal::Backup),
@@ -470,15 +493,30 @@ impl<'a> App<'a> {
         };
         self.home();
         let refreshed = (self.dispatch)(&args(&["summary"]));
+        let batch = action.get(1).is_some_and(|op| op == "batch-json");
+        let changed = refreshed.as_ref().ok().is_none_or(|latest| {
+            ["profile", "issuer", "environment", "point_of_sale", "class"]
+                .iter()
+                .any(|key| latest[*key] != self.summary[*key])
+        });
+        if batch && !changed && !rows(&saved).is_empty() {
+            self.summary = refreshed?;
+            let mut table = Table::new(Kind::Batch, saved);
+            table.selected = rows(&table.data)
+                .iter()
+                .position(|row| {
+                    !matches!(
+                        row["state"].as_str(),
+                        Some("approved" | "observed" | "simulated")
+                    )
+                })
+                .unwrap_or(0);
+            self.stack.push(Screen::Table(table));
+            return Ok(());
+        }
         let mut lines = view::details(&saved);
         let mut intent = Intent::Saved;
-        if saved["invoice"].is_object()
-            && refreshed.as_ref().is_ok_and(|latest| {
-                ["profile", "issuer", "environment", "point_of_sale", "class"]
-                    .iter()
-                    .any(|key| latest[*key] != self.summary[*key])
-            })
-        {
+        if (saved["invoice"].is_object() || batch) && changed {
             intent = Intent::Detail;
             lines.insert(
                 0,
@@ -543,8 +581,27 @@ impl<'a> App<'a> {
                     data,
                 );
             }
-            Kind::Invoices => {
-                let detail = self.invoice_detail(&row)?;
+            Kind::Batch if row["state"] == "not_attempted" => {
+                let lines=vec![
+                    format!("Referencia  ·  {}",read(&row,"id")),
+                    "El lote se detuvo antes de esta fila. Revisá la numeración y los resultados antes de preparar otro lote.".into()
+                ];
+                self.page("Sin enviar", lines, Intent::Detail, row);
+            }
+            Kind::Batch | Kind::Invoices => {
+                let detail = match self.invoice_detail(&row) {
+                    Ok(detail) => detail,
+                    Err(error) if kind == Kind::Batch && row["state"] == "check_journal" => {
+                        let lines=vec![
+                            format!("Referencia  ·  {}",read(&row,"id")),
+                            error,
+                            "No reenvíes el lote. Consultá el comprobante en ARCA con L → C y verificá el historial del perfil antes de continuar.".into(),
+                        ];
+                        self.page("Verificá el registro", lines, Intent::Detail, row);
+                        return Ok(());
+                    }
+                    Err(error) => return Err(error),
+                };
                 self.page(
                     "Detalle del comprobante",
                     view::details(&detail),
@@ -639,6 +696,11 @@ impl<'a> App<'a> {
                 self.review("Vincular certificado y clave", review, command);
                 return Ok(());
             }
+            Goal::Batch => return self.import_batch(&v("path")),
+            Goal::IssuePdf | Goal::SimulatePdf => return self.attach_pdf(&v("path"), &v("paper")),
+            Goal::ExportInvoice(_) | Goal::Credit | Goal::Adjustment => {
+                return self.submit_special(goal, values);
+            }
             Goal::Import => return self.import(&v("path"), &source),
             Goal::Simulate => {
                 let mut action = args(&["monotributo", "simulate", &v("activity"), &v("income")]);
@@ -698,6 +760,25 @@ impl<'a> App<'a> {
                 .into();
                 return Ok(());
             }
+            Goal::ExportContact => args(&[
+                "contacts",
+                if source.is_empty() {
+                    "add-export"
+                } else {
+                    "update-export"
+                },
+                if source.is_empty() {
+                    values["alias"].as_str().unwrap_or_default()
+                } else {
+                    &source
+                },
+                &v("destination"),
+                &v("customer_id"),
+                "--name",
+                &v("customer_name"),
+                "--address",
+                &v("address"),
+            ]),
             Goal::Contact => {
                 let mut action = args(&[
                     "contacts",
@@ -754,7 +835,9 @@ impl<'a> App<'a> {
             }
         };
         let mut lines = lines;
-        if matches!(goal, Goal::Contact | Goal::Template) && !source.is_empty() {
+        if matches!(goal, Goal::Contact | Goal::ExportContact | Goal::Template)
+            && !source.is_empty()
+        {
             lines.insert(0, format!("Nombre  ·  {source}"));
         }
         if goal == Goal::Printing {
@@ -790,7 +873,7 @@ impl<'a> App<'a> {
         }
         match self.stack.last_mut() {
             Some(Screen::Palette(p)) => p.filter(paste),
-            Some(Screen::Form(f)) => f.fields[f.focus].insert(paste),
+            Some(Screen::Form(f)) => f.edit_current(|field| field.insert(paste)),
             Some(Screen::Table(t))
                 if t.searching
                     && paste.len() + t.query.len() <= 128
@@ -914,9 +997,7 @@ impl<'a> App<'a> {
                     return Ok(());
                 }
                 match key {
-                    Code::F(2) if goal == Goal::Customer && form.source.is_empty() => {
-                        self.list(Kind::PickContact)?
-                    }
+                    Code::F(2) if form.can_pick_contact() => self.list(Kind::PickContact)?,
                     Code::F(3) if goal == Goal::Item => self.list(Kind::PickTemplate)?,
                     Code::Up | Code::BackTab => form.focus = form.focus.saturating_sub(1),
                     Code::Enter | Code::Tab | Code::Down if form.focus + 1 < form.fields.len() => {
@@ -934,7 +1015,7 @@ impl<'a> App<'a> {
                         let index = form.item;
                         self.submit(goal, values, source, index, details)?;
                     }
-                    _ => form.fields[form.focus].edit(key)?,
+                    _ => form.edit_current(|field| field.edit(key))?,
                 }
             }
             Screen::Table(t) => {
@@ -974,6 +1055,7 @@ impl<'a> App<'a> {
                     (Kind::Profiles, 'v') => self.access()?,
                     (Kind::Profiles, 'b') => self.open('b')?,
                     (Kind::Contacts, 'n') => self.form(Goal::Contact),
+                    (Kind::Contacts, 'x') => self.form(Goal::ExportContact),
                     (Kind::Templates, 'n') => self.form(Goal::Template),
                     (Kind::Contacts | Kind::Templates, 'e' | 'b' | 'f') | (Kind::Contacts, 'h') => {
                         self.record(kind, shortcut, row.ok_or("Elegí una fila.")?)?;
@@ -1004,6 +1086,21 @@ impl<'a> App<'a> {
                             Goal::Draft
                         } else {
                             Goal::Proof
+                        });
+                    }
+                    Intent::Issue(_) | Intent::Confirm(_)
+                        if p.source["invoice"].is_object() && shortcut == 'g' =>
+                    {
+                        if matches!(p.intent, Intent::Issue(_)) && p.offset < limit {
+                            return Err(
+                                "Revisá el detalle hasta el final antes de enviar. Usá Fin.".into(),
+                            );
+                        }
+                        let remote = matches!(p.intent, Intent::Issue(_));
+                        self.form(if remote {
+                            Goal::IssuePdf
+                        } else {
+                            Goal::SimulatePdf
                         });
                     }
                     Intent::Confirm(action) if shortcut == 's' => {

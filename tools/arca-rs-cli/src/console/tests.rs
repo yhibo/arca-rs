@@ -1,4 +1,6 @@
 //! Scripted keyboard flows. The callback is synthetic and never touches storage.
+mod review_fields;
+mod special;
 use super::*;
 use serde_json::json;
 use std::cell::RefCell;
@@ -15,8 +17,18 @@ fn original() -> Value {
         "lines":[{"description":"Muestra","quantity":1,"unit_price":"121.00","vat":"class_c"}]})
 }
 
+fn operation(call: &[String]) -> &[String] {
+    match call {
+        [flag, _, args @ ..] if flag == "--profile" => args,
+        _ => call,
+    }
+}
+
 fn mock(call: &[String]) -> Response {
-    let args = call.iter().map(String::as_str).collect::<Vec<_>>();
+    let args = operation(call)
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>();
     Ok(match args.as_slice() {
         ["summary"] => summary(),
         ["contacts", "list"] => json!({"rows":[{"alias":"Taller Sur","doc":12345678,"vat":5}]}),
@@ -71,7 +83,7 @@ fn basic(app: &mut App<'_>) {
 fn complete_bill_uses_contacts_and_templates_and_confirms_exactly_once() {
     let calls = RefCell::new(Vec::new());
     let mut dispatch = |a: &[String]| {
-        calls.borrow_mut().push(a.to_vec());
+        calls.borrow_mut().push(operation(a).to_vec());
         mock(a)
     };
     let mut app = App::start(&mut dispatch).unwrap();
@@ -93,7 +105,7 @@ fn complete_bill_uses_contacts_and_templates_and_confirms_exactly_once() {
 #[test]
 fn cancellation_and_profile_changes_do_not_write() {
     let mut dispatch = |a: &[String]| {
-        assert_ne!(a.len(), 4);
+        assert_ne!(operation(a).len(), 4);
         mock(a)
     };
     let mut app = App::start(&mut dispatch).unwrap();
@@ -343,6 +355,7 @@ fn disable_control_injection_and_reflow_small_displays() {
 #[test]
 fn controller_preview_displays_each_line_once_and_formats_local_events() {
     let mut dispatch = |a: &[String]| {
+        let a = operation(a);
         if a.get(1).is_some_and(|v| v == "create-json") {
             let invoice: Value = serde_json::from_str(&a[2]).unwrap();
             Ok(
@@ -1027,6 +1040,7 @@ fn stale_table_omits_amounts_without_hiding_a_reported_category() {
 fn preferences_and_saved_contact_appear_in_review_and_file_only_actions() {
     let calls = RefCell::new(Vec::new());
     let mut dispatch = |call: &[String]| {
+        let call = operation(call);
         calls.borrow_mut().push(call.to_vec());
         match call.join(" ").as_str() {
             "summary" => {
@@ -1209,7 +1223,10 @@ fn palette_filters_titles_aliases_and_accents_without_executing_input() {
     assert_eq!(calls.borrow().len(), 1, "search must stay local");
     press(&mut app, &[Code::Enter]);
     assert!(matches!(app.current(), Screen::Table(t) if t.kind == Kind::Invoices));
-    assert_eq!(calls.borrow().last().unwrap(), &args(&["invoice", "list"]));
+    assert_eq!(
+        calls.borrow().last().unwrap(),
+        &args(&["--profile", "Práctica", "invoice", "list"])
+    );
 }
 
 #[test]
@@ -1663,6 +1680,10 @@ fn picker_bounds_and_focus_survive_resize_and_long_labels() {
         Goal::Item,
         Goal::Identification,
         Goal::Proof,
+        Goal::IssuePdf,
+        Goal::ExportInvoice(1),
+        Goal::Credit,
+        Goal::Adjustment,
         Goal::Foreign,
     ] {
         let mut form = Form::new(goal, "B");

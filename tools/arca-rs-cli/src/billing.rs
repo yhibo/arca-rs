@@ -19,6 +19,7 @@ mod response;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use domestic::valid_cbu;
 pub use export::last_export_id;
 pub(crate) use print::{PrintDetails, sample};
 pub use print::{draft, pdf_for};

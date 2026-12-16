@@ -3,9 +3,8 @@ use super::{Frame, Tone::*, Value as Json, align, clip, pad, read, safe};
 use unicode_width::UnicodeWidthStr;
 
 impl Frame {
-    pub(super) fn header(&mut self, data: &Json, alias: &str, env: &str) {
+    pub(super) fn header(&mut self, data: &Json, alias: &str, env: &str, class: &str) {
         let pv = read(data, "point_of_sale");
-        let class = read(data, "class");
         let badge = if env == "PRODUCCIÓN" { Alert } else { Brand };
         if alias.is_empty() && !self.plain && self.width >= 48 {
             self.rich(&[(Muted, "  arca"), (Rule, "  /  "), (Quiet, "Inicio")]);

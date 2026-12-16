@@ -63,6 +63,8 @@ impl Palette {
             .filter(|m| {
                 let keywords = match m.key {
                     'c' => "historial pdf credito debito",
+                    'o' => "lotes batch",
+                    't' => "exportacion factura electronica wsfe wsfex fce credito mipyme",
                     'g' => "impresion papel",
                     'l' => "certificado wsaa arca",
                     'a' => "contactos",

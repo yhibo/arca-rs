@@ -202,7 +202,7 @@ fn with_draft<T>(
 
 // BCRA SNP3016. Check both independent blocks in offline previews too.
 // The SDK repeats this check on the live path with actual registry evidence.
-fn valid_cbu(cbu: &str) -> bool {
+pub(crate) fn valid_cbu(cbu: &str) -> bool {
     const BANK: usize = 8;
     const ACCOUNT: usize = 14;
     const WEIGHTS: [u16; 4] = [3, 1, 7, 9];
