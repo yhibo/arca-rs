@@ -20,10 +20,27 @@ PROBE = """
 const frame = document.querySelector("iframe");
 const check = (ok, message) => { if (!ok) throw Error(message); };
 const tick = () => new Promise((resolve) => setTimeout(resolve, 50));
-frame.onload = async () => {
-  try {
-    const doc = frame.contentDocument;
-    const find = selector => doc.querySelector(selector);
+const widths = [320, 390, 768, 960, 1024, 1280, 1440];
+const doc = () => frame.contentDocument;
+const find = selector => doc().querySelector(selector);
+async function viewport(width, href) {
+  frame.width = width;
+  await tick();
+  check(find('header a[href="' + href + '"]').offsetHeight, "Product navigation " + width);
+  const menu = find(".nav-toggle");
+  if (width <= 920) {
+    check(menu.offsetHeight && !find("#sections").offsetHeight, "mobile sections " + width);
+    menu.click();
+    check(menu.getAttribute("aria-expanded") === "true" && find("#sections a").offsetHeight, "menu open");
+    doc().dispatchEvent(new KeyboardEvent("keydown", {key: "Escape"}));
+    check(!find("#sections").offsetHeight && doc().activeElement === menu, "menu focus");
+  } else {
+    check(!menu.offsetHeight && find("#sections").offsetHeight, "wide sections " + width);
+  }
+  check(doc().documentElement.scrollWidth === doc().documentElement.clientWidth, "overflow " + href + width);
+}
+
+async function sdk(doc, version) {
     if (frame.contentWindow.location.hash === "#cli") {
       frame.contentWindow.location.hash = "#operations/wsfev1/FECAESolicitar";
     }
@@ -44,11 +61,8 @@ frame.onload = async () => {
     }
     const boxes = [...doc.querySelectorAll("#modules input")];
     const groups = [...doc.querySelectorAll("#catalog tbody tr")];
-    const metadata = JSON.parse(find('script[type="application/ld+json"]').textContent);
-    const version = metadata.version;
-    check(find(".release").textContent === "v" + version, "version badge");
     check(find("#manifest").textContent.includes('arca-rs = "' + version + '"'), "SDK dependency");
-    check(find("#cli-step-1 code").textContent === "cargo install arca-rs-cli --locked", "CLI install");
+    check(find("#cli .primary").getAttribute("href") === "cli/", "CLI guide link");
     check(boxes.length === 6, "module count");
     for (let mask = 0; mask < 64; mask++) {
       boxes.forEach((b, i) => b.checked = Boolean(mask & (1 << i)));
@@ -77,7 +91,43 @@ frame.onload = async () => {
       check(demos.length === 1 && demos[0].id === button.getAttribute("aria-controls"), "example panel");
       check(demos[0].querySelector("code").textContent === examples[demos[0].id], demos[0].id + " command");
     }
-    await doc.fonts.ready;
+    for (const width of widths) {
+      await viewport(width, "cli/");
+      if (width >= 1024) {
+        for (const selector of ["#services > p", "#operations > p", "#workspace > p", "#setup p", "#op-panel .legend"]) {
+          const paragraph = find(selector);
+          check(paragraph.clientWidth === paragraph.parentElement.clientWidth, "Narrow text " + selector + " at " + width);
+        }
+      }
+    }
+}
+
+async function cli(doc) {
+    check(find("#cli-step-1 code").textContent === "cargo install arca-rs-cli --locked", "CLI install");
+    check(find("#install-cli").textContent === find("#cli-step-1 code").textContent, "CLI hero install");
+    check(find("a.language").hash === "#vouchers", "bilingual CLI anchor");
+    check(find("#automation video").controls && !find("#automation video").autoplay, "script video");
+    const codes = [...doc.querySelectorAll("#types button")];
+    check(codes.map(b => b.textContent).join() ===
+      "1,2,3,4,6,7,8,9,11,12,13,15,19,20,21,201,202,203,206,207,208,211,212,213", "voucher catalog");
+    for (const button of codes) {
+      button.click();
+      const example = {1:"A", 6:"B", 11:"C"}[button.textContent] || button.textContent;
+      check(find("#type-code").textContent === example, "template code");
+      check(find("#types button[aria-pressed=true]") === button, "selected type");
+      check(!find("#" + button.closest("tr").dataset.family).hidden, "template context");
+      check(find("#note").hidden === ![2,3].includes(button.closest("td").cellIndex), "original reference");
+    }
+    const search = find("#reference-search");
+    for (const [term, count] of [["reconcile",1], ["zzzzz",0], ["",7]]) {
+      search.value = term;
+      search.dispatchEvent(new Event("input"));
+      check(doc.querySelectorAll("#commands details:not([hidden])").length === count, "search " + term);
+      if (term && count) check(find("#commands details:not([hidden])").open, "matching commands visible");
+    }
+    find('#automation a[href="#build"]').click();
+    check(find("#build").open && find("#build code").textContent === "--issue", "development build");
+    check(find("#build .shell code").textContent === "cargo build --release --locked -p arca-rs-cli", "build command");
     const movie = find("#frame-tour");
     check(movie.controls && !movie.autoplay && movie.preload === "none", "CLI video");
     for (const name of ["dashboard", "palette", "invoice", "review", "tour"]) {
@@ -128,7 +178,7 @@ frame.onload = async () => {
     for (const button of doc.querySelectorAll(".cli-command button")) {
       const command = button.previousElementSibling.textContent;
       check(button.getAttribute("aria-label").endsWith(command), "CLI copy label");
-      check(!/--(submit|approve|confirm|key)|[>|]/.test(command), "CLI unsafe copy button");
+      check(!/--(submit|approve|confirm|key|issue)|[>|]/.test(command), "CLI unsafe copy button");
     }
     find("#cli-back").click();
     selected(0);
@@ -136,17 +186,12 @@ frame.onload = async () => {
     steps[3].click();
     find("#cli-next").click();
     selected(0);
-    for (const details of doc.querySelectorAll("#cli details")) details.open = true;
-    for (const width of [320,390,768,960,1024,1280,1440]) {
-      frame.width = width;
-      await tick();
-      check(find('header a[href="#cli"]').offsetHeight, "CLI navigation " + width);
+    for (const details of doc.querySelectorAll("details")) details.open = true;
+    for (const width of widths) {
+      await viewport(width, "../");
+      check(codes.every(button => button.offsetHeight >= 44), "voucher targets " + width);
       check(uiCommand.getClientRects().length === 1, "Wrapped TUI command " + width);
       if (width >= 1024) {
-        for (const selector of ["#services > p", "#operations > p", "#workspace > p", "#setup p", "#op-panel .legend"]) {
-          const paragraph = find(selector);
-          check(paragraph.clientWidth === paragraph.parentElement.clientWidth, "Narrow text " + selector + " at " + width);
-        }
         const left = element => element.getBoundingClientRect().left;
         check(Math.abs(left(movie) - left(find(".cli-window"))) < 2, "CLI columns " + width);
       }
@@ -163,6 +208,15 @@ frame.onload = async () => {
         }
       }
     }
+}
+
+frame.onload = async () => {
+  try {
+    await doc().fonts.ready;
+    const metadata = JSON.parse(find('script[type="application/ld+json"]').textContent);
+    check(find(".release").textContent === "v" + metadata.version, "version badge");
+    if (metadata.name === "arca-rs") await sdk(doc(), metadata.version);
+    else await cli(doc());
     document.body.textContent = "guide-ok";
   } catch (error) {
     document.body.textContent = String(error);
@@ -184,8 +238,10 @@ def main():
         with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
             Thread(target=server.serve_forever, daemon=True).start()
             try:
-                for lang in ("./", "en/"):
-                    entry = "cli" if lang == "./" else "operations/wsfev1/FECAESolicitar"
+                for lang, entry in (
+                    ("./", "cli"), ("en/", "operations/wsfev1/FECAESolicitar"),
+                    ("cli/", "vouchers"), ("en/cli/", "vouchers"),
+                ):
                     (site / "probe.html").write_text(PROBE.replace("LANG", lang).replace("#ENTRY", "#" + entry))
                     result = subprocess.run(
                         [

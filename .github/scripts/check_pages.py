@@ -1,9 +1,11 @@
 """Check the rendered Pages artifact against the SDK's public service matrix."""
 
+import json
 import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
 
@@ -86,7 +88,14 @@ class Guide(HTMLParser):
         self.links = []
         self.crates = set()
         self.in_catalog = False
-        self.in_cli = False
+        self.in_cli = path.parent.name == "cli"
+        self.ids = set()
+        self.references = set()
+        self.local_links = []
+        self.meta = {}
+        self.schema = []
+        self.in_schema = False
+        self.videos = []
         self.cli_steps = []
         self.cli_targets = []
         self.cli_routes = []
@@ -98,9 +107,17 @@ class Guide(HTMLParser):
         self.samples = []
         self.cli_text = []
         self.row = None
-        self.feed(path.read_text())
+        html = path.read_text()
+        check("__BASE_URL__" in html, False, f"{path} unresolved base URL")
+        self.feed(html)
         self.close()
-        check(sorted(self.remaining), [], f"{path} missing services")
+        check(self.references - self.ids, set(), f"{path} unresolved ARIA labels and controls")
+        self.schema = json.loads("".join(self.schema))
+        if not self.in_cli:
+            check(sorted(self.remaining), [], f"{path} missing services")
+            check("cli" in self.ids, True, f"{path} legacy #cli link")
+            return
+        check(self.videos, ["walkthrough.mp4", "automation.mp4"], f"{path} demo sources")
         steps = [f"cli-step-{number}" for number in range(1, 5)]
         check(self.cli_steps, steps, f"{path} static CLI steps")
         check(self.cli_targets, steps, f"{path} CLI controls")
@@ -112,6 +129,10 @@ class Guide(HTMLParser):
         cli = "".join(self.cli_text)
         for term in ("arca-rs-cli", "TUI", "rustls", "RustCrypto", "TLS", "WSAA", "openssl", "aws-lc-rs", "100.00 PES", "602", "no_results"):
             check(term in cli, True, f"{path} CLI context {term}")
+        for term in ("arca invoice example C > venta.json", "--issue sandbox --pdf venta.pdf",
+                     "--issue production --pdf definitiva.pdf", "--passphrase-line", "pdf_recovery",
+                     "invoice batch lote.json --issue sandbox", "invoice reconcile ID"):
+            check(term in cli, True, f"{path} CLI example {term}")
         for flag in ("--submit", "--approve"):
             check(flag in cli, False, f"{path} CLI submission flag {flag}")
 
@@ -119,8 +140,30 @@ class Guide(HTMLParser):
         attr = dict(attrs)
         if tag == "a" and (package := REGISTRY.match(attr.get("href", ""))):
             self.crates.add(package[1])
-        if tag == "section":
-            self.in_cli = attr.get("id") == "cli"
+        if "id" in attr:
+            check(attr["id"] in self.ids, False, f"{self.path} duplicate ID {attr['id']}")
+            self.ids.add(attr["id"])
+        for name in ("aria-controls", "aria-labelledby", "aria-describedby", "for"):
+            self.references.update(attr.get(name, "").split())
+        for name in ("href", "src", "poster"):
+            if name not in attr:
+                continue
+            link = urlsplit(attr[name])
+            if not link.scheme and not link.netloc:
+                self.local_links.append(link)
+        if tag == "meta":
+            self.meta[attr.get("name") or attr.get("property")] = attr.get("content")
+        if tag == "script" and attr.get("type") == "application/ld+json":
+            self.in_schema = True
+        if tag == "img":
+            check(all(name in attr for name in ("alt", "width", "height")), True, f"{self.path} image")
+        if tag == "video":
+            check("controls" in attr and "autoplay" not in attr and attr.get("preload") == "none"
+                  and "aria-describedby" in attr, True, f"{self.path} video playback")
+        if tag == "source" and attr.get("type") == "video/mp4":
+            source = self.path.parent / attr["src"]
+            self.videos.append(source.name)
+            check(0 < source.stat().st_size <= 3_000_000, True, f"{source} video budget")
         if self.in_cli:
             if tag == "a" and "data-frame" in attr:
                 frame = attr["data-frame"]
@@ -149,7 +192,7 @@ class Guide(HTMLParser):
             if attr.get("id") in ("cli-direct", "cli-tutorial"):
                 check("hidden" in attr, False, f"{self.path} CLI route fallback")
                 self.cli_routes.append(attr["id"])
-            if tag == "button" and "aria-controls" in attr:
+            if tag == "button" and attr.get("id", "").startswith("cli-tab-"):
                 self.cli_targets.append(attr["aria-controls"])
             if attr.get("class") == "cli-command" or tag == "dt":
                 self.command_parent = True
@@ -170,6 +213,8 @@ class Guide(HTMLParser):
             self.row.append("")
 
     def handle_data(self, data):
+        if self.in_schema:
+            self.schema.append(data)
         if self.in_cli:
             self.cli_text.append(data)
             if self.in_command:
@@ -178,8 +223,8 @@ class Guide(HTMLParser):
             self.row[-1] += data.strip()
 
     def handle_endtag(self, tag):
-        if tag == "section":
-            self.in_cli = False
+        if tag == "script":
+            self.in_schema = False
         if tag == "code":
             self.in_command = False
         if tag == "table":
@@ -195,29 +240,50 @@ class Guide(HTMLParser):
 
 def main(base):
     site = Path("site")
-    urls = {"es": base + "/", "en": base + "/en/"}
-    alternates = [("alternate", lang, url) for lang, url in urls.items()]
-    alternates.append(("alternate", "x-default", urls["es"]))
+    pages = {}
+    locations = set()
     services = service_matrix()
     root = Path(__file__).resolve().parents[2]
     crates = {"arca-rs", "arca-rs-cli"} | {p.parent.name for p in root.glob("crates/*/Cargo.toml")}
     index = (site / "llms.txt").read_text()
     check(set(REGISTRY.findall(index)), crates, "llms.txt packages")
     check(CLI_COMMANDS[0] in index, True, "llms.txt CLI installation")
-    for lang, filename, core in (("es", "index.html", "Base"), ("en", "en/index.html", "Core")):
-        page = Guide(site / filename, core, services)
-        check(page.crates, crates, f"{filename} crates.io links")
-        expected = [("canonical", "", urls[lang]), *alternates]
-        check(sorted(page.links), sorted(expected), f"{filename} canonical and hreflang")
+    for subdir in ("", "cli/"):
+        urls = {"es": f"{base}/{subdir}", "en": f"{base}/en/{subdir}"}
+        locations.update(urls.values())
+        alternates = [("alternate", lang, url) for lang, url in urls.items()]
+        alternates.append(("alternate", "x-default", urls["es"]))
+        for lang, prefix, core in (("es", "", "Base"), ("en", "en/", "Core")):
+            path = site / prefix / subdir / "index.html"
+            page = Guide(path, core, services)
+            pages[path.resolve()] = page
+            check(page.crates, {"arca-rs-cli"} if subdir else crates, f"{path} crates.io links")
+            expected = [("canonical", "", urls[lang]), *alternates]
+            check(sorted(page.links), sorted(expected), f"{path} canonical and hreflang")
+            check(page.meta["og:url"], urls[lang], f"{path} social URL")
+            check(page.schema["url"], urls[lang], f"{path} structured URL")
+            check(page.schema["name"], "arca-rs-cli" if subdir else "arca-rs", f"{path} package")
+            check(page.schema["description"], page.meta["description"], f"{path} description")
+            check(f"({urls[lang]})" in index, True, f"llms.txt link to {path}")
+
+    for path, page in pages.items():
+        for link in page.local_links:
+            target = (path.parent / link.path).resolve() if link.path else path
+            if target.is_dir():
+                target /= "index.html"
+            check(target.is_relative_to(site.resolve()) and target.is_file(), True, f"{path} {link.path}")
+            if link.fragment and target in pages:
+                anchor = link.fragment.split("/", 1)[0]
+                check(anchor in pages[target].ids, True, f"{target} #{anchor}")
 
     sitemap = ElementTree.parse(site / "sitemap.xml")
     ns = {"": "http://www.sitemaps.org/schemas/sitemap/0.9"}
-    locations = [node.text for node in sitemap.findall("url/loc", ns)]
-    check(sorted(locations), sorted(urls.values()), "sitemap.xml")
+    published = [node.text for node in sitemap.findall("url/loc", ns)]
+    check(sorted(published), sorted(locations), "sitemap.xml")
     lines = (site / "robots.txt").read_text().splitlines()
     directives = [line.strip() for line in lines if line.strip() and not line.startswith("#")]
     check(directives, ["User-agent: *", "Allow: /", "Sitemap: " + base + "/sitemap.xml"], "robots.txt")
-    print(f"Verified {len(services)} services in both languages and links for {base}")
+    print(f"Verified {len(services)} services, SDK and CLI pages in both languages and links for {base}")
 
 
 if __name__ == "__main__":

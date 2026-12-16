@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>arca-rs-cli · Argentine ARCA e-invoicing from your terminal</title>
+  <meta name="description" content="Install arca-rs-cli for Argentina’s ARCA (formerly AFIP). Try the interactive terminal and JSON commands, prepare A, B, C, E and MiPyME invoices and create QR PDFs.">
+  <meta name="theme-color" content="#07172f">
+  <link rel="canonical" href="__BASE_URL__/en/cli/">
+  <link rel="alternate" hreflang="es" href="__BASE_URL__/cli/">
+  <link rel="alternate" hreflang="en" href="__BASE_URL__/en/cli/">
+  <link rel="alternate" hreflang="x-default" href="__BASE_URL__/cli/">
+  <link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
+  <link rel="preload" href="../../assets/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/guide.css">
+  <link rel="stylesheet" href="../../assets/cli.css">
+  <link rel="sitemap" type="application/xml" href="../../sitemap.xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="arca-rs">
+  <meta property="og:title" content="arca-rs-cli · Argentine ARCA e-invoicing from your terminal">
+  <meta property="og:description" content="Install arca-rs-cli for Argentina’s ARCA (formerly AFIP). Try the interactive terminal and JSON commands, prepare A, B, C, E and MiPyME invoices and create QR PDFs.">
+  <meta property="og:url" content="__BASE_URL__/en/cli/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="__BASE_URL__/assets/preview.png">
+  <meta property="og:image:alt" content="arca-rs">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    "@id": "__BASE_URL__/cli/#arca-rs-cli",
+    "name": "arca-rs-cli",
+    "description": "Install arca-rs-cli for Argentina’s ARCA (formerly AFIP). Try the interactive terminal and JSON commands, prepare A, B, C, E and MiPyME invoices and create QR PDFs.",
+    "url": "__BASE_URL__/en/cli/",
+    "inLanguage": "en",
+    "programmingLanguage": "Rust",
+    "codeRepository": "https://github.com/yhibo/arca-rs",
+    "version": "0.2.0",
+    "license": [
+        "https://spdx.org/licenses/MIT.html",
+        "https://spdx.org/licenses/Apache-2.0.html"
+    ],
+    "sameAs": [
+        "https://crates.io/crates/arca-rs-cli",
+        "https://github.com/yhibo/arca-rs/tree/v0.2.0/tools/arca-rs-cli"
+    ],
+    "runtimePlatform": "Rust 1.90+",
+    "image": "__BASE_URL__/assets/preview.png"
+}
+  </script>
+  <script defer src="../../assets/common.js"></script>
+  <script defer src="../../assets/cli.js"></script>
+</head>
+<body class="cli-page">
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="mast">
+    <header class="inner">
+      <a class="brand" href="../"><img src="../../assets/logo.svg" alt="" width="38" height="38">arca-rs</a>
+      <a class="release" href="https://github.com/yhibo/arca-rs/releases/tag/v0.2.0">v0.2.0</a>
+      <nav aria-label="Main navigation">
+        <a class="section-link" href="../">SDK</a>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="sections" hidden>
+          <span class="sr">Sections</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <div id="sections">
+          <a href="#setup">Setup</a>
+          <a href="#vouchers">Vouchers</a>
+          <a href="#pdf">PDF</a>
+          <a href="#automation">Scripts</a>
+          <a href="#queries">Queries</a>
+          <a href="https://github.com/yhibo/arca-rs">GitHub <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+        </div>
+        <a class="language" href="../../cli/" lang="es" aria-label="ES · Español"><svg class="icon globe" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></svg> ES</a>
+      </nav>
+    </header>
+  </div>
+  <main id="main">
+    <div class="console">
+      <div class="inner cli-showcase">
+        <div class="cli-story">
+          <span class="prompt"><span aria-hidden="true">›_</span> arca-rs-cli</span>
+          <h1>Invoice from<br> your terminal<span>.</span></h1>
+          <p>Use the ARCA SDK without writing Rust. Run <code>arca</code> in scripts or start <code>arca ui</code> for a guided terminal interface (TUI) in Spanish.</p>
+          <div class="command"><span aria-hidden="true">$</span><code id="install-cli">cargo install arca-rs-cli <span>--locked</span></code><button type="button" class="clip" data-copy="install-cli" aria-label="Copy command" title="Copy command" hidden><svg class="icon copy" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/></svg><svg class="icon ok" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></button></div>
+          <div class="quick-links"><a href="#setup">Set up ↓</a><a href="#automation">Automate ↓</a></div>
+        </div>
+        <figure class="cli-player">
+          <div class="cli-stage">
+            <video id="frame-tour" aria-describedby="tui-keys" controls playsinline muted preload="none" width="1920" height="1080" poster="../../assets/cli/dashboard.png" aria-label="Saving a PDF in the TUI · silent video">
+              <source src="../../assets/cli/walkthrough.mp4" type="video/mp4">
+              <a href="../../assets/cli/walkthrough.mp4">Console walkthrough (MP4)</a>
+            </video>
+            <a id="frame-dashboard" href="../../assets/cli/dashboard.png" hidden><img loading="lazy" width="1920" height="1080" src="../../assets/cli/dashboard.png" alt="Taller Demo dashboard with recent simulated sales"></a>
+            <a id="frame-palette" href="../../assets/cli/palette.png" hidden><img loading="lazy" width="1920" height="1080" src="../../assets/cli/palette.png" alt="Command palette with matching actions"></a>
+            <a id="frame-invoice" href="../../assets/cli/invoice.png" hidden><img loading="lazy" width="1920" height="1080" src="../../assets/cli/invoice.png" alt="Invoice recipient selection"></a>
+            <a id="frame-review" href="../../assets/cli/review.png" hidden><img loading="lazy" width="1920" height="1080" src="../../assets/cli/review.png" alt="Sale details and total before simulation"></a>
+          </div>
+          <figcaption aria-label="CLI views" role="group">
+            <a data-frame="tour" href="../../assets/cli/walkthrough.mp4" aria-current="true"><span aria-hidden="true">▶</span> Video</a>
+            <a data-frame="dashboard" href="../../assets/cli/dashboard.png">Home</a>
+            <a data-frame="palette" href="../../assets/cli/palette.png">Actions</a>
+            <a data-frame="invoice" href="../../assets/cli/invoice.png">Customer</a>
+            <a data-frame="review" href="../../assets/cli/review.png">Review</a>
+          </figcaption>
+        </figure>
+      </div>
+      <div class="inner transcript">
+        <span class="preview">In development</span>
+        <span>Local simulation · No fiscal validity</span>
+        <details>
+          <summary>Video walkthrough <span aria-hidden="true">+</span></summary>
+          <ol id="tui-keys">
+            <li>The video uses the <a href="#build">development build</a>.</li>
+            <li>On first launch of <code>arca ui</code>, press <kbd>D</kbd> for the demo, confirm with <kbd>S</kbd> and press <kbd>Enter</kbd> to open Taller Demo.</li>
+            <li>Press <kbd>F</kbd>. Pick a customer with <kbd>F2</kbd> and <kbd>Enter</kbd>, advance with <kbd>F5</kbd>, then select a template with <kbd>F3</kbd> and <kbd>Enter</kbd>. Review with <kbd>F5</kbd> and <kbd>Enter</kbd>.</li>
+            <li>Choose <kbd>G</kbd>. Press <kbd>Enter</kbd> to see paper sizes and again to accept A4. Type <code>venta.pdf</code>. Press <kbd>F5</kbd> to save the simulation and PDF without a CAE or QR code.</li>
+          </ol>
+        </details>
+      </div>
+    </div>
+    <section class="inner cli-tour" id="setup" aria-labelledby="setup-title">
+      <div class="cli-index">
+        <h2 id="setup-title">From setup to draft</h2>
+        <p>With Rust 1.90+, Cargo and the system linker, set up a point of sale and review an invoice without issuing it. You can practice in ARCA’s test environment first.</p>
+        <div id="cli-steps" hidden aria-label="CLI walkthrough steps">
+          <button type="button" id="cli-tab-1" aria-controls="cli-step-1"><span aria-hidden="true">01</span><span class="cli-wide">Install the CLI</span><span class="cli-short">Install</span></button>
+          <button type="button" id="cli-tab-2" aria-controls="cli-step-2"><span aria-hidden="true">02</span><span class="cli-wide">Create your profile</span><span class="cli-short">Profile</span></button>
+          <button type="button" id="cli-tab-3" aria-controls="cli-step-3"><span aria-hidden="true">03</span><span class="cli-wide">Check access</span><span class="cli-short">Access</span></button>
+          <button type="button" id="cli-tab-4" aria-controls="cli-step-4"><span aria-hidden="true">04</span><span class="cli-wide">Review the draft</span><span class="cli-short">Draft</span></button>
+        </div>
+        <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/README.md">CLI guide ↗</a>
+      </div>
+      <div class="cli-window">
+        <div class="cli-bar"><span aria-hidden="true">›_</span> arca <span> / wsfev1</span><strong>No invoice sent</strong></div>
+        <div class="cli-screen">
+          <div class="cli-step" id="cli-step-1">
+            <h3>Install the CLI</h3>
+            <div class="cli-command"><span aria-hidden="true">$</span><code>cargo install arca-rs-cli <span>--locked</span></code><button type="button" hidden aria-label="Copy cargo install arca-rs-cli --locked">Copy</button></div>
+            <div class="cli-command"><span aria-hidden="true">$</span><code>arca guide</code><button type="button" hidden aria-label="Copy arca guide">Copy</button></div>
+            <div class="cli-command"><span aria-hidden="true">$</span><code>arca ui</code><button type="button" hidden aria-label="Copy arca ui">Copy</button></div>
+            <div class="cli-ready"><span>First launch</span><strong><kbd>N</kbd> Profile</strong><strong><kbd>H</kbd> Tutorial</strong><strong><kbd>D</kbd> Demo</strong></div>
+            <p>Cargo installs <code>arca</code> from <a href="https://crates.io/crates/arca-rs-cli">crates.io</a>. In a private folder, run <code>arca guide</code> for instructions or <code>arca ui</code> to follow the steps in the TUI.</p>
+          </div>
+          <div class="cli-step" id="cli-step-2">
+            <h3>Create your profile</h3>
+            <fieldset id="cli-route" hidden>
+              <legend class="sr">How do you want to create the production profile?</legend>
+              <label><input type="radio" name="route" aria-controls="cli-direct" checked> Production</label>
+              <label><input type="radio" name="route" aria-controls="cli-tutorial"> Test tutorial</label>
+            </fieldset>
+            <div id="cli-direct">
+              <h4>Direct production setup</h4>
+              <div class="cli-command"><span aria-hidden="true">$</span><code>arca init <span>--profile</span> Negocio <span>--issuer-file</span> emisor.txt <span>--point</span> PUNTO <span>--class</span> C <span>--env</span> production</code></div>
+              <div class="cli-command"><span aria-hidden="true">$</span><code>arca <span>--profile</span> Negocio health <span>--all</span></code><button type="button" hidden aria-label="Copy arca --profile Negocio health --all">Copy</button></div>
+              <p>Save just the 11 digits of the issuer’s CUIT in <code>emisor.txt</code>. Replace <code>PUNTO</code> and <code>C</code> with your production point of sale and invoice class. The second command checks public service status. Check your access in the next step.</p>
+            </div>
+            <div id="cli-tutorial">
+              <h4>From homologation</h4>
+              <div class="cli-command"><span aria-hidden="true">$</span><code>arca health <span>--all</span></code><button type="button" hidden aria-label="Copy arca health --all">Copy</button></div>
+              <div class="cli-command"><span aria-hidden="true">$</span><code>arca init <span>--profile</span> Pruebas <span>--issuer-file</span> emisor.txt <span>--point</span> PRUEBA <span>--class</span> C <span>--env</span> homologation</code></div>
+              <div class="cli-command"><span aria-hidden="true">$</span><code>leer-secreto | arca <span>--profile</span> Pruebas login <span>--cert</span> test.pem <span>--key</span> test.key <span>--encrypted</span> <span>--service</span> wsfev1</code></div>
+              <div class="cli-command"><span aria-hidden="true">$</span><code>leer-secreto | arca <span>--profile</span> Pruebas readiness</code></div>
+              <p>Save all 11 digits of your CUIT in <code>emisor.txt</code>. Set the class, test point <code>PRUEBA</code> and test file paths. Replace <code>leer-secreto</code> with your password manager’s command.</p>
+              <div class="cli-command"><span aria-hidden="true">$</span><code>arca <span>--profile</span> Pruebas promote <span>--profile</span> Negocio <span>--point</span> PUNTO</code></div>
+              <p>For production, replace <code>PUNTO</code> with your live point. Only the issuer and class carry over. In the assistant, press <kbd>H</kbd> and then <kbd>P</kbd>.</p>
+            </div>
+          </div>
+          <div class="cli-step" id="cli-step-3">
+            <h3>Check access</h3>
+            <div class="cli-command"><span aria-hidden="true">$</span><code>leer-secreto | arca <span>--profile</span> Negocio login <span>--cert</span> cert.pem <span>--key</span> clave.pem <span>--encrypted</span> <span>--service</span> wsfev1</code></div>
+            <div class="cli-command"><span aria-hidden="true">$</span><code>leer-secreto | arca <span>--profile</span> Negocio readiness</code></div>
+            <div class="cli-result"><strong>login</strong><span>WSAA ticket</span><strong>readiness</strong><span>Point of sale, activities and numbering</span></div>
+            <p>Use production <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/enrollment.md">credentials and permissions</a>. Update the paths and replace <code>leer-secreto</code> with your password manager’s command. It must write one line to standard output for each call. Resolve any warnings. In JSON output, check <code>ready</code>.</p>
+          </div>
+          <div class="cli-step" id="cli-step-4">
+            <h3>Review the draft</h3>
+            <div class="cli-command"><span aria-hidden="true">$</span><code>arca <span>--profile</span> Negocio invoice create factura.json</code><button type="button" hidden aria-label="Copy arca --profile Negocio invoice create factura.json">Copy</button></div>
+            <div class="cli-command"><span aria-hidden="true">$</span><code>arca <span>--profile</span> Negocio invoice create factura.json <span>--preview-pdf</span> vista.pdf</code><button type="button" hidden aria-label="Copy arca --profile Negocio invoice create factura.json --preview-pdf vista.pdf">Copy</button></div>
+            <div class="cli-paper"><div><strong>Invoice C</strong><span>Example</span></div><div><span>1 × Sample</span><strong>100.00 PES</strong></div><div>Draft · Not issued</div></div>
+            <p>Prepare <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/invoices.md">your JSON file</a>. Review the issuer, recipient, date, number and total. The second command saves a preview without a CAE or QR code. Choose a new private path. Production submission requires both the ID and an approval code.</p>
+          </div>
+        </div>
+        <div class="cli-actions" hidden>
+          <span id="cli-progress" role="status"></span>
+          <button type="button" id="cli-back" aria-label="Previous step">←</button>
+          <button type="button" id="cli-next">Next →</button>
+        </div>
+      </div>
+    </section>
+    <details class="inner build" id="build">
+      <summary>How to try the version shown in the videos <span aria-hidden="true">+</span></summary>
+      <p>Cargo installs the published crates.io release. To try the new TUI shortcuts or <code>--issue</code>, build the main branch from the root of the <a href="https://github.com/yhibo/arca-rs">repository</a>.</p>
+      <div class="shell"><code>cargo build --release --locked -p arca-rs-cli</code><button type="button" hidden>Copy</button></div>
+      <p>In development examples, replace <code>arca</code> with the path to <code>target/release/arca</code> (<code>arca.exe</code> on Windows). Practice in an empty private directory.</p>
+    </details>
+    <section id="vouchers" aria-labelledby="voucher-title">
+      <div class="inner">
+        <h2 id="voucher-title">What are you issuing?</h2>
+        <p>Choose an invoice, note or receipt to see an example. Availability depends on your issuer, point of sale and service permissions.</p>
+        <a class="skip" href="#template">Skip to the JSON template</a>
+        <div class="type-grid">
+          <table id="types">
+            <caption>Voucher types by code</caption>
+            <thead>
+              <tr><th scope="col">Class</th><th scope="col">Invoice</th><th scope="col">Debit note</th><th scope="col">Credit note</th><th scope="col">Receipt</th></tr>
+            </thead>
+            <tbody>
+              <tr data-family="domestic"><th scope="row">A</th><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+              <tr data-family="domestic"><th scope="row">B</th><td>6</td><td>7</td><td>8</td><td>9</td></tr>
+              <tr data-family="domestic"><th scope="row">C</th><td>11</td><td>12</td><td>13</td><td>15</td></tr>
+              <tr data-family="export"><th scope="row">E</th><td>19</td><td>20</td><td>21</td><td>—</td></tr>
+              <tr data-family="credit"><th scope="row">MiPyME A</th><td>201</td><td>202</td><td>203</td><td>—</td></tr>
+              <tr data-family="credit"><th scope="row">MiPyME B</th><td>206</td><td>207</td><td>208</td><td>—</td></tr>
+              <tr data-family="credit"><th scope="row">MiPyME C</th><td>211</td><td>212</td><td>213</td><td>—</td></tr>
+            </tbody>
+          </table>
+          <div class="example" id="template">
+            <span class="prompt">JSON template</span>
+            <div aria-live="polite" aria-atomic="true">
+              <h3 id="type-name">Invoice C</h3>
+              <div class="shell"><code>arca invoice example <span id="type-code">C</span></code><button type="button" hidden>Copy</button></div>
+              <p id="domestic"><strong>WSFEv1</strong> · Check customer ID, VAT status and per-item rates. For an invoice B in foreign currency use <code>B-foreign</code>.</p>
+              <p id="export"><strong>WSFEXv1</strong> · Check country, currency and export ID. Use <code>E</code> for services, <code>E-goods</code> for goods or <code>E-other</code> for other exports.</p>
+              <p id="credit"><strong>WSFEv1</strong> · Check the threshold with <code>arca fce threshold</code>. For the invoice, review CUIT, CBU, due date and transfer option. The CLI supports goods in pesos.</p>
+              <p id="note">For a note, identify the original voucher in <code>originals</code>.</p>
+            </div>
+            <p>Examples use fictional data. The development build adds domestic note and receipt templates and the <code>arca invoice types</code> catalog.</p>
+            <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/invoices.md">Check the fields for each type ↗</a>
+          </div>
+        </div>
+        <p class="keys"><span class="preview">In development</span> In A and B profiles, select the class per voucher. Press <kbd>T</kbd> for exports and MiPyME in the TUI. From an eligible original, press <kbd>N</kbd> for a credit note or <kbd>D</kbd> for a debit note. Use <kbd>J</kbd> to import JSON.</p>
+        <p class="evidence">Homologación checks read the last number for all 24 types without issuing vouchers. <a href="https://github.com/yhibo/arca-rs/blob/main/docs/verification.md#cli-voucher-verification">Verification details ↗</a></p>
+      </div>
+    </section>
+    <section class="inner print" id="pdf" aria-labelledby="pdf-title">
+      <div>
+        <span class="prompt">PDF / A4 · 80 mm · 58 mm</span>
+        <h2 id="pdf-title">Invoice A with a QR code</h2>
+        <p>Generate this sample using the CAE and QR code from ARCA’s public example. It has no fiscal validity. Drafts and simulations print without a CAE or QR code.</p>
+        <div class="shell"><code>arca invoice sample --output ejemplo.pdf</code><button type="button" hidden>Copy</button></div>
+        <p>Choose a new path. Add <code>--paper 80</code> or <code>--paper 58</code> for thermal paper.</p>
+        <div class="cli-samples"><span>PDF</span><a href="../../assets/examples/sample-a4.pdf" aria-label="Invoice A with sample QR, A4 (PDF)">A4</a><a href="../../assets/examples/sample-80.pdf" aria-label="Invoice A with sample QR, 80 mm (PDF)">80 mm</a><a href="../../assets/examples/sample-58.pdf" aria-label="Invoice A with sample QR, 58 mm (PDF)">58 mm</a></div>
+        <a class="cli-draft" href="../../assets/cli/borrador.pdf">Open the demo draft (PDF) ↗</a>
+      </div>
+      <a href="../../assets/cli/sample-a4.webp" class="invoice-sheet">
+        <img src="../../assets/cli/sample-a4.webp" loading="lazy" width="1019" height="1440" alt="Enlarge the sample invoice A with VAT, total in dollars and a QR code with no fiscal validity">
+      </a>
+    </section>
+    <section id="automation" aria-labelledby="automation-title">
+      <div class="inner">
+        <span class="preview">In development</span>
+        <h2 id="automation-title">One sale, one command</h2>
+        <p>The <a href="#build">development build</a> can issue a voucher and save its PDF in a single call. The crates.io release uses the two-step review flow.</p>
+        <div class="automation-grid">
+          <div id="script-demo">
+            <h3>Local simulation</h3>
+            <p>Create a practice profile and a fictional invoice C in an empty private directory.</p>
+            <pre><code>arca init --demo
+arca invoice example C &gt; venta.json</code></pre>
+            <p>Save the simulation and PDF. The JSON reports <code>simulated</code>. No request goes to ARCA. The video uses <code>jq</code> to summarize the output.</p>
+            <pre><code>arca --json --profile 'Taller Demo' invoice create venta.json <span>--issue sandbox</span> --pdf venta.pdf</code></pre>
+          </div>
+          <video controls playsinline muted preload="none" width="1920" height="1080" poster="../../assets/cli/automation.png" aria-describedby="script-demo" aria-label="Simulated invoice and PDF from a script · silent video">
+            <source src="../../assets/cli/automation.mp4" type="video/mp4">
+            <a href="../../assets/cli/automation.mp4">Headless demo (MP4)</a>
+          </video>
+        </div>
+        <div class="automation-guide">
+          <div>
+            <h3>Live submission</h3>
+            <p>For authorized systems only. The explicit profile must match the environment. Use your own reviewed JSON and a new output path. This command requests real fiscal authorization.</p>
+            <pre><code>arca --json --profile Negocio invoice create revisada.json <span>--issue production</span> --pdf definitiva.pdf</code></pre>
+            <p>For encrypted keys, pipe in the passphrase. With <code>invoice create - --passphrase-line</code> the first line contains the passphrase and the rest holds JSON. Keep secrets out of arguments and logs.</p>
+            <p>In the TUI, press <kbd>End</kbd> to finish reviewing, press <kbd>G</kbd>, select paper and path, then press <kbd>F5</kbd>. Type the confirmation code and press <kbd>Enter</kbd> to submit.</p>
+          </div>
+          <div>
+            <h3>Results and recovery</h3>
+            <ul class="states">
+              <li><code>0</code><div><strong>approved · observed · simulated · completed</strong>Read the status. A simulation has no fiscal effect.</div></li>
+              <li><code>1–2</code><div><strong>Operational or usage error</strong>Read <code>error.code</code> on stderr. Check the journal if delivery is unclear.</div></li>
+              <li><code>3</code><div><strong>rejected</strong>Review the rejection. To correct it, use <code>--correct-rejected</code> before <code>--issue</code>.</div></li>
+              <li><code>4</code><div><strong>pending · conflict</strong>Keep the original. Run <code>invoice reconcile ID</code> without resubmitting.</div></li>
+              <li><code>5</code><div><strong>pdf_saved: false</strong>Keep the ID and result. Recover just the PDF using <code>pdf_recovery</code> and a fresh path.</div></li>
+            </ul>
+          </div>
+        </div>
+        <details class="batches">
+          <summary>Batches and numbering <span aria-hidden="true">+</span></summary>
+          <p>Generate two examples with <code>arca invoice example batch</code>. In the TUI, open the JSON batch with <kbd>O</kbd>, review with <kbd>F5</kbd> and press <kbd>Enter</kbd> to inspect each result. To simulate a new series, save the array as <code>lote.json</code> and run <code>arca --json --profile 'Taller Demo' invoice batch lote.json --issue sandbox</code>.</p>
+          <p>Read each result. Preserve previous approvals and reconcile uncertainty before continuing. Reading the last number does not reserve the next one. Coordinate all issuers sharing the series.</p>
+        </details>
+        <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/direct.md">Development integration guide ↗</a>
+        <a href="../#operations">Homologación evidence by operation →</a>
+      </div>
+    </section>
+    <section class="inner cli-info" id="queries" aria-labelledby="queries-title">
+      <div class="cli-build">
+        <h2 id="queries-title">Queries and tasks</h2>
+        <div id="reference-filter" hidden>
+          <label for="reference-search">Find a command</label>
+          <input id="reference-search" type="search" autocomplete="off" spellcheck="false" placeholder="Try registry, paper, invoice">
+          <span id="reference-result" role="status"></span>
+        </div>
+        <p>The SDK and CLI use rustls and RustCrypto for TLS and WSAA signing. Default builds require only Rust and the system linker. The optional <code>openssl</code> and <code>aws-lc-rs</code> providers add native dependencies. If both are enabled, <code>openssl</code> takes precedence.</p>
+        <p>Keep customer IDs and payment terms in the <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/invoices.md#customers-and-history">address book</a>. For a closed month, review the <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/vat-book.md">sales VAT book</a> before importing the two files into IVA Simple.</p>
+      </div>
+      <div id="commands">
+        <details>
+          <summary>Customers, drafts and paper size <span aria-hidden="true">+</span></summary>
+          <p>During review, <kbd>J</kbd> saves JSON and <kbd>P</kbd> generates a PDF without reserving a number. To reprint a voucher, open the history with <kbd>C</kbd>, select the row and press <kbd>P</kbd>. From home, press <kbd>G</kbd> then <kbd>P</kbd> to set the paper size.</p>
+          <p><span class="preview">In development</span> In the address book, press <kbd>X</kbd> to add a foreign customer. From their record, press <kbd>F</kbd> to choose an export invoice type. Press <kbd>F2</kbd> in a form to see compatible customers.</p>
+          <dl>
+            <div><dt><code>arca profiles print show</code></dt><dd>Review the issuer details and the default paper size.</dd></div>
+            <div><dt><code>arca contacts search Sur</code></dt><dd>Search by alias, legal name, address, email or document.</dd></div>
+            <div><dt><code>arca contacts history Sur</code></dt><dd>Check the history of an identified recipient in this profile.</dd></div>
+            <div><dt><code>arca invoice create factura.json --save-draft venta.json</code></dt><dd>Save a private draft. Reopen it with <kbd>J</kbd> and check the number before you issue it.</dd></div>
+          </dl>
+        </details>
+        <details>
+          <summary>Daily tools and batch review <span aria-hidden="true">+</span></summary>
+          <p>In the terminal, <kbd>F</kbd> starts an invoice and <kbd>J</kbd> opens a JSON file for review. Use <kbd>M</kbd> for a local monotributo estimate. With credentials, <kbd>C</kbd> checks your category against the registry.</p>
+          <dl>
+            <div><dt><code>arca invoice example E-goods</code></dt><dd>Inspect an export of goods. Try <code>E-other</code> for other exports or <code>B-foreign</code> for foreign currency.</dd></div>
+            <div><dt><code>arca invoice batch lote.json</code></dt><dd>Review up to 100 vouchers locally. Confirmed remote batches run in order and stop on an uncertain outcome or a rejection. Earlier approvals stand.</dd></div>
+            <div><dt><code>arca monotributo categories</code></dt><dd>Review the A–K table and its effective dates. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/monotributo.md">Estimate locally</a>.</dd></div>
+            <div><dt><code>arca data backups</code></dt><dd>Check dates and sizes before restoring to an empty workspace.</dd></div>
+          </dl>
+        </details>
+        <details>
+          <summary>Points and activities · WSFE 602 <span aria-hidden="true">+</span></summary>
+          <p><a href="https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf#page=21">WSFE code 602</a> means the query returned no results. For these two lookups, the CLI reports <code>no_results</code> for that issuer and environment. Test and production results may differ.</p>
+          <p>In the assistant, press <kbd>L</kbd> to open queries. Select <kbd>P</kbd> for points of sale, <kbd>A</kbd> for activities or <kbd>I</kbd> for the full readiness check.</p>
+          <dl>
+            <div><dt><code>leer-secreto | arca --profile Pruebas points list</code></dt><dd>Check which points of sale are enabled for Web Services in homologation.</dd></div>
+            <div><dt><code>leer-secreto | arca --profile Pruebas activities list</code></dt><dd>Check the issuer’s registration in that environment.</dd></div>
+          </dl>
+        </details>
+        <details>
+          <summary>Read-only queries <span aria-hidden="true">+</span></summary>
+          <p>Use the profile and permissions for each service. With an encrypted key, pipe the passphrase into each call. Protect your results and shell history.</p>
+          <dl>
+            <div><dt><code>arca invoice recent 11 5</code></dt><dd>Fetch up to five recent C invoices for this point of sale from ARCA.</dd></div>
+            <div><dt><code>arca invoice recent 11 5 --offline</code></dt><dd>Read a complete result from the last 24 hours. Use <code>--refresh</code> to query ARCA again.</dd></div>
+            <div><dt><code>arca tables currencies</code></dt><dd>List WSFE currencies. Use <code>tables vouchers</code> for document types.</dd></div>
+            <div><dt><code>arca fce threshold CUIT AAAAMMDD</code></dt><dd>Check the FCE obligation and threshold for a recipient and date. The CUIT appears in process arguments.</dd></div>
+            <div><dt><code>arca verify --manual datos.json</code></dt><dd>Check invoice data against WSCDC. For a QR payload, use <code>arca verify FILE</code>.</dd></div>
+            <div><dt><code>arca taxpayer lookup self</code></dt><dd>Look up the issuer’s registration in the profile’s environment.</dd></div>
+          </dl>
+        </details>
+        <details>
+          <summary>Issuing or printing problems <span aria-hidden="true">+</span></summary>
+          <p>If you already requested authorization, keep the original file and avoid resubmitting. Replace ID with the invoice reference.</p>
+          <dl>
+            <div><dt><code>arca --profile Negocio invoice get ID</code></dt><dd>Read the local record.</dd></div>
+            <div><dt><code>leer-secreto | arca --profile Negocio invoice reconcile ID</code></dt><dd>For pending or conflicting records, compare with ARCA and update local history. An empty result leaves the case unresolved.</dd></div>
+            <div><dt><code>arca --profile Negocio invoice pdf ID --output copia.pdf</code></dt><dd>If authorization was recorded but printing failed, save another PDF to a fresh path. Avoid reissuing the invoice.</dd></div>
+          </dl>
+        </details>
+        <details>
+          <summary>Practice without a certificate <span aria-hidden="true">+</span></summary>
+          <dl>
+            <div><dt><code>arca init --demo</code></dt><dd>Select the local Taller Demo profile in an empty working directory.</dd></div>
+            <div><dt><code>arca invoice example C &gt; factura.json</code></dt><dd>Write a fictional invoice to a new file.</dd></div>
+            <div><dt><code>arca invoice create factura.json</code></dt><dd>Review the draft and total.</dd></div>
+            <div><dt><code>arca invoice create factura.json --confirm</code></dt><dd>Save the simulation only in Taller Demo.</dd></div>
+            <div><dt><code>arca invoice list</code></dt><dd>Find the local reference.</dd></div>
+            <div><dt><code>arca invoice pdf 0001-00000001 --output prueba.pdf</code></dt><dd>Use the reference from your list to save a sample PDF.</dd></div>
+          </dl>
+        </details>
+        <details>
+          <summary>More commands <span aria-hidden="true">+</span></summary>
+          <dl>
+            <div><dt><code>arca profiles list</code></dt><dd>Check which profile is active.</dd></div>
+            <div><dt><code>arca logs --follow</code></dt><dd>Watch events in the terminal.</dd></div>
+            <div><dt><code>arca sandbox start</code></dt><dd>Start the local simulator.</dd></div>
+            <div><dt><code>arca health</code></dt><dd>Check WSFE in homologation.</dd></div>
+            <div><dt><code>arca mcp serve</code></dt><dd>Connect an assistant to the catalog and local validator without account access.</dd></div>
+            <div><dt><code>arca desktop create Arca</code></dt><dd>Create a shortcut to the assistant in a new directory.</dd></div>
+            <div><dt><code>arca services</code></dt><dd>Explore the service catalog.</dd></div>
+          </dl>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="inner">
+      <div><a class="brand" href="../"><img src="../../assets/logo.svg" alt="" width="30" height="30">arca-rs</a>
+      <p>Independent open-source project. Unaffiliated with ARCA.</p></div>
+      <nav aria-label="Resources">
+        <a href="../">SDK</a>
+        <a href="https://github.com/yhibo/arca-rs">GitHub</a><a href="https://crates.io/crates/arca-rs-cli">crates.io</a><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/">docs.rs</a>
+        <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/sources.md">ARCA sources</a><a href="../../llms.txt">llms.txt</a>
+      </nav>
+    </div>
+  </footer>
+  <div id="feedback" class="sr" role="status"></div>
+</body>
+</html>

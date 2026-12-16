@@ -123,12 +123,14 @@ class ReleaseTests(unittest.TestCase):
             for package, dep in manifest.get("dependencies", {}).items():
                 if package in release.MANIFESTS and "version" in dep:
                     self.assertEqual(dep["version"], version)
-        self.assertNotIn("site/index.html", edits)
+        pages = ("site/index.html", "site/en/index.html", "site/cli/index.html", "site/en/cli/index.html")
+        for page in pages:
+            self.assertNotIn(page, edits)
         self.assertNotIn(release.CLI_SOURCE, edits)
         with patch.object(release, "changelog", return_value="## [9.8.7]"):
             root = release.prepare(release.members("arca-rs"), "9.8.7", "v9.8.7")
         self.assertIn('const SDK_REQUIREMENT: &str = "9.8.7";', root[release.CLI_SOURCE])
-        for page in ("site/index.html", "site/en/index.html"):
+        for page in pages:
             self.assertIn('"version": "9.8.7"', root[page])
             self.assertIn("/releases/tag/v9.8.7", root[page])
         sibling = release.prepare(["arca-rs-documents"], version, "arca-rs-documents-v" + version)

@@ -1,7 +1,6 @@
+// Shared utilities are loaded by common.js.
 "use strict";
 
-const es = document.documentElement.lang.startsWith("es");
-const byId = (id) => document.getElementById(id);
 const editorCopy = document.querySelector(".editor .clip");
 const tabs = document.querySelectorAll("[data-file]");
 
@@ -16,49 +15,11 @@ function selectFile(selected) {
 for (const tab of tabs) tab.addEventListener("click", () => selectFile(tab));
 selectFile(tabs[0]);
 
-let feedbackTimer;
-function enableCopy(button, getTarget, label = false) {
-  if (!navigator.clipboard?.writeText) return;
-  button.hidden = false;
-  const original = button.textContent;
-  let timer;
-  button.addEventListener("click", async () => {
-    const target = getTarget();
-    const feedback = byId("feedback");
-    clearTimeout(timer);
-    clearTimeout(feedbackTimer);
-    feedback.className = "sr";
-    try {
-      await navigator.clipboard.writeText(target.textContent);
-      const done = es ? "Copiado" : "Copied";
-      if (label) button.textContent = done;
-      else button.dataset.done = done;
-      feedback.textContent = done;
-    } catch {
-      window.getSelection()?.selectAllChildren(target);
-      feedback.textContent = es ? "Copiá el texto seleccionado" : "Copy the selected text";
-      feedback.className = "manual";
-    }
-    timer = setTimeout(() => {
-      if (label) button.textContent = original;
-      else delete button.dataset.done;
-    }, 2000);
-    feedbackTimer = setTimeout(() => {
-      feedback.className = "sr";
-      feedback.textContent = "";
-    }, 2000);
-  });
-}
-for (const button of document.querySelectorAll(".clip")) {
-  enableCopy(button, () => byId(button.dataset.copy));
-}
-
 // Search entirely in the browser. All service links are in the original HTML.
 const finder = byId("finder");
 const query = byId("query");
 const feature = byId("feature");
 const expand = document.querySelector(".expand");
-const fold = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const services = Array.from(document.querySelectorAll("#catalog tbody tr"), (row) => ({
   row,
   terms: fold([row.dataset.alias, row.dataset.feature,
@@ -188,8 +149,6 @@ function showOperations(index) {
   const list = byId("op-results");
   const size = 5;
   let start = 0;
-  const language = document.querySelector("a.language");
-  const otherLanguage = language.getAttribute("href").split("#")[0];
   const clear = byId("op-clear");
   const route = (service, method) => "#operations/" + service + "/" + encodeURIComponent(method);
   let exact;
@@ -274,8 +233,8 @@ function showOperations(index) {
     start = 0;
     if (location.hash.startsWith("#operations/")) {
       history.replaceState(null, "", "#operations");
+      updateLanguage();
     }
-    language.setAttribute("href", otherLanguage);
     redraw();
   }
   for (const node of [operationQuery, kindSelect, statusSelect]) {
@@ -293,7 +252,6 @@ function showOperations(index) {
     start = 0;
     operationQuery.value = match ? match.service + " " + match.method : "";
     statusSelect.value = kindSelect.value = "";
-    language.setAttribute("href", otherLanguage + (match || location.hash === "#cli" ? location.hash : ""));
     redraw();
     if (match) {
       list.querySelector("summary").focus({preventScroll: true});
@@ -335,98 +293,4 @@ if ("IntersectionObserver" in window && !location.hash.startsWith("#operations/"
   observer.observe(byId("operations"));
 } else {
   loadOperations();
-}
-
-// The walkthrough remains readable as a sequence without JS.
-function terminalTour() {
-  const selector = byId("cli-steps");
-  const steps = [...selector.querySelectorAll("button")];
-  const panes = steps.map((button) => byId(button.getAttribute("aria-controls")));
-  const previous = byId("cli-back");
-  const next = byId("cli-next");
-  const language = document.querySelector("a.language");
-  const route = byId("cli-route");
-  const choices = [...route.querySelectorAll("input")];
-  function chooseRoute() {
-    for (const choice of choices) {
-      byId(choice.getAttribute("aria-controls")).hidden = !choice.checked;
-    }
-  }
-  route.addEventListener("change", chooseRoute);
-  chooseRoute();
-  route.hidden = false;
-  let selected = 0;
-  function show(index) {
-    selected = (index + steps.length) % steps.length;
-    for (const [i, tab] of steps.entries()) {
-      tab.setAttribute("aria-selected", String(i === selected));
-      tab.tabIndex = i === selected ? 0 : -1;
-      panes[i].hidden = i !== selected;
-    }
-    previous.disabled = selected === 0;
-    next.textContent = selected === steps.length - 1
-      ? (es ? "Reiniciar ↺" : "Restart ↺") : (es ? "Siguiente →" : "Next →");
-    byId("cli-progress").textContent = es
-      ? `Paso ${selected + 1} de ${steps.length}` : `Step ${selected + 1} of ${steps.length}`;
-  }
-  selector.setAttribute("role", "tablist");
-  const direction = matchMedia("(max-width: 920px)");
-  const orient = () => selector.setAttribute("aria-orientation", direction.matches ? "horizontal" : "vertical");
-  orient();
-  direction.addEventListener("change", orient);
-  for (const [i, button] of steps.entries()) {
-    button.setAttribute("role", "tab");
-    panes[i].setAttribute("role", "tabpanel");
-    panes[i].setAttribute("aria-labelledby", button.id);
-    panes[i].tabIndex = 0;
-    button.addEventListener("click", () => show(i));
-    button.addEventListener("keydown", (event) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-      const targets = {ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: steps.length - 1};
-      if (!Object.hasOwn(targets, event.key)) return;
-      event.preventDefault();
-      show(targets[event.key]);
-      steps[selected].focus();
-    });
-  }
-  for (const button of document.querySelectorAll(".cli-command button")) {
-    enableCopy(button, () => button.previousElementSibling, true);
-  }
-  function advance(delta) {
-    show(selected + delta);
-    if (selector.getBoundingClientRect().top < 0) {
-      selector.scrollIntoView({block: "start"});
-    }
-  }
-  previous.addEventListener("click", () => {
-    advance(-1);
-    if (previous.disabled) next.focus({preventScroll: true});
-  });
-  next.addEventListener("click", () => advance(1));
-  function follow() {
-    if (location.hash === "#cli") language.hash = "#cli";
-    else if (language.hash === "#cli") language.hash = "";
-  }
-  window.addEventListener("hashchange", follow);
-  follow();
-  show(0);
-  selector.hidden = previous.parentElement.hidden = false;
-}
-terminalTour();
-
-// Each link also opens the original file without scripting or in a new tab.
-const movie = byId("frame-tour");
-const views = document.querySelectorAll(".cli-player [data-frame]");
-for (const link of views) {
-  link.addEventListener("click", (event) => {
-    if (event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-    event.preventDefault();
-    if (link.dataset.frame !== "tour") movie.pause();
-    for (const item of views) {
-      const current = item === link;
-      byId("frame-" + item.dataset.frame).hidden = !current;
-      if (current) item.setAttribute("aria-current", "true");
-      else item.removeAttribute("aria-current");
-    }
-  });
 }

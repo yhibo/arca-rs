@@ -113,7 +113,9 @@ cargo install --locked --root "$install_root" --version "=$version" arca-rs-cli
 
 ## Keep the public guide in sync
 
-The [Pages workflow](../.github/workflows/pages.yml) publishes the [static site](https://github.com/yhibo/arca-rs/tree/main/site) and the SDK logo. Before updating the advertised release, check both translations against the registry package, the [service matrix](services.md), and the versioned Rust API. Update the code examples, service counts, structured data (`site/index.html`, `site/en/index.html`), and [text indexes](../llms.txt) together. Keep claims about live homologación checks separate from offline contract coverage.
+The [Pages workflow](../.github/workflows/pages.yml) publishes the [static site](https://github.com/yhibo/arca-rs/tree/main/site) and the SDK logo. Before updating the advertised release, check both translations against the registry package, the [service matrix](services.md), and the versioned Rust API. Update examples, counts and structured data in the SDK pages (`site/index.html` and `site/en/index.html`) and CLI pages (`site/cli/index.html` and `site/en/cli/index.html`). Sync the [repository index](../llms.txt) and [site index](../site/llms.txt). Keep links relative and use `__BASE_URL__` for canonical URLs, language alternates, social cards and the sitemap.
+
+Test the install command against the published CLI. Keep development-only shortcuts, flags and demos clearly marked until that release ships. Check the transcripts, keyboard shortcuts and JSON examples against both recordings. Use fictional data for recordings and keep the [public QR example](../site/assets/examples/sample-a4.pdf) separate from the simulated draft. Distinguish [homologación evidence](verification.md#cli-voucher-verification) from local contract tests.
 
 ## Signature and CI requirements
 
