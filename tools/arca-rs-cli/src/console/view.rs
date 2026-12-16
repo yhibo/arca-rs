@@ -1042,10 +1042,11 @@ impl Frame {
             let roomy = self.room() > 5;
             let available = self.room().saturating_sub(if roomy { 2 } else { 1 });
             let start = self.list_window(t.selected, count, available);
+            let list_width = self.list_width(available, count);
             let mut cols = columns(t.kind, row);
-            cols.truncate(((self.width - 4) / 14).clamp(2, 6));
+            cols.truncate(((list_width - 4) / 14).clamp(2, 6));
             let count_cols = cols.len().max(1);
-            let unit = (self.width - 2) / (count_cols + 1);
+            let unit = (list_width - 2) / (count_cols + 1);
             // Keep right-aligned amounts next to their currency in the ledger.
             let amount = usize::from(t.kind == Kind::Invoices && unit >= 12) * 4;
             let show = |data: Option<&Value>| {
@@ -1054,7 +1055,7 @@ impl Frame {
                     .map(|(i, (key, label))| {
                         let mut text = data.map_or_else(|| label.to_string(), |r| display(r, key));
                         let width = if i == 0 {
-                            self.width - 3 - unit * (count_cols - 1) - amount
+                            list_width - 3 - unit * (count_cols - 1) - amount
                         } else if t.kind == Kind::Invoices && *key == "total" {
                             if let Some(row) = data {
                                 text = price(&display(row, "currency"), &read(row, "total"));
@@ -1086,12 +1087,14 @@ impl Frame {
                 self.line(Tone::Rule, "─".repeat(self.width));
             }
             let spacious = !self.plain && count <= 8 && available >= count * 2;
-            for (active, record) in rendered {
-                self.selected(active, &record);
-                if spacious {
-                    self.space();
+            self.scrollable(start, available, count, |frame| {
+                for (active, record) in rendered {
+                    frame.selected(active, &record);
+                    if spacious {
+                        frame.space();
+                    }
                 }
-            }
+            });
         } else if t.query.is_empty()
             && matches!(t.kind, Kind::Activities | Kind::Points)
             && let Some(message) = t.data["message"].as_str()
