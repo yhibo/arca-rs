@@ -19,6 +19,7 @@ mod response;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use domestic::valid_cbu;
 pub use export::last_export_id;
 pub(crate) use print::{PrintDetails, sample};
 pub use print::{draft, pdf_for};
@@ -245,12 +246,47 @@ pub(crate) fn export_kind(kind: u16) -> bool {
     matches!(kind, 19..=21)
 }
 
+/// Supported series, shared by local validation, discovery and print.
+pub(crate) const VOUCHERS: &[(u16, &str, &str)] = &[
+    (1, "A", "Factura"),
+    (2, "A", "Nota de débito"),
+    (3, "A", "Nota de crédito"),
+    (4, "A", "Recibo"),
+    (6, "B", "Factura"),
+    (7, "B", "Nota de débito"),
+    (8, "B", "Nota de crédito"),
+    (9, "B", "Recibo"),
+    (11, "C", "Factura"),
+    (12, "C", "Nota de débito"),
+    (13, "C", "Nota de crédito"),
+    (15, "C", "Recibo"),
+    (19, "E", "Factura"),
+    (20, "E", "Nota de débito"),
+    (21, "E", "Nota de crédito"),
+    (201, "A", "Factura de crédito electrónica MiPyME"),
+    (202, "A", "Nota de débito MiPyME"),
+    (203, "A", "Nota de crédito MiPyME"),
+    (206, "B", "Factura de crédito electrónica MiPyME"),
+    (207, "B", "Nota de débito MiPyME"),
+    (208, "B", "Nota de crédito MiPyME"),
+    (211, "C", "Factura de crédito electrónica MiPyME"),
+    (212, "C", "Nota de débito MiPyME"),
+    (213, "C", "Nota de crédito MiPyME"),
+];
+
+fn voucher(kind: u16) -> Result<(&'static str, &'static str)> {
+    VOUCHERS
+        .iter()
+        .find(|row| row.0 == kind)
+        .map(|&(_, class, name)| (name, class))
+        .ok_or(INVALID_KEY)
+}
+
 pub(crate) fn series(point: u32, kind: u16) -> Result<i32> {
-    if !(1..=MAX_POINT).contains(&point)
-        || !matches!(kind, 1..=4 | 6..=9 | 11..=13 | 15 | 19..=21 | 201..=203 | 206..=208 | 211..=213)
-    {
+    if !(1..=MAX_POINT).contains(&point) {
         return Err(INVALID_KEY);
     }
+    voucher(kind)?;
     i32::try_from(point).map_err(|_| INVALID_KEY)
 }
 

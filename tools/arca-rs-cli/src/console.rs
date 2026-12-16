@@ -4,6 +4,8 @@ mod billing;
 mod form;
 mod issuer;
 mod palette;
+mod picker;
+mod special;
 mod submission;
 mod terminal;
 #[cfg(test)]
@@ -13,6 +15,7 @@ mod view;
 use crossterm::event::KeyCode as Code;
 use form::{Form, Goal};
 use issuer::Hub;
+use picker::Picker;
 use serde_json::{Value, json};
 use submission::Approval;
 
@@ -55,6 +58,7 @@ enum Kind {
     Contacts,
     Templates,
     Invoices,
+    Batch,
     Events,
     Services,
     Points,
@@ -74,6 +78,7 @@ impl Kind {
             Self::Contacts => "Agenda",
             Self::Templates => "Plantillas",
             Self::Invoices => "Comprobantes",
+            Self::Batch => "Lote  /  Resultados",
             Self::Events => "Actividad",
             Self::Services => "Servicios",
             Self::Points => "ARCA  /  Puntos de venta",
@@ -113,15 +118,15 @@ impl Table {
         rows(&self.data).get(*self.visible.get(self.selected)?)
     }
     fn filter(&mut self) {
-        let q = self.query.to_lowercase();
+        let q = palette::normalize(self.query.trim());
         self.visible = rows(&self.data)
             .iter()
             .enumerate()
             .filter_map(|(i, row)| {
                 (q.is_empty()
                     || view::columns(self.kind, row).iter().any(|(key, _)| {
-                        read(row, key).to_lowercase().contains(&q)
-                            || view::display(row, key).to_lowercase().contains(&q)
+                        palette::normalize(&read(row, key)).contains(&q)
+                            || palette::normalize(&view::display(row, key)).contains(&q)
                     }))
                 .then_some(i)
             })
@@ -133,6 +138,7 @@ impl Table {
 enum Intent {
     Help,
     Detail,
+    Record(Kind),
     Saved,
     Invoice,
     Access,
@@ -143,6 +149,7 @@ enum Intent {
 struct Page {
     title: String,
     lines: Vec<String>,
+    wrapped: std::cell::RefCell<view::WrappedLines>,
     offset: usize,
     intent: Intent,
     source: Value,
@@ -161,6 +168,7 @@ struct App<'a> {
     dispatch: &'a mut Dispatch<'a>,
     summary: Value,
     stack: Vec<Screen>,
+    picker: Option<Picker>,
     notice: String,
     draft: Value,
     items: Vec<Value>,
@@ -222,6 +230,16 @@ const MENU: &[Menu] = &[
         key: 'a',
         title: "Agenda",
         hint: "Clientes y condición de IVA",
+    },
+    Menu {
+        key: 't',
+        title: "Otras facturas",
+        hint: "Exportación E y crédito MiPyME",
+    },
+    Menu {
+        key: 'o',
+        title: "Procesar lote",
+        hint: "Revisar comprobantes desde JSON",
     },
     Menu {
         key: 'j',
@@ -296,6 +314,7 @@ impl<'a> App<'a> {
             dispatch,
             summary,
             stack: vec![Screen::Home(0)],
+            picker: None,
             notice: String::new(),
             draft: Value::Null,
             items: vec![],
@@ -321,7 +340,7 @@ impl<'a> App<'a> {
         if goal == Goal::Printing {
             form.prefill(preferences);
             form.prefill(&preferences["details"]);
-        } else if goal == Goal::Proof {
+        } else if matches!(goal, Goal::Proof | Goal::IssuePdf | Goal::SimulatePdf) {
             form.prefill(preferences);
         }
         self.stack.push(Screen::Form(form));
@@ -331,6 +350,7 @@ impl<'a> App<'a> {
         self.stack.push(Screen::Page(Page {
             title: title.into(),
             lines,
+            wrapped: Default::default(),
             offset: 0,
             intent,
             source,
@@ -352,11 +372,17 @@ impl<'a> App<'a> {
             Kind::Activities => &["activities", "list"],
             Kind::Health => &["health", "--all"],
             Kind::Categories => &["monotributo", "categories"],
-            Kind::Services | Kind::Items | Kind::Recent => {
+            Kind::Services | Kind::Items | Kind::Recent | Kind::Batch => {
                 return Err("Seleccioná primero un origen.".into());
             }
         };
-        let data = self.scoped(&args(command))?;
+        let mut data = self.scoped(&args(command))?;
+        if kind == Kind::PickContact
+            && let Screen::Form(form) = self.current()
+            && let Some(entries) = data["rows"].as_array_mut()
+        {
+            entries.retain(|entry| billing::compatible(form, entry).is_ok());
+        }
         self.stack.push(Screen::Table(Table::new(kind, data)));
         Ok(())
     }
@@ -394,6 +420,8 @@ impl<'a> App<'a> {
             'h' => self.hub(Hub::Tutorial),
             'l' => self.hub(Hub::Queries),
             'm' => self.list(Kind::Categories)?,
+            't' => self.hub(Hub::Special),
+            'o' => self.form(Goal::Batch),
             'j' => self.form(Goal::Import),
             'r' => self.reload()?,
             'b' => self.form(Goal::Backup),
@@ -465,15 +493,30 @@ impl<'a> App<'a> {
         };
         self.home();
         let refreshed = (self.dispatch)(&args(&["summary"]));
+        let batch = action.get(1).is_some_and(|op| op == "batch-json");
+        let changed = refreshed.as_ref().ok().is_none_or(|latest| {
+            ["profile", "issuer", "environment", "point_of_sale", "class"]
+                .iter()
+                .any(|key| latest[*key] != self.summary[*key])
+        });
+        if batch && !changed && !rows(&saved).is_empty() {
+            self.summary = refreshed?;
+            let mut table = Table::new(Kind::Batch, saved);
+            table.selected = rows(&table.data)
+                .iter()
+                .position(|row| {
+                    !matches!(
+                        row["state"].as_str(),
+                        Some("approved" | "observed" | "simulated")
+                    )
+                })
+                .unwrap_or(0);
+            self.stack.push(Screen::Table(table));
+            return Ok(());
+        }
         let mut lines = view::details(&saved);
         let mut intent = Intent::Saved;
-        if saved["invoice"].is_object()
-            && refreshed.as_ref().is_ok_and(|latest| {
-                ["profile", "issuer", "environment", "point_of_sale", "class"]
-                    .iter()
-                    .any(|key| latest[*key] != self.summary[*key])
-            })
-        {
+        if (saved["invoice"].is_object() || batch) && changed {
             intent = Intent::Detail;
             lines.insert(
                 0,
@@ -538,8 +581,27 @@ impl<'a> App<'a> {
                     data,
                 );
             }
-            Kind::Invoices => {
-                let detail = self.invoice_detail(&row)?;
+            Kind::Batch if row["state"] == "not_attempted" => {
+                let lines=vec![
+                    format!("Referencia  ·  {}",read(&row,"id")),
+                    "El lote se detuvo antes de esta fila. Revisá la numeración y los resultados antes de preparar otro lote.".into()
+                ];
+                self.page("Sin enviar", lines, Intent::Detail, row);
+            }
+            Kind::Batch | Kind::Invoices => {
+                let detail = match self.invoice_detail(&row) {
+                    Ok(detail) => detail,
+                    Err(error) if kind == Kind::Batch && row["state"] == "check_journal" => {
+                        let lines=vec![
+                            format!("Referencia  ·  {}",read(&row,"id")),
+                            error,
+                            "No reenvíes el lote. Consultá el comprobante en ARCA con L → C y verificá el historial del perfil antes de continuar.".into(),
+                        ];
+                        self.page("Verificá el registro", lines, Intent::Detail, row);
+                        return Ok(());
+                    }
+                    Err(error) => return Err(error),
+                };
                 self.page(
                     "Detalle del comprobante",
                     view::details(&detail),
@@ -556,6 +618,9 @@ impl<'a> App<'a> {
                         billing::template(form, &row);
                     }
                 }
+            }
+            Kind::Contacts | Kind::Templates => {
+                self.page(kind.title(), view::details(&row), Intent::Record(kind), row);
             }
             _ => self.page(kind.title(), view::details(&row), Intent::Detail, row),
         }
@@ -631,6 +696,11 @@ impl<'a> App<'a> {
                 self.review("Vincular certificado y clave", review, command);
                 return Ok(());
             }
+            Goal::Batch => return self.import_batch(&v("path")),
+            Goal::IssuePdf | Goal::SimulatePdf => return self.attach_pdf(&v("path"), &v("paper")),
+            Goal::ExportInvoice(_) | Goal::Credit | Goal::Adjustment => {
+                return self.submit_special(goal, values);
+            }
             Goal::Import => return self.import(&v("path"), &source),
             Goal::Simulate => {
                 let mut action = args(&["monotributo", "simulate", &v("activity"), &v("income")]);
@@ -690,6 +760,25 @@ impl<'a> App<'a> {
                 .into();
                 return Ok(());
             }
+            Goal::ExportContact => args(&[
+                "contacts",
+                if source.is_empty() {
+                    "add-export"
+                } else {
+                    "update-export"
+                },
+                if source.is_empty() {
+                    values["alias"].as_str().unwrap_or_default()
+                } else {
+                    &source
+                },
+                &v("destination"),
+                &v("customer_id"),
+                "--name",
+                &v("customer_name"),
+                "--address",
+                &v("address"),
+            ]),
             Goal::Contact => {
                 let mut action = args(&[
                     "contacts",
@@ -746,7 +835,9 @@ impl<'a> App<'a> {
             }
         };
         let mut lines = lines;
-        if matches!(goal, Goal::Contact | Goal::Template) && !source.is_empty() {
+        if matches!(goal, Goal::Contact | Goal::ExportContact | Goal::Template)
+            && !source.is_empty()
+        {
             lines.insert(0, format!("Nombre  ·  {source}"));
         }
         if goal == Goal::Printing {
@@ -772,13 +863,17 @@ impl<'a> App<'a> {
     }
 
     fn paste(&mut self, paste: &str) -> Result<(), String> {
+        if let Some(picker) = &mut self.picker {
+            self.notice.clear();
+            return picker.filter(paste);
+        }
         if self.approving() {
             self.approve_key(Code::Delete)?;
             return Err("Escribí el código a mano para confirmar el envío.".into());
         }
         match self.stack.last_mut() {
             Some(Screen::Palette(p)) => p.filter(paste),
-            Some(Screen::Form(f)) => f.fields[f.focus].insert(paste),
+            Some(Screen::Form(f)) => f.edit_current(|field| field.insert(paste)),
             Some(Screen::Table(t))
                 if t.searching
                     && paste.len() + t.query.len() <= 128
@@ -794,7 +889,11 @@ impl<'a> App<'a> {
 
     fn key(&mut self, key: Code, page: usize) -> Result<(), String> {
         self.notice.clear();
+        if self.picker.is_some() && key != Code::F(1) {
+            return self.picker_key(key, page);
+        }
         if key == Code::F(1) {
+            self.picker = None;
             if matches!(
                 self.current(),
                 Screen::Page(Page {
@@ -812,11 +911,14 @@ impl<'a> App<'a> {
             return self.approve_key(key);
         }
         if let Some(Screen::Table(t)) = self.stack.last_mut()
-            && t.searching
+            && (t.searching || key == Code::Esc && !t.query.is_empty())
         {
+            if navigate(key, &mut t.selected, t.visible.len(), page) {
+                return Ok(());
+            }
             match key {
-                Code::Esc => {
-                    t.searching = false;
+                Code::Esc | Code::Delete => {
+                    t.searching = key != Code::Esc;
                     t.query.clear();
                     t.filter();
                 }
@@ -836,6 +938,15 @@ impl<'a> App<'a> {
         if key == Code::Esc {
             self.back();
             return Ok(());
+        }
+        if key == Code::Enter
+            && let Screen::Page(p) = self.current()
+        {
+            let actions = p.actions(self, self.viewport);
+            if !actions.is_empty() {
+                self.picker = Some(Picker::actions(actions));
+                return Ok(());
+            }
         }
         let menu = self.menu();
         let shortcut = match key {
@@ -876,10 +987,17 @@ impl<'a> App<'a> {
             }
             Screen::Form(form) => {
                 let goal = form.goal;
-                match key {
-                    Code::F(2) if goal == Goal::Customer && form.source.is_empty() => {
-                        self.list(Kind::PickContact)?
+                let field = &form.fields[form.focus];
+                if field.is_choice() && matches!(key, Code::Enter | Code::Char(_)) {
+                    let mut picker = Picker::field(field);
+                    if let Code::Char(ch) = key {
+                        picker.filter(&ch.to_string())?;
                     }
+                    self.picker = Some(picker);
+                    return Ok(());
+                }
+                match key {
+                    Code::F(2) if form.can_pick_contact() => self.list(Kind::PickContact)?,
                     Code::F(3) if goal == Goal::Item => self.list(Kind::PickTemplate)?,
                     Code::Up | Code::BackTab => form.focus = form.focus.saturating_sub(1),
                     Code::Enter | Code::Tab | Code::Down if form.focus + 1 < form.fields.len() => {
@@ -897,7 +1015,7 @@ impl<'a> App<'a> {
                         let index = form.item;
                         self.submit(goal, values, source, index, details)?;
                     }
-                    _ => form.fields[form.focus].edit(key)?,
+                    _ => form.edit_current(|field| field.edit(key))?,
                 }
             }
             Screen::Table(t) => {
@@ -914,6 +1032,21 @@ impl<'a> App<'a> {
                 if kind == Kind::Items {
                     return self.basket_key(key, index);
                 }
+                if key == Code::Enter && row.is_none() {
+                    if !t.query.is_empty() {
+                        t.query.clear();
+                        t.filter();
+                    } else {
+                        match kind {
+                            Kind::Profiles => self.form(Goal::Setup),
+                            Kind::Contacts => self.form(Goal::Contact),
+                            Kind::Templates => self.form(Goal::Template),
+                            Kind::Invoices => self.begin(None, None, None)?,
+                            _ => self.back(),
+                        }
+                    }
+                    return Ok(());
+                }
                 match (kind, shortcut) {
                     (Kind::Categories, 's') => self.form(Goal::Simulate),
                     (Kind::Categories, 'c') => self.current_category()?,
@@ -921,22 +1054,12 @@ impl<'a> App<'a> {
                     (Kind::Profiles, 'p') => self.form(Goal::Printing),
                     (Kind::Profiles, 'v') => self.access()?,
                     (Kind::Profiles, 'b') => self.open('b')?,
-                    (Kind::Contacts | Kind::Templates, 'e' | 'b') => {
-                        self.record(kind, shortcut, row.ok_or("Elegí una fila.")?)?
-                    }
-                    (Kind::Contacts, 'h') => {
-                        let alias = read(&row.ok_or("Elegí un cliente.")?, "alias");
-                        let data = self.scoped(&args(&["contacts", "history", &alias]))?;
-                        if data["omitted"].as_u64().unwrap_or_default() > 0 {
-                            self.notice = "Solo se muestran comprobantes confirmados.".into();
-                        }
-                        self.stack
-                            .push(Screen::Table(Table::new(Kind::Invoices, data)));
-                    }
                     (Kind::Contacts, 'n') => self.form(Goal::Contact),
+                    (Kind::Contacts, 'x') => self.form(Goal::ExportContact),
                     (Kind::Templates, 'n') => self.form(Goal::Template),
-                    (Kind::Contacts, 'f') => self.begin(row.as_ref(), None, None)?,
-                    (Kind::Templates, 'f') => self.begin(None, row.as_ref(), None)?,
+                    (Kind::Contacts | Kind::Templates, 'e' | 'b' | 'f') | (Kind::Contacts, 'h') => {
+                        self.record(kind, shortcut, row.ok_or("Elegí una fila.")?)?;
+                    }
                     (Kind::Invoices, 'f') => self.begin(None, None, None)?,
                     (Kind::Invoices, 'r' | 'p') => {
                         let selected = row.ok_or("Elegí un comprobante.")?;
@@ -965,6 +1088,21 @@ impl<'a> App<'a> {
                             Goal::Proof
                         });
                     }
+                    Intent::Issue(_) | Intent::Confirm(_)
+                        if p.source["invoice"].is_object() && shortcut == 'g' =>
+                    {
+                        if matches!(p.intent, Intent::Issue(_)) && p.offset < limit {
+                            return Err(
+                                "Revisá el detalle hasta el final antes de enviar. Usá Fin.".into(),
+                            );
+                        }
+                        let remote = matches!(p.intent, Intent::Issue(_));
+                        self.form(if remote {
+                            Goal::IssuePdf
+                        } else {
+                            Goal::SimulatePdf
+                        });
+                    }
                     Intent::Confirm(action) if shortcut == 's' => {
                         let command = action.clone();
                         self.save(&command)?;
@@ -976,6 +1114,11 @@ impl<'a> App<'a> {
                             );
                         }
                         approval.begin();
+                    }
+                    Intent::Record(kind) if matches!(shortcut, 'e' | 'b' | 'f' | 'h') => {
+                        let kind = *kind;
+                        let row = p.source.clone();
+                        self.record(kind, shortcut, row)?;
                     }
                     Intent::Access if shortcut == 'v' => self.form(Goal::Access),
                     Intent::Access if shortcut == 'r' => self.reload()?,

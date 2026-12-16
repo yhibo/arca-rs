@@ -1,4 +1,4 @@
-//! Pure transition tests. Never construct an authenticated client.
+//! Local transitions and disk tests. Never construct an authenticated client.
 use super::*;
 
 fn profile(point: u32) -> Profile {
@@ -179,5 +179,159 @@ fn generated_examples_cover_each_supported_specialized_family() {
             assert!(req.export.as_ref().unwrap().payment_date.is_none());
             assert_eq!(req.originals[0].voucher_type, 19);
         }
+    }
+}
+
+// Exercise the real lock, durable journal and PDF with a one-shot stand-in
+// for the final network request. No certificate or client is constructed.
+fn isolated(root: &Path) -> Home {
+    let mut home = Home::open_at(root.join("private"), Some("Local".into())).unwrap();
+    if home.state.profiles.is_empty() {
+        let mut p = profile(1);
+        p.alias = "Local".into();
+        p.environment = "production".into();
+        home.state.profiles.insert(p.alias.clone(), p);
+    }
+    home
+}
+
+fn saved(root: &Path, id: &str) -> Value {
+    let raw = std::fs::read(root.join("private/workspace.json")).unwrap();
+    let state: Value = serde_json::from_slice(&raw).unwrap();
+    state["profiles"]["Local"]["invoices"][id].clone()
+}
+
+#[test]
+fn approval_is_reserved_before_dispatch_and_printing_errors_are_recoverable() {
+    use std::process::ExitCode;
+    for observed in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let mut home = isolated(root.path());
+        let p = home.profile().unwrap();
+        let req = request("C", 1, "100");
+        let id = identifier(p, &req);
+        let e = prepare(p, req.clone()).unwrap();
+        let mut result = dispatch_prepared(&mut home, e, Intent::Submit, || {
+            let reserved = saved(root.path(), &id);
+            assert_eq!(reserved["state"], "pending");
+            assert_eq!(reserved["invoice"], json!(req));
+            billing::sales_fixture(EXAMPLE_ISSUER, &req, observed)
+        })
+        .unwrap();
+        let state = if observed { "observed" } else { "approved" };
+        assert_eq!(saved(root.path(), &id)["state"], state);
+        drop(home);
+        let mut home = isolated(root.path());
+        let p = home.profile().unwrap();
+        mark_direct(&mut result, p);
+        assert_eq!(crate::app::status(&result), ExitCode::SUCCESS);
+        let dest = root.path().join("unavailable/sale.pdf");
+        save_pdf(p, &mut result, &id, dest.to_str().unwrap(), Size::A4);
+        assert_eq!(result["pdf_saved"], false);
+        assert_eq!(result["state"], state);
+        assert_eq!(result["submitted"], true);
+        assert_eq!(result["pdf_recovery"][5], id);
+        assert_eq!(crate::app::status(&result), ExitCode::from(5));
+        let output = root.path().join("sale.pdf");
+        let path = output.to_str().unwrap();
+        run(&mut home, &["pdf", &id, "--output", path]).unwrap();
+        let pdf = std::fs::read(output).unwrap();
+        for mark in ["00000000000001", "/QR Do"] {
+            assert!(pdf.windows(mark.len()).any(|s| s == mark.as_bytes()));
+        }
+        // Replaying exactly this request needs no credentials. A second
+        // dispatch would fail because this isolated profile has no login.
+        let data = serde_json::to_string(&req).unwrap();
+        let replay = run(&mut home, &["create-json", &data, "--issue", "production"]).unwrap();
+        assert_eq!(replay["reused"], true);
+        assert_eq!(replay["submitted"], false);
+        assert_eq!(home.state.events.len(), 2);
+    }
+}
+
+#[test]
+fn a_lost_reply_blocks_resubmission_until_the_original_is_reconciled() {
+    use std::process::ExitCode;
+    for state in ["pending", "conflict", "rejected"] {
+        let root = tempfile::tempdir().unwrap();
+        let mut home = isolated(root.path());
+        let req = request("C", 1, "100");
+        let p = home.profile().unwrap();
+        let id = identifier(p, &req);
+        let e = prepare(p, req.clone()).unwrap();
+        let mut result = dispatch_prepared(&mut home, e, Intent::Submit, || {
+            serde_json::from_value(json!({"state":state, "cae":null, "expires":null, "codes":[]}))
+                .unwrap()
+        })
+        .unwrap();
+        assert_eq!(crate::app::status(&result), ExitCode::from(3));
+        drop(home);
+        let mut home = isolated(root.path());
+        let p = home.profile().unwrap();
+        mark_direct(&mut result, p);
+        assert_eq!(result["state"], state);
+        assert!(journal::previous(p, &id, &req, Intent::Submit).is_err());
+        if state == "rejected" {
+            assert_eq!(crate::app::status(&result), ExitCode::from(3));
+            assert!(result.get("recovery").is_none());
+            let flags = ["--correct-rejected", "--issue", "production"];
+            assert_eq!(
+                Intent::direct(&home, &flags).unwrap(),
+                Some(Intent::Correct)
+            );
+            continue;
+        }
+        assert_eq!(result["recovery"][4], "reconcile");
+        assert_eq!(result["recovery"][5], id);
+        assert_eq!(crate::app::status(&result), ExitCode::from(4));
+        assert!(journal::clear(&home.state.profiles, p, req.voucher_type).is_err());
+        let reply = billing::sales_fixture(p.issuer, &req, false);
+        let recovered = record(&mut home, &id, reply, "invoice.reconcile").unwrap();
+        assert_eq!(recovered["state"], "approved");
+        assert_eq!(saved(root.path(), &id)["state"], "approved");
+    }
+}
+
+#[test]
+fn journal_failures_before_or_after_a_write_have_distinct_outcomes() {
+    use std::fs;
+    let root = tempfile::tempdir().unwrap();
+    let mut home = isolated(root.path());
+    let req = request("C", 1, "100");
+    let id = identifier(home.profile().unwrap(), &req);
+    let e = prepare(home.profile().unwrap(), req.clone()).unwrap();
+    let state = home.root.join("workspace.json");
+    fs::create_dir(&state).unwrap();
+    assert!(dispatch_prepared(&mut home, e, Intent::Submit, || panic!("no reservation")).is_err());
+    drop(home);
+    let root = tempfile::tempdir().unwrap();
+    let mut home = isolated(root.path());
+    let e = prepare(home.profile().unwrap(), req.clone()).unwrap();
+    let blocked = home.root.join("backups");
+    let result = dispatch_prepared(&mut home, e, Intent::Submit, || {
+        fs::write(blocked, []).unwrap();
+        billing::sales_fixture(EXAMPLE_ISSUER, &req, false)
+    })
+    .unwrap();
+    assert_eq!(result["state"], "pending");
+    assert_eq!(result["journal_saved"], false);
+    assert_eq!(result["submitted"], true);
+    assert_eq!(result["recovery"][5], id);
+    assert_eq!(saved(root.path(), &id)["state"], "pending");
+}
+
+#[test]
+fn direct_production_rejects_unedited_example_fields() {
+    let mut p = profile(1);
+    p.environment = "production".into();
+    p.issuer = EXAMPLE_BUYER;
+    for kind in ["C", "A", "E", "201"] {
+        let mut req = request(kind, 1, "100");
+        req.issuer_name = "Uno".into();
+        req.customer_name = "Dos".into();
+        if req.credit.is_some() {
+            req.document_number += 1;
+        }
+        assert!(check_sample(&p, &req, true).is_err());
     }
 }

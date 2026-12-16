@@ -7,7 +7,7 @@ use super::{
 use serde::{Deserialize, Serialize};
 
 const CORRECTION: &str = "Solo se puede corregir un rechazo explícito con el mismo ID y datos fiscales distintos. Conservá el intento anterior.";
-const REJECTED: &str = "El intento fue rechazado. Corregí el archivo y agregá --correct-rejected antes de --submit --confirm ID.";
+const REJECTED: &str = "El intento fue rechazado. Corregí el archivo y agregá --correct-rejected antes de --submit --confirm ID o --issue AMBIENTE.";
 const PENDING_EXPORT: &str = "Hay una operación E pendiente o en conflicto para este emisor. Conciliá el intento en su perfil antes de usar otro ID de WSFEX.";
 
 #[derive(Serialize, Deserialize)]
@@ -51,6 +51,36 @@ pub(super) fn confirmation(p: &Profile, req: &impl Serialize) -> Result<String> 
 }
 
 impl Intent {
+    // Unattended issuance has its own closed grammar. Never guess the
+    // environment from an active profile or accept mixed approval methods.
+    pub(super) fn direct(home: &home::Home, flags: &[&str]) -> Result<Option<Self>> {
+        let (environment, correction) = match flags {
+            ["--issue", env] => (*env, false),
+            ["--correct-rejected", "--issue", env] => (*env, true),
+            rest if rest.contains(&"--issue") => {
+                return Err("Usá --issue AMBIENTE sin --submit, --confirm ni --approve.".into());
+            }
+            _ => return Ok(None),
+        };
+        if !home.explicitly_selected() {
+            return Err(
+                "La emisión directa requiere arca --profile NOMBRE antes del comando.".into(),
+            );
+        }
+        let profile = home.profile()?;
+        if environment != profile.environment {
+            return Err(
+                "El ambiente de --issue no coincide con el perfil indicado. No se envió.".into(),
+            );
+        }
+        match (environment, correction) {
+            ("sandbox", false) => Ok(Some(Self::Simulate)),
+            ("production" | "homologation", false) => Ok(Some(Self::Submit)),
+            ("production" | "homologation", true) => Ok(Some(Self::Correct)),
+            _ => Err("Ambiente o corrección no admitida para --issue.".into()),
+        }
+    }
+
     pub(super) fn reviewed(
         profile: &Profile,
         id: &str,
@@ -86,7 +116,9 @@ impl Intent {
     pub(super) fn parse(profile: &Profile, id: &str, flags: &[&str]) -> Result<Self> {
         match profile.environment.as_str() {
             "sandbox" if flags == ["--confirm"] => Ok(Self::Simulate),
-            "sandbox" => Err("En sandbox solo se admite --confirm. Nunca se envían datos.".into()),
+            "sandbox" => Err(
+                "Para confirmar la simulación local usá --confirm. Nunca se envían datos.".into(),
+            ),
             "homologation" if flags == ["--submit", "--confirm", id] => Ok(Self::Submit),
             "homologation" if flags == ["--correct-rejected", "--submit", "--confirm", id] => {
                 Ok(Self::Correct)

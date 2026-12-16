@@ -102,9 +102,19 @@ impl Profile {
         self.environment == "sandbox"
     }
 }
+// Unlock explicitly. A concurrent subprocess launch can briefly share the
+// open file description even after the last local handle has been closed.
+struct WorkspaceLock(File);
+
+impl Drop for WorkspaceLock {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
 pub struct Home {
     pub root: PathBuf,
-    _lock: File,
+    _lock: WorkspaceLock,
     pub state: State,
     selected: Option<String>,
 }
@@ -199,6 +209,9 @@ impl Home {
             )
             .join(".arca")
         };
+        Self::open_at(root, selected)
+    }
+    pub(super) fn open_at(root: PathBuf, selected: Option<String>) -> Result<Self> {
         if !root.is_absolute() {
             return Err("ARCA_HOME debe ser una ruta absoluta privada.".into());
         }
@@ -209,7 +222,11 @@ impl Home {
             .truncate(false)
             .open(root.join("workspace.lock"))
             .map_err(|_| IO)?;
-        lock.try_lock().map_err(|_| LOCKED)?;
+        lock.try_lock().map_err(|e| match e {
+            fs::TryLockError::WouldBlock => LOCKED,
+            fs::TryLockError::Error(_) => IO,
+        })?;
+        let lock = WorkspaceLock(lock);
         let path = root.join("workspace.json");
         let state = if path.try_exists().map_err(|_| IO)? {
             let state: State = serde_json::from_slice(&read(&path, LIMIT)?).map_err(|_| BAD)?;
@@ -240,6 +257,10 @@ impl Home {
             selected,
         })
     }
+    pub(super) fn explicitly_selected(&self) -> bool {
+        self.selected.is_some()
+    }
+
     pub fn follow_active(&mut self) {
         self.selected = None;
     }

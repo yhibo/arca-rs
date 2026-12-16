@@ -297,7 +297,11 @@ fn full(
                             continue;
                         }
                         Code::Char('u') => {
-                            if app.approving() || matches!(app.current(), Screen::Palette(_)) {
+                            if app.approving()
+                                || app.picker.is_some()
+                                || matches!(app.current(), Screen::Palette(_))
+                                || matches!(app.current(), Screen::Table(t) if t.searching)
+                            {
                                 app.key(Code::Delete, 1).ok();
                             } else if let Some(Screen::Form(f)) = app.stack.last_mut()
                                 && !f.fields[f.focus].is_choice()
@@ -334,7 +338,7 @@ fn full(
     Ok(())
 }
 
-fn line(app: &mut App<'_>, value: &str) -> Result<(), String> {
+pub(super) fn line(app: &mut App<'_>, value: &str) -> Result<(), String> {
     let key = match value {
         ":atras" => Code::Esc,
         ":arriba" => Code::Up,
@@ -347,7 +351,21 @@ fn line(app: &mut App<'_>, value: &str) -> Result<(), String> {
         ":agenda" => Code::F(2),
         ":plantilla" => Code::F(3),
         ":revisar" => Code::F(5),
-        "" => Code::Enter,
+        ":opciones"
+            if app.picker.is_none()
+                && matches!(app.current(), Screen::Form(f) if f.fields[f.focus].is_choice()) =>
+        {
+            Code::Enter
+        }
+        ":opciones" => return Err("Usá :opciones en un campo con varias opciones.".into()),
+        ":limpiar"
+            if app.picker.is_some() || matches!(app.current(), Screen::Table(t) if t.searching) =>
+        {
+            Code::Delete
+        }
+        "" if app.picker.is_some() => Code::Enter,
+        _ if app.picker.as_ref().is_some_and(|p| p.searchable) => return app.paste(value),
+        "" if !matches!(app.current(), Screen::Form(_)) => Code::Enter,
         _ if matches!(app.current(), Screen::Palette(_)) => return app.paste(value),
         _ if app.approving() => {
             if !value
@@ -364,11 +382,18 @@ fn line(app: &mut App<'_>, value: &str) -> Result<(), String> {
         }
         _ if matches!(app.current(), Screen::Form(_)) => {
             if let Some(Screen::Form(f)) = app.stack.last_mut() {
-                let field = &mut f.fields[f.focus];
-                field.replace = true;
-                field.insert(value)?;
+                if !value.is_empty() {
+                    f.edit_current(|field| {
+                        field.replace = true;
+                        field.insert(value)
+                    })?;
+                }
+                // A complete line already accepts the value, including an option code.
+                if f.focus + 1 < f.fields.len() {
+                    return app.key(Code::Tab, 12);
+                }
             }
-            Code::Enter
+            Code::F(5)
         }
         _ if matches!(app.current(),Screen::Table(t) if t.searching) => {
             app.paste(value)?;
@@ -384,7 +409,7 @@ fn plain(app: &mut App<'_>) -> io::Result<()> {
     let mut out = io::stdout();
     writeln!(
         out,
-        "Modo lineal. Enter continúa. :atras, :arriba, :abajo, :anterior, :siguiente, :agenda, :plantilla, :revisar, :ayuda, :salir"
+        "Modo lineal. Enter continúa. :opciones, :atras, :arriba, :abajo, :inicio, :fin, :anterior, :siguiente, :agenda, :plantilla, :revisar, :ayuda, :salir"
     )?;
     loop {
         app.viewport = (90, 20);
@@ -470,11 +495,11 @@ fn progress(action: &[String]) -> Option<&'static str> {
         "login" => Some("Vinculando con WSAA…"),
         "monotributo" if rest == ["current"] => Some("Consultando la constancia del emisor…"),
         "invoice" => match rest.first()?.as_str() {
-            "create-json" if rest.iter().any(|flag| flag == "--submit") => {
+            "create-json" | "batch-json" if rest.iter().any(|flag| flag == "--submit") => {
                 Some("Enviando a ARCA. Esperá el resultado…")
             }
             "reconcile" => Some("Conciliando con ARCA…"),
-            "last" | "lookup" | "recent" => Some("Consultando la serie en ARCA…"),
+            "last" | "lookup" | "recent" => Some("Consultando la serie…"),
             _ => None,
         },
         "activities" | "points" | "taxpayer" | "rates" | "health" | "readiness" => {

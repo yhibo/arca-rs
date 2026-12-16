@@ -7,6 +7,8 @@ use super::{
 pub(super) enum Hub {
     Tutorial,
     Queries,
+    Special,
+    ExportContact,
 }
 
 const fn entry(key: char, title: &'static str, hint: &'static str) -> Menu {
@@ -104,11 +106,46 @@ const QUERIES: &[Menu] = &[
     ),
 ];
 
+const SPECIAL: &[Menu] = &[
+    entry(
+        'e',
+        "Factura E · Servicios",
+        "Servicios al exterior. Indicá destino, moneda y fecha de pago.",
+    ),
+    entry(
+        'b',
+        "Factura E · Bienes",
+        "Venta de bienes. Requiere Incoterm y declaración de permisos.",
+    ),
+    entry(
+        'o',
+        "Factura E · Otras",
+        "Otras exportaciones. Usá el tipo 4 de WSFEX solo si corresponde.",
+    ),
+    entry(
+        'm',
+        "Crédito MiPyME",
+        "Elegí la clase según el perfil. Verificá la CBU, el canal y el vencimiento.",
+    ),
+    entry(
+        'c',
+        "Nota sobre una factura",
+        "Abrí el original. N para crédito, D para débito.",
+    ),
+    entry(
+        'j',
+        "Desde JSON",
+        "Importá un comprobante completo para revisarlo.",
+    ),
+];
+
 impl Hub {
     pub(super) fn entries(self) -> &'static [Menu] {
         match self {
             Self::Tutorial => GUIDE,
             Self::Queries => QUERIES,
+            Self::Special => SPECIAL,
+            Self::ExportContact => &SPECIAL[..3],
         }
     }
 }
@@ -125,13 +162,22 @@ impl App<'_> {
         self.remote() && self.summary["credentials_configured"] == true
     }
 
-    // A second terminal can change the workspace's active alias. Never let that
-    // switch the live destination between the review and a network operation.
+    // The active alias can change between keystrokes. Even a local invoice
+    // number can refer to a different taxpayer in another terminal's profile.
     pub(super) fn scoped(&mut self, action: &[String]) -> Response {
-        if !self.remote() {
+        let local_scope = matches!(
+            action.first().map(String::as_str),
+            Some("invoice" | "contacts" | "templates" | "export")
+        );
+        if !self.remote() && !local_scope {
+            // Global commands, including demo health checks, need no profile.
             return (self.dispatch)(action);
         }
-        let mut command = args(&["--profile", &read(&self.summary, "profile")]);
+        let alias = read(&self.summary, "profile");
+        if alias.is_empty() {
+            return Err("Elegí un perfil con G antes de continuar.".into());
+        }
+        let mut command = args(&["--profile", &alias]);
         command.extend_from_slice(action);
         let value = (self.dispatch)(&command)?;
         if !action.first().is_some_and(|cmd| cmd == "promote")
@@ -193,6 +239,9 @@ impl App<'_> {
     pub(super) fn select_hub(&mut self, area: Hub, key: char) -> Result<(), String> {
         if !area.entries().iter().any(|item| item.key == key) {
             return Ok(());
+        }
+        if matches!(area, Hub::Special | Hub::ExportContact) {
+            return self.begin_special(key);
         }
         if area == Hub::Tutorial {
             match key {
@@ -306,6 +355,29 @@ impl App<'_> {
     pub(super) fn record(&mut self, kind: Kind, key: char, row: Value) -> Result<(), String> {
         let contact = kind == Kind::Contacts;
         let name = read(&row, "alias");
+        let foreign = contact && row["export"].is_object();
+        if key == 'f' {
+            if foreign {
+                self.hub(Hub::ExportContact);
+                return Ok(());
+            }
+            return if contact {
+                self.begin(Some(&row), None, None)
+            } else {
+                self.begin(None, Some(&row), None)
+            };
+        }
+        if key == 'h' {
+            if contact {
+                let data = self.scoped(&args(&["contacts", "history", &name]))?;
+                if data["omitted"].as_u64().unwrap_or_default() > 0 {
+                    self.notice = "Solo se muestran comprobantes confirmados.".into();
+                }
+                self.stack
+                    .push(Screen::Table(Table::new(Kind::Invoices, data)));
+            }
+            return Ok(());
+        }
         if key == 'b' {
             let mut lines = view::details(&row);
             lines.push("Se conservarán los comprobantes existentes.".into());
@@ -321,11 +393,10 @@ impl App<'_> {
             );
             return Ok(());
         }
-        if contact && row["export"].is_object() {
-            return Err("Usá arca contacts update-export ALIAS DESTINO ID_IMPOSITIVO --name NOMBRE --address DIRECCION".into());
-        }
         let mut form = Form::new(
-            if contact {
+            if foreign {
+                Goal::ExportContact
+            } else if contact {
                 Goal::Contact
             } else {
                 Goal::Template
@@ -334,7 +405,9 @@ impl App<'_> {
         );
         form.fields.retain(|field| field.name != "alias");
         form.source = name;
-        if contact {
+        if foreign {
+            super::billing::contact(&mut form, &row, &Value::Null)?;
+        } else if contact {
             form.prefill(&row);
             form.put("document_type", super::billing::contact_type(&row)?);
             form.put("document_number", &read(&row, "doc"));

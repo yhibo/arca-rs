@@ -42,7 +42,7 @@ const MAX_FILE: u64 = 1024 * 1024;
 const MAX_BATCH: u64 = 8 * MAX_FILE;
 const MAX_ROWS: usize = 10_000;
 // Keep the generated Cargo requirement aligned with the minimum supported SDK.
-const SDK_REQUIREMENT: &str = "0.2.0";
+const SDK_REQUIREMENT: &str = "0.2.1";
 
 #[derive(Debug, PartialEq)]
 enum Failure {

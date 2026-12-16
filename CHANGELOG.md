@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-16
+
+### CLI issuance and recovery
+
+- Discover 24 voucher types with `invoice types`. Generate a JSON template for any code with `invoice example CODE` or two consecutive demo invoices with `invoice example batch`.
+- Use `--profile NAME` and `--issue ENVIRONMENT` for authorized direct creation or sequential batches. Individual requests can include `--pdf PATH`. The reviewed workflow and its exit codes remain available.
+- Pipe one passphrase line followed by JSON with `--passphrase-line` for an encrypted key. Direct mode distinguishes rejection (3), uncertainty (4) and a saved voucher with a failed PDF (5). Reconciliation and PDF recovery never resubmit.
+- Validate export IDs across all rows during batch review. Release the workspace lock explicitly on close. Nested help works without a profile.
+
+### Terminal workflows and guides
+
+- Open special invoices with `T` and review JSON batches with `O`. At individual review `G` combines submission and PDF output. Real submissions retain manual confirmation. The contact book now supports foreign recipients.
+- Add bilingual CLI guides, two recorded simulations, a QR sample preview and a new project mark. The guides show how to install the release, try local simulations and switch to a production profile.
+
+### Terminal navigation
+
+- Press `Enter` to choose a field value or see actions for a review, voucher, contact or template. Search by name or full code. `Esc` cancels a choice, `Tab` keeps the current value and advances, and `F5` continues from the last field. Explicit confirmation is still required for writes.
+- Fix multi-character VAT input such as `15` and `10.5`. Restore focus to the incompatible field when validating an unidentified customer.
+- Show a proportional scrollbar on long menus and tables. Navigate filtered results with the arrow keys and clear searches with `Ctrl+U`. Empty lists now offer the next available action.
+
 ## [0.2.0] - 2026-12-16
 
 Install the SDK with `cargo add arca-rs@0.2.0` and the terminal application with `cargo install arca-rs-cli --locked`. The [workspace guide](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/workspace.md) covers all ten crates.

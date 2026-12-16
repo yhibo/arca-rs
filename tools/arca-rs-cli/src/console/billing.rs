@@ -1,7 +1,7 @@
 use super::{App, Code, Form, Goal, Kind, Screen, Table, Value, args, read, view};
 use serde_json::json;
 
-fn integer(value: &Value, field: &str) -> Result<u64, String> {
+pub(super) fn integer(value: &Value, field: &str) -> Result<u64, String> {
     read(value, field)
         .parse()
         .map_err(|_| "Falta un dato numérico. Revisá el comprobante y el perfil.".into())
@@ -29,24 +29,70 @@ pub(super) fn contact_type(entry: &Value) -> Result<&'static str, String> {
     }
 }
 
-pub(super) fn contact(form: &mut Form, entry: &Value, defaults: &Value) -> Result<(), String> {
+pub(super) fn compatible(form: &Form, entry: &Value) -> Result<(), String> {
+    if matches!(form.goal, Goal::ExportInvoice(_) | Goal::ExportContact) {
+        if !entry["export"].is_object() {
+            return Err("Para una factura E elegí una ficha del exterior.".into());
+        }
+        if !entry["export"]["customer_id"].is_string()
+            || !entry["name"].is_string()
+            || !entry["address"].is_string()
+        {
+            return Err(
+                "Ficha del exterior incompleta. Revisala con arca contacts update-export.".into(),
+            );
+        }
+        return Ok(());
+    }
     if entry["export"].is_object() {
         return Err(
-            "Cliente del exterior. Prepará una factura E por JSON con J desde Inicio.".into(),
+            "Cliente del exterior. Desde Inicio usá T para una factura E o J para importar JSON."
+                .into(),
         );
     }
     let kind = contact_type(entry)?;
-    let doc = read(entry, "doc");
     let selector = form
         .fields
         .iter()
         .find(|field| field.name == "document_type");
+    if form.goal == Goal::Credit
+        && (kind != "80"
+            || form
+                .fields
+                .iter()
+                .any(|field| field.name == "vat_status" && !field.accepts(&read(entry, "vat"))))
+    {
+        return Err(
+            "Elegí una ficha con CUIT y condición de IVA compatible con la factura MiPyME.".into(),
+        );
+    }
+    if form.goal == Goal::Customer
+        && form
+            .fields
+            .iter()
+            .any(|field| field.name == "vat_status" && !field.accepts(&read(entry, "vat")))
+    {
+        return Err("La condición de IVA no corresponde a esta clase. Revisá la clase del comprobante o elegí otra ficha.".into());
+    }
     if selector.is_none() && kind != "80" {
         return Err("La clase A requiere CUIT. Elegí otra ficha.".into());
     }
     if selector.is_some_and(|field| !field.accepts(kind)) {
         return Err("Este perfil no permite ese tipo de documento. Elegí otra ficha.".into());
     }
+    Ok(())
+}
+
+pub(super) fn contact(form: &mut Form, entry: &Value, defaults: &Value) -> Result<(), String> {
+    compatible(form, entry)?;
+    if entry["export"].is_object() {
+        form.put("customer_name", &read(entry, "name"));
+        form.put("address", &read(entry, "address"));
+        form.prefill(&entry["export"]);
+        return Ok(());
+    }
+    let kind = contact_type(entry)?;
+    let doc = read(entry, "doc");
     let name = entry["name"]
         .as_str()
         .unwrap_or_else(|| entry["alias"].as_str().unwrap_or_default());
@@ -74,8 +120,19 @@ pub(super) fn template(form: &mut Form, entry: &Value) {
     form.focus = 1;
 }
 
+fn voucher_class(invoice: &Value) -> Option<&'static str> {
+    let kind = invoice["voucher_type"].as_u64()?;
+    crate::billing::VOUCHERS
+        .iter()
+        .find_map(|&(code, class, _)| (u64::from(code) == kind).then_some(class))
+}
+
+fn receipt_type(base: u64) -> u64 {
+    if base == 11 { 15 } else { base + 3 }
+}
+
 impl App<'_> {
-    fn billable(&self) -> Result<(), String> {
+    pub(super) fn billable(&self) -> Result<(), String> {
         if self.connected()
             || self.summary["environment"] == "sandbox"
                 && !read(&self.summary, "profile").is_empty()
@@ -89,13 +146,91 @@ impl App<'_> {
         }
     }
 
-    fn base(&self) -> Result<u64, String> {
-        match read(&self.summary, "class").as_str() {
-            "A" => Ok(1),
-            "B" => Ok(6),
-            "C" => Ok(11),
-            _ => Err("Elegí un perfil de clase A, B o C.".into()),
+    pub(super) fn displayed_class(&self) -> &str {
+        let profile = self.summary["class"].as_str().unwrap_or_default();
+        let draft = voucher_class(&self.draft).unwrap_or(profile);
+        let current = match self.stack.as_slice() {
+            [.., parent, Screen::Table(table)]
+                if matches!(table.kind, Kind::PickContact | Kind::PickTemplate) =>
+            {
+                parent
+            }
+            _ => self.current(),
+        };
+        match current {
+            Screen::Page(page) => voucher_class(&page.source["invoice"]).unwrap_or(profile),
+            Screen::Form(form) => match form.goal {
+                Goal::ExportInvoice(_) => "E",
+                Goal::Customer | Goal::Credit => form.invoice_class().unwrap_or(draft),
+                Goal::Item
+                | Goal::Adjustment
+                | Goal::Dates
+                | Goal::Foreign
+                | Goal::Identification => draft,
+                Goal::IssuePdf | Goal::SimulatePdf | Goal::Proof | Goal::Draft | Goal::Pdf => self
+                    .stack
+                    .iter()
+                    .rev()
+                    .nth(1)
+                    .and_then(|screen| match screen {
+                        Screen::Page(page) => voucher_class(&page.source["invoice"]),
+                        Screen::Table(table) => table.row().and_then(voucher_class),
+                        _ => None,
+                    })
+                    .unwrap_or(profile),
+                _ => profile,
+            },
+            Screen::Table(table) if table.kind == Kind::Items => draft,
+            _ => profile,
         }
+    }
+
+    fn base_for(&self, chosen: Option<&str>) -> Result<u64, String> {
+        let profile = self.summary["class"].as_str().unwrap_or_default();
+        match (profile, chosen.unwrap_or(profile)) {
+            ("A" | "B", "A") => Ok(1),
+            ("A" | "B", "B") => Ok(6),
+            ("C", "C") => Ok(11),
+            _ => Err("La clase no corresponde al perfil. Revisá el comprobante.".into()),
+        }
+    }
+
+    pub(super) fn selected_base(&self, values: &Value) -> Result<u64, String> {
+        self.base_for(
+            values["invoice_class"]
+                .as_str()
+                .or_else(|| voucher_class(&self.draft)),
+        )
+    }
+
+    pub(super) fn reusable_type(&self, original: &Value, key: char) -> Result<u64, String> {
+        let kind = integer(original, "voucher_type")?;
+        let note = key != 'r';
+        if note && kind == 19 && original["export"].is_object() {
+            return Ok(kind);
+        }
+        let base = self.base_for(voucher_class(original))?;
+        let receipt = receipt_type(base);
+        if kind == base + 200 && original["credit"].is_object() {
+            if note && !matches!(original["concept"].as_u64(), None | Some(1)) {
+                return Err("Las notas MiPyME requieren una factura de productos.".into());
+            }
+            return Ok(kind);
+        }
+        if kind != base
+            && !(kind == receipt && !note)
+            && !(note
+                && matches!(kind, 2 | 3 | 7 | 8 | 12 | 13)
+                && (base..=base + 2).contains(&kind))
+        {
+            return Err(
+                "Elegí una factura de la clase del perfil, o repetí un recibo de esa clase.".into(),
+            );
+        }
+        if note && integer(original, "document_number")? == 0 {
+            return Err("La nota requiere un receptor identificado.".into());
+        }
+        Ok(kind)
     }
 
     pub(super) fn begin(
@@ -108,9 +243,10 @@ impl App<'_> {
             return self.access();
         }
         self.billable()?;
-        let base = self.base()?;
-        let class = read(&self.summary, "class");
-        let mut form = Form::new(Goal::Customer, &class);
+        let original_class = prior.and_then(|(original, _)| voucher_class(original));
+        let class =
+            original_class.unwrap_or_else(|| self.summary["class"].as_str().unwrap_or_default());
+        let mut form = Form::new(Goal::Customer, class);
         let printing = &self.summary["printing"];
         form.prefill(&printing["details"]);
         let mut draft = json!({});
@@ -122,27 +258,28 @@ impl App<'_> {
             draft["template"] = row.clone();
         }
         if let Some((original, key)) = prior {
-            let kind = integer(original, "voucher_type")?;
-            let receipt = if base == 11 { 15 } else { base + 3 };
+            let kind = self.reusable_type(original, key)?;
             let note = key != 'r';
-            if kind != base
-                && !(kind == receipt && !note)
-                && !(note
-                    && matches!(kind, 2 | 3 | 7 | 8 | 12 | 13)
-                    && (base..=base + 2).contains(&kind))
-            {
-                return Err(
-                    "Elegí una factura de la clase del perfil, o repetí un recibo de esa clase."
-                        .into(),
-                );
-            }
             let lines = original["lines"]
                 .as_array()
                 .filter(|r| !r.is_empty() && r.len() <= 100)
                 .ok_or("Se necesitan entre 1 y 100 conceptos para reutilizar el comprobante.")?;
+            if matches!(kind, 19 | 201 | 206 | 211) {
+                if !note {
+                    return self.repeat_credit(
+                        original,
+                        lines,
+                        original_class.ok_or("Revisá la clase de la factura MiPyME.")?,
+                    );
+                }
+                return self.begin_special_note(original, key, kind, lines);
+            }
+            let base = self.base_for(Some(class))?;
+            draft["voucher_type"] = kind.into();
             // Item prices are denominated in the original currency. Reuse
             // its code, never the previous exchange rate or closure calendar.
-            form.fields.retain(|f| f.name != "currency");
+            form.fields
+                .retain(|f| !matches!(f.name, "currency" | "invoice_class"));
             if original["foreign"].is_object() {
                 let currency = original["foreign"]["currency"]
                     .as_str()
@@ -157,9 +294,6 @@ impl App<'_> {
             );
             form.put("issue_date", &super::form::today());
             if note {
-                if integer(original, "document_number")? == 0 {
-                    return Err("La nota requiere un receptor identificado.".into());
-                }
                 let voucher = if key == 'n' { base + 2 } else { base + 1 };
                 draft["voucher_type"] = voucher.into();
                 draft["originals"] = json!([{
@@ -192,7 +326,7 @@ impl App<'_> {
                     "Nota de débito"
                 }
                 .into();
-            } else if kind == receipt {
+            } else if kind == receipt_type(base) {
                 form.put("receipt", "1");
             }
         }
@@ -259,20 +393,30 @@ impl App<'_> {
     }
 
     fn add_item(&mut self, index: Option<usize>) {
-        let mut form = Form::new(Goal::Item, &read(&self.summary, "class"));
+        let mut form = Form::new(Goal::Item, self.displayed_class());
         if let Some(row) = index.and_then(|i| self.items.get(i)) {
             form.prefill(row);
             form.item = index;
         } else if let Some(preset) = self.draft.get("template") {
             template(&mut form, preset);
         }
-        if let Some(code) = self.draft["foreign"]["currency"].as_str() {
+        if let Some(code) = self.draft["foreign"]["currency"]
+            .as_str()
+            .or_else(|| self.draft["export"]["currency"].as_str())
+        {
+            if let Some(field) = form
+                .fields
+                .iter_mut()
+                .find(|field| field.name == "unit_price")
+            {
+                field.hint = "En la moneda del comprobante, sin IVA ni separadores de miles.";
+            }
             form.source = format!("Concepto  ·  Precios en {code}");
         }
         self.stack.push(Screen::Form(form));
     }
 
-    fn show_items(&mut self) {
+    pub(super) fn show_items(&mut self) {
         self.stack
             .push(Screen::Table(Table::new(Kind::Items, Value::Null)));
         self.refresh_items();
@@ -310,15 +454,15 @@ impl App<'_> {
         match goal {
             Goal::Customer => {
                 if self.draft.get("originals").is_none() {
-                    let base = self.base()?;
+                    let base = self.selected_base(&values)?;
                     let kind = if values["receipt"] == "1" {
-                        if base == 11 { 15 } else { base + 3 }
+                        receipt_type(base)
                     } else {
                         base
                     };
                     self.draft["voucher_type"] = kind.into();
                     self.draft["customer_name"] = values["customer_name"].take();
-                    self.draft["document_type"] = if class == "A" {
+                    self.draft["document_type"] = if base == 1 {
                         80.into()
                     } else {
                         integer(&values, "document_type")?.into()
@@ -409,6 +553,9 @@ impl App<'_> {
                 self.show_items();
             }
             Goal::Dates => {
+                if self.draft["credit"].is_object() {
+                    values["due"] = self.draft["credit"]["due"].clone();
+                }
                 self.draft["service"] = values;
                 self.currency_or_items();
             }
@@ -426,7 +573,9 @@ impl App<'_> {
             }
             Goal::Item => {
                 values["quantity"] = integer(&values, "quantity")?.into();
-                if class == "C" {
+                if self.draft["export"].is_object() {
+                    values["vat"] = "export".into();
+                } else if class == "C" {
                     values["vat"] = "class_c".into();
                 }
                 if let Some(i) = index {
@@ -447,9 +596,9 @@ impl App<'_> {
         Ok(())
     }
 
-    fn next(&mut self) -> Result<u64, String> {
-        let kind = read(&self.draft, "voucher_type");
-        if self.remote() {
+    fn next(&mut self, draft: &mut Value) -> Result<u64, String> {
+        let kind = read(draft, "voucher_type");
+        if self.remote() || draft["export"].is_object() {
             self.check_profile()?;
             let series = self.scoped(&args(&["invoice", "last", &kind]))?;
             if series["point_of_sale"] != self.draft["point_of_sale"]
@@ -461,12 +610,21 @@ impl App<'_> {
                     "ARCA no confirmó el siguiente número de esta serie. Revisá L → N.".into(),
                 );
             }
+            if draft["export"].is_object() {
+                draft["export"]["id"] = series["last_export_id"]
+                    .as_u64()
+                    .and_then(|id| id.checked_add(1))
+                    .ok_or(
+                        "No se pudo calcular el identificador WSFEX. Verificá la serie con L → N.",
+                    )?
+                    .into();
+            }
             return integer(&series, "next");
         }
         let numbers = &self.summary["next_numbers"];
         if numbers.is_object() {
             integer(numbers, &kind)
-        } else if self.base()?.to_string() == kind {
+        } else if self.base_for(None)?.to_string() == kind {
             integer(&self.summary, "next_number")
         } else {
             Err("El perfil no indica la numeración de este tipo.".into())
@@ -489,7 +647,7 @@ impl App<'_> {
                     obj.remove("template");
                 }
                 draft["lines"] = json!(self.items);
-                draft["number"] = self.next()?.into();
+                draft["number"] = self.next(&mut draft)?.into();
                 let mut command = args(&["invoice", "create-json", &draft.to_string()]);
                 let preview = self.scoped(&command)?;
                 let total = read(&preview, "total");

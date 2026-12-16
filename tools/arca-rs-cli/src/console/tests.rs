@@ -1,4 +1,6 @@
 //! Scripted keyboard flows. The callback is synthetic and never touches storage.
+mod review_fields;
+mod special;
 use super::*;
 use serde_json::json;
 use std::cell::RefCell;
@@ -15,8 +17,18 @@ fn original() -> Value {
         "lines":[{"description":"Muestra","quantity":1,"unit_price":"121.00","vat":"class_c"}]})
 }
 
+fn operation(call: &[String]) -> &[String] {
+    match call {
+        [flag, _, args @ ..] if flag == "--profile" => args,
+        _ => call,
+    }
+}
+
 fn mock(call: &[String]) -> Response {
-    let args = call.iter().map(String::as_str).collect::<Vec<_>>();
+    let args = operation(call)
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>();
     Ok(match args.as_slice() {
         ["summary"] => summary(),
         ["contacts", "list"] => json!({"rows":[{"alias":"Taller Sur","doc":12345678,"vat":5}]}),
@@ -71,7 +83,7 @@ fn basic(app: &mut App<'_>) {
 fn complete_bill_uses_contacts_and_templates_and_confirms_exactly_once() {
     let calls = RefCell::new(Vec::new());
     let mut dispatch = |a: &[String]| {
-        calls.borrow_mut().push(a.to_vec());
+        calls.borrow_mut().push(operation(a).to_vec());
         mock(a)
     };
     let mut app = App::start(&mut dispatch).unwrap();
@@ -93,7 +105,7 @@ fn complete_bill_uses_contacts_and_templates_and_confirms_exactly_once() {
 #[test]
 fn cancellation_and_profile_changes_do_not_write() {
     let mut dispatch = |a: &[String]| {
-        assert_ne!(a.len(), 4);
+        assert_ne!(operation(a).len(), 4);
         mock(a)
     };
     let mut app = App::start(&mut dispatch).unwrap();
@@ -196,7 +208,8 @@ fn first_run_and_export_require_explicit_confirmation() {
         panic!()
     };
     assert_eq!(cmd, &args(&["init", "--demo"]));
-    press(&mut app, &[Code::Esc, Code::Char('n')]);
+    assert!(app.picker.is_some());
+    press(&mut app, &[Code::Esc, Code::Esc, Code::Char('n')]);
     let Some(Screen::Form(form)) = app.stack.last_mut() else {
         panic!()
     };
@@ -229,7 +242,7 @@ fn first_run_and_export_require_explicit_confirmation() {
     );
     let mut callback = mock;
     let mut app = App::start(&mut callback).unwrap();
-    press(&mut app, &[Code::Char('e'), Code::Right, Code::Enter]);
+    press(&mut app, &[Code::Char('e'), Code::Right, Code::Tab]);
     app.paste("carpeta de prueba/lista.json").unwrap();
     press(&mut app, &[Code::Enter]);
     let Screen::Page(Page {
@@ -257,7 +270,8 @@ fn table_filters_and_pdf_actions_do_not_reinterpret_paths() {
             Code::Enter,
             Code::Enter,
             Code::Char('p'),
-            Code::Right,
+            Code::Enter,
+            Code::Down,
             Code::Enter,
         ],
     );
@@ -341,6 +355,7 @@ fn disable_control_injection_and_reflow_small_displays() {
 #[test]
 fn controller_preview_displays_each_line_once_and_formats_local_events() {
     let mut dispatch = |a: &[String]| {
+        let a = operation(a);
         if a.get(1).is_some_and(|v| v == "create-json") {
             let invoice: Value = serde_json::from_str(&a[2]).unwrap();
             Ok(
@@ -454,7 +469,7 @@ fn remote_issue_requires_typed_challenge_and_matching_destination() {
         assert!(app.key(Code::Char('e'), 8).is_err());
         press(
             &mut app,
-            &[Code::Char('s'), Code::Enter, Code::End, Code::Char('e')],
+            &[Code::Char('s'), Code::Enter, Code::Enter, Code::Char('e')],
         );
         assert!(app.approving());
         assert!(screen(&app).contains(code));
@@ -466,6 +481,9 @@ fn remote_issue_requires_typed_challenge_and_matching_destination() {
         assert!(app.key(Code::Enter, 8).is_err());
         assert!(!calls.borrow().iter().flatten().any(|s| s == "--submit"));
         type_code(&mut app, code);
+        assert!(terminal::line(&mut app, ":opciones").is_err());
+        assert!(app.approving());
+        assert!(!calls.borrow().iter().flatten().any(|s| s == "--submit"));
         press(&mut app, &[Code::Enter]);
         assert!(screen(&app).contains("Conciliar"));
         assert!(app.key(Code::Char('p'), 8).is_err());
@@ -552,7 +570,7 @@ fn disclosures_are_required_for_unidentified_production_customers() {
         &mut app,
         &[
             Code::Right,
-            Code::Enter,
+            Code::F(5),
             Code::F(3),
             Code::Enter,
             Code::F(5),
@@ -841,7 +859,7 @@ fn local_category_table_and_estimate_are_available_without_a_profile() {
     assert!(screen(&app).contains("S Simular"));
     press(&mut app, &[Code::Enter]);
     assert!(screen(&app).contains("100.00"));
-    press(&mut app, &[Code::Esc, Code::Char('s'), Code::Enter]);
+    press(&mut app, &[Code::Esc, Code::Char('s'), Code::Tab]);
     app.paste("25,5").unwrap();
     press(
         &mut app,
@@ -1022,6 +1040,7 @@ fn stale_table_omits_amounts_without_hiding_a_reported_category() {
 fn preferences_and_saved_contact_appear_in_review_and_file_only_actions() {
     let calls = RefCell::new(Vec::new());
     let mut dispatch = |call: &[String]| {
+        let call = operation(call);
         calls.borrow_mut().push(call.to_vec());
         match call.join(" ").as_str() {
             "summary" => {
@@ -1141,7 +1160,9 @@ fn repeating_an_unidentified_peso_sale_keeps_the_buyer_and_renews_the_declaratio
     press(&mut app, &[Code::F(5)]);
     assert!(app.key(Code::F(5), 10).is_err());
     assert!(app.draft["identification_not_required"].is_null());
-    press(&mut app, &[Code::Right, Code::Enter]);
+    press(&mut app, &[Code::Enter, Code::Right, Code::Enter]);
+    assert!(app.draft["identification_not_required"].is_null());
+    press(&mut app, &[Code::F(5)]);
     assert_eq!(app.draft["identification_not_required"], true);
 }
 
@@ -1202,7 +1223,10 @@ fn palette_filters_titles_aliases_and_accents_without_executing_input() {
     assert_eq!(calls.borrow().len(), 1, "search must stay local");
     press(&mut app, &[Code::Enter]);
     assert!(matches!(app.current(), Screen::Table(t) if t.kind == Kind::Invoices));
-    assert_eq!(calls.borrow().last().unwrap(), &args(&["invoice", "list"]));
+    assert_eq!(
+        calls.borrow().last().unwrap(),
+        &args(&["--profile", "Práctica", "invoice", "list"])
+    );
 }
 
 #[test]
@@ -1551,4 +1575,237 @@ fn page_step_excludes_hints_column_titles_and_filter_rows() {
     assert_eq!(filtered.page_step, 3);
     app.key(Code::PageDown, filtered.page_step).unwrap();
     assert!(matches!(app.current(), Screen::Table(t) if t.selected == 3));
+}
+
+#[test]
+fn option_search_waits_for_a_complete_code_and_preserves_the_previous_value() {
+    for (goal, name, old, input, expected) in [
+        (Goal::Contact, "vat_status", "1", "15", "15"),
+        (Goal::Item, "vat", "21", "10.5", "10.5"),
+        (Goal::Item, "vat", "21", "10,5", "10.5"),
+        (Goal::Item, "vat", "21", "5", "5"),
+        (
+            Goal::Setup,
+            "environment",
+            "production",
+            "homologacion",
+            "homologation",
+        ),
+        (
+            Goal::Setup,
+            "environment",
+            "homologation",
+            " ",
+            "homologation",
+        ),
+    ] {
+        let mut callback = mock;
+        let mut app = App::start(&mut callback).unwrap();
+        let mut form = Form::new(goal, "B");
+        let index = form.fields.iter().position(|f| f.name == name).unwrap();
+        let next = (index + 1).min(form.fields.len() - 1);
+        form.focus = index;
+        form.put(name, old);
+        app.stack.push(Screen::Form(form));
+        press(&mut app, &[Code::Enter, Code::Down, Code::Esc]);
+        assert!(
+            matches!(app.current(), Screen::Form(f) if f.focus == index && f.fields[index].value == old)
+        );
+        type_code(&mut app, input);
+        assert!(app.picker.is_some());
+        assert!(matches!(app.current(), Screen::Form(f) if f.fields[index].value == old));
+        press(&mut app, &[Code::Enter]);
+        assert!(app.picker.is_none());
+        assert!(
+            matches!(app.current(), Screen::Form(f) if f.focus == next && f.fields[index].value == expected),
+            "{input}"
+        );
+    }
+}
+
+#[test]
+fn picker_rejects_unmatched_input_and_never_edits_the_screen_underneath() {
+    let mut callback = mock;
+    let mut app = App::start(&mut callback).unwrap();
+    press(&mut app, &[Code::Char('e'), Code::Right, Code::Enter]);
+    assert!(app.paste("csv\n").is_err());
+    app.paste("nada").unwrap();
+    assert!(app.key(Code::Enter, 1).is_err());
+    assert!(screen(&app).contains("Sin coincidencias"));
+    press(&mut app, &[Code::F(5), Code::Delete]);
+    assert_eq!(app.picker.as_ref().unwrap().selected, 1);
+    app.paste("csv").unwrap();
+    press(&mut app, &[Code::Esc]);
+    assert!(
+        matches!(app.current(), Screen::Form(f) if f.focus == 0 && f.fields[0].value == "json")
+    );
+    press(&mut app, &[Code::Tab]);
+    assert!(matches!(app.current(), Screen::Form(f) if f.focus == 1));
+}
+
+#[test]
+fn plain_reader_accepts_a_whole_option_or_an_explicit_picker() {
+    let mut callback = mock;
+    let mut app = App::start(&mut callback).unwrap();
+    for command in ["e", "json"] {
+        terminal::line(&mut app, command).unwrap();
+    }
+    assert!(app.picker.is_none());
+    assert!(
+        matches!(app.current(), Screen::Form(f) if f.focus == 1 && f.fields[0].value == "json")
+    );
+    assert!(terminal::line(&mut app, ":opciones").is_err());
+    for command in [":arriba", ":opciones", "csv", ""] {
+        terminal::line(&mut app, command).unwrap();
+    }
+    assert!(matches!(app.current(), Screen::Form(f) if f.focus == 1 && f.fields[0].value == "csv"));
+}
+
+#[test]
+fn picker_bounds_and_focus_survive_resize_and_long_labels() {
+    let mut callback = mock;
+    let mut app = App::start(&mut callback).unwrap();
+    press(&mut app, &[Code::Char('f')]);
+    for (width, height) in [(35, 11), (80, 24)] {
+        assert!(
+            view::render(&app, width, height).lines[height - 2]
+                .text
+                .contains("F2 Agenda")
+        );
+    }
+    for goal in [
+        Goal::Setup,
+        Goal::Access,
+        Goal::Customer,
+        Goal::Item,
+        Goal::Identification,
+        Goal::Proof,
+        Goal::IssuePdf,
+        Goal::ExportInvoice(1),
+        Goal::Credit,
+        Goal::Adjustment,
+        Goal::Foreign,
+    ] {
+        let mut form = Form::new(goal, "B");
+        for i in 0..form.fields.len() {
+            if !form.fields[i].is_choice() {
+                continue;
+            }
+            form.focus = i;
+            app.stack.push(Screen::Form(form));
+            press(&mut app, &[Code::Enter, Code::Home]);
+            let count = app.picker.as_ref().unwrap().rows().len();
+            for n in 0..count {
+                let row = app.picker.as_ref().unwrap().rows()[n];
+                for (cols, height) in [(35, 11), (48, 13), (80, 24), (140, 45)] {
+                    let frame = view::render(&app, cols, height);
+                    assert!(frame.lines.len() <= height && frame.cursor.is_none());
+                    let mut label = String::new();
+                    for line in &frame.lines {
+                        assert!(line.text.width() <= cols);
+                        assert!(
+                            line.runs
+                                .iter()
+                                .all(|(end, _)| line.text.is_char_boundary(*end))
+                        );
+                        if line
+                            .runs
+                            .iter()
+                            .any(|(_, tone)| *tone == view::Tone::ActiveValue)
+                        {
+                            label.push_str(&line.text);
+                        }
+                    }
+                    for word in row.label.split_whitespace() {
+                        assert!(
+                            label.contains(word),
+                            "{word} missing at {cols} × {height} in {label}"
+                        );
+                    }
+                }
+                press(&mut app, &[Code::Down]);
+            }
+            press(&mut app, &[Code::Esc]);
+            let Screen::Form(saved) = app.stack.pop().unwrap() else {
+                panic!()
+            };
+            form = saved;
+        }
+    }
+}
+
+#[test]
+fn record_menu_reuses_shortcuts_and_never_confirms_deletion_with_enter() {
+    let mut dispatch = |a: &[String]| {
+        assert!(!a.iter().any(|arg| arg == "remove"));
+        mock(a)
+    };
+    let mut app = App::start(&mut dispatch).unwrap();
+    for key in ['a', 'p'] {
+        press(&mut app, &[Code::Char(key), Code::Enter, Code::Enter]);
+        assert!(screen(&app).contains("Quitar del perfil"));
+        assert_eq!(screen(&app).contains("Historial"), key == 'a');
+        press(&mut app, &[Code::End, Code::Enter]);
+        assert!(
+            matches!(app.current(), Screen::Page(Page {intent: Intent::Confirm(cmd), ..}) if cmd[1] == "remove")
+        );
+        press(&mut app, &[Code::Enter, Code::Enter]);
+        assert!(app.notice.contains("S para confirmar"));
+        press(&mut app, &[Code::Esc, Code::Esc, Code::Esc]);
+    }
+}
+
+#[test]
+fn access_actions_and_review_end_keep_manual_authorization_separate() {
+    let mut dispatch = |a: &[String]| {
+        assert!(!a.iter().any(|arg| arg == "--submit"));
+        remote_mock("production", a)
+    };
+    let mut app = App::start(&mut dispatch).unwrap();
+    app.viewport = (35, 11);
+    app.access().unwrap();
+    press(&mut app, &[Code::Enter, Code::Enter]);
+    assert!(matches!(app.current(), Screen::Form(f) if f.goal == Goal::Access));
+    app.home();
+    basic(&mut app);
+    press(&mut app, &[Code::Enter]);
+    assert!(!screen(&app).contains(APPROVAL));
+    press(&mut app, &[Code::End]);
+    assert!(app.picker.is_none() && !app.approving());
+    assert!(
+        matches!(app.current(), Screen::Page(p) if p.offset > 0 && p.offset == view::max_scroll(p, app.viewport))
+    );
+    press(&mut app, &[Code::Enter, Code::Enter]);
+    assert!(app.approving());
+    assert!(app.key(Code::Enter, 1).is_err());
+}
+
+#[test]
+fn table_search_navigates_clears_and_recovers_empty_lists() {
+    let mut callback = mock;
+    let mut app = App::start(&mut callback).unwrap();
+    let contacts = json!({"rows":[{"alias":"Árbol"}, {"alias":"Árbol Sur"}, {"alias":"Centro"}]});
+    app.stack
+        .push(Screen::Table(Table::new(Kind::Contacts, contacts)));
+    press(&mut app, &[Code::Char('/')]);
+    app.paste("arbol").unwrap();
+    press(&mut app, &[Code::Down, Code::Enter]);
+    assert!(
+        matches!(app.current(), Screen::Table(t) if !t.searching && t.selected == 1 && t.visible.len() == 2)
+    );
+    press(
+        &mut app,
+        &[Code::Esc, Code::Char('/'), Code::Char('z'), Code::Delete],
+    );
+    assert!(matches!(app.current(), Screen::Table(t) if t.searching && t.visible.len() == 3));
+    press(&mut app, &[Code::Char('z'), Code::Enter, Code::Enter]);
+    assert!(
+        matches!(app.current(), Screen::Table(t) if !t.searching && t.query.is_empty() && t.visible.len() == 3)
+    );
+    app.stack.push(Screen::Table(Table::new(
+        Kind::Contacts,
+        json!({"rows":[]}),
+    )));
+    press(&mut app, &[Code::Enter]);
+    assert!(matches!(app.current(), Screen::Form(f) if f.goal == Goal::Contact));
 }

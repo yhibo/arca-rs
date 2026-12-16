@@ -2,31 +2,31 @@
 
 > Independent async Rust SDK for Argentina's ARCA web services (formerly AFIP). The Cargo package is arca-rs and the Rust import is arca_rs.
 
-Version 0.2.0 supports Rust 1.90+ and is licensed under MIT OR Apache-2.0. Install the SDK with `cargo add arca-rs`. Examples use Tokio. Install the separate [arca-rs-cli](https://crates.io/crates/arca-rs-cli) package with `cargo install arca-rs-cli --locked`. It provides the `arca` command and the interactive `arca ui` terminal interface.
+Version 0.2.1 supports Rust 1.90+ and is licensed under MIT OR Apache-2.0. Install the SDK with `cargo add arca-rs`. Examples use Tokio. Install the separate [arca-rs-cli](https://crates.io/crates/arca-rs-cli) package with `cargo install arca-rs-cli --locked`. It provides the `arca` command and the interactive `arca ui` terminal interface.
 
 ## Guía y API
 
 - [Guía en español](__BASE_URL__/) con buscador de servicios, ejemplos de Rust y cobertura de homologación.
 - [English guide](__BASE_URL__/en/) with a searchable service index and a runnable WSFEv1 sandbox example.
-- [Package on crates.io](https://crates.io/crates/arca-rs/0.2.0)
-- [Versioned Rust API](https://docs.rs/arca-rs/0.2.0/arca_rs/)
-- [Source code and usage](https://github.com/yhibo/arca-rs/tree/v0.2.0)
+- [Package on crates.io](https://crates.io/crates/arca-rs/0.2.1)
+- [Versioned Rust API](https://docs.rs/arca-rs/0.2.1/arca_rs/)
+- [Source code and usage](https://github.com/yhibo/arca-rs/tree/v0.2.1)
 
 ## Choose a service
 
-- [WSAA](https://docs.rs/arca-rs/0.2.0/arca_rs/auth/) and [WSFEv1](https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsfev1/) are always included.
-- [FEDummy](https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsfev1/struct.FeDummy.html) checks WSFEv1 status without credentials. For authenticated WSFEv1 requests, the service identifier in WSASS is `wsfe`.
-- [Factura C](https://docs.rs/arca-rs/0.2.0/arca_rs/invoice/) covers a domestic sale of goods in pesos to a final consumer. Reconcile uncertain authorizations before retrying.
-- [Service directory](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/services.md) maps features to services. The default features are invoicing and registry. Agriculture, customs, tax and SETI are available through agriculture, customs, tax and seti.
-- [Official contract sources and service IDs](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/sources.md)
-- [Certificates and environments](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/security.md)
+- [WSAA](https://docs.rs/arca-rs/0.2.1/arca_rs/auth/) and [WSFEv1](https://docs.rs/arca-rs/0.2.1/arca_rs/services/wsfev1/) are always included.
+- [FEDummy](https://docs.rs/arca-rs/0.2.1/arca_rs/services/wsfev1/struct.FeDummy.html) checks WSFEv1 status without credentials. For authenticated WSFEv1 requests, the service identifier in WSASS is `wsfe`.
+- [Factura C](https://docs.rs/arca-rs/0.2.1/arca_rs/invoice/) covers a domestic sale of goods in pesos to a final consumer. Reconcile uncertain authorizations before retrying.
+- [Service directory](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/services.md) maps features to services. The default features are invoicing and registry. Agriculture, customs, tax and SETI are available through agriculture, customs, tax and seti.
+- [Official contract sources and service IDs](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/sources.md)
+- [Certificates and environments](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/security.md)
 
 ## Evidence and limits
 
 The default SDK environment is homologación. SDK production access requires the production feature and explicit environment selection. Of 805 operations with local tests across 65 services, 233 passed checks in homologación. Status checks do not establish business authorization. The SDK treats the WSRGIVA batch lookup as a potential digital notification. Ten customs detail methods can consume pending notifications. The SCA accepted invoice query can change invoice status. All 234 potential writes were simulated locally. No production calls were tested.
 
-- [Per-operation evidence](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/coverage.md)
-- [Test methodology and gaps](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/verification.md)
+- [Per-operation evidence](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/coverage.md)
+- [Test methodology and gaps](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/verification.md)
 
 ## Operation lookup
 
@@ -38,28 +38,30 @@ The default SDK environment is homologación. SDK production access requires the
 
 ## CLI and TUI
 
-- The SDK and CLI use rustls and RustCrypto for TLS and WSAA signatures. Default builds need Rust and the system linker, without OpenSSL or a C compiler. Optional Cargo features `openssl` and `aws-lc-rs` add native dependencies. If both are enabled, `openssl` takes precedence. Upgrading from 0.1.0 requires reviewing [bundled trust roots](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/dependencies.md) and converting any traditional encrypted RSA PEM keys to encrypted PKCS#8 with PBES2.
-- [CLI en español](__BASE_URL__/#cli) and [English CLI guide](__BASE_URL__/en/#cli) cover production setup, optional homologación practice and draft review. Run `arca guide` for setup or `arca ui` for the interactive flow. The web guide never runs commands or submits invoices.
+- The SDK and CLI use rustls and RustCrypto for TLS and WSAA signatures. Default builds need Rust and the system linker, without OpenSSL or a C compiler. Optional Cargo features `openssl` and `aws-lc-rs` add native dependencies. If both are enabled, `openssl` takes precedence. Upgrading from 0.1.0 requires reviewing [bundled trust roots](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/dependencies.md) and converting any traditional encrypted RSA PEM keys to encrypted PKCS#8 with PBES2.
+- [CLI en español](__BASE_URL__/cli/) and [English CLI guide](__BASE_URL__/en/cli/) cover production setup, optional homologación practice and draft review. Run `arca guide` for setup or `arca ui` for the interactive flow. The web guide never runs commands or submits invoices.
+- [Comprobantes](__BASE_URL__/cli/#vouchers) and [voucher templates](__BASE_URL__/en/cli/#vouchers) cover local invoices, receipts, notes, exports and MiPyME. Run `arca invoice types` for the 24 supported codes. Replace sample data before issuing a voucher. Check the service and issuer permissions.
+- [Automatización](__BASE_URL__/cli/#automation) and [headless examples](__BASE_URL__/en/cli/#automation) show how to use `--issue sandbox --pdf venta.pdf` with the local demo profile. In the TUI, press `G` after review to save the simulation and PDF together. Both videos use local simulations without fiscal validity.
 - `arca invoice sample --output sample.pdf` prints a clearly marked example using ARCA’s public QR data without a profile or network. Choose `--paper 58` or `--paper 80` for thermal paper. Drafts have no authorization or verification QR. The interactive CLI supports `Ctrl+K` from the home screen.
 - The CLI includes production support by default. During review, press `P` to save a draft PDF. Create a new profile explicitly with `--env production` or use `promote` from homologación with a new profile name and a production point of sale. Only issuer and invoice class carry over. Production requires a separate login.
-- `arca health --all` checks public status in homologación. With an explicit profile, `arca --profile Negocio health --all` checks its environment. Use `arca --profile Negocio readiness` to diagnose your setup. `arca --profile Negocio invoice create factura.json` validates a draft only. Production issuance requires explicit confirmation and approval. Reconcile an uncertain result before sending another request. Use `arca init --demo` for local simulation.
+- `arca health --all` checks public status in homologación. With an explicit profile, `arca --profile Negocio health --all` checks its environment. Use `arca --profile Negocio readiness` to diagnose your setup. `arca --profile Negocio invoice create factura.json` validates a draft only. The review workflow requires confirmation and approval. In an authorized application, `--issue production` with an explicit production profile requests real fiscal authorization. Reconcile an uncertain result before sending another request. Use `arca init --demo` for local simulation.
 - For `points list` and `activities list`, WSFE code 602 means no results for the selected issuer and environment. The CLI reports `no_results`. Homologación and production can differ. See [WSFEv1 error codes](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf#page=21).
 
 ## Local workflows
 
 - `arca profiles print show` displays local issuer settings. `arca contacts history ALIAS` matches an identified recipient within the profile. New vouchers keep a snapshot of their commercial details.
 - Use `arca invoice create factura.json --save-draft venta.json` or `--preview-pdf vista.pdf` to save a private review copy without submission or a number reservation. For recent summaries, `--offline` requires a complete local result under 24 hours old, and `--refresh` reads from ARCA. Reconciliation always uses the service.
-- Run `arca invoice batch lote.json` to preview a batch without submitting. Approved rows survive a later rejection. Use `arca invoice reconcile ID` after an uncertain decision. See the [voucher guide](https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/invoices.md) for foreign currency, exports and credit notes.
-- `arca monotributo categories` displays an offline table. Only an explicit `arca monotributo current` requests the issuer’s registered category through Constancia v2. The [simulator](https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/monotributo.md) checks the reviewed period before estimating a category.
+- Run `arca invoice batch lote.json` to preview a batch without submitting. Approved rows survive a later rejection. Use `arca invoice reconcile ID` after an uncertain decision. See the [voucher guide](https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/docs/invoices.md) for foreign currency, exports and credit notes.
+- `arca monotributo categories` displays an offline table. Only an explicit `arca monotributo current` requests the issuer’s registered category through Constancia v2. The [simulator](https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/docs/monotributo.md) checks the reviewed period before estimating a category.
 
 ## Guides
 
-- [Alta y permisos](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/enrollment.es.md) and [enrollment and delegation](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/enrollment.md) explain local certificate checks, issuer setup and the access required for each environment.
-- [Regímenes especiales](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/regimes.es.md) and [special regimes](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/regimes.md) cover historical reprints and voucher codes.
-- [Agro](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/agriculture.es.md) and [agriculture](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/agriculture.md)
-- [Aduana](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/customs.es.md) and [customs](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/customs.md)
-- [Impuestos y SETI](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/tax.es.md) and [tax and SETI](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/tax.md)
-- [Guía de integración](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/workspace.es.md) and [integration guide](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/workspace.md).
+- [Alta y permisos](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/enrollment.es.md) and [enrollment and delegation](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/enrollment.md) explain local certificate checks, issuer setup and the access required for each environment.
+- [Regímenes especiales](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/regimes.es.md) and [special regimes](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/regimes.md) cover historical reprints and voucher codes.
+- [Agro](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/agriculture.es.md) and [agriculture](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/agriculture.md)
+- [Aduana](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/customs.es.md) and [customs](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/customs.md)
+- [Impuestos y SETI](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/tax.es.md) and [tax and SETI](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/tax.md)
+- [Guía de integración](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/workspace.es.md) and [integration guide](https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/workspace.md).
 
 ## Optional libraries on crates.io
 

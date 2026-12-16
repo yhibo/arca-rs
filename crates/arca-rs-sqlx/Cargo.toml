@@ -15,7 +15,7 @@ description = "PostgreSQL WSAA ticket adapter for applications using SQLx"
 
 [dependencies]
 arca-rs-postgres = { version = "0.2.0", path = "../arca-rs-postgres", default-features = false }
-arca-rs = { version = "0.2.0", path = "../..", default-features = false }
+arca-rs = { version = "0.2.1", path = "../..", default-features = false }
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "runtime-tokio", "uuid"] }
 tokio = { version = "1", features = ["time"] }
 

@@ -194,7 +194,10 @@ def update_site(changes, version):
     if "-" in version:
         return
     old = re.search(r'"version": "([0-9.]+)"', read("site/index.html"))[1]
-    for path in ("site/index.html", "site/en/index.html", "site/llms.txt", "site/assets/guide.js"):
+    for path in (
+        "site/index.html", "site/en/index.html", "site/cli/index.html", "site/en/cli/index.html",
+        "site/llms.txt", "site/assets/guide.js",
+    ):
         text = read(path)
         for prefix in ('"version": "', '/arca-rs/', '/blob/v', '/tree/v', '/tag/v',
                        '>v', 'arca-rs = <span class="str">"', 'arca-rs = { version = "'):

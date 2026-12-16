@@ -1,6 +1,6 @@
 # Invoicing with `arca`
 
-[Español](invoices.es.md) · [Sample PDF](#print-a-sample-with-a-qr-code) · [Monotributo](monotributo.md) · [ARCA service manuals](https://www.arca.gob.ar/ws/documentacion/ws-factura-electronica.asp)
+[Español](invoices.es.md) · [Direct issuance and automation](direct.md) · [Sample PDF](#print-a-sample-with-a-qr-code) · [Monotributo](monotributo.md) · [ARCA service manuals](https://www.arca.gob.ar/ws/documentacion/ws-factura-electronica.asp)
 
 ## Set up production
 
@@ -25,6 +25,12 @@ arca --profile Business invoice create invoice.json --submit --confirm ID --appr
 ```
 
 The confirmation binds the profile and request content for local review. Preview again after any change. ARCA decides authorization. Optionally append `--pdf invoice.pdf` to save a PDF at a new path. If printing fails after approval, run `invoice pdf` separately. Never resubmit to recover a PDF.
+
+For an application that already reviewed and authorized the sale, the single command
+`arca --json --profile Business invoice create sale.json --issue production --pdf sale.pdf`
+can issue a **real** invoice. It requires an explicit profile and environment. Read the
+[direct workflow](direct.md) before enabling this path. It includes batch submission,
+passphrase handling, exit codes and PDF recovery.
 
 ## Homologation tutorial
 
@@ -111,7 +117,8 @@ arca invoice create pedido.json --preview-pdf vista.pdf --paper 80
 - `profiles print set FILE` replaces the profile settings. Use `profiles print set -` for standard input. The JSON limit is 8 KiB. Use `issuer_name` for the printed issuer name, `paper` for the paper size (`"a4"` by default, `"58"` or `"80"`) and `details` for the print fields shown below, except `customer_address`. Set the customer's address on the contact or transaction.
 - `profiles print show` displays the current settings. `profiles print clear --confirm` removes defaults for future drafts. In the console, press `G` then `P` to edit the active profile. Use `--customer-address`, `--payment-terms` and `--note` with `invoice new` or its shortcuts to customize one sale.
 - Choose **one output** at the end of `invoice new`, a shortcut or `invoice create`. `--save-draft FILE` saves only the JSON request to reopen with `invoice create`. Check the issuer and profile before reopening it. `--preview-pdf FILE` creates a draft without a CAE or QR. Append `--paper a4`, `--paper 58` or `--paper 80` after the PDF path to change the size. Both outputs work offline, including in a production profile. For `invoice new` outside sandbox, supply the series number with `--number` before choosing the output. They reject confirmation options and leave numbering and journal entries unchanged. In the console review screen, save with `J` or `P`.
-- On a saved invoice or receipt matching the profile class, `R` starts a new sale with up to 100 lines. Check the new date, number and current terms. For another copy of the original, use `P` on its detail screen or `invoice pdf ID --output copia.pdf`. Reprints use the saved transaction details even if the contact or issuer settings change. You can select a different paper size.
+- In A and B profiles, choose the class for each invoice or receipt. Notes and repeats retain the original class.
+- On a supported invoice or receipt, `R` starts a new sale with up to 100 lines. For MiPyME, re-enter the CBU and confirm the declarations. Check the new date, number and current terms. For another copy of the original, use `P` on its detail screen or `invoice pdf ID --output copia.pdf`. Reprints use the saved transaction details even if the contact or issuer settings change. You can select a different paper size.
 
 ### Reading the PDF
 
@@ -123,7 +130,24 @@ Check the issuer and recipient, voucher class and number, date and terms before 
 
 ## JSON request
 
-Unknown fields are rejected. Use JSON integers for codes, quantities, document numbers and sequence numbers. Dates are `YYYYMMDD` strings. Monetary values are exact decimal strings with a decimal point and up to two fractional digits. Keep private data out of shell history. The CLI also accepts standard input through `arca invoice create -`. For submission with an encrypted key, use a JSON file because the passphrase requires standard input.
+Unknown fields are rejected. Use JSON integers for codes, quantities, document numbers and sequence numbers. Dates are `YYYYMMDD` strings. Monetary values are exact decimal strings with a decimal point and up to two fractional digits. Keep private data out of shell history. The CLI also accepts standard input through `arca invoice create -`. For encrypted keys, use a JSON file and supply the passphrase on stdin, or send [both through a pipe](direct.md#encrypted-key-and-json-in-one-pipe) with `- --passphrase-line` when submitting.
+
+Discover the 24 supported codes without credentials. Each command below writes fictitious JSON to stdout. Replace the fields and confirm the issuer's eligibility before a remote submission.
+
+```sh
+arca --json invoice types
+arca invoice example 1       # Invoice A
+arca invoice example 7       # Debit note B
+arca invoice example 13      # Credit note C
+arca invoice example 15      # Receipt C
+arca invoice example 19      # Export invoice E
+arca invoice example 21      # Export credit note E
+arca invoice example 201     # MiPyME credit invoice A
+arca invoice example 208     # MiPyME credit note B
+arca invoice example batch   # Two consecutive C invoices
+```
+
+A class B invoice uses this shape.
 
 ```json
 {
@@ -154,7 +178,7 @@ Unknown fields are rejected. Use JSON integers for codes, quantities, document n
 
 The B example yields a net of 200.00, VAT of 42.00 and a total of 242.00 pesos. The issuer comes from the profile. The file supplies the printed name. The point must match the profile and fall between 1 and 99,998. Voucher numbers range from 1 to 99,999,999 per series.
 
-Use `print` for local print details. The object and each field are optional. Omit the object to inherit profile `details` when `issuer_name` matches the configured name exactly. Supplying `print` replaces the entire set. Use `"print": {}` to omit all defaults. When reopening a file that omits `print`, review any inherited values. Editing print details requires a fresh production confirmation and does not by itself qualify as a fiscal correction.
+Use `print` for local print details. The object and each field are optional. Omit the object to inherit profile `details` when `issuer_name` matches the configured name exactly. Supplying `print` replaces the entire set. Use `"print": {}` to omit all defaults. When reopening a file that omits `print`, review any inherited values. In the reviewed workflow, editing print details requires a fresh production confirmation and does not by itself qualify as a fiscal correction.
 
 | `print` field | UTF-8 byte limit or format |
 | --- | --- |
@@ -324,7 +348,7 @@ A reading expires **24 hours after the original query**. Cache hits leave the ti
 
 - `invoice last TYPE` reads the last authorized number. **It does not reserve the next one.** An exhausted series returns `null` for `next`. Coordinate with any other systems that issue on that series.
 - `invoice get ID` and `invoice list` read the profile journal. Use `invoice lookup ID --refresh` for a [fresh summary](#online-and-offline-queries). Use `invoice reconcile ID` to resolve uncertain submissions.
-- `invoice batch FILE` validates an array of 1 to 100 JSON requests with consecutive numbers by type. In sandbox save it with `--confirm`. In production review every row and use `invoice batch FILE --submit --confirm ID --approve TOKEN` with the batch ID and confirmation. Omit `--approve TOKEN` for homologation. WSFEX request IDs must be consecutive across E types. Submission runs sequentially with a journal record for each voucher. An interruption leaves earlier approvals intact. Check each result and reconcile pending items before continuing.
+- `invoice batch FILE` validates an array of 1 to 100 JSON requests with consecutive numbers by type. In sandbox save it with `--confirm`. For reviewed production submission, check every row and use `invoice batch FILE --submit --confirm ID --approve TOKEN` with the batch ID and confirmation. Omit `--approve TOKEN` for homologation. WSFEX request IDs must be consecutive across E types. Submission runs sequentially with a journal record for each voucher. An interruption leaves earlier approvals intact. Check each result and reconcile pending items before continuing. For [authorized automation](direct.md#batches-and-recovery), use an explicit `--profile` and `--issue ENV` instead of the review arguments.
 
 Before submission the CLI verifies the next number and the previous voucher date when available. A failed read blocks submission. A pending attempt is recorded before requesting authorization. Each attempt submits at most once.
 

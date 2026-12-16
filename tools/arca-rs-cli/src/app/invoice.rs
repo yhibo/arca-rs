@@ -1,6 +1,8 @@
 //! One journal entry per environment, issuer, point, type and number.
 //! Persist a pending entry before dispatch. Nothing retries a write.
 mod batch;
+mod catalog;
+mod input;
 mod journal;
 mod queries;
 #[cfg(test)]
@@ -14,13 +16,19 @@ use crate::{
     app::printing::Size,
     billing::{self, Request},
 };
+pub use catalog::{example, types};
+use input::Input;
+#[cfg(test)]
+use input::input_source;
 use journal::Intent;
 pub use journal::Record;
 use std::{collections::BTreeMap, path::Path};
-use time::{Duration, macros::format_description};
+use zeroize::Zeroizing;
 
 pub const EXAMPLE_ISSUER: i64 = 30_000_000_007;
 const EXAMPLE_BUYER: i64 = 20_000_000_001;
+const EXAMPLE_DNI: i64 = 12_345_678;
+const EXAMPLE_CBU: &str = "0000001700000000000017";
 const BAD: &str = "Revisá el JSON de entrada. Generá un ejemplo con arca invoice example C.";
 const MISSING: &str = "No hay un comprobante local con ese ID. Usá invoice list o invoice lookup ID para consultar ARCA.";
 const RESERVED: &str = "El número ya está reservado. Consultá el original con invoice get o invoice reconcile. No se reenvió.";
@@ -68,86 +76,6 @@ pub(super) fn entry<'a>(p: &'a Profile, id: &str) -> Result<(&'a str, &'a Entry)
         })
         .map(|(k, v)| (k.as_str(), v))
         .ok_or_else(|| MISSING.to_string())
-}
-pub fn example(kind: &str) -> Result<Value> {
-    match kind {
-        "E-goods" | "E-other" => {
-            let mut sample = example("E")?;
-            let goods = kind == "E-goods";
-            let code = if goods { 1 } else { 4 };
-            sample["concept"] = code.into();
-            let info = &mut sample["export"];
-            info["export_type"] = code.into();
-            if goods {
-                info["incoterms"] = "FOB".into();
-                info["incoterms_description"] = "Puerto de prueba".into();
-                info["permits"] = json!([]);
-                info.as_object_mut().ok_or(BAD)?.remove("payment_date");
-            }
-            return Ok(sample);
-        }
-        "B-foreign" => {
-            let mut sample = example("B")?;
-            sample["foreign"] =
-                json!({"currency":"DOL","rate":"1000.123456","same_currency":true,"closures":[]});
-            return Ok(sample);
-        }
-        _ => {}
-    }
-    let (typ, doc, num, vat, rate) = match kind {
-        "C" | "c" => (11, 96, 12_345_678, 5, "class_c"),
-        "B" | "b" => (6, 96, 12_345_678, 5, "21"),
-        "A" | "a" => (1, 80, EXAMPLE_BUYER, 1, "21"),
-        "FCE" | "fce" | "201" => (201, 80, EXAMPLE_BUYER, 1, "21"),
-        "206" => (206, 80, EXAMPLE_BUYER, 4, "21"),
-        "211" => (211, 80, EXAMPLE_BUYER, 1, "class_c"),
-        "E" | "e" | "19" => (19, 0, 0, 0, "export"),
-        _ => {
-            let (code, source) = match kind {
-                "20" => (20, "19"),
-                "21" => (21, "19"),
-                "202" => (202, "201"),
-                "203" => (203, "201"),
-                "207" => (207, "206"),
-                "208" => (208, "206"),
-                "212" => (212, "211"),
-                "213" => (213, "211"),
-                _ => return Err("Elegí A, B, C, E, FCE o el código de una nota E o MiPyME.".into()),
-            };
-            let mut note = example(source)?;
-            note["voucher_type"] = json!(code);
-            let source_type = source.parse::<u16>().map_err(|_| BAD)?;
-            let issue_date = note["issue_date"].clone();
-            note["originals"] = json!([{
-                "voucher_type":source_type, "point_of_sale":1,
-                "number":1, "issue_date":issue_date,
-            }]);
-            if billing::export_kind(code) {
-                note["export"]["id"] = 2.into();
-                note["export"]
-                    .as_object_mut()
-                    .ok_or(BAD)?
-                    .remove("payment_date");
-            } else {
-                note.as_object_mut().ok_or(BAD)?.remove("credit");
-                note["credit_note"] = json!({"annulment":false});
-            }
-            return Ok(note);
-        }
-    };
-    let date = home::today();
-    let due = (home::now() + Duration::days(30))
-        .format(format_description!("[year][month][day]"))
-        .map_err(|_| BAD)?;
-    let mut data = json!({"voucher_type":typ,"point_of_sale":1,"number":1,"issue_date":date,"issuer_name":"Taller Demo","customer_name":"Cliente de prueba","document_type":doc,"document_number":num,"vat_status":vat,"lines":[{"description":"Muestra","quantity":1,"unit_price":"100.00","vat":rate}]});
-    if matches!(typ, 201 | 206 | 211) {
-        data["credit"] = json!({"due":due,"cbu":"0000001700000000000017","channel":"ADC","owner_verified":true,"no_delivery_notes":true});
-    }
-    if typ == 19 {
-        data["concept"] = 2.into();
-        data["export"] = json!({"id":1,"destination":212,"language":1,"customer_id":"FICTICIO","address":"Simulada","payment":"Transferencia","payment_date":due,"currency":"DOL","rate":"1000.00","unit":7});
-    }
-    Ok(data)
 }
 pub fn summary(id: &str, e: &Entry) -> Value {
     json!({"id":id,"number":e.invoice.number,"voucher_type":e.invoice.voucher_type,"point_of_sale":e.invoice.point_of_sale,"issue_date":e.invoice.issue_date,"customer_name":e.invoice.customer_name,"currency":e.currency,"total":e.total,"state":e.state})
@@ -254,45 +182,113 @@ fn save_preview(p: &Profile, e: Entry, flags: &[&str]) -> Result<Value> {
     )
 }
 
-fn submit(home: &mut Home, e: Entry, flags: &[&str]) -> Result<Value> {
+fn submit(
+    home: &mut Home,
+    e: Entry,
+    flags: &[&str],
+    password: Option<Zeroizing<Vec<u8>>>,
+) -> Result<Value> {
+    let p = home.profile()?;
     if matches!(flags.first(), Some(&"--save-draft" | &"--preview-pdf")) {
-        return save_preview(home.profile()?, e, flags);
+        return save_preview(p, e, flags);
     }
-    let [action @ .., "--pdf", path] = flags else {
-        return issue(home, e, flags, &mut None);
+    let (action, output) = match flags {
+        [action @ .., "--pdf", path, "--paper", paper] => (action, Some((*path, Some(*paper)))),
+        [action @ .., "--pdf", path] => (action, Some((*path, None))),
+        _ => (flags, None),
     };
-    if action.is_empty() || path.is_empty() || path.starts_with('-') {
-        return Err("Usá --pdf ARCHIVO.pdf al final de la confirmación.".into());
+    let print = if let Some((path, paper)) = output {
+        if action.is_empty() || path.trim().is_empty() || path.starts_with('-') {
+            return Err(
+                "Usá --pdf ARCHIVO.pdf [--paper a4|58|80] al final de la confirmación.".into(),
+            );
+        }
+        let size = Size::select(p, paper)?;
+        match Path::new(path).symlink_metadata() {
+            Ok(_) => {
+                return Err(
+                    "El destino del PDF ya existe. Elegí una ruta nueva. No se envió.".into(),
+                );
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => return Err(home::IO.into()),
+        }
+        Some((path, size))
+    } else {
+        None
+    };
+    let id = identifier(p, &e.invoice);
+    let direct = Intent::direct(home, action)?;
+    let mut connection = Connection {
+        session: None,
+        password,
+    };
+    let mut result = issue(home, e, action, direct, &mut connection)?;
+    let p = home.profile()?;
+    if direct.is_some() {
+        mark_direct(&mut result, p);
     }
-    if Path::new(path).try_exists().map_err(|_| home::IO)? {
-        return Err("El destino del PDF ya existe. Elegí una ruta nueva. No se envió.".into());
+    if let Some((path, size)) = print {
+        save_pdf(p, &mut result, &id, path, size);
     }
-    let id = identifier(home.profile()?, &e.invoice);
-    let mut result = issue(home, e, action, &mut None)?;
+    Ok(result)
+}
+
+fn mark_direct(result: &mut Value, p: &Profile) {
+    result["mode"] = "direct".into();
+    result["profile"] = p.alias.clone().into();
+    result["environment"] = p.environment.clone().into();
+    result["issuer"] = p.issuer.into();
+}
+
+fn save_pdf(p: &Profile, result: &mut Value, id: &str, path: &str, size: Size) {
     if matches!(
         result["state"].as_str(),
         Some("approved" | "observed" | "simulated")
     ) {
-        // The journal is already durable. Never turn a print failure into a
-        // failed submission or retry the fiscal request to recover the PDF.
-        let saved = pdf(home.profile()?, &id, &["--output", path]).is_ok();
+        // The journal is already durable. A print failure must not turn
+        // an authorization into a failed submission.
+        let saved = render_pdf(p, id, path, size).is_ok();
         result["pdf_saved"] = saved.into();
+        result["paper"] = json!(size);
         if !saved {
-            result["message"]=format!("El comprobante se guardó. Falló el PDF. Usá arca invoice pdf {id} --output otro.pdf sin reenviar.").into();
+            result["message"]=format!("El comprobante {id} se guardó. Falló el PDF. En este perfil usá arca invoice pdf {id} --output otro.pdf sin reenviar.").into();
+            result["pdf_recovery"] = json!([
+                "arca",
+                "--profile",
+                p.alias,
+                "invoice",
+                "pdf",
+                id,
+                "--output",
+                "otro.pdf",
+                "--paper",
+                size
+            ]);
         }
     }
-    Ok(result)
+}
+
+struct Connection {
+    session: Option<Session>,
+    password: Option<Zeroizing<Vec<u8>>>,
 }
 
 struct Session {
     client: arca_rs::Client,
     runtime: tokio::runtime::Runtime,
 }
-fn check_sample(p: &Profile, req: &Request) -> Result<()> {
+fn check_sample(p: &Profile, req: &Request, direct: bool) -> Result<()> {
     if p.environment == "production"
         && (req.issuer_name == "Taller Demo"
             || req.customer_name == "Cliente de prueba"
             || p.issuer == EXAMPLE_ISSUER
+            || (direct
+                && (matches!(req.document_number, EXAMPLE_BUYER | EXAMPLE_DNI)
+                    || req
+                        .credit
+                        .as_ref()
+                        .is_some_and(|info| info.cbu == EXAMPLE_CBU)))
             || req
                 .export
                 .as_ref()
@@ -308,9 +304,10 @@ fn check_sample(p: &Profile, req: &Request) -> Result<()> {
 
 fn issue(
     home: &mut Home,
-    mut e: Entry,
+    e: Entry,
     flags: &[&str],
-    session: &mut Option<Session>,
+    direct: Option<Intent>,
+    connection: &mut Connection,
 ) -> Result<Value> {
     let p = home.profile()?;
     let id = identifier(p, &e.invoice);
@@ -329,7 +326,22 @@ fn issue(
         }.into();
         return Ok(value);
     }
-    let intent = Intent::reviewed(p, &id, &e.invoice, flags)?;
+    let intent = match direct {
+        Some(intent) => intent,
+        None => Intent::reviewed(p, &id, &e.invoice, flags)?,
+    };
+    issue_ready(home, e, intent, direct.is_some(), connection)
+}
+
+fn issue_ready(
+    home: &mut Home,
+    mut e: Entry,
+    intent: Intent,
+    direct: bool,
+    connection: &mut Connection,
+) -> Result<Value> {
+    let p = home.profile()?;
+    let id = identifier(p, &e.invoice);
     if let Some(existing) = journal::previous(p, &id, &e.invoice, intent)? {
         return Ok(existing);
     }
@@ -342,24 +354,34 @@ fn issue(
         home.commit("invoice.create", "simulated")?;
         return Ok(result);
     }
-    check_sample(p, &e.invoice)?;
+    check_sample(p, &e.invoice, direct)?;
     journal::clear(&home.state.profiles, p, e.invoice.voucher_type)?;
-    if session.is_none() {
-        *session = Some(Session {
-            client: network::client(home)?,
+    if connection.session.is_none() {
+        connection.session = Some(Session {
+            client: network::invoice_client(home, connection.password.take())?,
             runtime: network::runtime()?,
         });
     }
     let Session {
         client,
         runtime: rt,
-    } = session.as_ref().ok_or(BAD)?;
+    } = connection.session.as_ref().ok_or(BAD)?;
     let prepared = rt.block_on(billing::prepare(
         client,
         p.issuer,
         &e.invoice,
         &home::today(),
     ))?;
+    dispatch_prepared(home, e, intent, || rt.block_on(prepared.submit()))
+}
+
+fn dispatch_prepared(
+    home: &mut Home,
+    e: Entry,
+    intent: Intent,
+    submit: impl FnOnce() -> billing::Outcome,
+) -> Result<Value> {
+    let id = identifier(home.profile()?, &e.invoice);
     journal::reserve(home.profile_mut()?, e, intent)?;
     let action = if intent == Intent::Correct {
         "invoice.correct_rejected"
@@ -367,8 +389,30 @@ fn issue(
         "invoice.reserve"
     };
     home.commit(action, "pending")?;
-    let outcome = rt.block_on(prepared.submit());
-    let mut r = record(home, &id, outcome, "invoice.submit")?;
+    let outcome = submit();
+    // If recording the response fails the durable reservation still exists.
+    // Report uncertainty even when the connection already returned a CAE.
+    let mut r = record(home, &id, outcome, "invoice.submit")
+        .unwrap_or_else(|_| json!({"id":id, "state":"pending", "journal_saved":false}));
+    if matches!(r["state"].as_str(), Some("pending" | "conflict")) {
+        let reason = if r["journal_saved"] == false {
+            "No se pudo guardar la respuesta"
+        } else {
+            "Resultado incierto"
+        };
+        r["message"] = format!(
+            "{reason} para {id}. En este perfil usá arca invoice reconcile {id}. No reenvíes."
+        )
+        .into();
+        r["recovery"] = json!([
+            "arca",
+            "--profile",
+            home.profile()?.alias,
+            "invoice",
+            "reconcile",
+            id
+        ]);
+    }
     r["submitted"] = true.into();
     Ok(r)
 }
@@ -558,78 +602,17 @@ fn simple(p: &Profile, args: &[&str]) -> Result<Request> {
     }
     serde_json::from_value(v).map_err(|_| BAD.into())
 }
-fn input_source(p: &Profile, path: &str, flags: &[&str]) -> Result<()> {
-    if path == "-"
-        && flags.contains(&"--submit")
-        && !p.sandbox()
-        && p.login.as_ref().is_some_and(|files| files.encrypted)
-    {
-        return Err("Con clave cifrada usá invoice create ARCHIVO. Reservá la entrada estándar para la contraseña.".into());
-    }
-    Ok(())
-}
-
 fn next_number(last: u32) -> Option<u32> {
     last.checked_add(1).filter(|&n| n <= MAX_NUMBER)
 }
 
-fn parse_file(path: &str) -> Result<Request> {
-    let bytes = if path == "-" {
-        crate::bounded(std::io::stdin().lock(), crate::MAX_FILE)
-            .map_err(|_| BAD)?
-            .to_vec()
-    } else {
-        home::read(Path::new(path), crate::MAX_FILE)?
-    };
-    serde_json::from_slice(&bytes).map_err(|_| BAD.into())
-}
-fn batch(home: &mut Home, path: &str, flags: &[&str]) -> Result<Value> {
-    let requests: Vec<Request> =
-        serde_json::from_slice(&home::read(Path::new(path), crate::MAX_BATCH)?).map_err(|_| BAD)?;
-    if requests.is_empty() || requests.len() > MAX_BATCH {
-        return Err("El lote admite entre 1 y 100 comprobantes.".into());
-    }
-    let p = home.profile()?;
-    let mut expected = BTreeMap::new();
-    let mut entries = Vec::new();
-    let mut rows = Vec::new();
-    for (i, r) in requests.into_iter().enumerate() {
-        let next = expected.entry(r.voucher_type).or_insert_with(|| {
-            if p.sandbox() {
-                p.next(r.voucher_type)
-            } else {
-                r.number
-            }
-        });
-        if r.number != *next {
-            return Err(format!("Numeración no consecutiva en fila {}.", i + 1));
-        }
-        *next = next.checked_add(1).ok_or(BAD)?;
-        let e = prepare(p, r).map_err(|s| format!("Fila {} · {s}", i + 1))?;
-        rows.push(summary(&identifier(p, &e.invoice), &e));
-        entries.push(e);
-    }
-    if !p.sandbox() {
-        return batch::remote(home, entries, rows, flags);
-    }
-    if !flags.is_empty() {
-        if flags != ["--confirm"] {
-            return Err("En sandbox usá --confirm. No se envían datos.".into());
-        }
-        for (e, row) in entries.into_iter().zip(&mut rows) {
-            let mut e = e;
-            e.state = "simulated".into();
-            row["state"] = "simulated".into();
-            allocate(home.profile_mut()?, e)?;
-        }
-        home.commit("invoice.batch", "simulated")?;
-    }
-    Ok(json!({"title":"Lote validado","rows":rows,"submitted":false,"saved":!flags.is_empty()}))
-}
 fn pdf(p: &Profile, id: &str, args: &[&str]) -> Result<Value> {
     let mut opts = Options::new(args, &["--paper", "--output"], &[])?;
     let path = opts.take("--output").ok_or("Elegí --output ARCHIVO.pdf")?;
     let size = Size::select(p, opts.take("--paper"))?;
+    render_pdf(p, id, path, size)
+}
+fn render_pdf(p: &Profile, id: &str, path: &str, size: Size) -> Result<Value> {
     let paper = size.paper();
     let (id, e) = entry(p, id)?;
     let bytes=match (&*e.state,&e.outcome){
@@ -646,7 +629,7 @@ pub fn run(home: &mut Home, args: &[&str]) -> Result<Value> {
     let p = home.profile()?;
     match args {
         ["apply-customer", alias, input, "--save-draft", output] => {
-            let mut req = parse_file(input)?;
+            let mut req = Input::<Request>::read(p, input, &[], crate::MAX_FILE)?.data;
             if req.voucher_type != 19
                 || req.export.is_none()
                 || !req.originals.is_empty()
@@ -665,13 +648,14 @@ pub fn run(home: &mut Home, args: &[&str]) -> Result<Value> {
             save_preview(p, prepare(p, req)?, &["--save-draft", output])
         }
         ["create", path, flags @ ..] => {
-            input_source(p, path, flags)?;
-            submit(home, prepare(p, parse_file(path)?)?, flags)
+            let req = Input::read(p, path, flags, crate::MAX_FILE)?;
+            submit(home, prepare(p, req.data)?, &req.flags, req.password)
         }
         ["create-json", data, flags @ ..] => submit(
             home,
             prepare(p, serde_json::from_str(data).map_err(|_| BAD)?)?,
             flags,
+            None,
         ),
         ["new", opts @ ..] => {
             let end = opts
@@ -681,6 +665,7 @@ pub fn run(home: &mut Home, args: &[&str]) -> Result<Value> {
                         *s,
                         "--confirm"
                             | "--submit"
+                            | "--issue"
                             | "--correct-rejected"
                             | "--save-draft"
                             | "--preview-pdf"
@@ -688,9 +673,23 @@ pub fn run(home: &mut Home, args: &[&str]) -> Result<Value> {
                 })
                 .unwrap_or(opts.len());
             let req = simple(p, &opts[..end])?;
-            submit(home, prepare(p, req)?, &opts[end..])
+            submit(home, prepare(p, req)?, &opts[end..], None)
         }
-        ["batch", path, flags @ ..] => batch(home, path, flags),
+        ["batch", path, flags @ ..] => {
+            let input = Input::read(p, path, flags, crate::MAX_BATCH)?;
+            batch::run(home, input)
+        }
+        ["batch-json", data, flags @ ..] => {
+            let requests = serde_json::from_str(data).map_err(|_| BAD)?;
+            batch::run(
+                home,
+                Input {
+                    data: requests,
+                    flags: flags.to_vec(),
+                    password: None,
+                },
+            )
+        }
         ["list"] => Ok(json!({"title":"Comprobantes","rows":listed(p)})),
         ["get", id] => {
             let (id, e) = entry(p, id)?;
@@ -709,7 +708,14 @@ pub fn run(home: &mut Home, args: &[&str]) -> Result<Value> {
             };
             billing::series(p.point_of_sale, kind)?;
             let (n, export_id) = if p.sandbox() {
-                (p.next(kind) - 1, None)
+                let last = billing::export_kind(kind).then(|| {
+                    p.invoices
+                        .values()
+                        .filter_map(|entry| entry.invoice.export.as_ref().map(|info| info.id))
+                        .max()
+                        .unwrap_or(0)
+                });
+                (p.next(kind) - 1, last)
             } else {
                 let client = network::client(home)?;
                 let rt = network::runtime()?;

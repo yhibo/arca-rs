@@ -1,6 +1,22 @@
 # Verification and release limits
 
-The [0.2.0 release](https://github.com/yhibo/arca-rs/releases/tag/v0.2.0) includes the SDK, eight companion libraries and the CLI. See the [release checks](https://github.com/yhibo/arca-rs/actions/workflows/ci.yml) for package, feature, database and CLI tests. The [operation matrix](coverage.md) now treats twelve additional methods as potential writes. The live results below describe the original run and do not imply new calls to ARCA.
+The [0.2.1 release](https://github.com/yhibo/arca-rs/releases/tag/v0.2.1) updates the [SDK](https://crates.io/crates/arca-rs/0.2.1) and the [CLI](https://crates.io/crates/arca-rs-cli/0.2.1). The eight companion libraries remain at [0.2.0](https://github.com/yhibo/arca-rs/releases/tag/v0.2.0). See the [release checks](https://github.com/yhibo/arca-rs/actions/workflows/ci.yml) for package, feature, database and CLI tests. The [operation matrix](coverage.md) now treats twelve additional methods as potential writes. The live results below describe the original run and do not imply new calls to ARCA.
+
+## CLI voucher verification
+
+**2026-12-16 · macOS arm64.** These checks cover the [direct interface](../tools/arca-rs-cli/docs/direct.md) and [interactive terminal](../tools/arca-rs-cli/README.md#interactive-assistant) included in `arca-rs-cli` 0.2.1. The SDK operation counts below reflect a separate, earlier run.
+
+| Flow | Evidence | Limits |
+|---|---|---|
+| Public homologación | All 16 `live_status` tests enabled by the workspace passed, including WSFEv1, WSFEXv1, WSCT and WSFEcredAgente. | These are public availability probes without credentials or fiscal data. |
+| Authenticated homologación | Login for WSFEv1, WSFEXv1, registration, WSFEcred and WSCDC. Public health checks, nine WSFE catalogs, the DOL rate and the issuer’s own registration returned usable results. | No customer records, responses, credentials or issuer numbers are part of the fixtures. Login alone does not verify the operations of a service. |
+| Series in homologación | `invoice last` returned successfully for 1–4, 6–9, 11–13, 15, 19–21, 201–203, 206–208 and 211–213. | These are **24 reads**. A last number does not reserve the next number or establish eligibility. Both point-of-sale and activity queries reported WSFE 602 (no results). Readiness remained incomplete. No authorization request was sent. |
+| Local sandbox | [Process tests](../tools/arca-rs-cli/tests/product.rs) and [direct invocation tests](../tools/arca-rs-cli/tests/direct.rs) exercise all 24 templates, journal lookup and PDF generation. [Terminal checks](../.github/scripts/test_terminal.py) exercise real keyboard interaction with fictitious data. | A simulation produces a draft without CAE or fiscal QR. |
+| Authorization, recovery and printing | [Local tests](../tools/arca-rs-cli/src/billing/tests.rs) bind synthetic authorizations to each type in both environment configurations and render A4, 58 and 80 mm. The wrong environment must fail. An independent local run rasterized the 144 synthetic PDFs at 210 dpi with Poppler and decoded them with ZXing. All payloads matched the expected issuer, date, type, number, point, total, currency, exchange rate, authorization and applicable recipient fields. The three public sample sizes and the web preview were independently decoded from pixels and matched all 13 [ARCA QR fields](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf). | Production was simulated. Synthetic approvals test local rendering, not ARCA acceptance or legal suitability for any issuer. The public example is marked as invalid for fiscal use. |
+
+For field constraints see the [voucher guide](../tools/arca-rs-cli/docs/invoices.md), [WSFEv1 manual](https://www.afip.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf) and [WSFEXv1 manual](https://www.afip.gob.ar/ws/documentacion/manuales/WSFEX-Manualparaeldesarrollador_V3.1.1_ARCA.pdf).
+
+## SDK snapshot
 
 **2026-12-13 · 0.1.0 verification snapshot · macOS arm64**
 
@@ -8,7 +24,7 @@ The [0.2.0 release](https://github.com/yhibo/arca-rs/releases/tag/v0.2.0) includ
 
 The SDK implements **805 of 811 named operations** discovered in public sources. **233 of 243** distinct operations with reported outcomes passed in homologación. The successful checks include **63** public reads and **170** authenticated operations across **25** service modules. The latter include WSAA login, WSFE queries, [two registry checks](#registry-checks) and [reference catalogs](#expanded-catalog-results) for agriculture, tax and invoicing. The run also included **34 private checks** and [**107 synthetic checks**](#synthetic-lookups). This brings the total to **384** distinct operations attempted. There are 243 published pass or fail results. No live invoice submission, other fiscal write or production API was tested. Do not treat this snapshot as clearance for fiscal use.
 
-**Development update.** The historical counts below use the original classifications. The [current matrix](coverage.md) treats WSRGIVA batch lookup, the SCA accepted invoice query and ten customs detail methods as possible writes because they may notify taxpayers, change invoice state or consume pending events. Of 421 uncalled operations, the revised classification yields 187 reads and 234 possible writes.
+**Operation classification.** The historical counts below use the original classifications. The [current matrix](coverage.md) treats WSRGIVA batch lookup, the SCA accepted invoice query and ten customs detail methods as possible writes because they may notify taxpayers, change invoice state or consume pending events. Of 421 uncalled operations, the revised classification yields 187 reads and 234 possible writes.
 
 ## What each count establishes
 

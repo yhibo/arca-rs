@@ -26,7 +26,7 @@ pub(super) struct Palette {
     pub selected: usize,
 }
 
-fn normalize(s: &str) -> String {
+pub(super) fn normalize(s: &str) -> String {
     s.to_lowercase()
         .chars()
         .map(|ch| match ch {
@@ -63,6 +63,8 @@ impl Palette {
             .filter(|m| {
                 let keywords = match m.key {
                     'c' => "historial pdf credito debito",
+                    'o' => "lotes batch",
+                    't' => "exportacion factura electronica wsfe wsfex fce credito mipyme",
                     'g' => "impresion papel",
                     'l' => "certificado wsaa arca",
                     'a' => "contactos",

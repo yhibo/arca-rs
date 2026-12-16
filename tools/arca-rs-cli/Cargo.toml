@@ -1,6 +1,6 @@
 [package]
 name = "arca-rs-cli"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.90"
 description = "ARCA en tu terminal · Facturación, padrón, homologación y herramientas para desarrolladores"
@@ -34,7 +34,7 @@ checks = ["dep:arca-rs-checks"]
 
 [dependencies]
 arca-rs-checks = { version = "0.2.0", path = "../../crates/arca-rs-checks", optional = true }
-arca-rs = { version = "0.2.0", path = "../..", default-features = false, features = ["invoicing", "production", "registry"] }
+arca-rs = { version = "0.2.1", path = "../..", default-features = false, features = ["invoicing", "production", "registry"] }
 arca-rs-documents = { version = "0.2.0", path = "../../crates/arca-rs-documents" }
 arca-rs-pdf = { version = "0.2.0", path = "../../crates/arca-rs-pdf" }
 arca-rs-invoicing = { version = "0.2.0", path = "../../crates/arca-rs-invoicing", features = ["specialized"] }

@@ -17,13 +17,13 @@
 
 <div align="center">
 
-English | [Español](README.es.md) &nbsp; · &nbsp; <a href="https://arca.yhibo.dev/en/">Service explorer</a> · [API reference](https://docs.rs/arca-rs/latest/arca_rs/) · [CLI](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md) · [Operations](docs/coverage.md) · [Certificates](docs/security.md) · [Verification](docs/verification.md) · [Sources](docs/sources.md)
+English | [Español](README.es.md) &nbsp; · &nbsp; <a href="https://arca.yhibo.dev/en/">Service explorer</a> · [API reference](https://docs.rs/arca-rs/latest/arca_rs/) · [CLI](https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/README.md) · [Operations](docs/coverage.md) · [Certificates](docs/security.md) · [Verification](docs/verification.md) · [Sources](docs/sources.md)
 
 </div>
 
 **arca-rs** is an independent async SDK for Argentina’s ARCA web services. Use it for [WSAA authentication](https://docs.rs/arca-rs/latest/arca_rs/auth/index.html), [electronic invoicing with WSFEv1](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/index.html) and [taxpayer lookups by CUIT in Padrón A4](https://docs.rs/arca-rs/latest/arca_rs/services/ws_sr_padron_a4/struct.GetPersona.html). It also covers agriculture, customs, taxes and payments.
 
-The client defaults to ARCA’s test environment (homologación). Local tests cover **805 typed operations across 65 services**. Of these, [233 passed live checks in homologación](docs/services.md). Tests simulated all operations that could change tax records. See the [0.2.0 release notes](CHANGELOG.md).
+The client defaults to ARCA’s test environment (homologación). Local tests cover **805 typed operations across 65 services**. Of these, [233 passed live checks in homologación](docs/services.md). Tests simulated all operations that could change tax records. See the [0.2.1 release notes](CHANGELOG.md).
 
 ## Get started
 
@@ -46,13 +46,23 @@ arca init --demo
 arca invoice new --template Muestra --customer "Cliente de prueba"
 ```
 
-The total should be **100.00 PES**, with `state` set to `draft` and `submitted` set to `false`. The demo selects the local `Taller Demo` profile. The draft leaves its number available. Use the `arca` CLI to automate tasks. Run `arca ui` to open its interactive terminal interface (TUI) in Spanish. Press `F` to start an invoice and `P` during review to save a PDF. The [CLI guide](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md) walks through saving a simulation, printing a draft PDF and testing your app against the local HTTP server. Demo vouchers have no fiscal validity.
+The total should be **100.00 PES**, with `state` set to `draft` and `submitted` set to `false`. A draft leaves its number available. In a private directory, preview the invoice and save a simulated sale in the local `Taller Demo` profile.
 
-To preview the result on paper, run `arca fc --template Muestra --customer "Cliente de prueba" --preview-pdf vista.pdf` in a private directory. This saves a local draft without registering the sale. In the assistant, press `G` then `P` to configure the active profile’s print settings. Press `H` in the address book for customer history.
+```sh
+arca fc --template Muestra --customer "Cliente de prueba" --preview-pdf vista.pdf
+arca --json --profile "Taller Demo" fc --template Muestra --customer "Cliente de prueba" \
+  --issue sandbox --pdf venta.pdf
+```
+
+The simulation is saved in the local journal. Both PDFs are drafts without a CAE, QR code or fiscal validity. Run `arca invoice types` to list all 24 voucher types or `arca invoice example 13` to generate a class C credit note template.
+
+The same CLI includes an interactive terminal interface (TUI) in Spanish. Run `arca ui` and press `F` for an invoice, `T` for exports or MiPyME, or `O` to import a JSON batch. On individual review, `P` saves a preview and `G` combines the sale and PDF.
+
+[Interactive guide](https://arca.yhibo.dev/en/cli/) · [JSON automation](https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/docs/direct.md) · [Simulated issue and PDF video](https://arca.yhibo.dev/assets/cli/automation.mp4)
 
 [![arca dashboard showing a demo profile and simulated sales](https://arca.yhibo.dev/assets/cli/dashboard.png)](https://arca.yhibo.dev/assets/cli/walkthrough.mp4)
 
-[From sale to PDF in 37 seconds](https://arca.yhibo.dev/assets/cli/walkthrough.mp4) · [Video draft](https://arca.yhibo.dev/assets/cli/borrador.pdf) · Sample invoice A · [A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
+[From a sale to a PDF in the TUI](https://arca.yhibo.dev/assets/cli/walkthrough.mp4) · [Video draft](https://arca.yhibo.dev/assets/cli/borrador.pdf) · Sample invoice A · [A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
 
 Press `Ctrl+K` or `/` on the home screen to search actions. To test a printer with ARCA’s public example QR, run `arca invoice sample --output sample.pdf`. It works offline without a profile. The sample has no fiscal validity.
 
@@ -69,7 +79,7 @@ Alternatively, add the dependencies directly to `Cargo.toml`.
 
 ```toml
 [dependencies]
-arca-rs = "0.2.0"
+arca-rs = "0.2.1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -150,7 +160,7 @@ arca preflight homologation wsfev1 FECAESolicitar
 arca invoice sample --paper 80 --output sample.pdf
 ```
 
-The CLI requires an explicit production profile. `arca guide` walks you through direct setup or a transition from homologación. See the [issuance guide](tools/arca-rs-cli/docs/invoices.md) to review a draft or recover an uncertain outcome.
+The CLI requires an explicit production profile. `arca guide` walks you through direct setup or a transition from homologación. See the [issuance guide](https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/docs/invoices.md) to review a draft or recover an uncertain outcome.
 
 ### Sector guides
 
