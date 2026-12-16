@@ -234,7 +234,10 @@ async function cli(doc, version) {
     selected(0);
     for (const details of doc.querySelectorAll("details")) details.open = true;
     for (const width of widths) {
+      // Check the landing view first, then the fully expanded layout for overflow.
+      find(".prepare").open = false;
       await viewport(width, "../");
+      find(".prepare").open = true;
       check(codes.every(button => button.offsetHeight >= 44), "voucher targets " + width);
       const chapter = find(".cli-player .movie-chapter span");
       if (chapter) check(chapter.scrollWidth <= chapter.clientWidth, "chapter label " + width);
