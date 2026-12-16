@@ -117,15 +117,27 @@ tokio = { version = <span class="str">"1"</span>, features = [
   <section class="inner cli-tour" id="cli" aria-labelledby="cli-title">
     <div class="cli-showcase">
       <div class="cli-story">
-        <span class="cli-eyebrow">arca ui <span>/</span> simulación local</span>
-        <h2 id="cli-title">Una venta desde la terminal</h2>
-        <p>Elegí un cliente, cargá una plantilla y revisá el total antes de guardar la venta. La demo funciona sin conexión y con datos ficticios.</p>
-        <p class="cli-keys"><kbd>Ctrl</kbd> + <kbd>K</kbd> Buscar acciones</p>
-        <details><summary>Ver el recorrido en texto <span aria-hidden="true">+</span></summary><p>Al abrir arca sin perfiles, elegí D y confirmá con S. Entrá a Taller Demo. Abrí las acciones con Ctrl+K, escribí «factura» y presioná Enter. Usá F2 para elegir un cliente. Avanzá con F5, elegí una plantilla con F3 y revisá el borrador. S guarda la simulación. Con C podés verla en el historial. No se envía nada a ARCA. Para desactivar las animaciones, ejecutá <code>ARCA_MOTION=off arca</code>.</p></details>
+        <span class="cli-eyebrow">arca-rs-cli <span>/</span> demo local</span>
+        <h2 id="cli-title">De la venta al PDF</h2>
+        <p><code>arca</code> es la CLI para automatizar tareas. <code>arca ui</code> abre su interfaz interactiva (TUI) para facturar paso a paso.</p>
+        <ul class="cli-keys">
+          <li><span><kbd>Ctrl</kbd> + <kbd>K</kbd></span> Buscar acciones</li>
+          <li><span><kbd>P</kbd></span> Guardar PDF al revisar</li>
+        </ul>
+        <a class="cli-draft" href="assets/cli/borrador.pdf">Abrir borrador de la demo (PDF) ↗</a>
+        <details>
+          <summary>Ver las teclas del video <span aria-hidden="true">+</span></summary>
+          <ol>
+            <li>En el primer inicio, elegí <kbd>D</kbd> y confirmá con <kbd>S</kbd>. Entrá a Taller Demo.</li>
+            <li>Buscá «factura» con <kbd>Ctrl</kbd> + <kbd>K</kbd> y presioná <kbd>Enter</kbd>. Elegí el cliente con <kbd>F2</kbd>, avanzá con <kbd>F5</kbd> y elegí la plantilla con <kbd>F3</kbd>.</li>
+            <li>Revisá con <kbd>F5</kbd> y <kbd>Enter</kbd>. Presioná <kbd>P</kbd>. Aceptá A4 con <kbd>Enter</kbd>, escribí <code>borrador.pdf</code> y guardá con <kbd>F5</kbd>.</li>
+            <li>Con <kbd>S</kbd> guardás la simulación. Volvé con <kbd>Enter</kbd> y abrí el historial con <kbd>C</kbd>. El video termina mostrando el PDF sin validez fiscal.</li>
+          </ol>
+        </details>
       </div>
       <figure class="cli-player">
         <div class="cli-stage">
-          <video id="frame-tour" controls playsinline muted preload="none" width="1920" height="1080" poster="assets/cli/onboarding.png" aria-label="Recorrido de la consola · sin audio">
+          <video id="frame-tour" controls playsinline muted preload="none" width="1920" height="1080" poster="assets/cli/onboarding.png" aria-label="Cómo guardar un PDF en la TUI · sin audio">
             <source src="assets/cli/walkthrough.mp4" type="video/mp4">
             <a href="assets/cli/walkthrough.mp4">Recorrido de la consola (MP4)</a>
           </video>
@@ -135,7 +147,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
           <a id="frame-review" href="assets/cli/review.png" hidden><img loading="lazy" width="1920" height="1080" src="assets/cli/review.png" alt="Detalle de la venta y total antes de simular"></a>
         </div>
         <figcaption aria-label="Vistas de la CLI" role="group">
-          <a data-frame="tour" href="assets/cli/walkthrough.mp4" aria-current="true"><span aria-hidden="true">▶</span> 0:25</a>
+          <a data-frame="tour" href="assets/cli/walkthrough.mp4" aria-current="true"><span aria-hidden="true">▶</span> 0:37</a>
           <a data-frame="dashboard" href="assets/cli/dashboard.png">Inicio</a>
           <a data-frame="palette" href="assets/cli/palette.png">Acciones</a>
           <a data-frame="invoice" href="assets/cli/invoice.png">Cliente</a>
@@ -145,7 +157,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
     </div>
     <div class="cli-index">
       <h2>La CLI en producción</h2>
-      <p>Conectá tu punto de venta y revisá una factura sin emitirla. Podés empezar en producción o practicar primero en homologación. La guía no ejecuta comandos.</p>
+      <p>Configurá tu punto de venta y revisá una factura sin emitirla. Podés practicar primero en homologación.</p>
       <div id="cli-steps" hidden aria-label="Pasos de la guía de la CLI">
         <button type="button" id="cli-tab-1" aria-controls="cli-step-1"><span aria-hidden="true">01</span><span class="cli-wide">Instalá la CLI</span><span class="cli-short">Inicio</span></button>
         <button type="button" id="cli-tab-2" aria-controls="cli-step-2"><span aria-hidden="true">02</span><span class="cli-wide">Creá tu perfil</span><span class="cli-short">Perfil</span></button>
@@ -161,9 +173,9 @@ tokio = { version = <span class="str">"1"</span>, features = [
           <h3>Instalá la CLI</h3>
           <div class="cli-command"><span aria-hidden="true">$</span><code>cargo install <span>--locked</span> <span>--path</span> tools/arca-rs-cli</code><button type="button" hidden aria-label="Copiar cargo install --locked --path tools/arca-rs-cli">Copiar</button></div>
           <div class="cli-command"><span aria-hidden="true">$</span><code>arca guide</code><button type="button" hidden aria-label="Copiar arca guide">Copiar</button></div>
-          <div class="cli-command"><span aria-hidden="true">$</span><code>arca</code><button type="button" hidden aria-label="Copiar arca">Copiar</button></div>
+          <div class="cli-command"><span aria-hidden="true">$</span><code>arca ui</code><button type="button" hidden aria-label="Copiar arca ui">Copiar</button></div>
           <div class="cli-ready"><span>Primer inicio</span><strong><kbd>N</kbd> Perfil</strong><strong><kbd>H</kbd> Tutorial</strong><strong><kbd>D</kbd> Demo</strong></div>
-          <p>Instalá desde la raíz del <a href="https://github.com/yhibo/arca-rs">repositorio</a>. Después, en una carpeta privada, consultá <code>arca guide</code> o abrí el asistente con <code>arca</code>. Para seguir por comandos, pasá al perfil.</p>
+          <p>Instalá desde la raíz del <a href="https://github.com/yhibo/arca-rs">repositorio</a>. En una carpeta privada, usá <code>arca guide</code> para ver los pasos o <code>arca ui</code> para seguirlos en la TUI.</p>
         </div>
         <div class="cli-step" id="cli-step-2">
           <h3>Creá tu perfil</h3>
@@ -213,7 +225,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
     <div class="cli-print">
       <div>
         <h3>Factura A con QR de ejemplo</h3>
-        <p>Comprobá el detalle, los impuestos y el QR en los tres formatos. La muestra usa el ejemplo público de ARCA y no tiene validez fiscal. Los borradores propios se imprimen sin autorización ni QR.</p>
+        <p>Esta muestra usa el QR público de ARCA y no tiene validez fiscal. Los borradores se guardan sin CAE ni QR.</p>
         <code>arca invoice sample --output ejemplo.pdf</code>
       </div>
       <div class="cli-samples"><span>PDF</span><a href="assets/examples/sample-a4.pdf" aria-label="Factura A con QR de ejemplo, A4 (PDF)">A4</a><a href="assets/examples/sample-80.pdf" aria-label="Factura A con QR de ejemplo, 80 mm (PDF)">80 mm</a><a href="assets/examples/sample-58.pdf" aria-label="Factura A con QR de ejemplo, 58 mm (PDF)">58 mm</a></div>
@@ -227,7 +239,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
       <div>
         <details>
           <summary>Clientes, borradores y papel <span aria-hidden="true">+</span></summary>
-          <p>Desde <kbd>G</kbd>, presioná <kbd>P</kbd> para configurar la impresión del perfil activo. En la revisión, <kbd>J</kbd> guarda el JSON y <kbd>P</kbd> genera un PDF de prueba. Ambos dejan el número disponible.</p>
+          <p>En la revisión, <kbd>J</kbd> guarda el JSON y <kbd>P</kbd> genera el PDF sin reservar numeración. Para reimprimir, abrí Comprobantes con <kbd>C</kbd>, elegí la fila y presioná <kbd>P</kbd>. Configurá el papel con <kbd>G</kbd> y luego <kbd>P</kbd> desde el inicio.</p>
           <dl>
             <div><dt><code>arca profiles print show</code></dt><dd>Revisá qué datos del emisor se van a imprimir y cuál es el papel preferido.</dd></div>
             <div><dt><code>arca contacts search Sur</code></dt><dd>Buscá por alias, razón social, domicilio, correo o documento.</dd></div>
@@ -306,7 +318,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
       <h2 id="directory-title">Explorá los 65 servicios</h2>
       <a href="https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/coverage.md">Matriz de operaciones <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
     </div>
-    <p>Las pruebas locales cubren 805 operaciones. De ellas, 233 pasaron controles en homologación. Una consulta de estado solo comprueba la disponibilidad del servicio. <a href="https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/verification.md">Cómo se verificó</a></p>
+    <p>Probamos 805 operaciones localmente. De ellas, 233 pasaron controles en homologación. <a href="https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/verification.md">Cómo se verificó</a></p>
     <form id="finder" role="search" hidden>
       <label class="search"><svg class="icon search" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5.5 5.5"/></svg><input id="query" type="search" autocomplete="off" placeholder="Buscá por servicio o sigla" aria-label="Buscar servicios"><kbd>/</kbd></label>
       <select id="feature" aria-label="Filtrar por opción de Cargo">
@@ -396,7 +408,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
   <section class="inner composer" id="setup" hidden aria-labelledby="setup-title">
     <div>
       <h2 id="setup-title">Armá tu Cargo.toml</h2>
-      <p>WSAA y WSFEv1 vienen en la base. Elegí solo los módulos que vas a usar.</p>
+      <p>WSAA y WSFEv1 ya están incluidos. Elegí los demás módulos.</p>
       <fieldset id="modules">
         <legend class="sr">Módulos opcionales</legend>
         <label><input type="checkbox" value="invoicing" checked><span>invoicing</span></label><label><input type="checkbox" value="registry" checked><span>registry</span></label><label><input type="checkbox" value="agriculture"><span>agriculture</span></label><label><input type="checkbox" value="customs"><span>customs</span></label><label><input type="checkbox" value="tax"><span>tax</span></label><label><input type="checkbox" value="seti"><span>seti</span></label>
@@ -413,7 +425,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
       <h2 id="op-title">Buscá una operación</h2>
       <a href="https://github.com/yhibo/arca-rs/blob/main/docs/coverage.md">Ver la matriz completa ↗</a>
     </div>
-    <p>Consultá qué hace cada método, cómo habilitarlo y qué evidencia hay en homologación. La búsqueda usa datos públicos y se ejecuta en tu navegador.</p>
+    <p>Consultá qué hace cada método, cómo habilitarlo y qué se verificó en homologación. La búsqueda es local.</p>
     <div id="op-panel" hidden>
       <div class="examples">
         <span>Probá con</span>
@@ -445,7 +457,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
         <button type="button" id="op-next" aria-label="Página siguiente">→</button></div>
       </div>
       <div id="op-results"></div>
-      <p class="legend">Los efectos reflejan la revisión del código en desarrollo. En 0.1.0, doce operaciones que pueden tener efectos figuraban como lecturas. Una consulta privada o sintética solo deja constancia de la llamada. El resultado de un control de estado se limita a ese método.</p>
+      <p class="legend">La clasificación actual corrige 12 operaciones con posibles efectos que en 0.1.0 figuraban como lecturas. Las pruebas privadas o sintéticas registran la llamada. Un control de estado solo comprueba la disponibilidad del servicio.</p>
     </div>
   </section>
   <section class="inner ecosystem" aria-labelledby="packages-title" id="workspace">

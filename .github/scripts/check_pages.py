@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 CLI_COMMANDS = [
     "cargo install --locked --path tools/arca-rs-cli",
     "arca guide",
-    "arca",
+    "arca ui",
     "arca init --profile Negocio --issuer-file emisor.txt --point PUNTO --class C --env production",
     "arca --profile Negocio health --all",
     "arca health --all",
@@ -90,6 +90,7 @@ class Guide(HTMLParser):
         self.command_parent = False
         self.in_command = False
         self.frames = []
+        self.drafts = []
         self.samples = []
         self.cli_text = []
         self.row = None
@@ -102,9 +103,10 @@ class Guide(HTMLParser):
         check(self.cli_routes, ["cli-direct", "cli-tutorial"], f"{path} CLI routes")
         check(self.cli_commands, CLI_COMMANDS, f"{path} CLI command sequence")
         check(self.frames, ["tour", "dashboard", "palette", "invoice", "review"], f"{path} CLI tour")
+        check(self.drafts, ["borrador.pdf"], f"{path} CLI draft")
         check(self.samples, ["sample-a4.pdf", "sample-80.pdf", "sample-58.pdf"], f"{path} CLI samples")
         cli = "".join(self.cli_text)
-        for term in ("Rust", "TLS", "WSAA", "openssl", "aws-lc-rs", "0.1.0", "100.00 PES", "602", "no_results"):
+        for term in ("arca-rs-cli", "TUI", "Rust", "TLS", "WSAA", "openssl", "aws-lc-rs", "0.1.0", "100.00 PES", "602", "no_results"):
             check(term in cli, True, f"{path} CLI context {term}")
         for flag in ("--submit", "--approve"):
             check(flag in cli, False, f"{path} CLI submission flag {flag}")
@@ -121,6 +123,13 @@ class Guide(HTMLParser):
                 name = "walkthrough.mp4" if frame == "tour" else f"{frame}.png"
                 check(media.name, name, f"{self.path} tour link")
                 check(0 < media.stat().st_size <= 3_000_000, True, f"{name} media budget")
+            if tag == "a" and attr.get("class") == "cli-draft":
+                draft = self.path.parent / attr["href"]
+                self.drafts.append(draft.name)
+                data = draft.read_bytes()
+                check(data.startswith(b"%PDF-") and b"BORRADOR" in data and b"SIN VALIDEZ FISCAL" in data
+                      and b"/QR Do" not in data and b"CAE" not in data,
+                      True, f"{draft} local draft")
             if tag == "a" and "assets/examples/" in attr.get("href", ""):
                 sample = self.path.parent / attr["href"]
                 self.samples.append(sample.name)

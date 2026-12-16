@@ -2,11 +2,11 @@
 
 English · [Español](README.es.md) · [Voucher format](docs/invoices.md)
 
-Use a production profile for each issuer and point of sale. Review invoices, request authorization and save the PDF. Practice with the [homologation tutorial](#homologation) or an offline simulator without credentials.
+`arca-rs-cli` installs `arca`. Automate tasks with CLI commands or run `arca ui` to create invoices in its interactive terminal interface (TUI). Practice with the [homologation tutorial](#homologation) or an offline simulator without credentials.
 
-[![Creating a demo profile, recording a simulated sale and finding it in the history](../../site/assets/cli/walkthrough.gif)](https://arca.yhibo.dev/en/#cli)
+[![Saving an invoice draft as a PDF during review and finding the simulated sale in the history](../../site/assets/cli/walkthrough.gif)](https://arca.yhibo.dev/en/#cli)
 
-[25-second walkthrough](https://arca.yhibo.dev/en/#cli) · [MP4](../../site/assets/cli/walkthrough.mp4) · [First run](../../site/assets/cli/onboarding.png) · [Dashboard](../../site/assets/cli/dashboard.png) · [Actions](../../site/assets/cli/palette.png) · [Customer](../../site/assets/cli/invoice.png) · [Review](../../site/assets/cli/review.png)
+[From sale to PDF in 37 seconds](https://arca.yhibo.dev/en/#cli) · [MP4](../../site/assets/cli/walkthrough.mp4) · [Draft PDF from the video](../../site/assets/cli/borrador.pdf) · [First run](../../site/assets/cli/onboarding.png) · [Dashboard](../../site/assets/cli/dashboard.png) · [Actions](../../site/assets/cli/palette.png) · [Customer](../../site/assets/cli/invoice.png) · [Review](../../site/assets/cli/review.png)
 
 | Goal | Start here | Where the data lives |
 |---|---|---|
@@ -142,6 +142,8 @@ Use `--document-type` to keep the document type. New sales inherit `--payment-te
 Open `arca` or `arca ui` in a terminal. Choose `N` for production, `H` for the tutorial or `D` for offline practice. With an active profile use `L` for queries, `J` to review a JSON file and `M` for monotributo.
 
 On the home screen, press `/` or `Ctrl+K` and type `fact` or `homologacion`. Use the arrow keys and `Enter` to choose a command. `Ctrl+U` clears the search and `Esc` returns. In the voucher list, press `R` to repeat or `P` for print options.
+
+To save a PDF during review, press `P`, choose a paper size with `←` or `→` and press `Enter`. Enter a new file path and press `F5` to save. Drafts do not reserve a number or include a CAE or QR code.
 
 The home screen shows three actions at a time. Move through the full list with the arrow keys. Use `ARCA_MOTION=off arca` for a still interface, `NO_COLOR=1 arca` to also disable color or `ARCA_CONSOLE=plain arca` for line-by-line output.
 

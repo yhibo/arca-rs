@@ -74,6 +74,8 @@ frame.onload = async () => {
       const visible = doc.querySelectorAll(".cli-stage > :not([hidden])");
       check(visible.length === 1 && visible[0].id === "frame-" + name, "CLI frame");
     }
+    const uiCommand = find(".cli-story p code:last-of-type");
+    check(uiCommand.textContent === "arca ui" && find(".cli-story p").textContent.includes("TUI"), "Interactive command");
     const steps = [...doc.querySelectorAll("#cli-steps [role=tab]")];
     check(steps.length === 4, "CLI selector");
     const selected = i => {
@@ -126,6 +128,15 @@ frame.onload = async () => {
       frame.width = width;
       await tick();
       check(find('header a[href="#cli"]').offsetHeight, "CLI navigation " + width);
+      check(uiCommand.getClientRects().length === 1, "Wrapped TUI command " + width);
+      if (width >= 1024) {
+        for (const selector of ["#services > p", "#operations > p", "#workspace > p", "#setup p", "#op-panel .legend"]) {
+          const paragraph = find(selector);
+          check(paragraph.clientWidth === paragraph.parentElement.clientWidth, "Narrow text " + selector + " at " + width);
+        }
+        const left = element => element.getBoundingClientRect().left;
+        check(Math.abs(left(movie) - left(find(".cli-window"))) < 2, "CLI columns " + width);
+      }
       for (const [i, step] of steps.entries()) {
         step.click();
         selected(i);

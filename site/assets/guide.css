@@ -65,7 +65,7 @@ nav .external { color: #9dbce1 }
 h1, h2 { text-wrap: balance; font-weight: 700; letter-spacing: -.04em; line-height: 1.07 }
 h1 { font-size: clamp(3.5rem,5.74vw,5.05rem); white-space: nowrap }
 h1 span { color: var(--sun) }
-.intro > p:not(.requirements) { margin-top: 1.35rem; max-width: 43ch; color: #c5d7ed; font-size: clamp(1.06rem,1.44vw,1.23rem); line-height: 1.57; text-wrap: pretty }
+.intro > p:not(.requirements) { margin-top: 1.35rem; color: #c5d7ed; font-size: clamp(1.06rem,1.44vw,1.23rem); line-height: 1.57; text-wrap: pretty }
 .actions { flex-wrap: wrap; gap: 16px 24px; margin-top: 2.1rem; font-weight: 600 }
 .actions a { gap: .3em; color: #c7eeff }
 .actions .arrow { margin-left: 3px; transform: rotate(90deg) }
@@ -107,7 +107,7 @@ h1 span { color: var(--sun) }
 h2 { font-size: clamp(2rem,3.4vw,3rem) }
 .section-head { gap: 1rem; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap }
 .section-head a, .questions a { font-weight: 600 }
-.directory > p, .questions p { color: var(--soft); max-width: 74ch; line-height: 1.65; text-wrap: pretty }
+.directory > p, .questions p { color: var(--soft); line-height: 1.65; text-wrap: pretty }
 #finder { gap: 12px; margin: 26px 0 0 }
 label.search, select { height: 50px; border: 1px solid #acbfd2; border-radius: 8px; background: #fff; padding-inline: 1rem; gap: .7rem; color: var(--ink) }
 label.search { flex: 1; min-width: 0 }
@@ -133,17 +133,18 @@ tbody tr:hover { background: #f6faff }
 .expand:hover { background: #eaf5ff }
 #empty { margin: 28px auto; text-align: center }
 .legend { font-size: .94rem; margin-top: 16px }
+.legend a, .terminal > a:last-child { display: inline-block }
 #guide { background: #f1f6fb }
 .questions { display: grid; grid-template-columns: 36% 1fr; gap: 8%; padding-block: clamp(48px,6vw,90px) }
 .questions p { margin-block: 1.25rem }
-.questions h2 { max-width: 12ch }
+.questions h2 { text-wrap: balance }
 details { border-bottom: 1px solid #c6d5e5 }
 details:first-child { border-top: 1px solid #c6d5e5 }
 summary { justify-content: space-between; gap: 1.2rem; list-style: none; font-weight: 600; line-height: 1.4; font-size: 1.12rem; padding: 1.22rem 0 }
 summary::-webkit-details-marker { display: none }
 summary:hover, details[open] summary { color: var(--lake) }
 details[open] .more { transform: rotate(180deg) }
-.answers p { margin: 0 0 1.4rem; max-width: 62ch }
+.answers p { margin: 0 0 1.4rem }
 footer .inner { padding-block: 42px; flex-wrap: wrap; gap: 1.5rem }
 footer .brand { font-size: 1.4rem; width: max-content }
 footer p { margin-top: 10px; color: #b3cde7; font-size: .9rem }
@@ -165,13 +166,11 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
   .editor { order: 3; width: min(88%,690px); z-index: 1; border: none; margin-top: -1px; border-top-left-radius: 0; border-top-right-radius: 0 }
   .tabs { border-radius: 0 }
   .night { background: linear-gradient(var(--deep),var(--deep)) top / 100% calc(100% - 42px) no-repeat }
-  .intro > p:not(.requirements) { max-width: 56ch }
   .editor pre { font-size: .91rem }
   .horizon { position: static; z-index: 0; width: 100%; height: clamp(122px, 25vw, 215px); order: 2; margin-top: -12px }
   h1 { font-size: clamp(2.5rem,10vw,4.25rem) }
   .wide, .search kbd { display: none }
   .questions { grid-template-columns: 1fr; gap: 2rem }
-  .questions h2 { max-width: none }
   footer nav { margin: 0; column-gap: 18px }
   th, td { padding-inline: 10px }
 }
@@ -249,7 +248,7 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 
 /* Method evidence and per-service install snippets. */
 .operations, .ecosystem { padding-block: 52px 64px; border-top: 1px solid var(--line) }
-:is(.operations,.ecosystem) p { max-width: 74ch; color: var(--soft); line-height: 1.65 }
+:is(.operations,.ecosystem) p { color: var(--soft); line-height: 1.65; text-wrap: pretty }
 .op-filters { display: grid; grid-template-columns: minmax(14rem,1fr) auto auto; gap: 12px; margin: 26px 0 14px }
 .op-filters label.search { display: flex; min-width: 0; align-items: center }
 .op-index { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--soft); font: .91rem var(--mono); margin-block: 12px }
@@ -297,7 +296,7 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 /* Dependency builder */
 .composer { display: grid; grid-template-columns: 1fr 1fr; gap: 5%; padding-block: 46px; border-top: 1px solid var(--line); align-items: center }
 .composer h2 { font-size: clamp(1.85rem, 3vw, 2.45rem) }
-.composer p { color: var(--soft); margin: .85rem 0 1.15rem; max-width: 45ch }
+.composer p { color: var(--soft); margin: .85rem 0 1.15rem; text-wrap: pretty }
 #modules { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border: 0; margin: 0; padding: 0; min-width: 0; gap: 8px }
 #modules label { display: flex; align-items: center; gap: .48rem; border: 1px solid #a6bacd; border-radius: 7px; padding: .54rem .8rem; min-height: 44px; font: .86rem var(--mono); cursor: pointer }
 #modules input { margin: 0; width: 16px; height: 16px; accent-color: var(--lake) }
@@ -329,7 +328,6 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 .recovery p { margin-top: .25rem }
 @media (max-width: 930px) {
   .composer { grid-template-columns: minmax(0,1fr); gap: 1.4rem }
-  .composer p { max-width: none }
   #recipe-code { min-height: auto }
 }
 @media (max-width: 660px) {
@@ -367,7 +365,7 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 .shell button { min-height: 44px; font-size: .91rem; font-weight: 600; color: var(--sky) }
 .shell button:hover { color: var(--sun) }
 .shell button:focus-visible { outline-color: var(--sun) }
-.exercise p { margin-top: .85rem; max-width: 86ch; font-size: .95rem }
+.exercise p { margin-top: .85rem; font-size: .95rem }
 @media (max-width: 660px) {
   .shell { flex-direction: column; align-items: flex-start; gap: .2rem; padding: .95rem .9rem .25rem }
   .shell button { align-self: flex-end }
@@ -376,7 +374,8 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 
 /* The walkthrough stays readable as a sequence if scripting is unavailable. */
 .cli-tour {
-  display: grid; grid-template-columns: minmax(0, .73fr) minmax(0, 1.27fr);
+  --cli-columns: minmax(0, .7fr) minmax(0, 1.3fr);
+  display: grid; grid-template-columns: var(--cli-columns);
   grid-template-areas: "showcase showcase" "index window" "print print" "info info"; align-items: start;
   gap: 26px 5%; padding-block: clamp(46px,5.4vw,80px) 38px; border-bottom: 1px solid var(--line);
 }
@@ -384,7 +383,7 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 .cli-tour code { font-variant-ligatures: none }
 .cli-build code { white-space: nowrap }
 .cli-index p, .cli-info p { color: var(--soft); line-height: 1.65; text-wrap: pretty }
-.cli-index p { margin-block: 1.1rem 1.35rem; max-width: 44ch }
+.cli-index p { margin-block: 1.1rem 1.35rem }
 .cli-index a { font-weight: 600; display: inline-block; padding-block: 10px }
 #cli-steps { display: grid; gap: .25rem; margin-bottom: .65rem }
 #cli-steps button {
@@ -462,14 +461,14 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 .cli-samples { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 0 .9rem; font-size: .88rem; margin-bottom: .7rem }
 .cli-samples span { color: var(--soft); font: .84rem var(--mono) }
 .cli-samples a { display: inline-flex; align-items: center; min-height: 2.75rem; white-space: nowrap }
-.cli-step p { color: #c5d7ed; font-size: .98rem; max-width: 64ch; margin-top: auto }
+.cli-step p { color: #c5d7ed; font-size: .98rem; margin-top: auto; text-wrap: pretty }
 .cli-step p code { background: #173354; color: #f4faff; white-space: nowrap }
 .cli-actions { border-radius: 0 0 14px 14px; border-top: 1px solid #29405a; gap: .4rem }
 .cli-actions #cli-progress { margin-right: auto; font: .85rem var(--mono) }
 #cli-back { min-width: 44px; font-size: 1.1rem }
 #cli-back:disabled { opacity: .4; cursor: default }
 .cli-info { grid-area: info; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.55fr); gap: 5%; align-items: baseline }
-.cli-info p { max-width: 78ch; font-size: .94rem }
+.cli-info p { font-size: .94rem }
 .cli-info strong { color: var(--ink) }
 .cli-build p + p { margin-top: .75rem }
 .cli-info summary { padding: .6rem 0; font-size: 1rem }
@@ -482,9 +481,9 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
   header nav { gap: 1.1rem }
 }
 @media (max-width: 920px) {
-  .cli-tour { grid-template-columns: minmax(0,1fr); grid-template-areas: "showcase" "index" "window" "print" "info"; gap: 1rem }
+  .cli-tour { --cli-columns: minmax(0,1fr); grid-template-areas: "showcase" "index" "window" "print" "info"; gap: 1rem }
   .cli-index { display: grid; grid-template-columns: 1fr auto; align-items: center }
-  .cli-index p { max-width: none; grid-column: 1 / -1; margin: .7rem 0 1.15rem }
+  .cli-index p { grid-column: 1 / -1; margin: .7rem 0 1.15rem }
   .cli-index a { grid-column: 2; grid-row: 1; margin-left: .75rem; font-size: .88rem }
   #cli-steps { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4,1fr); margin-bottom: 0 }
   #cli-steps button { flex-direction: column; justify-content: center; gap: .1rem; padding: .5rem .2rem; font-size: .92rem }
@@ -518,18 +517,28 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 
 .cli-showcase {
   grid-area: showcase; display: grid; align-items: center;
-  grid-template-columns: minmax(0, .64fr) minmax(0, 1.36fr); gap: 5%;
+  grid-template-columns: var(--cli-columns); gap: 5%;
   padding-bottom: clamp(2rem, 4vw, 3.75rem); margin-bottom: 1rem; border-bottom: 1px solid var(--line);
 }
 .cli-eyebrow { color: var(--lake); font: .9rem var(--mono) }
 .cli-eyebrow span { padding-inline: .25rem; color: var(--soft) }
 .cli-story h2 { margin-top: .75rem; line-height: 1.06; text-wrap: balance }
 .cli-story p, .cli-print p { margin-block: 1rem; line-height: 1.6; color: var(--soft); text-wrap: pretty }
+.cli-story p code { white-space: nowrap }
 .cli-story summary { font-size: .94rem; padding-block: .8rem }
-.cli-story .cli-keys { margin: 1.4rem 0 .6rem; font-size: .9rem; color: var(--ink) }
+.cli-story ol { padding-inline-start: 1.35rem; margin: .25rem 0 1rem; color: var(--soft); font-size: .94rem; line-height: 1.65 }
+.cli-story ol li + li { margin-top: .55rem }
+.cli-story ol code { overflow-wrap: anywhere }
+.cli-story details[open] summary span { transform: rotate(45deg) }
+.cli-keys { margin: 1.2rem 0 .4rem; list-style: none; padding: 0; font-size: .9rem; color: var(--ink) }
+.cli-keys li { display: grid; grid-template-columns: 6em minmax(0,1fr); align-items: baseline; gap: .8em }
+.cli-keys li + li { margin-top: .65rem }
+.cli-keys span { white-space: nowrap }
+.cli-draft { display: inline-flex; align-items: center; min-height: 44px; font-size: .94rem; font-weight: 600 }
+.cli-story details { border-top: 1px solid var(--line) }
 .cli-keys kbd { background: #f1f6fb; border: 1px solid #bccedc; border-bottom-width: 2px; padding: .22em .46em; border-radius: .32rem }
-.cli-keys kbd:last-child { margin-right: .42rem }
-.cli-player { margin: 0; min-width: 0; align-self: center }
+.cli-player { margin: 0; min-width: 0 }
+.cli-showcase:has(details[open]) .cli-player { align-self: start }
 .cli-stage { border-radius: 14px; overflow: hidden; background: var(--deep); aspect-ratio: 16/9 }
 .cli-stage :focus-visible { outline-color: var(--sun); outline-offset: -4px }
 .cli-stage :is(a, img, video) { display: block; width: 100%; height: 100% }
@@ -546,7 +555,8 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
   padding: 1.6rem 0; border-block: 1px solid var(--line);
 }
 .cli-print h3 { font-size: 1.42rem; line-height: 1.2; margin: 0 }
-.cli-print p { max-width: 67ch; margin-block: .55rem .7rem }
+.cli-print > div:first-child { flex: 1; min-width: 0 }
+.cli-print p { margin-block: .55rem .7rem }
 .cli-print code { color: var(--lake); overflow-wrap: anywhere; user-select: all }
 .cli-print .cli-samples { flex-shrink: 0; margin: 0; gap: .75rem }
 .cli-print .cli-samples a {
@@ -554,7 +564,7 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
 }
 .cli-print .cli-samples a:hover { background: #e6f4ff; border-color: var(--lake) }
 @media (max-width: 920px) {
-  .cli-showcase { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding-bottom: 1rem }
+  .cli-showcase { gap: 1.25rem; padding-bottom: 1rem }
   .cli-story p { margin-block: .65rem }
   .cli-print { display: grid; grid-template-columns: minmax(0,1fr); gap: 1.05rem }
   .cli-print .cli-samples { justify-content: start }

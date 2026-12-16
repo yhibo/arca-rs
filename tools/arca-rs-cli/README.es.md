@@ -2,11 +2,11 @@
 
 [English](README.md) · Español · [Formato de los comprobantes](docs/invoices.es.md)
 
-Trabajá con un perfil de producción por emisor y punto de venta. Revisá cada factura, pedí autorización y guardá el PDF. Para practicar podés seguir el [tutorial de homologación](#homologación) o usar el simulador sin credenciales.
+`arca-rs-cli` instala `arca`. Automatizá tareas con comandos o usá su interfaz interactiva (TUI) con `arca ui` para facturar paso a paso. Para practicar podés seguir el [tutorial de homologación](#homologación) o usar el simulador sin credenciales.
 
-[![De la creación de un perfil de prueba a una venta simulada y su consulta en el historial](../../site/assets/cli/walkthrough.gif)](https://arca.yhibo.dev/#cli)
+[![Generación de un PDF desde la revisión de una factura C y consulta de la venta simulada](../../site/assets/cli/walkthrough.gif)](https://arca.yhibo.dev/#cli)
 
-[Recorrido de 25 segundos](https://arca.yhibo.dev/#cli) · [MP4](../../site/assets/cli/walkthrough.mp4) · [Bienvenida](../../site/assets/cli/onboarding.png) · [Inicio](../../site/assets/cli/dashboard.png) · [Acciones](../../site/assets/cli/palette.png) · [Cliente](../../site/assets/cli/invoice.png) · [Revisión](../../site/assets/cli/review.png)
+[De la venta al PDF en 37 segundos](https://arca.yhibo.dev/#cli) · [MP4](../../site/assets/cli/walkthrough.mp4) · [Borrador del video](../../site/assets/cli/borrador.pdf) · [Bienvenida](../../site/assets/cli/onboarding.png) · [Inicio](../../site/assets/cli/dashboard.png) · [Acciones](../../site/assets/cli/palette.png) · [Cliente](../../site/assets/cli/invoice.png) · [Revisión](../../site/assets/cli/review.png)
 
 | Quiero… | Por dónde empezar | Dónde quedan los datos |
 |---|---|---|
@@ -142,6 +142,8 @@ Para conservar el tipo de documento usá `--document-type`. Las preferencias `--
 Abrí `arca` o `arca ui` en una terminal. Elegí `N` para producción, `H` para el tutorial o `D` para practicar sin conexión. Con perfil activo, `L` abre las consultas, `J` importa un archivo JSON para revisión y `M` abre monotributo.
 
 En Inicio, abrí el buscador con `/` o `Ctrl+K`. Escribí, por ejemplo, `fact` o `homologacion`. Elegí con las flechas y `Enter`. `Ctrl+U` limpia la búsqueda y `Esc` vuelve. En la lista de comprobantes, usá `R` para repetir o `P` para imprimir la selección.
+
+Para guardar un PDF durante la revisión, presioná `P`, elegí el papel con `←` o `→` y presioná `Enter`. Escribí una ruta nueva y guardá con `F5`. El borrador no reserva numeración ni incluye CAE o QR.
 
 La pantalla inicial muestra tres acciones a la vez. Las flechas recorren todas las opciones. Si preferís una interfaz estática usá `ARCA_MOTION=off arca`. `NO_COLOR=1 arca` desactiva también el color. Para leer la sesión línea por línea, usá `ARCA_CONSOLE=plain arca`.
 

@@ -47,13 +47,13 @@ arca init --demo
 arca invoice new --template Muestra --customer "Cliente de prueba"
 ```
 
-The total should be **100.00 PES**, with `state` set to `draft` and `submitted` set to `false`. The demo selects the local `Taller Demo` profile. The draft leaves its number available. Run `arca` to open the Spanish-language assistant, press `F` to start an invoice or `F1` for help. The [CLI guide](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md) walks through saving a simulation, printing a draft PDF and testing your app against the local HTTP server. Demo vouchers have no fiscal validity.
+The total should be **100.00 PES**, with `state` set to `draft` and `submitted` set to `false`. The demo selects the local `Taller Demo` profile. The draft leaves its number available. Use the `arca` CLI to automate tasks. Run `arca ui` to open its interactive terminal interface (TUI) in Spanish. Press `F` to start an invoice and `P` during review to save a PDF. The [CLI guide](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md) walks through saving a simulation, printing a draft PDF and testing your app against the local HTTP server. Demo vouchers have no fiscal validity.
 
 To preview the result on paper, run `arca fc --template Muestra --customer "Cliente de prueba" --preview-pdf vista.pdf` in a private directory. This saves a local draft without registering the sale. In the assistant, press `G` then `P` to configure the active profile’s print settings. Press `H` in the address book for customer history.
 
 [![arca dashboard showing a demo profile and simulated sales](https://arca.yhibo.dev/assets/cli/dashboard.png)](https://arca.yhibo.dev/assets/cli/walkthrough.mp4)
 
-[25-second walkthrough](https://arca.yhibo.dev/assets/cli/walkthrough.mp4) · Sample invoice A · [A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
+[From sale to PDF in 37 seconds](https://arca.yhibo.dev/assets/cli/walkthrough.mp4) · [Video draft](https://arca.yhibo.dev/assets/cli/borrador.pdf) · Sample invoice A · [A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
 
 Press `Ctrl+K` or `/` on the home screen to search actions. To test a printer with ARCA’s public example QR, run `arca invoice sample --output sample.pdf`. It works offline without a profile. The sample has no fiscal validity.
 

@@ -1,5 +1,5 @@
 # Keep the PDF cross-reference byte offsets intact on every checkout.
-site/assets/examples/*.pdf binary
+site/assets/**/*.pdf binary
 site/assets/cli/*.mp4 binary
 site/assets/cli/*.gif binary
 site/assets/cli/*.png binary
