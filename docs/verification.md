@@ -1,10 +1,10 @@
 # Verification and release limits
 
-The [0.2.0 release](https://github.com/yhibo/arca-rs/releases/tag/v0.2.0) includes the SDK, eight companion libraries and the CLI. See the [release checks](https://github.com/yhibo/arca-rs/actions/workflows/ci.yml) for package, feature, database and CLI tests. The [operation matrix](coverage.md) now treats twelve additional methods as potential writes. The live results below describe the original run and do not imply new calls to ARCA.
+The [0.2.1 release](https://github.com/yhibo/arca-rs/releases/tag/v0.2.1) updates the [SDK](https://crates.io/crates/arca-rs/0.2.1) and the [CLI](https://crates.io/crates/arca-rs-cli/0.2.1). The eight companion libraries remain at [0.2.0](https://github.com/yhibo/arca-rs/releases/tag/v0.2.0). See the [release checks](https://github.com/yhibo/arca-rs/actions/workflows/ci.yml) for package, feature, database and CLI tests. The [operation matrix](coverage.md) now treats twelve additional methods as potential writes. The live results below describe the original run and do not imply new calls to ARCA.
 
 ## CLI voucher verification
 
-**2026-12-16 · Development checkout · macOS arm64.** This run concerns the CLI. It does not change the historical SDK operation counts below. The [direct interface](../tools/arca-rs-cli/docs/direct.md) and new terminal shortcuts are unreleased.
+**2026-12-16 · macOS arm64.** These checks cover the [direct interface](../tools/arca-rs-cli/docs/direct.md) and [interactive terminal](../tools/arca-rs-cli/README.md#interactive-assistant) included in `arca-rs-cli` 0.2.1. The SDK operation counts below reflect a separate, earlier run.
 
 | Flow | Evidence | Limits |
 |---|---|---|
@@ -24,7 +24,7 @@ For field constraints see the [voucher guide](../tools/arca-rs-cli/docs/invoices
 
 The SDK implements **805 of 811 named operations** discovered in public sources. **233 of 243** distinct operations with reported outcomes passed in homologación. The successful checks include **63** public reads and **170** authenticated operations across **25** service modules. The latter include WSAA login, WSFE queries, [two registry checks](#registry-checks) and [reference catalogs](#expanded-catalog-results) for agriculture, tax and invoicing. The run also included **34 private checks** and [**107 synthetic checks**](#synthetic-lookups). This brings the total to **384** distinct operations attempted. There are 243 published pass or fail results. No live invoice submission, other fiscal write or production API was tested. Do not treat this snapshot as clearance for fiscal use.
 
-**Development update.** The historical counts below use the original classifications. The [current matrix](coverage.md) treats WSRGIVA batch lookup, the SCA accepted invoice query and ten customs detail methods as possible writes because they may notify taxpayers, change invoice state or consume pending events. Of 421 uncalled operations, the revised classification yields 187 reads and 234 possible writes.
+**Operation classification.** The historical counts below use the original classifications. The [current matrix](coverage.md) treats WSRGIVA batch lookup, the SCA accepted invoice query and ten customs detail methods as possible writes because they may notify taxpayers, change invoice state or consume pending events. Of 421 uncalled operations, the revised classification yields 187 reads and 234 possible writes.
 
 ## What each count establishes
 

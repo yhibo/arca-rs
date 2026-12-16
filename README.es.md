@@ -17,13 +17,13 @@
 
 <div align="center">
 
-[English](README.md) | Español &nbsp; · &nbsp; <a href="https://arca.yhibo.dev/">Explorador de servicios</a> · [API](https://docs.rs/arca-rs/latest/arca_rs/) · [CLI](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md) · [Operaciones](docs/coverage.md) · [Certificados](docs/security.md) · [Verificación](docs/verification.md) · [Fuentes](docs/sources.md)
+[English](README.md) | Español &nbsp; · &nbsp; <a href="https://arca.yhibo.dev/">Explorador de servicios</a> · [API](https://docs.rs/arca-rs/latest/arca_rs/) · [CLI](https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/README.es.md) · [Operaciones](docs/coverage.md) · [Certificados](docs/security.md) · [Verificación](docs/verification.md) · [Fuentes](docs/sources.md)
 
 </div>
 
 **arca-rs** es un SDK asíncrono e independiente para los servicios web de ARCA en Argentina. Podés [autenticarte con WSAA](https://docs.rs/arca-rs/latest/arca_rs/auth/index.html), integrar la [facturación electrónica con WSFEv1](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/index.html) y [consultar el padrón A4 por CUIT](https://docs.rs/arca-rs/latest/arca_rs/services/ws_sr_padron_a4/struct.GetPersona.html). También cubre agro, aduana, impuestos y pagos.
 
-El cliente se inicia en homologación, el ambiente de pruebas de ARCA. Las pruebas locales cubren **805 operaciones tipadas en 65 servicios**. De ellas, [233 pasaron las pruebas en homologación](docs/services.md). Se simularon todas las operaciones que podían modificar datos fiscales. Consultá las [novedades de la versión 0.2.0](CHANGELOG.md).
+El cliente se inicia en homologación, el ambiente de pruebas de ARCA. Las pruebas locales cubren **805 operaciones tipadas en 65 servicios**. De ellas, [233 pasaron las pruebas en homologación](docs/services.md). Se simularon todas las operaciones que podían modificar datos fiscales. Consultá las [novedades de la versión 0.2.1](CHANGELOG.md).
 
 ## Primeros pasos
 
@@ -46,13 +46,19 @@ arca init --demo
 arca invoice new --template Muestra --customer "Cliente de prueba"
 ```
 
-El total debería ser **100.00 PES**. Verificá que `state` sea `draft` y `submitted` sea `false`. La demo selecciona el perfil local `Taller Demo`. El borrador deja libre el número. Usá los comandos de la CLI `arca` para automatizar tareas. `arca ui` abre su interfaz interactiva (TUI). Presioná `F` para facturar y, al revisar, `P` para guardar un PDF. La [guía de la CLI](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md) te muestra cómo guardar una simulación, imprimir un PDF de borrador y probar tu aplicación contra el servidor HTTP local. Los comprobantes de la demo no tienen validez fiscal.
+El total debería ser **100.00 PES**, con `state` en `draft` y `submitted` en `false`. El borrador deja libre el número. En una carpeta privada, generá una vista previa y guardá una venta simulada en el perfil local `Taller Demo`.
 
-Para ver el resultado en papel, usá `arca fc --template Muestra --customer "Cliente de prueba" --preview-pdf vista.pdf` en una carpeta privada. Genera un borrador local sin registrar la operación. En el asistente, `G` y luego `P` configuran los datos de impresión del perfil activo. En la agenda, `H` consulta el historial del cliente.
+```sh
+arca fc --template Muestra --customer "Cliente de prueba" --preview-pdf vista.pdf
+arca --json --profile "Taller Demo" fc --template Muestra --customer "Cliente de prueba" \
+  --issue sandbox --pdf venta.pdf
+```
 
-**En desarrollo en este repositorio.** [Guía interactiva](https://arca.yhibo.dev/cli/) · [Automatización con JSON](tools/arca-rs-cli/docs/direct.es.md) · [Video de emisión simulada y PDF](https://arca.yhibo.dev/assets/cli/automation.mp4)
+La simulación se guarda en el historial local. Ambos PDF son borradores sin CAE, QR ni validez fiscal. Con `arca invoice types` podés ver los 24 tipos de comprobante y con `arca invoice example 13` generar una plantilla de nota de crédito C.
 
-Compilá con `cargo install --path tools/arca-rs-cli --locked` desde la raíz para probar las novedades. `arca invoice types` enumera 24 tipos y `arca invoice example 13` genera una nota de crédito C. En `arca ui` usá `T` para exportación o MiPyME, `O` para lotes y `G` en la revisión individual para guardar la venta y el PDF juntos. La versión 0.2.0 de crates.io conserva el recorrido anterior.
+La misma CLI incluye una interfaz interactiva (TUI). Abrí `arca ui` y usá `F` para facturar, `T` para exportaciones o MiPyME y `O` para importar un lote JSON. Al revisar un comprobante, `P` guarda una vista previa y `G` combina la operación con el PDF.
+
+[Guía interactiva](https://arca.yhibo.dev/cli/) · [Automatización con JSON](https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/docs/direct.es.md) · [Video de emisión simulada y PDF](https://arca.yhibo.dev/assets/cli/automation.mp4)
 
 [![Panel de arca con un perfil de demostración y ventas simuladas](https://arca.yhibo.dev/assets/cli/dashboard.png)](https://arca.yhibo.dev/assets/cli/walkthrough.mp4)
 
@@ -73,7 +79,7 @@ También podés agregar las dependencias directamente en `Cargo.toml`.
 
 ```toml
 [dependencies]
-arca-rs = "0.2.0"
+arca-rs = "0.2.1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -154,7 +160,7 @@ arca preflight homologation wsfev1 FECAESolicitar
 arca invoice sample --paper 80 --output sample.pdf
 ```
 
-La CLI requiere un perfil explícito de producción. `arca guide` te acompaña en el alta directa o el paso desde homologación. La [guía de emisión](tools/arca-rs-cli/docs/invoices.es.md) explica cómo revisar un borrador y recuperar un resultado incierto.
+La CLI requiere un perfil explícito de producción. `arca guide` te acompaña en el alta directa o el paso desde homologación. La [guía de emisión](https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/docs/invoices.es.md) explica cómo revisar un borrador y recuperar un resultado incierto.
 
 ### Guías por sector
 
