@@ -408,6 +408,25 @@ fn preview(
     Ok((summary, details))
 }
 
+// Reuse the exact WSFE request and its once-rounded VAT groups for local books.
+pub(crate) fn sales_row(issuer: i64, req: &Request) -> Result<fe::FeCaeDetRequest> {
+    let (_, details) = preview(Environment::Production, issuer, req)?;
+    let (_, row) = response::expected(details.as_ref().ok_or(INVALID)?).ok_or(INVALID)?;
+    Ok(row.clone())
+}
+
+#[cfg(test)]
+pub(crate) fn sales_fixture(issuer: i64, req: &Request, observed: bool) -> Outcome {
+    let hash = response::fingerprint(Environment::Production, issuer, req).unwrap();
+    Outcome::authorized(
+        "00000000000001".into(),
+        req.issue_date.clone(),
+        observed,
+        vec![],
+    )
+    .bound(hash)
+}
+
 pub async fn last(client: &Client, point_of_sale: u32, voucher_type: u16) -> Result<u32> {
     let point = series(point_of_sale, voucher_type)?;
     if export_kind(voucher_type) {

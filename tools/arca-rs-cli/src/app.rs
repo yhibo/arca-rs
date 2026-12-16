@@ -10,6 +10,7 @@ mod monotributo;
 mod network;
 mod present;
 mod printing;
+mod vat_book;
 use home::{Home, Profile, label};
 use serde_json::{Value, json};
 use std::{
@@ -22,7 +23,7 @@ type Error = String;
 type Result<T> = std::result::Result<T, Error>;
 const USAGE: &str = "Comando o argumento incorrecto. Consultá arca help.";
 const CONFIG: &str = "Empezá con arca guide, arca init --demo o arca init --help.";
-const COMMANDS: &str = "guide promote readiness tables fce monotributo data events fa fb fc nca ncb ncc nda ndb ndc ra rb rc init profiles login logout summary ui desktop health points activities rates services operations invoice taxpayer contacts templates export backup restore logs sandbox mcp completions manifest status preflight service doctor keygen csr rotation relationship qr preview verify help";
+const COMMANDS: &str = "guide promote readiness tables fce monotributo vat-book data events fa fb fc nca ncb ncc nda ndb ndc ra rb rc init profiles login logout summary ui desktop health points activities rates services operations invoice taxpayer contacts templates export backup restore logs sandbox mcp completions manifest status preflight service doctor keygen csr rotation relationship qr preview verify help";
 
 struct Options<'a>(BTreeMap<&'a str, &'a str>);
 impl<'a> Options<'a> {
@@ -404,6 +405,7 @@ fn dispatch(args: &[&str], profile: Option<String>) -> Result<Value> {
         ["summary"] => summary(&h),
         ["monotributo", "current"] => network::query(&h, args),
         ["data", action] => h.inventory(action),
+        ["vat-book", rest @ ..] => vat_book::run(&h, rest),
         [alias, opts @ ..] if invoice::shortcut(alias).is_some() => {
             let kind = invoice::shortcut(alias).ok_or(USAGE)?;
             invoice::run(&mut h, &[&["new", "--kind", kind][..], opts].concat())
@@ -493,6 +495,9 @@ fn execute(args: &[&str], machine: bool) -> Result<()> {
         ),
         ["--help" | "-h" | "help"] => present::help("", machine),
         ["help", name] | [name, "-h" | "--help"] => present::help(name, machine),
+        ["help", "vat-book", "sales"] | ["vat-book", "sales", "-h" | "--help"] => {
+            present::help("vat-book", machine)
+        }
         ["help", "invoice", "sample"] | ["invoice", "sample", "-h" | "--help"] => {
             present::help("invoice sample", machine)
         }

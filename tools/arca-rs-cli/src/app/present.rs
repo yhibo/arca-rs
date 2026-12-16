@@ -33,6 +33,7 @@ Comprobantes
   taxpayer lookup CUIT|self · verify QR Constancia y constatación WSCDC
   activities list · tables              Actividades y catálogos de WSFE
   fce threshold · monotributo           Umbral FCE y simulación local
+  vat-book sales AAAA-MM                Validar o exportar el Libro IVA Ventas
 
 Automatización
   sandbox start                         Simulador HTTP efímero en 127.0.0.1
@@ -142,6 +143,11 @@ arca logout                      Desvincula las rutas. No revoca permisos.
 Certificado independiente por ambiente. Clave cifrada PKCS#8 con --encrypted, contraseña por stdin en cada uso.
 El perfil guarda rutas, nunca contraseñas. La clave de caché se guarda por separado."
         }
+        "vat-book" => "arca --profile Negocio vat-book sales AAAA-MM [--output CARPETA_NUEVA]
+Valida el mes cerrado en todos los perfiles locales de producción del mismo emisor.
+Incluye operaciones nacionales A y B autorizadas, también MiPyME. Rechaza casos no cubiertos.
+Sin --output solo informa cantidades. Con --output crea dos TXT privados en moneda original.
+Revisá el alcance y conciliá con ARCA y otros sistemas. No presenta ni envía datos.",
         "data"=>"arca data status · arca data backups   Revisá tamaño, espacio usado y copias diarias.",
         "logs" | "events" => {
             "arca logs [--follow] [--limit N]   Hasta 2000 eventos de este espacio. Usá --json para NDJSON."
