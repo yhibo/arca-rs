@@ -64,6 +64,11 @@ async function sdk(doc, version) {
     check(find("#manifest").textContent.includes('arca-rs = "' + version + '"'), "SDK dependency");
     check(find("#cli .primary").getAttribute("href") === "cli/", "CLI guide link");
     check(boxes.length === 6, "module count");
+    const expanded = find(".expand");
+    expanded.click();
+    check(expanded.getAttribute("aria-expanded") === "true" && groups.every(row => !row.hidden), "full catalog");
+    expanded.click();
+    check(expanded.getAttribute("aria-expanded") === "false" && groups.filter(row => !row.hidden).length === 8, "short catalog");
     for (let mask = 0; mask < 64; mask++) {
       boxes.forEach((b, i) => b.checked = Boolean(mask & (1 << i)));
       boxes[0].dispatchEvent(new Event("change", {bubbles: true}));

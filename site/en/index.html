@@ -57,7 +57,7 @@
       <a class="brand" href="./"><img src="../assets/logo.svg" alt="" width="38" height="38">arca-rs</a>
       <a class="release" href="https://github.com/yhibo/arca-rs/releases/tag/v0.2.1">v0.2.1</a>
       <nav aria-label="Main navigation">
-        <a class="section-link" href="cli/">CLI</a>
+        <div class="products"><a href="./" aria-current="page">SDK</a><a href="cli/">CLI</a></div>
         <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="sections" hidden>
           <span class="sr">Sections</span>
           <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
@@ -79,7 +79,7 @@
       <div class="inner hero">
         <div class="intro">
           <h1>ARCA in Rust<span>.</span></h1>
-          <p>Connect to Argentina’s ARCA (formerly AFIP) with the async SDK or use the <a href="cli/">CLI</a> to issue invoices and generate PDFs. Includes WSAA, WSFEv1 and taxpayer lookups by CUIT.</p>
+          <p>Connect to Argentina’s ARCA (formerly AFIP) with a typed, async Rust SDK for invoicing, tax records and authentication. Or use the <a href="cli/">CLI</a> in your terminal.</p>
           <div class="actions">
             <div class="command"><span aria-hidden="true">$</span><code id="install">cargo add arca-rs</code><button type="button" class="clip" data-copy="install" aria-label="Copy command" title="Copy command" hidden><svg class="icon copy" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/></svg><svg class="icon ok" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></button></div>
             <a href="#services"><span class="verb">Explore</span> services <svg class="icon arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
@@ -123,15 +123,15 @@ tokio = { version = <span class="str">"1"</span>, features = [
     </div>
   <section class="inner terminal-preview" id="cli" aria-labelledby="cli-title">
     <div>
-      <span class="prompt"><span aria-hidden="true">›_</span> arca-rs-cli</span>
-      <h2 id="cli-title">From sale to PDF</h2>
-      <p>Run <code>arca ui</code> for a guided invoicing session in Spanish or call <code>arca --json</code> from scripts. Try both with a fictional business, without a certificate.</p>
-      <a class="primary" href="cli/">Watch the CLI in action <span aria-hidden="true">→</span></a>
+      <span class="prompt"><svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m4 5 7 7-7 7m9-1h7"/></svg>arca-rs-cli</span>
+      <h2 id="cli-title">Invoice from your terminal</h2>
+      <p>Run <code>arca ui</code> for a guided session or use a command in your script. Follow the same invoice C in both modes and download the sample PDF.</p>
+      <a class="primary" href="cli/">Watch the demo <svg class="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
       <a href="cli/#setup">Install</a>
     </div>
     <a class="poster" href="cli/" aria-label="Local simulation · Watch the TUI">
       <img src="../assets/cli/dashboard.png" width="1920" height="1080" loading="lazy" alt="">
-      <span><span aria-hidden="true">▶</span> Local simulation</span>
+      <span><svg class="icon" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m7 5 11 7-11 7Z" fill="currentColor"/></svg> Local simulation</span>
     </a>
   </section>
   <section class="inner directory" id="services" aria-labelledby="directory-title">
@@ -139,7 +139,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
       <h2 id="directory-title">Explore all 65 services</h2>
       <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/coverage.md">Operation matrix <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
     </div>
-    <p>We tested 805 operations locally. Of those, 233 passed checks in ARCA’s test environment. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/verification.md">How we tested</a></p>
+    <p>Of 805 operations tested locally, 233 passed checks in ARCA’s sandbox. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/verification.md">How we tested</a></p>
     <form id="finder" role="search" hidden>
       <label class="search"><svg class="icon search" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5.5 5.5"/></svg><input id="query" type="search" autocomplete="off" placeholder="Search names or acronyms" aria-label="Search services"><kbd>/</kbd></label>
       <select id="feature" aria-label="Filter by Cargo feature">
@@ -229,7 +229,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
   <section class="inner composer" id="setup" hidden aria-labelledby="setup-title">
     <div>
       <h2 id="setup-title">Build your Cargo.toml</h2>
-      <p>WSAA and WSFEv1 are built in. Choose any other modules you need.</p>
+      <p>Select modules and copy the dependency into your project.</p>
       <fieldset id="modules">
         <legend class="sr">Optional modules</legend>
         <label><input type="checkbox" value="invoicing" checked><span>invoicing</span></label><label><input type="checkbox" value="registry" checked><span>registry</span></label><label><input type="checkbox" value="agriculture"><span>agriculture</span></label><label><input type="checkbox" value="customs"><span>customs</span></label><label><input type="checkbox" value="tax"><span>tax</span></label><label><input type="checkbox" value="seti"><span>seti</span></label>
@@ -246,7 +246,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
       <h2 id="op-title">Find an operation</h2>
       <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/coverage.md">Read the full matrix ↗</a>
     </div>
-    <p>Find each method, its Cargo features and its test results. Search runs in your browser.</p>
+    <p>Each method shows its Cargo settings and sandbox result. Search runs in your browser.</p>
     <div id="op-panel" hidden>
       <div class="examples">
         <span>Try</span>
@@ -265,7 +265,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
           <option value="login">WSAA</option>
         </select>
         <select id="op-status" aria-label="Homologación result">
-          <option value="">All evidence</option>
+          <option value="">All results</option>
           <option value="pass">Check passed</option>
           <option value="called">Invocation only</option>
           <option value="unchecked">No recorded call</option>
@@ -278,15 +278,15 @@ tokio = { version = <span class="str">"1"</span>, features = [
         <button type="button" id="op-next" aria-label="Next page">→</button></div>
       </div>
       <div id="op-results"></div>
-      <p class="legend">The current classification corrects 12 operations with potential side effects that 0.1.0 listed as reads. Private and synthetic checks record the call. A status check only confirms service availability.</p>
+      <p class="legend">12 possible writes were listed as reads in 0.1.0. Private and synthetic checks only record the call. Status checks only confirm availability.</p>
     </div>
   </section>
   <section class="inner ecosystem" aria-labelledby="packages-title" id="workspace">
     <h2 id="packages-title">Choose your crates</h2>
-    <p>Add just the libraries you need. To connect to ARCA and print PDF invoices, run <code>cargo add arca-rs arca-rs-pdf</code>.</p>
+    <p>To issue invoices and generate PDFs, run <code>cargo add arca-rs arca-rs-pdf</code>.</p>
     <dl>
-      <div><dt><a href="https://crates.io/crates/arca-rs/0.2.1"><code>arca-rs</code></a></dt><dd>Authenticate with WSAA and issue invoices with WSFEv1. Explore the <a href="#services">catalog</a> to find the services you need.</dd></div>
-      <div><dt><a href="https://crates.io/crates/arca-rs-invoicing"><code>arca-rs-invoicing</code></a></dt><dd>Check A, B and C vouchers, notes and batches. Reconcile each number separately. Enable <code>specialized</code> for MTXCA, export, tourism and MiPyME credit.</dd></div>
+      <div><dt><a href="https://crates.io/crates/arca-rs/0.2.1"><code>arca-rs</code></a></dt><dd>Authenticate with WSAA and issue invoices with WSFEv1. Use the <a href="#services">catalog</a> to select services.</dd></div>
+      <div><dt><a href="https://crates.io/crates/arca-rs-invoicing"><code>arca-rs-invoicing</code></a></dt><dd>Validate A, B and C invoices, notes and batches. Reconcile by number. Enable <code>specialized</code> for MTXCA, export, tourism and MiPyME credit.</dd></div>
       <div><dt><a href="https://crates.io/crates/arca-rs-documents"><code>arca-rs-documents</code></a></dt><dd>Build and check ARCA QR data from a confirmed authorization, offline and without certificates.</dd></div>
       <div><dt><a href="https://crates.io/crates/arca-rs-pdf"><code>arca-rs-pdf</code></a></dt><dd>Render A4 PDFs and 58 or 80 mm receipts. Drafts are visibly marked and omit the QR.</dd></div>
       <div><dt><a href="https://crates.io/crates/arca-rs-postgres"><code>arca-rs-postgres</code></a></dt><dd>Share encrypted WSAA tickets across replicas with representation checks and concurrency control.</dd></div>
@@ -297,8 +297,8 @@ tokio = { version = <span class="str">"1"</span>, features = [
     </dl>
     <p class="terminal">For terminal use, install <a href="https://crates.io/crates/arca-rs-cli"><code>arca-rs-cli</code></a>. <a href="cli/">Watch the CLI in action ↗</a> · <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/workspace.md">Integration guide ↗</a></p>
     <div class="lab">
-      <h3>Try it locally</h3>
-      <p>Try the commands with the <a href="cli/">installed CLI</a> and no certificate. Run the WSCDC and SQLx tests from the <a href="https://github.com/yhibo/arca-rs/tree/v0.2.1">repository</a> root.</p>
+      <h3>Local examples</h3>
+      <p>These examples for the <a href="cli/">installed CLI</a> need no certificate. Run the WSCDC and SQLx tests from the <a href="https://github.com/yhibo/arca-rs/tree/v0.2.1">repository</a> root.</p>
       <div id="lab-options" role="group" aria-label="Local example" hidden>
         <button type="button" aria-controls="demo-loss" aria-pressed="true">Lost response</button>
         <button type="button" aria-controls="demo-registry" aria-pressed="false">Registry</button>
@@ -309,27 +309,27 @@ tokio = { version = <span class="str">"1"</span>, features = [
       <div class="exercise" id="demo-loss">
         <h4>Lost response</h4>
         <div class="shell"><code>arca preflight homologation wsfev1 FECAESolicitar</code><button type="button" hidden>Copy</button></div>
-        <p>Look for <code>FECompConsultar</code> under <code>recovery</code>. Keep the request and verify each number before deciding how to proceed.</p>
+        <p>Look for <code>FECompConsultar</code> under <code>recovery</code>. Keep the request and verify each number before retrying.</p>
       </div>
       <div class="exercise" id="demo-registry">
         <h4>Registry</h4>
         <div class="shell"><code>arca manifest wsfev1 ws_sr_padron_a13</code><button type="button" hidden>Copy</button></div>
-        <p>Get the dependency for WSFEv1 and the A13 registry. Only <code>registry</code> needs enabling.</p>
+        <p>WSFEv1 is built in. The A13 registry only needs <code>registry</code>.</p>
       </div>
       <div class="exercise" id="demo-pdf">
         <h4>80 mm receipt</h4>
         <div class="shell"><code>arca invoice sample --paper 80 --output sample.pdf</code><button type="button" hidden>Copy</button></div>
-        <p>Generate <code>sample.pdf</code> using ARCA’s public example. Choose an unused filename to avoid overwriting a file.</p>
+        <p>Generate <code>sample.pdf</code> using ARCA’s public example. Choose an unused filename.</p>
       </div>
       <div class="exercise" id="demo-checks">
         <h4>WSCDC</h4>
         <div class="shell"><code>cargo test --locked -p arca-rs-cli --features checks --test commands voucher_preflight</code><button type="button" hidden>Copy</button></div>
-        <p>Test a peso and an original-currency request using sample QR data. The batch stays local.</p>
+        <p>Test requests in pesos and the original currency with sample QR data. The batch stays local.</p>
       </div>
       <div class="exercise" id="demo-sqlx">
         <h4>SQLx</h4>
         <div class="shell"><code>cargo test --locked -p arca-rs-sqlx --lib</code><button type="button" hidden>Copy</button></div>
-        <p>Run local checks on Rust 1.94 or later. PostgreSQL integration tests require a separate test environment.</p>
+        <p>Use Rust 1.94 or later. PostgreSQL integration tests need a separate environment.</p>
       </div>
     </div>
     <div class="sectors"><strong>Practical guides</strong><a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/enrollment.md">Setup and permissions ↗</a><a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/agriculture.md">Agriculture ↗</a><a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/customs.md">Customs ↗</a><a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/tax.md">Tax and SETI ↗</a><a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/regimes.md">Special regimes ↗</a></div>
@@ -342,12 +342,12 @@ tokio = { version = <span class="str">"1"</span>, features = [
         <a href="https://docs.rs/arca-rs/0.2.1/arca_rs/">API reference <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
       </div>
       <div class="answers">
-        <details open><summary>Can I try WSFE without a certificate?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>Start with <code>cargo new arca-demo</code>. Copy both sample files into the project and run <code>cargo run</code> there. <a href="https://docs.rs/arca-rs/0.2.1/arca_rs/services/wsfev1/struct.FeDummy.html">FEDummy</a> checks the sandbox. The example prints the application server status. It neither issues invoices nor checks your permissions.</p></details>
+        <details open><summary>Can I try WSFE without a certificate?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>Start with <code>cargo new arca-demo</code>. Copy both sample files into the project and run <code>cargo run</code> there. <a href="https://docs.rs/arca-rs/0.2.1/arca_rs/services/wsfev1/struct.FeDummy.html">FEDummy</a> shows the application server’s status in the sandbox. It neither issues invoices nor checks your permissions.</p></details>
         <details><summary>How do I upgrade from 0.1.0?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>Update <code>Cargo.toml</code> and test your connection in the sandbox. The SDK uses bundled trust roots. If your RSA key uses the traditional encrypted PEM format, convert it to encrypted PKCS#8 with PBES2. See <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/dependencies.md">providers and certificates</a>.</p></details>
         <details><summary>How does WSAA authentication work?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>In homologación, associate the certificate with the service in WSASS. WSFEv1 uses the identifier <code>wsfe</code>. Load the certificate and key with <code>Credentials</code> and set the represented CUIT with <code>ClientBuilder::identity</code>. The SDK obtains and reuses the ticket. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/security.md">Certificate guide</a>.</p></details>
-        <details><summary>How do I handle Factura C and the CAE?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p><a href="https://docs.rs/arca-rs/0.2.1/arca_rs/invoice/struct.InvoiceC.html">InvoiceC</a> covers domestic sales of goods in pesos to final consumers. Save the operation before requesting authorization. If the reply is lost, use <code>reconcile()</code> to check that invoice. Resolve any uncertainty before retrying. <a href="https://docs.rs/arca-rs/0.2.1/arca_rs/invoice/index.html">Authorization and reconciliation example</a>.</p></details>
-        <details><summary>How do I look up a taxpayer by CUIT?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>The <code>registry</code> feature is on by default. Choose a registry authorized for your identity, associate it in the test environment and use its typed request. <a href="https://docs.rs/arca-rs/0.2.1/arca_rs/services/ws_sr_padron_a4/struct.GetPersona.html">Padrón A4 GetPersona request</a>.</p></details>
-        <details><summary>What has been verified in the sandbox?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>Of 805 operations tested locally, 233 passed sandbox checks, including status calls, authentication, registry and catalog reads. All 234 operations currently classified as possible writes were simulated locally. These include queries that can send VAT notifications, change invoice status or consume pending customs events. Production was not tested. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/verification.md">Results and limitations</a>.</p></details>
+        <details><summary>How do I handle Factura C and the CAE?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p><a href="https://docs.rs/arca-rs/0.2.1/arca_rs/invoice/struct.InvoiceC.html">InvoiceC</a> covers domestic sales of goods in pesos to final consumers. Save the operation before requesting a CAE. If the reply is lost, check the invoice with <code>reconcile()</code>. Resolve any uncertainty before retrying. <a href="https://docs.rs/arca-rs/0.2.1/arca_rs/invoice/index.html">Authorization and reconciliation example</a>.</p></details>
+        <details><summary>How do I look up a taxpayer by CUIT?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>The <code>registry</code> feature is on by default. Link an authorized registry to your identity in the sandbox and use its typed request. <a href="https://docs.rs/arca-rs/0.2.1/arca_rs/services/ws_sr_padron_a4/struct.GetPersona.html">Padrón A4 GetPersona request</a>.</p></details>
+        <details><summary>What has been verified in the sandbox?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>Of 805 operations tested locally, 233 passed sandbox checks, including status calls, authentication, registry and catalog reads. All 234 possible writes were simulated locally, including queries that can send VAT notifications, change invoice status or consume pending customs events. Production was not tested. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/verification.md">Results and limitations</a>.</p></details>
         <details><summary>How do I select production?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>The SDK starts in homologación. Enable the <code>production</code> feature and explicitly select the environment. Use separate credentials and verify the endpoint and permissions for each service. The <a href="cli/">CLI</a> includes production support and requires a dedicated profile, a separate login and confirmation before issuance. SETI has a separate client and requires an external JWT for authenticated operations. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/sources.md">Services and environments</a>.</p></details>
       </div>
     </div>

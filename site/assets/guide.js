@@ -20,6 +20,7 @@ const finder = byId("finder");
 const query = byId("query");
 const feature = byId("feature");
 const expand = document.querySelector(".expand");
+const expandLabel = expand.firstChild.textContent;
 const services = Array.from(document.querySelectorAll("#catalog tbody tr"), (row) => ({
   row,
   terms: fold([row.dataset.alias, row.dataset.feature,
@@ -39,8 +40,10 @@ function filter() {
     row.hidden = !matches || (!filtering && !expanded && count > previewSize);
   }
   byId("empty").hidden = count !== 0;
-  expand.hidden = filtering || expanded || count <= previewSize;
-  const shown = expand.hidden ? count : previewSize;
+  expand.hidden = filtering || count <= previewSize;
+  expand.setAttribute("aria-expanded", String(expanded));
+  expand.firstChild.textContent = expanded ? (es ? "Mostrar menos " : "Show fewer ") : expandLabel;
+  const shown = expand.hidden || expanded ? count : previewSize;
   const unit = es
     ? (shown === 1 ? "servicio visible" : "servicios visibles")
     : (shown === 1 ? "service shown" : "services shown");
@@ -52,9 +55,10 @@ finder.addEventListener("submit", (event) => event.preventDefault());
 query.addEventListener("input", filter);
 feature.addEventListener("change", filter);
 expand.addEventListener("click", () => {
-  expanded = true;
+  expanded = !expanded;
   filter();
-  services[previewSize].row.querySelector("a").focus({ preventScroll: true });
+  if (expanded) services[previewSize].row.querySelector("a").focus({ preventScroll: true });
+  else expand.scrollIntoView({ block: "nearest" });
 });
 document.addEventListener("keydown", (event) => {
   if (event.key !== "/" || event.ctrlKey || event.altKey || event.metaKey ||
