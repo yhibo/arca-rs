@@ -71,6 +71,16 @@ fn offline_help_covers_every_command_and_nested_routes_without_a_profile() {
         assert_eq!(long, w.read(&[path, &["--help"]].concat()));
         assert_eq!(long, w.read(&[path, &["-h"]].concat()));
     }
+    for (verb, expected) in [
+        ("batch", "export.id"),
+        ("types", "service"),
+        ("create", "--passphrase-line"),
+        ("pdf", "--output"),
+        ("reconcile", "sin reemitir"),
+    ] {
+        let doc = w.read(&["invoice", verb, "--help"]);
+        assert!(doc["help"].as_str().unwrap().contains(expected));
+    }
     w.fail(&["invoice", "typo", "--help"]);
     assert_eq!(fs::read_dir(w.0.path()).unwrap().count(), 0);
 }

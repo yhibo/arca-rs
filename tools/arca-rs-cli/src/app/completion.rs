@@ -20,6 +20,14 @@ const FILES: &str = "@files";
 pub(super) fn help_topic<'a>(args: &[&'a str]) -> Option<&'a str> {
     match args {
         ["invoice", "sample"] => Some("invoice sample"),
+        ["invoice", "types" | "example"] => Some("invoice types"),
+        ["invoice", "batch"] => Some("invoice batch"),
+        ["invoice", "pdf"] => Some("invoice pdf"),
+        ["invoice", "create"] => Some("invoice create"),
+        [
+            "invoice",
+            "get" | "last" | "list" | "lookup" | "recent" | "reconcile",
+        ] => Some("invoice queries"),
         ["profiles", "print", "example" | "set" | "clear" | "show"] => Some("profiles"),
         [command, verb] if *command != "help" && !verb.starts_with('-') => {
             let pattern = format!("1:{command}:*");

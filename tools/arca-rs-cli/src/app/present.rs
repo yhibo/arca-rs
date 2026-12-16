@@ -84,6 +84,44 @@ arca profiles print set -                      Leer desde stdin
 arca profiles print show · arca profiles print clear --confirm
 ARCA_HOME define una carpeta privada absoluta. Por defecto se usa ~/.arca."
         }
+        "invoice types" => "arca invoice types                            Listar los tipos disponibles sin conexión
+arca --json invoice types                     Leer rows con id, class, name y service
+arca invoice example 13 > credito-c.json      Acepta cada código del catálogo
+arca invoice example batch > lote.json        Dos facturas C consecutivas de prueba
+También podés usar A, B, C, E, E-goods, E-other, FCE y B-foreign.
+Reemplazá los datos de prueba. La habilitación del emisor se verifica por separado.",
+        "invoice create" => "arca invoice create ARCHIVO                   Revisar sin reservar el número
+arca invoice create ARCHIVO --save-draft NUEVO.json
+arca invoice create ARCHIVO --preview-pdf VISTA.pdf [--paper a4|58|80]
+arca invoice create ARCHIVO --confirm         Guardar en sandbox
+arca invoice create ARCHIVO --submit --confirm ID [--approve TOKEN]
+arca --json --profile NOMBRE invoice create ARCHIVO --issue AMBIENTE [--pdf NUEVO.pdf [--paper a4|58|80]]
+AMBIENTE debe coincidir con el perfil. sandbox simula, homologation prueba y production emite de verdad.
+Con revisión, producción requiere el TOKEN del borrador. No mezcles --submit con --issue.
+Usá - para JSON por stdin o - --passphrase-line al enviar con una clave cifrada y contraseña en la primera línea.
+Solo tras un rechazo explícito, agregá --correct-rejected antes de --issue o --submit.
+Con --issue, 3 indica rechazo, 4 requiere conciliación y 5 requiere recuperar solo el PDF.",
+        "invoice batch" => "arca invoice batch ARCHIVO                    Revisar de 1 a 100 comprobantes
+arca invoice batch ARCHIVO --confirm          Guardar en sandbox
+arca invoice batch ARCHIVO --submit --confirm ID_LOTE [--approve TOKEN]
+arca --json --profile NOMBRE invoice batch ARCHIVO --issue AMBIENTE
+AMBIENTE debe coincidir con el perfil. sandbox simula, homologation prueba y production emite de verdad.
+Con revisión, producción requiere el TOKEN del lote. Usá - para JSON por stdin.
+Con clave cifrada y JSON por tubería, agregá --passphrase-line e ingresá la contraseña en la primera línea.
+Cada tipo lleva su numeración. Las filas E comparten una secuencia de export.id.
+Revisá rows. Un rechazo o una duda detienen el envío sin revertir aprobaciones.
+Recuperá cada fila por ID con invoice get, invoice reconcile o invoice pdf. No reenvíes el lote.",
+        "invoice pdf" => "arca invoice pdf ID --output NUEVO.pdf [--paper a4|58|80]
+Genera una copia del comprobante guardado en el perfil, sin reenviar ni sobrescribir.
+Usá invoice list para buscar el ID. Para una muestra con QR probá invoice sample --help.",
+        "invoice queries" => "arca invoice list · arca invoice get ID       Comprobantes guardados en el perfil
+arca invoice last [TIPO]                      Consultar sin reservar el número
+arca invoice recent [TIPO [LÍMITE]] [--offline|--refresh]
+arca invoice lookup ID [--offline|--refresh]
+arca invoice reconcile ID                     Conciliar sin reemitir
+ID = 0001-00000001 o TIPO-0001-00000001. El límite de recent va de 1 a 50.
+--offline requiere una copia local de las últimas 24 h. --refresh consulta ARCA.
+La conciliación siempre usa el servicio. Ante dudas preservá el original y evitá repetir envíos.",
         "invoice sample" => "arca invoice sample --output ejemplo.pdf [--paper a4|58|80]
 Guarda una factura A ficticia con el QR de ejemplo de ARCA, sin validez fiscal.
 Usá una ruta nueva. El tamaño predeterminado es A4. Los rollos son de 58 u 80 mm.
@@ -384,7 +422,10 @@ pub fn output(value: Value, machine: bool) -> Result<()> {
         return line(GUIDE);
     }
     let title = value["title"].as_str().unwrap_or("arca");
-    let mut out = if io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none() {
+    let mut out = if io::stdout().is_terminal()
+        && std::env::var_os("NO_COLOR").is_none()
+        && std::env::var("TERM").as_deref() != Ok("dumb")
+    {
         format!("\x1b[1;36m{}\x1b[0m\n", clean(title))
     } else {
         format!("{}\n", clean(title))
