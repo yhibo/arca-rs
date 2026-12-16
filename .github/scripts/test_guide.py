@@ -247,6 +247,9 @@ async function cli(doc, version) {
 frame.onload = async () => {
   try {
     await doc().fonts.ready;
+    const animate = frame.contentWindow.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+    const landscape = frame.contentWindow.getComputedStyle(find(".horizon")).backgroundImage;
+    check(landscape.includes("andes.svg") && landscape.includes("#motion") === animate, "landscape motion preference");
     const metadata = JSON.parse(find('script[type="application/ld+json"]').textContent);
     check(find(".release").textContent === "v" + metadata.version, "version badge");
     if (metadata.name === "arca-rs") await sdk(doc(), metadata.version);
@@ -282,6 +285,7 @@ def main():
                             browser, "--headless", "--disable-background-networking",
                             "--no-first-run", "--disable-component-update", "--disable-gpu",
                             f"--user-data-dir={root / 'profile'}", "--virtual-time-budget=8000",
+                            *(["--force-prefers-reduced-motion"] if lang.startswith("en/") else []),
                             "--dump-dom", f"http://127.0.0.1:{server.server_port}/probe.html?{lang}",
                         ],
                         capture_output=True, timeout=105, check=True, text=True,

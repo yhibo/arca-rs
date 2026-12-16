@@ -63,6 +63,10 @@ nav .external { color: #9dbce1 }
   background: url("andes.svg") center bottom / 100% 100% no-repeat;
   mask-image: linear-gradient(transparent, black 37%);
 }
+/* Embedded SVGs can evaluate motion preferences separately from the page. */
+@media (prefers-reduced-motion: no-preference) {
+  .horizon { background-image: url("andes.svg#motion") }
+}
 .hero { display: grid; grid-template-columns: 1fr 1.02fr; align-items: center; gap: 4.2%; padding-block: clamp(52px,5vw,82px) clamp(165px,15.7vw,290px) }
 .hero > * { min-width: 0 }
 h1, h2, h3 { font-family: var(--display) }
