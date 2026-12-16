@@ -139,13 +139,21 @@ async function cli(doc, version) {
       if (video.controls) continue; // Some test browsers cannot decode H.264.
       check(range?.max === container.dataset.duration && range.value === "0", "timeline");
       check(container.querySelector(".movie-toggle").getAttribute("aria-label"), "video play button");
-      check(container.querySelector(".movie-controls").offsetHeight === 44, "control bar height");
+      check(container.querySelector(".movie-controls").offsetHeight === 56, "control bar height");
+      const chapters = container.querySelector(".movie-list");
+      const current = container.querySelector(".movie-chapter");
+      check(chapters.children.length === (video === movie ? 7 : 5), "chapter count");
+      check(current.textContent.trim() && chapters.querySelector('[aria-current="true"]'), "current chapter");
+      current.click();
+      check(!chapters.hidden && chapters.contains(doc.activeElement), "chapter picker");
+      doc.activeElement.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+      check(chapters.hidden && doc.activeElement === current, "chapter picker focus");
     }
     const equivalent = find("#equivalent");
     const command = equivalent.textContent.replaceAll(String.fromCharCode(92, 10), "").replace(/ +/g, " ");
     check(command === "arca --profile 'Taller Demo' fc --customer 'Cliente de prueba' --template Muestra --issue sandbox --pdf venta.pdf", "equivalent command");
     check(find("#demo-init").textContent === 'export ARCA_HOME="$PWD/state"' + String.fromCharCode(10) + 'arca init --demo', "isolated demo setup");
-    for (const [chapter, line] of [0,1,1,2,2,2].entries()) {
+    for (const [chapter, line] of [0,1,1,1,2,2,2].entries()) {
       movie.parentElement.dispatchEvent(new CustomEvent("chapterchange", {detail: chapter}));
       check(equivalent.children[line].classList.contains("active"), "matching video chapter");
       check(equivalent.querySelectorAll(".active").length === 1, "one highlighted line");
@@ -249,7 +257,9 @@ frame.onload = async () => {
     await doc().fonts.ready;
     const animate = frame.contentWindow.matchMedia("(prefers-reduced-motion: no-preference)").matches;
     const landscape = frame.contentWindow.getComputedStyle(find(".horizon")).backgroundImage;
-    check(landscape.includes("andes.svg") && landscape.includes("#motion") === animate, "landscape motion preference");
+    check(landscape.includes("andes.svg"), "Andes background");
+    check(find(".sky-motion").hidden === !animate, "landscape motion preference");
+    check(find("canvas.sky").width > 0, "night sky");
     const metadata = JSON.parse(find('script[type="application/ld+json"]').textContent);
     check(find(".release").textContent === "v" + metadata.version, "version badge");
     if (metadata.name === "arca-rs") await sdk(doc(), metadata.version);

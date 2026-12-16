@@ -50,6 +50,7 @@
 }
   </script>
   <script defer src="../../assets/common.js"></script>
+  <script defer src="../../assets/sky.js"></script>
   <script defer src="../../assets/player.js"></script>
   <script defer src="../../assets/cli.js"></script>
 </head>
@@ -106,11 +107,14 @@
           </div>
         </div>
         <figure class="cli-player">
-          <div class="movie" data-duration="33.5" data-chapters="6.1 14.6 17.3 22.5 25">
-            <video id="frame-tour" aria-describedby="tui-keys equivalent" controls playsinline muted preload="none" width="1920" height="1080" poster="../../assets/cli/dashboard.png" aria-label="Saving a PDF in the TUI · silent video">
-              <source src="../../assets/cli/walkthrough.mp4" type="video/mp4">
-              <a href="../../assets/cli/walkthrough.mp4">Console walkthrough (MP4)</a>
-            </video>
+          <div class="movie-slot">
+            <div class="movie" data-duration="33.5" data-chapters="6.13 9.96 14.63 17.21 22.46 24.96"
+                   data-titles="Demo profile|Customer|Item template|Review invoice|Paper size|PDF saved|PDF preview">
+              <video id="frame-tour" aria-describedby="tui-keys equivalent" controls playsinline muted preload="none" width="1920" height="1080" poster="../../assets/cli/onboarding.png" aria-label="Saving a PDF in the TUI · silent video">
+                <source src="../../assets/cli/walkthrough.mp4" type="video/mp4">
+                <a href="../../assets/cli/walkthrough.mp4">Console walkthrough (MP4)</a>
+              </video>
+            </div>
           </div>
           <figcaption>
             <div class="snippet-head">
@@ -279,11 +283,14 @@ arca invoice example C &gt; venta.json</code></pre>
             <p>Save the PDF without sending anything to ARCA. The status is <code>simulated</code>. The recording uses <code>jq</code> to shorten the response.</p>
             <pre><code>arca --json --profile 'Taller Demo' invoice create venta.json <span>--issue sandbox</span> --pdf venta.pdf</code></pre>
           </div>
-          <div class="movie" data-duration="21.92" data-chapters="3.33 5.33 8.17 13.5">
-            <video id="frame-script" controls playsinline muted preload="none" width="1920" height="1080" poster="../../assets/cli/automation.png" aria-describedby="script-demo" aria-label="Simulated invoice and PDF from a script · silent video">
-            <source src="../../assets/cli/automation.mp4" type="video/mp4">
-            <a href="../../assets/cli/automation.mp4">Headless demo (MP4)</a>
-          </video>
+          <div class="movie-slot">
+            <div class="movie" data-duration="21.92" data-chapters="3.25 5.25 8.17 13.5"
+                   data-titles="Demo profile|Invoice JSON|Simulate sale|Result|PDF preview">
+              <video id="frame-script" controls playsinline muted preload="none" width="1920" height="1080" poster="../../assets/cli/automation.png" aria-describedby="script-demo" aria-label="Simulated invoice and PDF from a script · silent video">
+                <source src="../../assets/cli/automation.mp4" type="video/mp4">
+                <a href="../../assets/cli/automation.mp4">Headless demo (MP4)</a>
+              </video>
+            </div>
           </div>
         </div>
         <div class="automation-guide">

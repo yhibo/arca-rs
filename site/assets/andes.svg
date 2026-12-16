@@ -1,13 +1,5 @@
-<svg id="motion" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="1440" height="354" viewBox="0 0 1440 354" preserveAspectRatio="none" role="img" aria-hidden="true">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="1440" height="354" viewBox="0 0 1440 354" preserveAspectRatio="none" role="img" aria-hidden="true">
   <title id="title">arca-rs</title>
-  <style>
-    :target .stars path { animation: twinkle 2.8s ease-in-out }
-    :target .stars path:nth-child(even) { animation-delay: .6s }
-    :target .stars path:nth-child(3n) { animation-delay: 1.2s }
-    :target .water { animation: ripple 3.8s ease-in-out }
-    @keyframes twinkle { 40% { opacity: .25 } }
-    @keyframes ripple { 45% { transform: translateX(9px); opacity: .55 } }
-  </style>
   <defs>
     <linearGradient id="night" x2="0" y2="1">
       <stop stop-color="#07172F"/>

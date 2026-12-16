@@ -50,6 +50,7 @@
 }
   </script>
   <script defer src="../assets/common.js"></script>
+  <script defer src="../assets/sky.js"></script>
   <script defer src="../assets/player.js"></script>
   <script defer src="../assets/cli.js"></script>
 </head>
@@ -106,11 +107,14 @@
           </div>
         </div>
         <figure class="cli-player">
-          <div class="movie" data-duration="33.5" data-chapters="6.1 14.6 17.3 22.5 25">
-            <video id="frame-tour" aria-describedby="tui-keys equivalent" controls playsinline muted preload="none" width="1920" height="1080" poster="../assets/cli/dashboard.png" aria-label="Cómo guardar un PDF en la TUI · sin audio">
-              <source src="../assets/cli/walkthrough.mp4" type="video/mp4">
-              <a href="../assets/cli/walkthrough.mp4">Recorrido de la consola (MP4)</a>
-            </video>
+          <div class="movie-slot">
+            <div class="movie" data-duration="33.5" data-chapters="6.13 9.96 14.63 17.21 22.46 24.96"
+                   data-titles="Perfil de prueba|Cliente|Plantilla|Revisar factura|Elegir papel|PDF guardado|Vista del PDF">
+              <video id="frame-tour" aria-describedby="tui-keys equivalent" controls playsinline muted preload="none" width="1920" height="1080" poster="../assets/cli/onboarding.png" aria-label="Cómo guardar un PDF en la TUI · sin audio">
+                <source src="../assets/cli/walkthrough.mp4" type="video/mp4">
+                <a href="../assets/cli/walkthrough.mp4">Recorrido de la consola (MP4)</a>
+              </video>
+            </div>
           </div>
           <figcaption>
             <div class="snippet-head">
@@ -279,11 +283,14 @@ arca invoice example C &gt; venta.json</code></pre>
             <p>Guardá el PDF sin enviar nada a ARCA. El estado es <code>simulated</code>. El video usa <code>jq</code> para resumir la respuesta.</p>
             <pre><code>arca --json --profile 'Taller Demo' invoice create venta.json <span>--issue sandbox</span> --pdf venta.pdf</code></pre>
           </div>
-          <div class="movie" data-duration="21.92" data-chapters="3.33 5.33 8.17 13.5">
-            <video id="frame-script" controls playsinline muted preload="none" width="1920" height="1080" poster="../assets/cli/automation.png" aria-describedby="script-demo" aria-label="Factura simulada y PDF con un script · sin audio">
-            <source src="../assets/cli/automation.mp4" type="video/mp4">
-            <a href="../assets/cli/automation.mp4">Demo sin interfaz interactiva (MP4)</a>
-          </video>
+          <div class="movie-slot">
+            <div class="movie" data-duration="21.92" data-chapters="3.25 5.25 8.17 13.5"
+                   data-titles="Perfil de prueba|Factura en JSON|Simular venta|Resultado|Vista del PDF">
+              <video id="frame-script" controls playsinline muted preload="none" width="1920" height="1080" poster="../assets/cli/automation.png" aria-describedby="script-demo" aria-label="Factura simulada y PDF con un script · sin audio">
+                <source src="../assets/cli/automation.mp4" type="video/mp4">
+                <a href="../assets/cli/automation.mp4">Demo sin interfaz interactiva (MP4)</a>
+              </video>
+            </div>
           </div>
         </div>
         <div class="automation-guide">

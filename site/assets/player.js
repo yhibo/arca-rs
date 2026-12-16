@@ -12,7 +12,9 @@ document.querySelectorAll(".movie > video").forEach((video, _, recordings) => {
   if (video.error || !video.canPlayType('video/mp4; codecs="avc1.640028"')) return;
   if (!(duration > 0) || !movie.dataset.chapters) return;
 
-  const chapters = movie.dataset.chapters.split(" ").map(Number);
+  const starts = [0, ...movie.dataset.chapters.split(" ").map(Number)];
+  const names = movie.dataset.titles?.split("|") || [];
+  if (names.length !== starts.length) return;
   const bar = document.createElement("div");
   bar.className = "movie-controls";
   bar.setAttribute("role", "group");
@@ -26,9 +28,18 @@ document.querySelectorAll(".movie > video").forEach((video, _, recordings) => {
     </button>
     <div class="movie-timeline">
       <div class="movie-track" aria-hidden="true"></div>
+      <span class="movie-hint" aria-hidden="true" hidden></span>
       <input class="movie-seek" type="range" min="0" step="0.01" value="0">
     </div>
     <span class="movie-time" aria-hidden="true"></span>
+    <button type="button" class="movie-chapter" aria-expanded="false">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 4h8M6 8h8m-8 4h8M2 4h.5M2 8h.5M2 12h.5"/>
+      </svg>
+      <span></span>
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg>
+    </button>
+    <div class="movie-list" role="group" hidden></div>
     <button type="button" class="movie-fullscreen">
       <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none"
            stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -43,7 +54,14 @@ document.querySelectorAll(".movie > video").forEach((video, _, recordings) => {
   const time = bar.querySelector(".movie-time");
   slider.max = duration;
   slider.setAttribute("aria-label", es ? "Posición del video" : "Video position");
-  for (const at of chapters) {
+  const chapterButton = bar.querySelector(".movie-chapter");
+  const title = chapterButton.querySelector("span");
+  const list = bar.querySelector(".movie-list");
+  const hint = bar.querySelector(".movie-hint");
+  list.id = video.id + "-chapters";
+  list.setAttribute("aria-label", es ? "Capítulos" : "Chapters");
+  chapterButton.setAttribute("aria-controls", list.id);
+  for (const at of starts.slice(1)) {
     const marker = document.createElement("i");
     marker.style.left = at / duration * 100 + "%";
     track.append(marker);
@@ -68,11 +86,71 @@ document.querySelectorAll(".movie > video").forEach((video, _, recordings) => {
     toggle.setAttribute("aria-label", toggle.title);
   }
   const clock = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
-  let chapter = 0;
-  function sync() {
+  const chapterAt = at => starts.filter(start => start <= at).length - 1;
+  let chapter = -1;
+  const items = names.map((name, i) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    const timestamp = document.createElement("span");
+    timestamp.textContent = clock(starts[i]);
+    button.append(timestamp, name);
+    list.append(button);
+    button.addEventListener("click", () => {
+      closeList(true);
+      seek(starts[i]);
+    });
+    return button;
+  });
+  function closeList(returnFocus = false) {
+    list.hidden = true;
+    chapterButton.setAttribute("aria-expanded", "false");
+    if (returnFocus) chapterButton.focus({preventScroll: true});
+  }
+  chapterButton.addEventListener("click", () => {
+    if (!list.hidden) return closeList();
+    list.hidden = false;
+    hint.hidden = true;
+    chapterButton.setAttribute("aria-expanded", "true");
+    const selected = items[chapter];
+    list.scrollTop = selected.offsetTop - (list.clientHeight - selected.offsetHeight) / 2;
+    selected.focus({preventScroll: true});
+  });
+  document.addEventListener("pointerdown", event => {
+    if (!list.hidden && !list.contains(event.target) && !chapterButton.contains(event.target)) closeList();
+  }, options);
+  document.addEventListener("focusin", event => {
+    if (!list.hidden && !list.contains(event.target) && event.target !== chapterButton) closeList();
+  }, options);
+  slider.addEventListener("pointermove", event => {
+    if (!list.hidden) return;
+    const rect = track.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, event.clientX - rect.left));
+    const at = duration * x / rect.width;
+    hint.textContent = clock(at) + "  ·  " + names[chapterAt(at)];
+    hint.hidden = false;
+    const inset = hint.offsetWidth / 2;
+    hint.style.left = track.offsetLeft + Math.min(rect.width - inset, Math.max(inset, x)) + "px";
+  });
+  for (const type of ["pointerleave", "pointercancel", "pointerup"]) {
+    slider.addEventListener(type, () => hint.hidden = true);
+  }
+  function progress() {
     const at = video.ended ? duration : video.currentTime;
     slider.value = at;
     track.style.setProperty("--played", at / duration * 100 + "%");
+    return at;
+  }
+  let playbackFrame;
+  function advance() {
+    progress();
+    if (!video.paused && !listeners.signal.aborted) playbackFrame = requestAnimationFrame(advance);
+  }
+  video.addEventListener("playing", () => {
+    cancelAnimationFrame(playbackFrame);
+    advance();
+  }, options);
+  function sync() {
+    const at = progress();
     const label = clock(at) + " / " + clock(duration);
     if (time.textContent !== label) {
       time.textContent = label;
@@ -81,9 +159,13 @@ document.querySelectorAll(".movie > video").forEach((video, _, recordings) => {
       slider.setAttribute("aria-valuetext", es
         ? `${elapsed} de ${total} segundos` : `${elapsed} of ${total} seconds`);
     }
-    const index = chapters.filter(start => start <= at).length;
+    const index = chapterAt(at);
     if (chapter !== index) {
       chapter = index;
+      title.textContent = names[index];
+      chapterButton.title = es ? "Ver capítulos" : "View chapters";
+      chapterButton.setAttribute("aria-label", chapterButton.title + " · " + names[index]);
+      items.forEach((item, i) => item.setAttribute("aria-current", String(i === index)));
       movie.dispatchEvent(new CustomEvent("chapterchange", {detail: chapter}));
     }
   }
@@ -95,6 +177,27 @@ document.querySelectorAll(".movie > video").forEach((video, _, recordings) => {
   slider.addEventListener("input", () => seek(slider.valueAsNumber));
   bar.addEventListener("keydown", event => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!list.hidden && event.key === "Escape") {
+      event.preventDefault();
+      closeList(true);
+      return;
+    }
+    const i = items.indexOf(event.target);
+    if (i >= 0) {
+      const next = {ArrowUp: i - 1, ArrowDown: i + 1, Home: 0, End: items.length - 1};
+      if (Object.hasOwn(next, event.key)) {
+        event.preventDefault();
+        const target = items[(next[event.key] + items.length) % items.length];
+        target.focus({preventScroll: true});
+        list.scrollTop = target.offsetTop - (list.clientHeight - target.offsetHeight) / 2;
+      }
+      return;
+    }
+    if (event.key.toLowerCase() === "f" && !event.repeat && !full.hidden) {
+      event.preventDefault();
+      full.click();
+      return;
+    }
     const step = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: 1, ArrowDown: -1};
     if (Object.hasOwn(step, event.key)) {
       event.preventDefault();
@@ -105,23 +208,48 @@ document.querySelectorAll(".movie > video").forEach((video, _, recordings) => {
     }
   });
   full.hidden = !document.fullscreenEnabled && !video.webkitEnterFullscreen;
+  let changingScreen = false;
+  let previousViewport;
   function fullscreenState() {
-    const active = document.fullscreenElement === movie;
+    const active = document.fullscreenElement === movie || !!video.webkitDisplayingFullscreen;
+    closeList();
+    hint.hidden = true;
+    if (!active && previousViewport) {
+      const {top, width} = previousViewport;
+      previousViewport = null;
+      const restore = () => {
+        if (!document.fullscreenElement && innerWidth === width && Math.abs(scrollY - top) > 1) {
+          window.scrollTo({top, behavior: "instant"});
+        }
+      };
+      full.focus({preventScroll: true});
+      restore();
+      requestAnimationFrame(() => requestAnimationFrame(restore));
+    }
     full.classList.toggle("is-active", active);
     full.title = active ? (es ? "Salir de pantalla completa" : "Exit fullscreen")
       : (es ? "Pantalla completa" : "Fullscreen");
     full.setAttribute("aria-label", full.title);
   }
   full.addEventListener("click", async () => {
+    if (changingScreen) return;
+    changingScreen = true;
+    if (!document.fullscreenElement) previousViewport = {top: scrollY, width: innerWidth};
     try {
       if (document.fullscreenElement === movie) await document.exitFullscreen();
       else if (document.fullscreenEnabled) await movie.requestFullscreen();
       else video.webkitEnterFullscreen();
     } catch {
-      fallback();
+      // A denied or interrupted fullscreen request must not replace the player.
+      previousViewport = null;
+      fullscreenState();
+    } finally {
+      changingScreen = false;
     }
   });
   movie.addEventListener("fullscreenchange", fullscreenState, options);
+  video.addEventListener("webkitbeginfullscreen", fullscreenState, options);
+  video.addEventListener("webkitendfullscreen", fullscreenState, options);
   video.addEventListener("error", fallback, {capture: true, signal: listeners.signal});
   video.addEventListener("click", () => {
     toggle.focus({preventScroll: true});

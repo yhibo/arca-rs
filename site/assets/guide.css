@@ -56,18 +56,32 @@ nav a, .actions a, .editor-foot a { display: inline-flex; gap: .27em; align-item
 nav .external { color: #9dbce1 }
 .language { gap: .45em; font-size: .86rem; padding-left: 1.28em; position: relative }
 .language::before { content: ""; width: 1px; height: 20px; position: absolute; left: 0; background: #38516e }
-.night { position: relative; isolation: isolate; overflow: hidden }
+.night { --landscape: clamp(214px, 21vw, 335px); position: relative; isolation: isolate; overflow: clip }
 .horizon {
   position: absolute; z-index: -1; inset: auto 0 0;
-  height: clamp(195px, 19vw, 347px);
+  height: var(--landscape);
   background: url("andes.svg") center bottom / 100% 100% no-repeat;
   mask-image: linear-gradient(transparent, black 37%);
 }
-/* Embedded SVGs can evaluate motion preferences separately from the page. */
-@media (prefers-reduced-motion: no-preference) {
-  .horizon { background-image: url("andes.svg#motion") }
+.sky {
+  position: absolute; top: 0; left: 0; width: 100%; pointer-events: none; z-index: -1;
 }
-.hero { display: grid; grid-template-columns: 1fr 1.02fr; align-items: center; gap: 4.2%; padding-block: clamp(52px,5vw,82px) clamp(165px,15.7vw,290px) }
+.sky-motion {
+  display: grid; place-items: center; position: absolute; right: max(6px, 1.25vw); z-index: 1;
+  width: 44px; height: 44px; border-radius: 50%; color: #badbf9;
+}
+.sky-motion svg {
+  box-sizing: content-box; padding: 6px; background: #061830a3;
+  border-radius: 50%; box-shadow: inset 0 0 0 1px #9ad6ff4a;
+}
+.sky-motion:hover svg { background: #07172f; color: white }
+.sky-motion:not(.paused) path:last-child, .sky-motion.paused path:first-child { display: none }
+.night, .console {
+  background-image: radial-gradient(ellipse 75% 66% at 48% 75%, #0d305c, transparent),
+                    radial-gradient(ellipse 42% 46% at 89% 30%, #0a2244, transparent);
+}
+.sky { mask-image: linear-gradient(black 86%, transparent), radial-gradient(ellipse 29% 36% at 24% 45%, #0002 30%, black); mask-composite: intersect }
+.hero { display: grid; grid-template-columns: 1fr 1.02fr; align-items: center; gap: 4.2%; padding-block: clamp(36px,6svh,76px) calc(var(--landscape) * .78 + 12px) }
 .hero > * { min-width: 0 }
 h1, h2, h3 { font-family: var(--display) }
 h1, h2 { text-wrap: balance; font-weight: 650; letter-spacing: -.05em; line-height: 1.07 }
@@ -169,12 +183,13 @@ footer nav { flex-wrap: wrap; row-gap: 0 }
   .inner { width: min(88%, 690px) }
   .night { display: flex; flex-direction: column; align-items: center }
   .hero { display: contents }
-  .intro { width: 100%; position: relative; z-index: 1; background: var(--deep); padding: 50px max(6%, (100% - 690px)/2) 0 }
+  .intro { width: 100%; position: relative; z-index: 1; padding: 50px max(6%, (100% - 690px)/2) 0 }
   .editor { order: 3; width: min(88%,690px); z-index: 1; border: none; margin-top: -1px; border-top-left-radius: 0; border-top-right-radius: 0 }
   .tabs { border-radius: 0 }
   .night { background: linear-gradient(var(--deep),var(--deep)) top / 100% calc(100% - 42px) no-repeat }
   .editor pre { font-size: .91rem }
-  .horizon { position: static; z-index: 0; width: 100%; height: clamp(122px, 25vw, 215px); order: 2; margin-top: -12px }
+  .horizon { position: relative; inset: auto; width: 100%; height: clamp(144px, 31vw, 225px); order: 2; margin-top: -18px }
+  .sky { mask-image: linear-gradient(black 0%, #0004 23%, #0002 59%, black 86%, transparent) }
   h1 { font-size: clamp(2.5rem,10vw,4.25rem) }
   .search kbd { display: none }
   .questions { grid-template-columns: 1fr; gap: 2rem }
