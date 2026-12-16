@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Navigate the home screen three actions at a time, with a short interruptible introduction, keyboard focus transitions and optional progress feedback. Set `ARCA_MOTION=off` for a static terminal.
+- Keep CUIT, CUIL, CDI and DNI identities separate in the address book. Save customer-specific terms and notes and reuse foreign customer details for new export drafts.
+- Check a closed month of verifiable local sales with `vat-book sales`. Write the two import files to a new directory without uploading them.
+
+- Search terminal actions with `Ctrl+K` or `/`, review local amounts and open repeat or print actions directly from the voucher list. The CLI guide now includes a recorded simulation and keyboard walkthrough.
+- Print itemized A4 invoices and thermal receipts with `arca_rs_pdf::invoice`. Use `arca invoice sample --output sample.pdf` to try ARCA’s public QR example offline. Unsubmitted drafts never receive authorization codes or a QR.
+
 - Highlight the issuer, sections and approved amount on A4. Use `Print::emphasize_lines` to mark headings by line index while preserving the thermal layout.
 - Store print preferences per issuer profile, keep each voucher’s commercial details and export reviewed drafts as JSON or a marked PDF. Separate contact aliases from printed names, search the address book and inspect confirmed customer history.
 - Add profile-scoped offline reads and explicit refresh to voucher queries. Request a new exchange rate when repeating a foreign currency voucher in the assistant.

@@ -65,6 +65,15 @@ frame.onload = async () => {
       check(demos[0].querySelector("code").textContent.includes("--locked"), "command");
     }
     await doc.fonts.ready;
+    const movie = find("#frame-tour");
+    check(movie.controls && !movie.autoplay && movie.preload === "none", "CLI video");
+    for (const name of ["dashboard", "palette", "invoice", "review", "tour"]) {
+      const control = find('[data-frame="' + name + '"]');
+      control.click();
+      check(control.getAttribute("aria-current") === "true", "CLI current view");
+      const visible = doc.querySelectorAll(".cli-stage > :not([hidden])");
+      check(visible.length === 1 && visible[0].id === "frame-" + name, "CLI frame");
+    }
     const steps = [...doc.querySelectorAll("#cli-steps [role=tab]")];
     check(steps.length === 4, "CLI selector");
     const selected = i => {

@@ -51,6 +51,12 @@ The total should be **100.00 PES**, with `state` set to `draft` and `submitted` 
 
 To preview the result on paper, run `arca fc --template Muestra --customer "Cliente de prueba" --preview-pdf vista.pdf` in a private directory. This saves a local draft without registering the sale. In the assistant, press `G` then `P` to configure the active profile’s print settings. Press `H` in the address book for customer history.
 
+[![arca dashboard showing a demo profile and simulated sales](https://arca.yhibo.dev/assets/cli/dashboard.png)](https://arca.yhibo.dev/assets/cli/walkthrough.mp4)
+
+[25-second walkthrough](https://arca.yhibo.dev/assets/cli/walkthrough.mp4) · Sample invoice A · [A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
+
+Press `Ctrl+K` or `/` on the home screen to search actions. To test a printer with ARCA’s public example QR, run `arca invoice sample --output sample.pdf`. It works offline without a profile. The sample has no fiscal validity.
+
 ### Add the SDK to your application
 
 Install [arca-rs from crates.io](https://crates.io/crates/arca-rs) in your Cargo project. Use `arca-rs` in Cargo and `arca_rs` in Rust imports. The examples use Tokio.

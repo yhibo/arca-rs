@@ -4,6 +4,10 @@ English · [Español](README.es.md) · [Voucher format](docs/invoices.md)
 
 Use a production profile for each issuer and point of sale. Review invoices, request authorization and save the PDF. Practice with the [homologation tutorial](#homologation) or an offline simulator without credentials.
 
+[![Creating a demo profile, recording a simulated sale and finding it in the history](../../site/assets/cli/walkthrough.gif)](https://arca.yhibo.dev/en/#cli)
+
+[25-second walkthrough](https://arca.yhibo.dev/en/#cli) · [MP4](../../site/assets/cli/walkthrough.mp4) · [First run](../../site/assets/cli/onboarding.png) · [Dashboard](../../site/assets/cli/dashboard.png) · [Actions](../../site/assets/cli/palette.png) · [Customer](../../site/assets/cli/invoice.png) · [Review](../../site/assets/cli/review.png)
+
 | Goal | Start here | Where the data lives |
 |---|---|---|
 | Set up production | [Getting started](#production) or `arca guide` | ARCA and local journal |
@@ -27,6 +31,18 @@ arca help invoice
 TLS and WSAA signing use pure Rust by default, without requiring OpenSSL or a C compiler. To switch **both**, append `--features openssl` or `--features aws-lc-rs` to the install command. These options have native prerequisites. OpenSSL takes precedence if both are enabled. Check `crypto_backend` with `arca --version`. The default `checks` feature enables `qr wscdc` and `verify`.
 
 To build without installing, run `cargo build --locked -p arca-rs-cli` followed by `target/debug/arca --help`. The examples below assume `arca` is on your `PATH`.
+
+### Test your printer before setting up a profile
+
+Choose a new path each time. The sample is clearly marked and carries the QR from [ARCA’s public example](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf). Scan it to check print quality. It does not certify a real transaction.
+
+```sh
+arca invoice sample --output sample-a4.pdf
+arca invoice sample --paper 80 --output sample-80.pdf
+arca invoice sample --paper 58 --output sample-58.pdf
+```
+
+[A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
 
 ## Production
 
@@ -117,11 +133,17 @@ arca contacts history Sur
 
 Each profile has its own contacts. Use the alias to select a customer in the terminal. The voucher shows `--name` when set and otherwise the alias. The email stays in the address book. `search` matches an alias, name, address, email or part of a document number. Supply the alias, document and VAT status again when editing. `update` preserves omitted optional fields. Use `--clear-name`, `--clear-address` or `--clear-email` to remove them.
 
-To add a recipient from a saved voucher, use `arca contacts from-invoice ALIAS ID` with a new alias. It copies the name, document, VAT status and address if available. A DNI or CUIT can only appear once per profile. `history` tracks document type and number even if the name changes. Both operations require an identified recipient and a saved simulation or a locally verifiable authorization. In the history, `omitted` counts matching entries without sufficient confirmation.
+To add a recipient from a saved voucher, use `arca contacts from-invoice ALIAS ID` with a new alias. It copies the name, document, VAT status and address if available. The address book distinguishes document types even if two IDs share the same digits. `history` tracks document type and number even if the name changes. Both operations require an identified recipient and a saved simulation or a locally verifiable authorization. In the history, `omitted` counts matching entries without sufficient confirmation.
+
+Use `--document-type` to keep the document type. New sales inherit `--payment-terms` and `--note`, which you can override in a draft or remove with `--clear-payment-terms` and `--clear-note`. See [customers and history](docs/invoices.md#customers-and-history) for CUIL, CDI and using an overseas customer in an export invoice.
 
 ## Interactive assistant
 
 Open `arca` or `arca ui` in a terminal. Choose `N` for production, `H` for the tutorial or `D` for offline practice. With an active profile use `L` for queries, `J` to review a JSON file and `M` for monotributo.
+
+On the home screen, press `/` or `Ctrl+K` and type `fact` or `homologacion`. Use the arrow keys and `Enter` to choose a command. `Ctrl+U` clears the search and `Esc` returns. In the voucher list, press `R` to repeat or `P` for print options.
+
+The home screen shows three actions at a time. Move through the full list with the arrow keys. Use `ARCA_MOTION=off arca` for a still interface, `NO_COLOR=1 arca` to also disable color or `ARCA_CONSOLE=plain arca` for line-by-line output.
 
 | Screen | Keys |
 |---|---|
@@ -159,7 +181,8 @@ arca export csv historial.csv
 arca export json historial.json
 ```
 
-- `contacts` takes an alias, CUIT or DNI and a VAT status code. `0 5` means an unidentified final consumer and is limited to class C product invoices. `templates` takes a name, description and amount. Both support `list`, `get NAME`, `update` with the same arguments as `add` and `remove NAME --confirm`. Removing an entry preserves existing vouchers.
+- Run `arca --profile Negocio vat-book sales 2026-11` to review a closed month. Add `--output IVA-2026-11` to write both [sales VAT book files](docs/vat-book.md). Coverage is limited to verified local A and B sales across production profiles of the same issuer. Check for gaps and special cases before importing. Nothing is submitted to ARCA.
+- `contacts` takes an alias, CUIT, DNI, CUIL or CDI and a VAT status code. `0 5` means an unidentified final consumer and is limited to class C product invoices. `templates` takes a name, description and amount. Both support `list`, `get NAME`, `update` with the same arguments as `add` and `remove NAME --confirm`. Removing an entry preserves existing vouchers.
 - For a single line use `arca invoice new --description Muestra --amount 100.00`. Classes A and B require `--customer` or `--name`, `--document-type`, `--document` and `--vat-status`. You can supply `--date YYYYMMDD`, `--number N` and `--vat 21` where applicable. In sandbox, append `--confirm` to save.
 - For multiple lines, notes, receipts, MiPyME credit invoices or service exports, see the [JSON schema and limits by type](docs/invoices.md). `arca invoice example` generates `A`, `B`, `C`, `E` or `FCE` examples. Supply amounts as decimal strings such as `"100.00"`. `invoice create` accepts a file of up to 1 MiB or `-` for standard input.
 - To generate a debit or credit note, use its numeric code, for example `arca invoice example 21`. Debit/credit pairs are 20/21 for E and 202/203, 207/208 or 212/213 for MiPyME classes A, B or C. Consult the [voucher guide](docs/invoices.md) for original document references and limits by regime.

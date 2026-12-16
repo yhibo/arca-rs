@@ -89,6 +89,7 @@ class Guide(HTMLParser):
         self.cli_commands = []
         self.command_parent = False
         self.in_command = False
+        self.frames = []
         self.samples = []
         self.cli_text = []
         self.row = None
@@ -100,7 +101,8 @@ class Guide(HTMLParser):
         check(self.cli_targets, steps, f"{path} CLI controls")
         check(self.cli_routes, ["cli-direct", "cli-tutorial"], f"{path} CLI routes")
         check(self.cli_commands, CLI_COMMANDS, f"{path} CLI command sequence")
-        check(self.samples, ["draft-a4.pdf", "draft-80.pdf", "draft-58.pdf"], f"{path} CLI samples")
+        check(self.frames, ["tour", "dashboard", "palette", "invoice", "review"], f"{path} CLI tour")
+        check(self.samples, ["sample-a4.pdf", "sample-80.pdf", "sample-58.pdf"], f"{path} CLI samples")
         cli = "".join(self.cli_text)
         for term in ("Rust", "TLS", "WSAA", "openssl", "aws-lc-rs", "0.1.0", "100.00 PES", "602", "no_results"):
             check(term in cli, True, f"{path} CLI context {term}")
@@ -112,12 +114,20 @@ class Guide(HTMLParser):
         if tag == "section":
             self.in_cli = attr.get("id") == "cli"
         if self.in_cli:
+            if tag == "a" and "data-frame" in attr:
+                frame = attr["data-frame"]
+                self.frames.append(frame)
+                media = self.path.parent / attr["href"]
+                name = "walkthrough.mp4" if frame == "tour" else f"{frame}.png"
+                check(media.name, name, f"{self.path} tour link")
+                check(0 < media.stat().st_size <= 3_000_000, True, f"{name} media budget")
             if tag == "a" and "assets/examples/" in attr.get("href", ""):
                 sample = self.path.parent / attr["href"]
                 self.samples.append(sample.name)
                 data = sample.read_bytes()
-                check(data.startswith(b"%PDF-") and b"BORRADOR" in data and b"/QR" not in data,
-                      True, f"{sample} demonstration draft")
+                check(data.startswith(b"%PDF-") and b"EJEMPLO" in data and b"SIN VALIDEZ FISCAL" in data
+                      and data.count(b"/QR Do") == 1 and b"BORRADOR" not in data,
+                      True, f"{sample} QR sample")
             if attr.get("class") == "cli-step":
                 check("hidden" in attr, False, f"{self.path} CLI fallback")
                 self.cli_steps.append(attr["id"])

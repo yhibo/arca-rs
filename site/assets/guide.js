@@ -413,3 +413,20 @@ function terminalTour() {
   selector.hidden = previous.parentElement.hidden = false;
 }
 terminalTour();
+
+// Each link also opens the original file without scripting or in a new tab.
+const movie = byId("frame-tour");
+const views = document.querySelectorAll(".cli-player [data-frame]");
+for (const link of views) {
+  link.addEventListener("click", (event) => {
+    if (event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    if (link.dataset.frame !== "tour") movie.pause();
+    for (const item of views) {
+      const current = item === link;
+      byId("frame-" + item.dataset.frame).hidden = !current;
+      if (current) item.setAttribute("aria-current", "true");
+      else item.removeAttribute("aria-current");
+    }
+  });
+}

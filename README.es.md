@@ -51,6 +51,12 @@ El total debería ser **100.00 PES**. Verificá que `state` sea `draft` y `submi
 
 Para ver el resultado en papel, usá `arca fc --template Muestra --customer "Cliente de prueba" --preview-pdf vista.pdf` en una carpeta privada. Genera un borrador local sin registrar la operación. En el asistente, `G` y luego `P` configuran los datos de impresión del perfil activo. En la agenda, `H` consulta el historial del cliente.
 
+[![Panel de arca con un perfil de demostración y ventas simuladas](https://arca.yhibo.dev/assets/cli/dashboard.png)](https://arca.yhibo.dev/assets/cli/walkthrough.mp4)
+
+[Recorrido de 25 segundos](https://arca.yhibo.dev/assets/cli/walkthrough.mp4) · Factura A de ejemplo · [A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
+
+En el inicio, buscá acciones con `Ctrl+K` o `/`. Para probar la impresión con el QR del ejemplo público de ARCA, ejecutá `arca invoice sample --output sample.pdf`. Funciona sin perfil y sin conexión. La muestra no tiene validez fiscal.
+
 ### Agregá el SDK a tu aplicación
 
 Instalá [arca-rs desde crates.io](https://crates.io/crates/arca-rs) en tu proyecto de Cargo. Usá `arca-rs` en Cargo y `arca_rs` para importar la biblioteca en Rust. Los ejemplos usan Tokio.

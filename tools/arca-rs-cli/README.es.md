@@ -4,6 +4,10 @@
 
 Trabajá con un perfil de producción por emisor y punto de venta. Revisá cada factura, pedí autorización y guardá el PDF. Para practicar podés seguir el [tutorial de homologación](#homologación) o usar el simulador sin credenciales.
 
+[![De la creación de un perfil de prueba a una venta simulada y su consulta en el historial](../../site/assets/cli/walkthrough.gif)](https://arca.yhibo.dev/#cli)
+
+[Recorrido de 25 segundos](https://arca.yhibo.dev/#cli) · [MP4](../../site/assets/cli/walkthrough.mp4) · [Bienvenida](../../site/assets/cli/onboarding.png) · [Inicio](../../site/assets/cli/dashboard.png) · [Acciones](../../site/assets/cli/palette.png) · [Cliente](../../site/assets/cli/invoice.png) · [Revisión](../../site/assets/cli/review.png)
+
 | Quiero… | Por dónde empezar | Dónde quedan los datos |
 |---|---|---|
 | Configurar producción | [Guía de alta](#producción) o `arca guide` | ARCA y registro local |
@@ -27,6 +31,18 @@ arca help invoice
 Por defecto TLS y la firma de WSAA usan Rust puro, sin requerir OpenSSL ni un compilador de C. Para cambiar **ambos**, agregá `--features openssl` o `--features aws-lc-rs` al comando de instalación. Estas variantes requieren dependencias nativas. Si habilitás las dos, tiene prioridad OpenSSL. Verificá `crypto_backend` con `arca --version`. La feature `checks` viene activada y habilita `qr wscdc` y `verify`.
 
 Para compilar sin instalar usá `cargo build --locked -p arca-rs-cli` y ejecutá `target/debug/arca --help`. Los ejemplos siguientes suponen que `arca` está en el `PATH`.
+
+### Probá la impresora sin configurar un perfil
+
+Usá una ruta nueva en cada ejecución. La muestra lleva una leyenda de prueba y el QR del [ejemplo público de ARCA](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf). Podés escanearlo para comprobar la impresión. No acredita una operación real.
+
+```sh
+arca invoice sample --output sample-a4.pdf
+arca invoice sample --paper 80 --output sample-80.pdf
+arca invoice sample --paper 58 --output sample-58.pdf
+```
+
+[A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
 
 ## Producción
 
@@ -117,11 +133,17 @@ arca contacts history Sur
 
 Cada perfil tiene su agenda. El alias identifica al cliente en la terminal. En el comprobante figura `--name` o, si falta, el alias. El correo queda en la agenda. `search` busca por alias, nombre, domicilio, correo o parte del documento. Al editar repetí alias, documento y condición de IVA. `update` conserva los campos opcionales que omitas. Para vaciarlos usá `--clear-name`, `--clear-address` o `--clear-email`.
 
-Para incorporar un receptor de un comprobante guardado, usá `arca contacts from-invoice ALIAS ID` con un alias nuevo. Copia nombre, documento, condición de IVA y domicilio si existe. La agenda evita duplicar un DNI o CUIT. `history` busca por tipo y número de documento, aun si cambia el nombre. Ambas operaciones requieren un receptor identificado y una simulación guardada o una autorización local verificable. En el historial, `omitted` cuenta coincidencias que quedaron fuera por falta de confirmación.
+Para incorporar un receptor de un comprobante guardado, usá `arca contacts from-invoice ALIAS ID` con un alias nuevo. Copia nombre, documento, condición de IVA y domicilio si existe. La agenda distingue el tipo de documento aunque dos identificaciones compartan los mismos dígitos. `history` busca por tipo y número de documento, aun si cambia el nombre. Ambas operaciones requieren un receptor identificado y una simulación guardada o una autorización local verificable. En el historial, `omitted` cuenta coincidencias que quedaron fuera por falta de confirmación.
+
+Para conservar el tipo de documento usá `--document-type`. Las preferencias `--payment-terms` y `--note` se aplican a ventas nuevas y se pueden cambiar en cada borrador. Para quitarlas usá `--clear-payment-terms` o `--clear-note`. La guía de [clientes e historial](docs/invoices.es.md#clientes-e-historial) muestra cómo conservar CUIL y CDI y cómo usar una ficha de otro país en una factura E.
 
 ## Asistente interactivo
 
 Abrí `arca` o `arca ui` en una terminal. Elegí `N` para producción, `H` para el tutorial o `D` para practicar sin conexión. Con perfil activo, `L` abre las consultas, `J` importa un archivo JSON para revisión y `M` abre monotributo.
+
+En Inicio, abrí el buscador con `/` o `Ctrl+K`. Escribí, por ejemplo, `fact` o `homologacion`. Elegí con las flechas y `Enter`. `Ctrl+U` limpia la búsqueda y `Esc` vuelve. En la lista de comprobantes, usá `R` para repetir o `P` para imprimir la selección.
+
+La pantalla inicial muestra tres acciones a la vez. Las flechas recorren todas las opciones. Si preferís una interfaz estática usá `ARCA_MOTION=off arca`. `NO_COLOR=1 arca` desactiva también el color. Para leer la sesión línea por línea, usá `ARCA_CONSOLE=plain arca`.
 
 | En la pantalla… | Teclas |
 |---|---|
@@ -159,7 +181,8 @@ arca export csv historial.csv
 arca export json historial.json
 ```
 
-- `contacts` recibe alias, CUIT o DNI y código de condición de IVA. `0 5` significa consumidor final sin identificar y solo aplica a la factura C de productos. `templates` recibe nombre, descripción e importe. Ambos admiten `list`, `get NOMBRE`, `update` con los mismos argumentos que `add` y `remove NOMBRE --confirm`. Borrar un registro conserva los comprobantes.
+- Para revisar un mes cerrado, usá `arca --profile Negocio vat-book sales 2026-11`. Con `--output IVA-2026-11` guarda los dos TXT del [Libro IVA Digital de ventas](docs/vat-book.es.md). El alcance se limita a ventas locales verificadas A y B de los perfiles de producción del mismo emisor. Revisá faltantes y regímenes antes de importar. No envía datos a ARCA.
+- `contacts` recibe alias, CUIT, DNI, CUIL o CDI y código de condición de IVA. `0 5` significa consumidor final sin identificar y solo aplica a la factura C de productos. `templates` recibe nombre, descripción e importe. Ambos admiten `list`, `get NOMBRE`, `update` con los mismos argumentos que `add` y `remove NOMBRE --confirm`. Borrar un registro conserva los comprobantes.
 - Para una sola línea usá `arca invoice new --description Muestra --amount 100.00`. A y B requieren `--customer` o `--name`, `--document-type`, `--document` y `--vat-status`. Podés indicar `--date AAAAMMDD`, `--number N` y `--vat 21` cuando corresponda. En sandbox agregá `--confirm` al final para guardar.
 - Para varias líneas, notas, recibos, FCE MiPyME o exportación de servicios consultá el [esquema JSON y los límites por tipo](docs/invoices.es.md). `arca invoice example` genera `A`, `B`, `C`, `E` o `FCE`. Pasá importes como cadenas decimales, por ejemplo `"100.00"`. `invoice create` lee un archivo de hasta 1 MiB o `-` para entrada estándar.
 - Para generar un ejemplo de nota de débito o crédito usá el código numérico, por ejemplo `arca invoice example 21`. Los pares débito/crédito son 20/21 para E y 202/203, 207/208 o 212/213 para FCE MiPyME A, B o C. Revisá la [guía de comprobantes](docs/invoices.es.md) para vincular el original y verificar los límites de cada régimen.

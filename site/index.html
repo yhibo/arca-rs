@@ -115,8 +115,36 @@ tokio = { version = <span class="str">"1"</span>, features = [
       <div class="horizon" aria-hidden="true"></div>
     </div>
   <section class="inner cli-tour" id="cli" aria-labelledby="cli-title">
+    <div class="cli-showcase">
+      <div class="cli-story">
+        <span class="cli-eyebrow">arca ui <span>/</span> simulación local</span>
+        <h2 id="cli-title">Una venta desde la terminal</h2>
+        <p>Elegí un cliente, cargá una plantilla y revisá el total antes de guardar la venta. La demo funciona sin conexión y con datos ficticios.</p>
+        <p class="cli-keys"><kbd>Ctrl</kbd> + <kbd>K</kbd> Buscar acciones</p>
+        <details><summary>Ver el recorrido en texto <span aria-hidden="true">+</span></summary><p>Al abrir arca sin perfiles, elegí D y confirmá con S. Entrá a Taller Demo. Abrí las acciones con Ctrl+K, escribí «factura» y presioná Enter. Usá F2 para elegir un cliente. Avanzá con F5, elegí una plantilla con F3 y revisá el borrador. S guarda la simulación. Con C podés verla en el historial. No se envía nada a ARCA. Para desactivar las animaciones, ejecutá <code>ARCA_MOTION=off arca</code>.</p></details>
+      </div>
+      <figure class="cli-player">
+        <div class="cli-stage">
+          <video id="frame-tour" controls playsinline muted preload="none" width="1920" height="1080" poster="assets/cli/onboarding.png" aria-label="Recorrido de la consola · sin audio">
+            <source src="assets/cli/walkthrough.mp4" type="video/mp4">
+            <a href="assets/cli/walkthrough.mp4">Recorrido de la consola (MP4)</a>
+          </video>
+          <a id="frame-dashboard" href="assets/cli/dashboard.png" hidden><img loading="lazy" width="1920" height="1080" src="assets/cli/dashboard.png" alt="Inicio de Taller Demo con los últimos comprobantes simulados"></a>
+          <a id="frame-palette" href="assets/cli/palette.png" hidden><img loading="lazy" width="1920" height="1080" src="assets/cli/palette.png" alt="Buscador de acciones de la consola"></a>
+          <a id="frame-invoice" href="assets/cli/invoice.png" hidden><img loading="lazy" width="1920" height="1080" src="assets/cli/invoice.png" alt="Selección del receptor de la factura"></a>
+          <a id="frame-review" href="assets/cli/review.png" hidden><img loading="lazy" width="1920" height="1080" src="assets/cli/review.png" alt="Detalle de la venta y total antes de simular"></a>
+        </div>
+        <figcaption aria-label="Vistas de la CLI" role="group">
+          <a data-frame="tour" href="assets/cli/walkthrough.mp4" aria-current="true"><span aria-hidden="true">▶</span> 0:25</a>
+          <a data-frame="dashboard" href="assets/cli/dashboard.png">Inicio</a>
+          <a data-frame="palette" href="assets/cli/palette.png">Acciones</a>
+          <a data-frame="invoice" href="assets/cli/invoice.png">Cliente</a>
+          <a data-frame="review" href="assets/cli/review.png">Revisión</a>
+        </figcaption>
+      </figure>
+    </div>
     <div class="cli-index">
-      <h2 id="cli-title">La CLI en producción</h2>
+      <h2>La CLI en producción</h2>
       <p>Conectá tu punto de venta y revisá una factura sin emitirla. Podés empezar en producción o practicar primero en homologación. La guía no ejecuta comandos.</p>
       <div id="cli-steps" hidden aria-label="Pasos de la guía de la CLI">
         <button type="button" id="cli-tab-1" aria-controls="cli-step-1"><span aria-hidden="true">01</span><span class="cli-wide">Instalá la CLI</span><span class="cli-short">Inicio</span></button>
@@ -173,7 +201,6 @@ tokio = { version = <span class="str">"1"</span>, features = [
           <div class="cli-command"><span aria-hidden="true">$</span><code>arca <span>--profile</span> Negocio invoice create factura.json</code><button type="button" hidden aria-label="Copiar arca --profile Negocio invoice create factura.json">Copiar</button></div>
           <div class="cli-command"><span aria-hidden="true">$</span><code>arca <span>--profile</span> Negocio invoice create factura.json <span>--preview-pdf</span> vista.pdf</code><button type="button" hidden aria-label="Copiar arca --profile Negocio invoice create factura.json --preview-pdf vista.pdf">Copiar</button></div>
           <div class="cli-paper"><div><strong>Factura C</strong><span>Ejemplo</span></div><div><span>1 × Muestra</span><strong>100.00 PES</strong></div><div>Borrador · Sin emitir</div></div>
-          <div class="cli-samples"><span>Borrador de ejemplo · PDF</span><a href="assets/examples/draft-a4.pdf" aria-label="Borrador de ejemplo, A4 (PDF)">A4</a><a href="assets/examples/draft-80.pdf" aria-label="Borrador de ejemplo, 80 mm (PDF)">80 mm</a><a href="assets/examples/draft-58.pdf" aria-label="Borrador de ejemplo, 58 mm (PDF)">58 mm</a></div>
           <p>Prepará <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md">tu archivo JSON</a> y comprobá el emisor, el receptor, la fecha, el número y el total. El segundo comando crea una vista previa sin CAE ni QR. Usá una ruta privada nueva. Para emitir en producción necesitás confirmar el ID y aprobar el envío con el código de la CLI.</p>
         </div>
       </div>
@@ -183,10 +210,19 @@ tokio = { version = <span class="str">"1"</span>, features = [
         <button type="button" id="cli-next">Siguiente →</button>
       </div>
     </div>
+    <div class="cli-print">
+      <div>
+        <h3>Factura A con QR de ejemplo</h3>
+        <p>Comprobá el detalle, los impuestos y el QR en los tres formatos. La muestra usa el ejemplo público de ARCA y no tiene validez fiscal. Los borradores propios se imprimen sin autorización ni QR.</p>
+        <code>arca invoice sample --output ejemplo.pdf</code>
+      </div>
+      <div class="cli-samples"><span>PDF</span><a href="assets/examples/sample-a4.pdf" aria-label="Factura A con QR de ejemplo, A4 (PDF)">A4</a><a href="assets/examples/sample-80.pdf" aria-label="Factura A con QR de ejemplo, 80 mm (PDF)">80 mm</a><a href="assets/examples/sample-58.pdf" aria-label="Factura A con QR de ejemplo, 58 mm (PDF)">58 mm</a></div>
+    </div>
     <div class="cli-info">
       <div class="cli-build">
         <p><strong>Versión en desarrollo.</strong> La CLI incluye producción por defecto. El SDK requiere activar la opción <code>production</code> y elegir el ambiente. Ambos se compilan desde el <a href="https://github.com/yhibo/arca-rs">código fuente</a> con Rust y el enlazador del sistema, sin OpenSSL ni compilador de C.</p>
         <p>TLS y WSAA usan Rust puro por defecto. Podés activar <code>openssl</code> o <code>aws-lc-rs</code> con Cargo. Si activás ambas, tiene prioridad <code>openssl</code>. El <a href="#guide">SDK 0.1.0 publicado</a> tiene otros requisitos.</p>
+        <p>Guardá documentos y condiciones de venta en la <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md#clientes-e-historial">agenda de clientes</a>. Para un mes cerrado, revisá el <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/vat-book.es.md">Libro IVA de ventas</a> antes de importar los dos archivos en IVA Simple.</p>
       </div>
       <div>
         <details>

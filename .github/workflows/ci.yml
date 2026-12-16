@@ -50,6 +50,8 @@ jobs:
           python3 .github/scripts/test_terminal.py target/debug/arca
           cargo build --frozen -p arca-rs-pdf --example receipt
           for paper in a4 58 80; do
+            target/debug/arca invoice sample --paper "$paper" --output "$RUNNER_TEMP/sample-$paper.pdf"
+            cmp "$RUNNER_TEMP/sample-$paper.pdf" "site/assets/examples/sample-$paper.pdf"
             target/debug/examples/receipt "$paper" long > "$RUNNER_TEMP/$paper.pdf"
             grep -a -q '^%PDF-' "$RUNNER_TEMP/$paper.pdf"
             grep -a -q '^%%EOF' "$RUNNER_TEMP/$paper.pdf"
