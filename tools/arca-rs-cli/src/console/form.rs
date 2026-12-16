@@ -100,7 +100,7 @@ const ATTESTATION: Options = &[
 ];
 const CLASS: Options = &[("C", "C"), ("B", "B"), ("A", "A")];
 const TYPE: Options = &[("0", "Factura"), ("1", "Recibo")];
-const VAT: Options = &[
+pub(super) const VAT: Options = &[
     ("5", "Consumidor final"),
     ("1", "Responsable inscripto"),
     ("6", "Monotributista"),
@@ -119,7 +119,7 @@ const TAX: Options = &[
     ("non_taxable", "No gravado"),
 ];
 const DOC: Options = &[("96", "DNI"), ("80", "CUIT"), ("86", "CUIL"), ("87", "CDI")];
-const DOC_C: Options = &[
+pub(super) const DOC_C: Options = &[
     ("96", "DNI"),
     ("80", "CUIT"),
     ("86", "CUIL"),
@@ -159,6 +159,7 @@ pub(super) struct Field {
     pub value: String,
     pub cursor: usize,
     pub replace: bool,
+    pub edited: bool,
     rule: Rule,
 }
 
@@ -170,6 +171,7 @@ fn text(name: &'static str, label: &'static str, hint: &'static str, rule: Rule)
         value: String::new(),
         cursor: 0,
         replace: false,
+        edited: false,
         rule,
     }
 }
@@ -204,6 +206,10 @@ impl Field {
         }
     }
 
+    pub fn accepts(&self, code: &str) -> bool {
+        self.options().iter().any(|&(id, _)| id == code)
+    }
+
     pub fn is_choice(&self) -> bool {
         !self.options().is_empty()
     }
@@ -229,6 +235,11 @@ impl Field {
         self.value = value.to_owned();
         self.cursor = self.value.len();
         self.replace = !value.is_empty();
+    }
+
+    pub fn clear(&mut self) {
+        self.set("");
+        self.edited = true;
     }
 
     pub fn insert(&mut self, value: &str) -> Result<(), String> {
@@ -257,6 +268,7 @@ impl Field {
         if self.value.len() + value.len() > 512 {
             return Err("El campo admite hasta 512 bytes.".into());
         }
+        self.edited = true;
         self.value.insert_str(self.cursor, value);
         self.cursor += value.len();
         Ok(())
@@ -283,9 +295,12 @@ impl Field {
             self.set(opts[next].0);
             return Ok(());
         }
-        if self.replace && matches!(key, Code::Backspace | Code::Delete) {
-            self.set("");
-            return Ok(());
+        if matches!(key, Code::Backspace | Code::Delete) {
+            self.edited = true;
+            if self.replace {
+                self.clear();
+                return Ok(());
+            }
         }
         self.replace = false;
         let prior = self.value[..self.cursor]
@@ -622,6 +637,7 @@ impl Form {
             Goal::Identification => vec![choice("attest", "Identificación", ATTESTATION)],
             Goal::Contact => vec![
                 alias(),
+                choice("document_type", "Tipo de documento", DOC_C),
                 doc(),
                 vat(),
                 text(
@@ -640,6 +656,18 @@ impl Form {
                     "email",
                     "Correo",
                     "Opcional. Solo para buscarlo en la agenda.",
+                    Rule::OptionalText,
+                ),
+                text(
+                    "payment_terms",
+                    "Condición de venta",
+                    "Opcional. Se propone al facturar a este cliente.",
+                    Rule::OptionalText,
+                ),
+                text(
+                    "note",
+                    "Nota al pie",
+                    "Opcional. Se propone al facturar a este cliente.",
                     Rule::OptionalText,
                 ),
             ],
@@ -869,12 +897,30 @@ impl Form {
             self.focus = 1;
             return Err("La fecha final debe ser igual o posterior al inicio.".into());
         }
-        if self.goal == Goal::Customer && self.source.is_empty() {
+        if self.goal == Goal::Contact {
+            for (key, limit) in [("payment_terms", 120), ("note", 200)] {
+                if read(&result, key).len() > limit {
+                    self.focus = self.fields.iter().position(|f| f.name == key).unwrap_or(0);
+                    return Err(format!(
+                        "{} admite hasta {limit} bytes.",
+                        self.fields[self.focus].label
+                    ));
+                }
+            }
+        }
+        if self.goal == Goal::Contact || (self.goal == Goal::Customer && self.source.is_empty()) {
             let kind = result["document_type"].as_str().unwrap_or("80");
             let number = read(&result, "document_number");
             // Repeats lock the currency in the draft, outside this form.
             // submit_invoice checks the effective currency before advancing.
             if kind == "99"
+                && self.goal == Goal::Contact
+                && (number != "0" || result["vat_status"] != "5")
+            {
+                return Err("Sin identificar requiere documento 0 y consumidor final.".into());
+            }
+            if kind == "99"
+                && self.goal == Goal::Customer
                 && (result["currency"]
                     .as_str()
                     .is_some_and(|code| code != "PES")

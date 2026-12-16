@@ -131,9 +131,8 @@ impl App<'_> {
         lines.push("E abre la confirmación manual. Esc permite corregir el borrador.".into());
         self.page(
             &format!(
-                "Revisá el borrador  ·  {} {}",
-                read(&preview, "currency"),
-                read(&preview, "total")
+                "Revisá el borrador  ·  {}",
+                view::price(&read(&preview, "currency"), &read(&preview, "total"))
             ),
             lines,
             Intent::Issue(Approval {

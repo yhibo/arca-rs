@@ -3,6 +3,7 @@
 mod billing;
 mod form;
 mod issuer;
+mod palette;
 mod submission;
 mod terminal;
 #[cfg(test)]
@@ -149,6 +150,7 @@ struct Page {
 
 enum Screen {
     Home(usize),
+    Palette(palette::Palette),
     Hub(Hub, usize),
     Table(Table),
     Form(Form),
@@ -217,6 +219,11 @@ const MENU: &[Menu] = &[
         hint: "Consultar, repetir o hacer notas",
     },
     Menu {
+        key: 'a',
+        title: "Agenda",
+        hint: "Clientes y condición de IVA",
+    },
+    Menu {
         key: 'j',
         title: "Importar factura JSON",
         hint: "Revisar E, MiPyME y otras series",
@@ -225,11 +232,6 @@ const MENU: &[Menu] = &[
         key: 'l',
         title: "Consultas ARCA",
         hint: "Puntos, actividades y numeración",
-    },
-    Menu {
-        key: 'a',
-        title: "Agenda",
-        hint: "Clientes y condición de IVA",
     },
     Menu {
         key: 'p',
@@ -509,6 +511,14 @@ impl<'a> App<'a> {
         Ok(())
     }
 
+    fn invoice_detail(&mut self, row: &Value) -> Response {
+        let mut detail = self.scoped(&args(&["invoice", "get", &read(row, "id")]))?;
+        if detail.get("id").is_none() {
+            detail["id"] = row["id"].clone();
+        }
+        Ok(detail)
+    }
+
     fn choose(&mut self, kind: Kind, row: Value) -> Result<(), String> {
         match kind {
             Kind::Profiles => {
@@ -529,10 +539,7 @@ impl<'a> App<'a> {
                 );
             }
             Kind::Invoices => {
-                let mut detail = self.scoped(&args(&["invoice", "get", &read(&row, "id")]))?;
-                if detail.get("id").is_none() {
-                    detail["id"] = row["id"].clone();
-                }
+                let detail = self.invoice_detail(&row)?;
                 self.page(
                     "Detalle del comprobante",
                     view::details(&detail),
@@ -544,7 +551,7 @@ impl<'a> App<'a> {
                 self.back();
                 if let Some(Screen::Form(form)) = self.stack.last_mut() {
                     if kind == Kind::PickContact {
-                        billing::contact(form, &row)?;
+                        billing::contact(form, &row, &self.summary["printing"]["details"])?;
                     } else {
                         billing::template(form, &row);
                     }
@@ -689,12 +696,15 @@ impl<'a> App<'a> {
                     },
                     &v("document_number"),
                     &v("vat_status"),
+                    "--document-type",
+                    &v("document_type"),
                 ]);
-                for key in ["name", "address", "email"] {
+                for key in ["name", "address", "email", "payment_terms", "note"] {
+                    let option = key.replace('_', "-");
                     if !v(key).is_empty() {
-                        action.extend([format!("--{key}"), v(key)]);
+                        action.extend([format!("--{option}"), v(key)]);
                     } else if !source.is_empty() {
-                        action.push(format!("--clear-{key}"));
+                        action.push(format!("--clear-{option}"));
                     }
                 }
                 action
@@ -762,6 +772,7 @@ impl<'a> App<'a> {
             return Err("Escribí el código a mano para confirmar el envío.".into());
         }
         match self.stack.last_mut() {
+            Some(Screen::Palette(p)) => p.filter(paste),
             Some(Screen::Form(f)) => f.fields[f.focus].insert(paste),
             Some(Screen::Table(t))
                 if t.searching
@@ -827,6 +838,11 @@ impl<'a> App<'a> {
             _ => '\0',
         };
         match self.stack.last_mut().expect("home stays on stack") {
+            Screen::Palette(_) => return self.palette_key(key, page),
+            Screen::Home(_) if shortcut == '/' => {
+                self.stack
+                    .push(Screen::Palette(palette::Palette::default()));
+            }
             Screen::Home(index) => {
                 if navigate(key, index, menu.len(), page) {
                     return Ok(());
@@ -901,7 +917,7 @@ impl<'a> App<'a> {
                     (Kind::Profiles, 'v') => self.access()?,
                     (Kind::Profiles, 'b') => self.open('b')?,
                     (Kind::Contacts | Kind::Templates, 'e' | 'b') => {
-                        self.record(kind, shortcut, row.ok_or("Elegí una fila.")?)
+                        self.record(kind, shortcut, row.ok_or("Elegí una fila.")?)?
                     }
                     (Kind::Contacts, 'h') => {
                         let alias = read(&row.ok_or("Elegí un cliente.")?, "alias");
@@ -917,6 +933,11 @@ impl<'a> App<'a> {
                     (Kind::Contacts, 'f') => self.begin(row.as_ref(), None, None)?,
                     (Kind::Templates, 'f') => self.begin(None, row.as_ref(), None)?,
                     (Kind::Invoices, 'f') => self.begin(None, None, None)?,
+                    (Kind::Invoices, 'r' | 'p') => {
+                        let selected = row.ok_or("Elegí un comprobante.")?;
+                        let detail = self.invoice_detail(&selected)?;
+                        self.invoice_action(shortcut, &detail)?;
+                    }
                     _ if key == Code::Enter => {
                         self.choose(kind, row.ok_or("No hay filas para abrir.")?)?;
                     }

@@ -1,4 +1,8 @@
 //! Render a bounded character-cell viewport, also used in line-reader mode.
+mod chrome;
+mod document;
+mod navigation;
+
 use super::{
     App, Approval, Form, Goal, Hub, Intent, Kind, Page, Screen, Table, Value, printable, read, rows,
 };
@@ -17,6 +21,7 @@ pub(super) const GUIDE: &[&str] = &[
     "En C, abrí el comprobante. P guarda un PDF. Si quedó pendiente o en conflicto, X concilia con ARCA. Evitá reenviar.",
     "",
     "TECLADO",
+    "/ o Ctrl+K busca acciones desde Inicio. Escribí parte del nombre y presioná Enter.",
     "F1 abre o cierra esta guía. Esc vuelve. Ctrl+C sale.",
     "En listas, / filtra, Enter abre, Inicio y Fin van a los extremos. En la agenda y las plantillas, E edita y B quita.",
     "En formularios, Tab avanza y Mayús+Tab vuelve. Las flechas cambian opciones.",
@@ -27,6 +32,7 @@ pub(super) const GUIDE: &[&str] = &[
     "G → B guarda un respaldo privado de todos los perfiles.",
     "M abre la tabla local de monotributo. S simula una categoría. Con credenciales, C consulta en ARCA la categoría del emisor activo.",
     "J abre un comprobante JSON. Antes de importar, verificá la serie con L → N.",
+    "En Comprobantes, R repite la selección y P abre las opciones de impresión.",
     "Para exportación o crédito electrónico consultá arca invoice example E y arca invoice example FCE en otra terminal.",
     "Nunca pegues claves, contraseñas ni certificados en esta consola.",
 ];
@@ -39,12 +45,31 @@ pub(super) enum Tone {
     Focus,
     Section,
     Warning,
+    Sky,
+    Muted,
+    Rule,
+    Panel,
+    Caption,
+    Marker,
+    Key,
+    ActiveKey,
+    ActiveValue,
+    Value,
+    Badge,
+    Alert,
+    LogoBlue,
+    LogoSky,
+    LogoGold,
+    LogoWhite,
+    SoftKey,
+    Quiet,
 }
 
 #[derive(Default, PartialEq, Eq)]
 pub(super) struct Line {
     pub text: String,
-    pub tone: Tone,
+    // The end byte offset of each run is always a UTF-8 boundary.
+    pub runs: Vec<(usize, Tone)>,
 }
 
 pub(super) struct Frame {
@@ -53,6 +78,7 @@ pub(super) struct Frame {
     width: usize,
     height: usize,
     left: usize,
+    plain: bool,
 }
 
 fn safe(s: &str) -> String {
@@ -129,15 +155,72 @@ pub(super) fn masked(s: &str) -> String {
     }
 }
 
+// Locale-aware display only. Never parse a fiscal amount as a float or
+// transform the strings sent to the controller or typed for authorization.
+fn decimal_parts(amount: &str) -> Option<(&str, &str)> {
+    let (units, cents) = amount.split_once('.')?;
+    (cents.len() == 2
+        && !units.is_empty()
+        && units
+            .bytes()
+            .chain(cents.bytes())
+            .all(|c| c.is_ascii_digit()))
+    .then_some((units, cents))
+}
+
+pub(super) fn price(currency: &str, amount: &str) -> String {
+    let code = match currency {
+        "PES" => "$",
+        other => other,
+    };
+    if code.is_empty() {
+        money(amount)
+    } else {
+        format!("{code} {}", money(amount))
+    }
+}
+
+fn money(amount: &str) -> String {
+    let Some((units, cents)) = decimal_parts(amount) else {
+        return amount.into();
+    };
+    let mut text = String::new();
+    for (i, digit) in units.char_indices() {
+        if i > 0 && (units.len() - i).is_multiple_of(3) {
+            text.push('.');
+        }
+        text.push(digit);
+    }
+    format!("{text},{cents}")
+}
+
+fn vat_label(code: &str) -> String {
+    super::form::VAT
+        .iter()
+        .find(|(id, _)| *id == code)
+        .map_or_else(|| format!("IVA {code}"), |(_, label)| (*label).into())
+}
+
+fn date_text(s: &str) -> String {
+    if s.len() == 8 && s.bytes().all(|b| b.is_ascii_digit()) {
+        format!("{}/{}/{}", &s[6..], &s[4..6], &s[..4])
+    } else {
+        s.to_owned()
+    }
+}
+
 pub(super) fn display(row: &Value, key: &str) -> String {
     let s = read(row, key);
     match key {
-        "doc" | "issuer" | "document_number" => masked(&s),
-        "issue_date" | "closed" | "expires" | "date"
-            if s.len() == 8 && s.bytes().all(|b| b.is_ascii_digit()) =>
-        {
-            format!("{}/{}/{}", &s[6..], &s[4..6], &s[..4])
+        "doc" if row["export"].is_object() => {
+            let identifier = read(&row["export"], "customer_id");
+            let keep = identifier.chars().count().saturating_sub(4).max(1);
+            format!("••••{}", identifier.chars().skip(keep).collect::<String>())
         }
+        "destination" if row["export"].is_object() => read(&row["export"], "destination"),
+        "doc" | "issuer" | "document_number" => masked(&s),
+        "total" if row["invoice"].is_object() && !s.is_empty() => price(&read(row, "currency"), &s),
+        "issue_date" | "closed" | "expires" | "date" => date_text(&s),
         "voucher_type" => match s.as_str() {
             "1" => "Factura A",
             "6" => "Factura B",
@@ -166,7 +249,18 @@ pub(super) fn display(row: &Value, key: &str) -> String {
             _ => &s,
         }
         .into(),
+        "unit_price" | "amount" => money(&s),
+        "document_type" if row.get("doc").is_some() || row["export"].is_object() => {
+            if row["export"].is_object() {
+                return "Exterior".into();
+            }
+            super::billing::contact_type(row)
+                .ok()
+                .and_then(|code| super::form::DOC_C.iter().find(|&&(id, _)| id == code))
+                .map_or_else(|| "Desconocido".to_owned(), |(_, name)| (*name).to_owned())
+        }
         "vat" if s == "class_c" => "Clase C".into(),
+        "vat" if !s.is_empty() && row.get("doc").is_some() => vat_label(&s),
         "environment" if s == "sandbox" => "Simulación".into(),
         "environment" if s == "homologation" => "Homologación".into(),
         "environment" if s == "production" => "PRODUCCIÓN".into(),
@@ -286,7 +380,10 @@ const COMMON: &[Column] = &[
     ("number", "Número"),
     ("voucher_type", "Comprobante"),
     ("issue_date", "Fecha"),
+    ("document_type", "Tipo de documento"),
     ("doc", "Documento"),
+    ("payment_terms", "Condición de venta"),
+    ("note", "Nota al pie"),
     ("amount", "Importe"),
     ("count", "Cantidad"),
 ];
@@ -295,7 +392,9 @@ pub(super) fn columns(kind: Kind, row: &Value) -> Vec<Column> {
     let preferred: &[Column] = match kind {
         Kind::Contacts | Kind::PickContact => &[
             ("alias", "Alias"),
+            ("document_type", "Tipo"),
             ("doc", "Documento"),
+            ("destination", "Destino"),
             ("vat", "IVA"),
             ("name", "Razón social"),
             ("email", "Correo"),
@@ -376,7 +475,12 @@ pub(super) fn columns(kind: Kind, row: &Value) -> Vec<Column> {
     let valid = |cols: &[Column]| {
         cols.iter()
             .copied()
-            .filter(|(key, _)| !read(row, key).is_empty())
+            .filter(|(key, _)| {
+                !read(row, key).is_empty()
+                    || (*key == "document_type" && row.get("doc").is_some())
+                    || (matches!(*key, "destination" | "doc" | "document_type")
+                        && row["export"].is_object())
+            })
             .collect::<Vec<_>>()
     };
     let cols = valid(preferred);
@@ -409,10 +513,10 @@ pub(super) fn invoice(data: &Value) -> Vec<String> {
             )
         } else {
             format!(
-                "Receptor  ·  {}   {}   IVA {}",
+                "Receptor  ·  {}   {}   {}",
                 read(data, "customer_name"),
                 display(data, "document_number"),
-                read(data, "vat_status")
+                vat_label(&read(data, "vat_status"))
             )
         },
     ];
@@ -533,7 +637,7 @@ pub(super) fn invoice(data: &Value) -> Vec<String> {
                     .as_str()
                     .or_else(|| foreign["currency"].as_str())
                     .unwrap_or("$"),
-                read(line, "unit_price"),
+                money(&read(line, "unit_price")),
                 display(line, "vat")
             ));
         }
@@ -685,14 +789,36 @@ fn window(pos: usize, count: usize, size: usize) -> usize {
     pos.saturating_sub(size / 2).min(count.saturating_sub(size))
 }
 
+impl Line {
+    fn push(&mut self, tone: Tone, text: &str) {
+        if text.is_empty() {
+            return;
+        }
+        self.text.push_str(text);
+        self.runs.push((self.text.len(), tone));
+    }
+}
+
 impl Frame {
     fn line(&mut self, tone: Tone, text: impl AsRef<str>) {
-        let body = clip(&safe(text.as_ref()), self.width);
-        self.lines.push(Line {
-            text: format!("{}{body}", " ".repeat(self.left)),
-            tone,
-        });
+        self.rich(&[(tone, text.as_ref())]);
     }
+
+    fn rich(&mut self, spans: &[(Tone, &str)]) {
+        let mut row = Line::default();
+        row.push(Tone::Normal, &" ".repeat(self.left));
+        let mut available = self.width;
+        for &(tone, piece) in spans {
+            if available == 0 {
+                break;
+            }
+            let body = clip(&safe(piece), available);
+            available = available.saturating_sub(body.width());
+            row.push(tone, &body);
+        }
+        self.lines.push(row);
+    }
+
     fn space(&mut self) {
         self.lines.push(Line::default());
     }
@@ -700,129 +826,18 @@ impl Frame {
         self.height.saturating_sub(self.lines.len() + 3)
     }
     fn selected(&mut self, focus: bool, text: &str) {
-        let sign = if focus { "› " } else { "  " };
-        let tone = if focus { Tone::Focus } else { Tone::Normal };
-        self.line(tone, format!("{sign}{}", pad(text, self.width - 2)));
+        if focus {
+            self.rich(&[
+                (Tone::Marker, "▌ "),
+                (Tone::ActiveValue, &pad(text, self.width - 2)),
+            ]);
+        } else {
+            self.rich(&[(Tone::Normal, "  "), (Tone::Normal, text)]);
+        }
     }
 
-    fn menu(&mut self, app: &App<'_>, pos: usize) -> String {
-        let menu = app.menu();
-        let s = &app.summary;
-        let first = read(s, "profile").is_empty();
-        let counts = if first && self.width < 64 {
-            "Elegí cómo empezar.".into()
-        } else if first {
-            "Elegí tu ambiente. Podés cambiar de perfil en cualquier momento.".into()
-        } else {
-            let count = |key: &str, label: &str| {
-                let n = s[key].as_u64().unwrap_or(0);
-                let suffix = if n == 1 { "" } else { "s" };
-                format!("{n} {label}{suffix}")
-            };
-            format!(
-                "{}    {}    {}",
-                count("invoice_count", "comprobante"),
-                count("contact_count", "cliente"),
-                count("template_count", "plantilla")
-            )
-        };
-        self.line(
-            Tone::Section,
-            if first {
-                "Te damos la bienvenida"
-            } else {
-                "Inicio"
-            },
-        );
-        if self.width < 56 && !first {
-            self.line(
-                Tone::Normal,
-                format!(
-                    "{} comprob.  ·  {} clientes",
-                    read(s, "invoice_count"),
-                    read(s, "contact_count")
-                ),
-            );
-        } else {
-            self.line(Tone::Normal, counts);
-        }
-        if self.room() > menu.len() {
-            self.space();
-        }
-        let start = window(pos, menu.len(), self.room());
-        let wide = self.width >= 84;
-        let nav = if wide { 29 } else { self.width };
-        let recent = rows(s);
-        for (i, item) in menu.iter().enumerate().skip(start).take(self.room()) {
-            let title = format!("[{}]  {}", item.key.to_ascii_uppercase(), item.title);
-            let hint = if wide {
-                let text = if i == 0 {
-                    if first {
-                        "PRIMEROS PASOS"
-                    } else if app.connected() {
-                        "CREDENCIALES VINCULADAS"
-                    } else if app.remote() {
-                        "VINCULÁ WSAA CON L → V"
-                    } else {
-                        "EN ESTE EQUIPO"
-                    }
-                    .to_owned()
-                } else if i == 1 {
-                    menu[pos].hint.into()
-                } else if i == 3 && !recent.is_empty() {
-                    "ÚLTIMOS COMPROBANTES".into()
-                } else if i >= 4 {
-                    recent.get(i - 4).map(summary).unwrap_or_default()
-                } else {
-                    String::new()
-                };
-                format!("{}   │   {text}", pad(&title, nav))
-            } else if self.width > 65 {
-                format!("{}  {}", pad(&title, 27), item.hint)
-            } else {
-                title
-            };
-            self.selected(i == pos, &hint);
-        }
-        "↑↓ Elegir   Enter Abrir   R Actualizar   F1 Ayuda   Q Salir".into()
-    }
-
-    fn hub(&mut self, hub: Hub, pos: usize) -> String {
-        let entries = hub.entries();
-        let title = if hub == Hub::Tutorial {
-            "Guía  /  Homologación"
-        } else {
-            "ARCA  /  Solo consultas"
-        };
-        self.line(
-            Tone::Section,
-            align(
-                title,
-                &format!("{} / {}", pos + 1, entries.len()),
-                self.width,
-            ),
-        );
-        let hint = wrap(entries[pos].hint, self.width);
-        let size = self.room().saturating_sub(hint.len() + 1).max(1);
-        let start = window(pos, entries.len(), size);
-        for (i, item) in entries.iter().enumerate().skip(start).take(size) {
-            self.selected(
-                pos == i,
-                &format!("[{}]  {}", item.key.to_ascii_uppercase(), item.title),
-            );
-        }
-        if self.room() > hint.len() {
-            self.space();
-        }
-        for line in hint.iter().take(self.room()) {
-            self.line(Tone::Brand, line);
-        }
-        "↑↓ Elegir   Enter Abrir   Esc Atrás".into()
-    }
-
-    fn form(&mut self, form: &Form) -> String {
+    fn form_body(&mut self, form: &Form, side_help: bool) -> String {
         let f = &form.fields[form.focus];
-        let step = format!("{} / {}", form.focus + 1, form.fields.len());
         let title = if form.goal == Goal::Import && !form.source.is_empty() {
             "Corregir comprobante rechazado"
         } else if form.source.is_empty() || form.goal == Goal::Pdf {
@@ -830,7 +845,7 @@ impl Frame {
         } else {
             &form.source
         };
-        self.line(Tone::Section, align(title, &step, self.width));
+        self.title(title, form.focus + 1, form.fields.len());
         let note = match form.goal {
             Goal::Foreign => {
                 "Los precios se expresan en la moneda elegida. Revisá la cotización para esta venta."
@@ -872,7 +887,11 @@ impl Frame {
                 self.line(Tone::Warning, line);
             }
         }
+        if !note.is_empty() && self.room() > form.fields.len() + 2 {
+            self.space();
+        }
         let room = self.room().saturating_sub(1);
+        let spacious = !self.plain && room > form.fields.len() * 2;
         let start = window(form.focus, form.fields.len(), room);
         let label = (self.width / 3).min(22);
         for (i, field) in form.fields.iter().enumerate().skip(start).take(room) {
@@ -899,6 +918,14 @@ impl Frame {
                 value = "—".into();
             } else {
                 value = field.review();
+                if matches!(
+                    field.name,
+                    "issue_date" | "start" | "end" | "due" | "activity_start"
+                ) {
+                    value = date_text(&value);
+                } else if matches!(field.name, "unit_price" | "amount") {
+                    value = money(&value);
+                }
             }
             let name = if field.label.width() <= label {
                 field.label
@@ -919,7 +946,10 @@ impl Frame {
                     _ => field.label,
                 }
             };
-            self.selected(active, &format!("{}  {value}", pad(name, label)));
+            self.field(active, name, &value, label);
+            if spacious && i + 1 < form.fields.len() {
+                self.space();
+            }
         }
         if self.room() > 1 {
             self.space();
@@ -939,7 +969,11 @@ impl Frame {
                 _ => f.hint,
             }
         };
-        self.line(Tone::Brand, hint);
+        if !side_help && !self.plain && self.room() >= 2 && hint.width() + 3 <= self.width {
+            self.rich(&[(Tone::LogoGold, "▌  "), (Tone::Sky, hint)]);
+        } else if !side_help {
+            self.line(Tone::Brand, hint);
+        }
         match form.goal {
             Goal::Customer if form.source.is_empty() => {
                 "Enter Sigue  F2 Agenda  F5 Revisar  Esc Atrás"
@@ -956,22 +990,16 @@ impl Frame {
     fn table(&mut self, t: &Table, app: &App<'_>) -> String {
         let count = t.visible.len();
         let index = if count == 0 { 0 } else { t.selected + 1 };
-        self.line(
-            Tone::Section,
-            align(
-                &if t.kind == Kind::Items {
-                    format!(
-                        "{}  ·  {}",
-                        t.kind.title(),
-                        app.draft["foreign"]["currency"].as_str().unwrap_or("PES")
-                    )
-                } else {
-                    t.kind.title().to_owned()
-                },
-                &format!("{index} / {count}"),
-                self.width,
-            ),
-        );
+        let title = if t.kind == Kind::Items {
+            format!(
+                "{}  ·  {}",
+                t.kind.title(),
+                app.draft["foreign"]["currency"].as_str().unwrap_or("PES")
+            )
+        } else {
+            t.kind.title().to_owned()
+        };
+        self.title(&title, index, count);
         if t.kind == Kind::Categories {
             if t.data["in_period"] == true {
                 self.line(
@@ -1003,20 +1031,54 @@ impl Frame {
             cols.truncate(((self.width - 4) / 14).clamp(2, 6));
             let count_cols = cols.len().max(1);
             let unit = (self.width - 2) / (count_cols + 1);
+            // Keep right-aligned amounts next to their currency in the ledger.
+            let amount = usize::from(t.kind == Kind::Invoices && unit >= 12) * 4;
             let show = |data: Option<&Value>| {
                 cols.iter()
                     .enumerate()
                     .map(|(i, (key, label))| {
-                        let s = data.map_or_else(|| label.to_string(), |r| display(r, key));
-                        pad(&s, if i == 0 { unit * 2 - 1 } else { unit - 1 })
+                        let mut text = data.map_or_else(|| label.to_string(), |r| display(r, key));
+                        let width = if i == 0 {
+                            self.width - 3 - unit * (count_cols - 1) - amount
+                        } else if t.kind == Kind::Invoices && *key == "total" {
+                            if let Some(row) = data {
+                                text = price(&display(row, "currency"), &read(row, "total"));
+                            }
+                            unit - 1 + amount
+                        } else {
+                            unit - 1
+                        };
+                        if matches!(*key, "total" | "quantity" | "amount" | "unit_price") {
+                            format!("{:>width$}", clip(&text, width))
+                        } else {
+                            pad(&text, width)
+                        }
                     })
                     .collect::<Vec<_>>()
                     .join(" ")
             };
-            self.line(Tone::Brand, format!("  {}", show(None)));
-            let start = window(t.selected, count, self.room());
-            for (i, &row) in t.visible.iter().enumerate().skip(start).take(self.room()) {
-                self.selected(i == t.selected, &show(rows(&t.data).get(row)));
+            let name = format!("  {}", show(None));
+            let roomy = self.room() > 5;
+            let available = self.room().saturating_sub(if roomy { 2 } else { 1 });
+            let start = window(t.selected, count, available);
+            let rendered = t
+                .visible
+                .iter()
+                .enumerate()
+                .skip(start)
+                .take(available)
+                .map(|(i, &row)| (i == t.selected, show(rows(&t.data).get(row))))
+                .collect::<Vec<_>>();
+            self.line(Tone::Muted, name);
+            if roomy {
+                self.line(Tone::Rule, "─".repeat(self.width));
+            }
+            let spacious = !self.plain && count <= 8 && available >= count * 2;
+            for (active, record) in rendered {
+                self.selected(active, &record);
+                if spacious {
+                    self.space();
+                }
             }
         } else if t.query.is_empty()
             && matches!(t.kind, Kind::Activities | Kind::Points)
@@ -1071,7 +1133,7 @@ impl Frame {
                 "Enter Consultar número y revisar  A Agregar  E Editar  B Quitar  Esc Atrás"
             }
             Kind::Items => "Enter Revisar   A Agregar   E Editar   B Quitar   Esc Atrás",
-            Kind::Invoices => "Enter Ver   F Facturar   / Filtrar   Esc Atrás",
+            Kind::Invoices => "Enter Ver  R Repetir  P PDF  F Facturar  / Filtrar  Esc Atrás",
             Kind::PickContact | Kind::PickTemplate => "Enter Elegir   / Filtrar   Esc Atrás",
             _ => "Enter Detalle   / Filtrar   Esc Atrás",
         }
@@ -1137,6 +1199,13 @@ impl Frame {
                 app.summary["environment"] == "production",
             );
         }
+        if !self.document(p) {
+            self.page_lines(p);
+        }
+        self.page_keys(p, app)
+    }
+
+    fn page_lines(&mut self, p: &Page) {
         let lines = p
             .lines
             .iter()
@@ -1144,20 +1213,40 @@ impl Frame {
             .collect::<Vec<_>>();
         let visible = self.room().saturating_sub(1);
         let start = p.offset.min(lines.len().saturating_sub(visible));
-        let title = if lines.len() > visible {
-            align(
-                &p.title,
-                &format!("{}–{} / {}", start + 1, start + visible, lines.len()),
-                self.width,
-            )
+        let notice = if lines.len() > visible {
+            format!("{}–{} / {}", start + 1, start + visible, lines.len())
         } else {
-            p.title.clone()
+            String::new()
         };
-        self.line(Tone::Section, title);
-        for line in lines.iter().skip(start).take(self.room()) {
-            self.line(Tone::Normal, line);
+        self.review_title(&p.title, &notice);
+        if lines.len() < self.room() {
+            self.space();
         }
-        match p.intent {
+        let spacious = !self.plain && 2 * lines.len() <= self.room();
+        for line in lines.iter().skip(start).take(self.room()) {
+            if let Some((label, value)) = line.split_once("  ·  ") {
+                let (left, right) = match label {
+                    "Total" | "Aprobado" => (Tone::Brand, Tone::Brand),
+                    "PRODUCCIÓN" | "Rechazado" => (Tone::Warning, Tone::Warning),
+                    "Receptor" | "Emisor" => (Tone::Sky, Tone::Value),
+                    _ => (Tone::Muted, Tone::Value),
+                };
+                self.rich(&[(left, label), (Tone::Rule, "  ·  "), (right, value)]);
+            } else if line.is_empty() && p.source["invoice"].is_object() {
+                self.line(Tone::Rule, "─".repeat(self.width));
+            } else if !line.is_empty() && !line.chars().any(char::is_lowercase) {
+                self.line(Tone::Section, line);
+            } else {
+                self.line(Tone::Normal, line);
+            }
+            if spacious {
+                self.space();
+            }
+        }
+    }
+
+    fn page_keys(&self, p: &Page, app: &App<'_>) -> String {
+        let shortcuts = match p.intent {
             Intent::Confirm(ref action) if action.first().is_some_and(|a| a == "login") => {
                 "S Vincular con WSAA   Esc Volver"
             }
@@ -1171,7 +1260,7 @@ impl Frame {
                 "S Simular  J Borrador JSON  P Vista PDF  Esc Corregir"
             }
             Intent::Confirm(_) => "S Guardar   Esc Corregir   ↑↓ Desplazar",
-            Intent::Issue(_) if start + visible < lines.len() => {
+            Intent::Issue(_) if p.offset < max_scroll(p, (self.width + 3, self.height)) => {
                 "Fin Revisar hasta el final  J Borrador JSON  P Vista PDF  Esc Corregir"
             }
             Intent::Issue(_) => "E Confirmar envío  J Borrador JSON  P Vista PDF  Esc Corregir",
@@ -1205,8 +1294,18 @@ impl Frame {
             Intent::Saved if app.remote() => "L Consultas  F Facturar  H Guía  Enter Inicio",
             Intent::Saved => "Enter Inicio   ↑↓ Desplazar",
             _ => "Esc Volver   ↑↓ Desplazar   Inicio / Fin",
+        };
+        if matches!(p.intent, Intent::Saved)
+            && p.source["invoice"].is_object()
+            && self.width > shortcuts.width() + 14
+        {
+            format!(
+                "{}  Enter Inicio",
+                shortcuts.trim_end_matches("  Esc Volver")
+            )
+        } else {
+            shortcuts.into()
         }
-        .into()
     }
 }
 
@@ -1221,7 +1320,8 @@ pub(super) fn max_scroll(p: &Page, (w, h): (usize, usize)) -> usize {
 
 fn compact_footer(app: &App<'_>) -> &'static str {
     match app.current() {
-        Screen::Home(_) => "↑↓ Elegir  Enter Abrir  Q Salir",
+        Screen::Home(_) => "/ Buscar  Enter Abrir  Q Salir",
+        Screen::Palette(_) => "↑↓ Elegir  Enter Abrir  Esc",
         Screen::Hub(_, _) => "↑↓ Elegir  Enter Abrir  Esc",
         Screen::Form(form) => match form.goal {
             Goal::Customer if form.source.is_empty() => "F2 Agenda  F5 Revisar  Esc Atrás",
@@ -1232,6 +1332,7 @@ fn compact_footer(app: &App<'_>) -> &'static str {
         Screen::Table(table) if table.searching => "Enter Aplicar  Esc Limpiar",
         Screen::Table(table) => match table.kind {
             Kind::Items => "Enter Revisar A + E Editar B −",
+            Kind::Invoices => "Enter Ver  R Repetir  P PDF  /",
             Kind::Categories if app.connected() => "C Consultar ARCA S Simular Esc",
             Kind::Categories => "Enter Detalle  S Simular  Esc",
             Kind::Contacts => "F Factura H Historial N Alta E Editar B Baja",
@@ -1273,12 +1374,21 @@ fn compact_footer(app: &App<'_>) -> &'static str {
 }
 
 pub(super) fn render(app: &App<'_>, cols: usize, height: usize) -> Frame {
+    layout(app, cols, height, false)
+}
+
+pub(super) fn plain(app: &App<'_>) -> Frame {
+    layout(app, 90, 20, true)
+}
+
+fn layout(app: &App<'_>, cols: usize, height: usize, plain: bool) -> Frame {
     let width = cols.saturating_sub(3).min(112);
     let left = cols.saturating_sub(width) / 2;
     let mut frame = Frame {
         width,
         height: height.min(60),
         left,
+        plain,
         lines: vec![],
         cursor: None,
     };
@@ -1298,69 +1408,49 @@ pub(super) fn render(app: &App<'_>, cols: usize, height: usize) -> Frame {
         _ => "LOCAL",
     };
     let profile = read(s, "profile");
-    let identification = if profile.is_empty() {
-        "arca  /  consola".into()
-    } else {
-        format!(
-            "arca  /  {profile}  ·  {}  ·  PV {}",
-            read(s, "class"),
-            read(s, "point_of_sale")
-        )
-    };
-    let accent = if env == "PRODUCCIÓN" {
-        Tone::Warning
-    } else {
-        Tone::Brand
-    };
-    let heading = if width < 50 && !profile.is_empty() {
-        align(
-            &profile,
-            &format!("PV {}  {env}", read(s, "point_of_sale")),
-            width,
-        )
-    } else {
-        align(&identification, env, width)
-    };
-    frame.line(accent, heading);
-    frame.line(Tone::Brand, "─".repeat(width));
+    frame.header(s, &profile, env);
     let footer = match app.current() {
         Screen::Home(pos) => frame.menu(app, *pos),
+        Screen::Palette(search) => frame.palette(app, search),
         Screen::Hub(hub, index) => frame.hub(*hub, *index),
         Screen::Table(table) => frame.table(table, app),
         Screen::Page(page) => frame.page(page, app),
-        Screen::Form(form) => frame.form(form),
+        Screen::Form(form) => frame.form(form, app),
     };
     while frame.room() > 0 {
         frame.space();
     }
     if app.notice.is_empty() {
-        frame.line(Tone::Brand, "─".repeat(width));
+        if !plain && matches!(app.current(), Screen::Home(_)) {
+            frame.space();
+        } else {
+            frame.line(Tone::Rule, "─".repeat(width));
+        }
     } else {
         frame.line(Tone::Warning, format!("! {}", app.notice));
     }
-    if footer.width() > width {
-        frame.line(Tone::Section, compact_footer(app));
+    frame.shortcuts(if footer.width() > width {
+        compact_footer(app)
     } else {
-        frame.line(Tone::Section, footer);
-    }
+        &footer
+    });
     if !app.notice.is_empty() && app.notice.width() + 2 > width {
         let note = wrap(&app.notice, width - 2);
         if let Some(next) = note.get(1) {
             frame.line(Tone::Warning, next);
         }
-    } else if !profile.is_empty() {
-        frame.line(
-            Tone::Normal,
-            match env {
-                "SIMULACIÓN" if width < 42 => "Simulación · Sin validez fiscal",
-                "PRODUCCIÓN" if width < 65 => "Producción · Emisión fiscal",
-                "HOMOLOGACIÓN" if width < 36 => "Prueba · Sin validez fiscal",
-                "SIMULACIÓN" => "Solo en este equipo · Sin validez fiscal",
-                "PRODUCCIÓN" => "Producción · Los comprobantes autorizados tienen validez fiscal",
-                "HOMOLOGACIÓN" => "ARCA de prueba · Sin validez fiscal",
-                _ => "Revisá el ambiente activo en Configuración",
-            },
-        );
+    } else {
+        let status = match env {
+            "INICIO" => "Sin perfil activo",
+            "SIMULACIÓN" if width < 42 => "Simulación · Sin validez fiscal",
+            "PRODUCCIÓN" if width < 65 => "Producción · Emisión fiscal",
+            "HOMOLOGACIÓN" if width < 36 => "Prueba · Sin validez fiscal",
+            "SIMULACIÓN" => "Solo en este equipo · Sin validez fiscal",
+            "PRODUCCIÓN" => "Producción · Los comprobantes autorizados tienen validez fiscal",
+            "HOMOLOGACIÓN" => "ARCA de prueba · Sin validez fiscal",
+            _ => "Revisá el ambiente activo en Configuración",
+        };
+        frame.status(status, env);
     }
     frame
 }

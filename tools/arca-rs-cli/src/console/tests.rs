@@ -1160,7 +1160,318 @@ fn foreign_reuse_and_notes_preserve_denomination_but_require_a_fresh_rate() {
         );
         let lines = view::invoice(&req).join(" ");
         assert!(lines.contains("DOL a 1234.567890 PES"));
-        assert!(lines.contains("DOL 121.00"));
+        assert!(lines.contains("DOL 121,00"));
         assert!(!lines.contains("987.654321"));
+    }
+}
+
+#[test]
+fn palette_filters_titles_aliases_and_accents_without_executing_input() {
+    let calls = RefCell::new(Vec::new());
+    let mut dispatch = |args: &[String]| {
+        calls.borrow_mut().push(args.to_vec());
+        mock(args)
+    };
+    let mut app = App::start(&mut dispatch).unwrap();
+    press(&mut app, &[Code::Char('/'), Code::End]);
+    app.paste("HOMOLOGACION").unwrap();
+    assert!(screen(&app).contains("Guía de homologación"));
+    assert!(app.paste("\nF").is_err());
+    assert!(app.paste(&"q".repeat(97)).is_err());
+    press(&mut app, &[Code::Enter]);
+    assert!(matches!(app.current(), Screen::Hub(Hub::Tutorial, 0)));
+    press(&mut app, &[Code::Esc, Code::Char('/')]);
+    app.paste("sin coincidencias").unwrap();
+    assert!(app.key(Code::Enter, 10).is_err());
+    press(&mut app, &[Code::Delete]);
+    app.paste("pdf").unwrap();
+    assert_eq!(calls.borrow().len(), 1, "search must stay local");
+    press(&mut app, &[Code::Enter]);
+    assert!(matches!(app.current(), Screen::Table(t) if t.kind == Kind::Invoices));
+    assert_eq!(calls.borrow().last().unwrap(), &args(&["invoice", "list"]));
+}
+
+#[test]
+fn direct_invoice_shortcuts_open_an_editor_for_the_selected_record() {
+    let mut callback = mock;
+    let mut app = App::start(&mut callback).unwrap();
+    press(&mut app, &[Code::Char('c'), Code::Char('p')]);
+    assert!(matches!(app.current(), Screen::Form(f) if f.goal == Goal::Pdf && f.source == "C1"));
+    press(
+        &mut app,
+        &[Code::Esc, Code::Char('/'), Code::Char('x'), Code::Enter],
+    );
+    assert!(app.key(Code::Char('r'), 10).is_err());
+    press(&mut app, &[Code::Char('/'), Code::Esc, Code::Char('r')]);
+    assert!(matches!(app.current(), Screen::Form(f) if f.goal == Goal::Customer));
+}
+
+#[test]
+fn home_hubs_actions_and_color_runs_fit_the_viewport() {
+    for onboard in [true, false] {
+        let mut callback = mock;
+        let mut app = App::start(&mut callback).unwrap();
+        if onboard {
+            app.summary = json!({});
+        } else {
+            app.summary["rows"] = json!(vec![
+                json!({
+                    "issue_date": "20260101", "currency": "PES", "state": "simulated",
+                    "customer_name": "Muestra 雪 larga \u{1b}[A", "total": "2500.00",
+                });
+                5
+            ]);
+        }
+        for key in [
+            Code::End,
+            Code::Char('h'),
+            Code::End,
+            Code::Esc,
+            Code::Char('/'),
+            Code::End,
+        ] {
+            press(&mut app, &[key]);
+            for (width, height) in [
+                (35, 11),
+                (43, 20),
+                (68, 26),
+                (79, 23),
+                (80, 24),
+                (90, 29),
+                (110, 33),
+                (163, 60),
+            ] {
+                let frame = view::render(&app, width, height);
+                assert!(frame.lines.len() <= height);
+                for line in frame.lines {
+                    assert!(line.text.width() < width);
+                    assert!(line.text.chars().all(printable));
+                    let mut start = 0;
+                    for (end, _) in line.runs {
+                        assert!(line.text.get(start..end).is_some());
+                        start = end;
+                    }
+                    assert_eq!(start, line.text.len());
+                }
+                if let Some((x, y)) = frame.cursor {
+                    assert!(x < width && y < height);
+                }
+            }
+        }
+        press(&mut app, &[Code::Esc]);
+        let plain = view::plain(&app);
+        assert!(!plain.lines.iter().any(|row| row.text.contains('█')));
+        assert!(
+            plain
+                .lines
+                .iter()
+                .any(|row| row.text.contains("Guía rápida"))
+        );
+    }
+}
+
+#[test]
+fn currency_and_date_presentations_never_change_raw_documents() {
+    for (input, text) in [
+        ("32500.00", "$ 32.500,00"),
+        ("99.04", "$ 99,04"),
+        ("9999999999999.99", "$ 9.999.999.999.999,99"),
+    ] {
+        assert_eq!(view::price("PES", input), text);
+    }
+    assert_eq!(view::price("DOL", "9219.25"), "DOL 9.219,25");
+    let mut callback = mock;
+    let mut app = App::start(&mut callback).unwrap();
+    basic(&mut app);
+    let panel = screen(&app);
+    assert!(panel.contains("Consumidor final"));
+    assert!(panel.contains("$ 121,00"));
+    assert!(!panel.contains("--confirm"));
+    let draft = preview(&app);
+    assert_eq!(draft["lines"][0]["unit_price"], "121.00");
+    assert_eq!(draft["issue_date"].as_str().unwrap().len(), 8);
+}
+
+#[test]
+fn wide_billing_surfaces_keep_masking_and_fall_back_to_full_review_when_needed() {
+    let mut callback = mock;
+    let mut app = App::start(&mut callback).unwrap();
+    press(&mut app, &[Code::Char('f'), Code::F(2), Code::Enter]);
+    let surface = |app: &App<'_>, width: usize| {
+        view::render(app, width, 33)
+            .lines
+            .into_iter()
+            .map(|row| row.text)
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let form = surface(&app, 110);
+    assert!(form.contains("CAMPO ACTIVO"));
+    assert!(!form.contains("12345678"));
+    assert!(!form.contains("30000000007"));
+    assert!(!surface(&app, 80).contains("CAMPO ACTIVO"));
+    press(
+        &mut app,
+        &[Code::F(5), Code::F(3), Code::Enter, Code::F(5), Code::Enter],
+    );
+    let review = surface(&app, 110);
+    for expected in [
+        "RECEPTOR",
+        "CONCEPTOS",
+        "Muestra",
+        "Taller Sur",
+        "TOTAL",
+        "121,00",
+    ] {
+        assert!(review.contains(expected), "missing {expected}");
+    }
+    assert!(!review.contains("12345678"));
+    assert!(!review.contains("30000000007"));
+    let Some(Screen::Page(page)) = app.stack.last_mut() else {
+        panic!()
+    };
+    page.lines.extend(vec![String::from("Línea completa"); 40]);
+    let fallback = surface(&app, 110);
+    assert!(!fallback.contains("CONCEPTOS"));
+    assert!(fallback.contains("Línea completa"));
+}
+
+#[test]
+fn contacts_keep_explicit_document_types_in_create_edit_and_billing() {
+    for (kind, label, doc) in [
+        (80, "CUIT", "30000000007"),
+        (86, "CUIL", "30000000007"),
+        (87, "CDI", "30000000007"),
+        (96, "DNI", "12345678"),
+        (99, "Sin identificar", "0"),
+    ] {
+        let row = json!({"alias":"Ejemplo","doc":doc.parse::<u64>().unwrap(),"document_type":kind,
+            "vat":5,"payment_terms":"Transferencia","note":"Gracias"});
+        let mut dispatch = mock;
+        let mut app = App::start(&mut dispatch).unwrap();
+        for update in [false, true] {
+            if update {
+                app.record(Kind::Contacts, 'e', row.clone()).unwrap();
+            } else {
+                app.form(Goal::Contact);
+                let Some(Screen::Form(form)) = app.stack.last_mut() else {
+                    panic!()
+                };
+                form.put("alias", "Ejemplo");
+                form.put("document_type", &kind.to_string());
+                form.put("document_number", doc);
+                form.put("payment_terms", "Transferencia");
+                form.put("note", "Gracias");
+            }
+            assert!(screen(&app).contains(label));
+            press(&mut app, &[Code::F(5)]);
+            let Screen::Page(Page {
+                intent: Intent::Confirm(command),
+                ..
+            }) = app.current()
+            else {
+                panic!()
+            };
+            assert_eq!(command[1], if update { "update" } else { "add" });
+            assert!(
+                command
+                    .windows(2)
+                    .any(|pair| pair[0] == "--document-type" && pair[1] == kind.to_string())
+            );
+            assert!(
+                command
+                    .windows(2)
+                    .any(|pair| pair == ["--payment-terms", "Transferencia"])
+            );
+            assert!(command.windows(2).any(|pair| pair == ["--note", "Gracias"]));
+            press(&mut app, &[Code::Esc, Code::Esc]);
+        }
+        app.begin(Some(&row), None, None).unwrap();
+        let Some(Screen::Form(form)) = app.stack.last_mut() else {
+            panic!()
+        };
+        let values = form.values().unwrap();
+        assert_eq!(values["document_type"], kind.to_string());
+        assert_eq!(values["payment_terms"], "Transferencia");
+        assert_eq!(values["note"], "Gracias");
+    }
+}
+
+#[test]
+fn customer_preferences_reset_on_change_but_never_replace_manual_edits() {
+    let defaults = json!({"payment_terms":"Contado","note":"Nota del emisor"});
+    let mut customer = Form::new(Goal::Customer, "C");
+    customer.prefill(&defaults);
+    let first = json!({"alias":"Local","doc":12345678,"vat":5,
+        "payment_terms":"Transferencia","note":"Solo local"});
+    let second = json!({"alias":"Otro","doc":12345678,"vat":5});
+    billing::contact(&mut customer, &first, &defaults).unwrap();
+    assert_eq!(customer.values().unwrap()["note"], "Solo local");
+    billing::contact(&mut customer, &second, &defaults).unwrap();
+    let values = customer.values().unwrap();
+    assert_eq!(values["payment_terms"], "Contado");
+    assert_eq!(values["note"], "Nota del emisor");
+    for field in &mut customer.fields {
+        match field.name {
+            "payment_terms" => field.insert("A convenir").unwrap(),
+            "note" => field.edit(Code::Backspace).unwrap(),
+            _ => {}
+        }
+    }
+    billing::contact(&mut customer, &first, &defaults).unwrap();
+    let values = customer.values().unwrap();
+    assert_eq!(values["payment_terms"], "A convenir");
+    assert_eq!(values["note"], "");
+}
+
+#[test]
+fn contact_inference_only_applies_to_legacy_local_records() {
+    for (doc, kind) in [(0_i64, "99"), (12345678, "96"), (30_000_000_007_i64, "80")] {
+        assert_eq!(billing::contact_type(&json!({"doc":doc})).unwrap(), kind);
+    }
+    let mut a = Form::new(Goal::Customer, "A");
+    for code in [86, 87, 91] {
+        let row = json!({"document_type":code,"doc":30_000_000_007_i64,"alias":"Ejemplo","vat":1});
+        assert!(billing::contact(&mut a, &row, &Value::Null).is_err());
+    }
+    let mut dispatch = mock;
+    let mut app = App::start(&mut dispatch).unwrap();
+    let foreign = json!({"alias":"Exterior","export":{"destination":212}});
+    let msg = app.begin(Some(&foreign), None, None).unwrap_err();
+    assert!(msg.contains("factura E") && msg.contains("JSON"));
+    let msg = app.record(Kind::Contacts, 'e', foreign).unwrap_err();
+    assert!(msg.contains("contacts update-export"));
+    assert!(matches!(app.current(), Screen::Home(_)));
+}
+
+#[test]
+fn contact_preference_limits_use_bytes_and_clear_explicitly() {
+    let mut dispatch = mock;
+    let mut app = App::start(&mut dispatch).unwrap();
+    app.record(
+        Kind::Contacts,
+        'e',
+        json!({"alias":"Ejemplo","doc":12345678,"vat":5,"note":"Antes"}),
+    )
+    .unwrap();
+    let Some(Screen::Form(form)) = app.stack.last_mut() else {
+        panic!()
+    };
+    for (field, limit) in [("payment_terms", 120), ("note", 200)] {
+        form.put(field, &"á".repeat(limit / 2 + 1));
+        assert!(form.values().is_err());
+        assert_eq!(form.fields[form.focus].name, field);
+        form.put(field, "");
+    }
+    press(&mut app, &[Code::F(5)]);
+    let Screen::Page(Page {
+        intent: Intent::Confirm(action),
+        ..
+    }) = app.current()
+    else {
+        panic!()
+    };
+    for flag in ["--clear-note", "--clear-payment-terms"] {
+        assert!(action.iter().any(|arg| arg == flag));
     }
 }

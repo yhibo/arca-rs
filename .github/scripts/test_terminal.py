@@ -28,13 +28,26 @@ def read_frame(fd, timeout=15):
     return data
 
 
+def welcome(master):
+    frame = read_frame(master)
+    assert b"38;2;" in frame and b"48;2;" in frame
+    assert "Configurar producción".encode() in frame
+    os.write(master, b"\x0b")  # Ctrl+K opens the local action finder.
+    assert b"Buscar acciones" in read_frame(master)
+    os.write(master, b"\x1b[200~homologacion\x1b[201~")
+    assert "Guía de homologación".encode() in read_frame(master)
+    os.write(master, b"\r")
+    assert b"Perfil de prueba" in read_frame(master)
+
+
 def demo(master, cwd):
-    assert b"Taller Demo" in read_frame(master)
+    frame = read_frame(master)
+    assert b"Taller Demo" in frame and b"38;" not in frame and b"48;" not in frame
     enter, f2, f3, f5 = b"\r", b"\x1bOQ", b"\x1bOR", b"\x1b[15~"
     for key in [b"f", f2, enter, f5, f3, enter, f5, enter]:
         os.write(master, key)
         frame = read_frame(master)
-    assert b"100.00" in frame and b"borrador" in frame
+    assert b"$ 100,00" in frame and b"borrador" in frame
     # Both shortcuts return to the same review, without saving the sale.
     for shortcut, filename in [(b"j", "review.json"), (b"p", "preview.pdf")]:
         os.write(master, shortcut)
@@ -56,6 +69,32 @@ def demo(master, cwd):
         assert not json.loads((cwd / "state" / "workspace.json").read_bytes())["profiles"]["Taller Demo"]["invoices"]
     os.write(master, b"s")
     assert b"0001-00000001" in read_frame(master)
+
+
+def agenda(master):
+    assert b"Taller Demo" in read_frame(master)
+
+    def paste(value):
+        return b"\x1b[200~" + value + b"\x1b[201~"
+
+    def send(keys, expected):
+        os.write(master, keys)
+        frame = read_frame(master)
+        assert expected in frame, f"Missing agenda screen marker {expected!r}"
+        return frame
+
+    right, f2, f3, f5 = b"\x1b[C", b"\x1bOQ", b"\x1bOR", b"\x1b[15~"
+    send(b"an" + paste(b"AAA Demo") + b"\r" + right * 2, b"CUIL")
+    send(b"\r" + paste(b"20000000001") + b"\r" * 5 + paste(b"A 30 dias")
+         + b"\r" + paste(b"Muestra TUI") + f5, b"A 30 dias")
+    send(b"s\r", b"Todas las acciones")
+    send(b"ae", b"CUIL")
+    send(right + f5, b"CDI")
+    send(b"s\r", b"Todas las acciones")
+    frame = send(b"f" + f2 + b"\r", b"A 30 dias")
+    assert b"Muestra TUI" in frame and b"CDI" in frame
+    send(f5 + f3 + b"\r" + f5 + b"\r", b"borrador")
+    send(b"s", b"0001-00000001")
 
 
 def promote(master, cwd):
@@ -137,6 +176,12 @@ def check(binary, cwd):
             [binary, "--json", *args], env=env, cwd=cwd, stdin=subprocess.DEVNULL, timeout=15
         ))
 
+    color = {**env, "COLORTERM": "truecolor"}
+    color.pop("NO_COLOR")
+    # Time-dependent effects use a deterministic clock in the Rust unit tests.
+    color["ARCA_MOTION"] = "off"
+    interactive(binary, color, cwd, welcome)
+    assert run("summary")["profile"] is None
     synthetic = run("init", "--demo")
     assert synthetic["environment"] == "sandbox"
     interactive(binary, env, cwd, lambda fd: demo(fd, cwd))
@@ -170,6 +215,17 @@ def check(binary, cwd):
     assert practice["contact_count"] == practice["template_count"] == 1
     assert practice["invoice_count"] == 0
     assert run("--profile", "Taller Demo", "summary")["invoice_count"] == 1
+
+    # The contact workflow has its own sandbox. Never reuse a production profile.
+    env["ARCA_HOME"] = str(cwd / "agenda")
+    assert run("init", "--demo")["environment"] == "sandbox"
+    interactive(binary, env, cwd, agenda)
+    saved = run("invoice", "list")["rows"][0]
+    assert saved["state"] == "simulated"
+    invoice = run("invoice", "get", saved["id"])["invoice"]
+    assert invoice["document_type"] == 87
+    assert invoice["print"]["payment_terms"] == "A 30 dias"
+    assert invoice["print"]["note"] == "Muestra TUI"
 
 
 if __name__ == "__main__":

@@ -7,17 +7,45 @@ fn integer(value: &Value, field: &str) -> Result<u64, String> {
         .map_err(|_| "Falta un dato numérico. Revisá el comprobante y el perfil.".into())
 }
 
-pub(super) fn contact(form: &mut Form, entry: &Value) -> Result<(), String> {
+pub(super) fn contact_type(entry: &Value) -> Result<&'static str, String> {
+    // Older local records predate explicit CUIL/CDI. Only those use length as a hint.
+    match entry["document_type"].as_u64() {
+        Some(80) => Ok("80"),
+        Some(86) => Ok("86"),
+        Some(87) => Ok("87"),
+        Some(96) => Ok("96"),
+        Some(99) => Ok("99"),
+        None if entry["document_type"].is_null() => {
+            let doc = read(entry, "doc");
+            Ok(if doc == "0" {
+                "99"
+            } else if doc.len() == 11 {
+                "80"
+            } else {
+                "96"
+            })
+        }
+        _ => Err("Tipo de documento desconocido. Revisá la ficha en la agenda.".into()),
+    }
+}
+
+pub(super) fn contact(form: &mut Form, entry: &Value, defaults: &Value) -> Result<(), String> {
+    if entry["export"].is_object() {
+        return Err(
+            "Cliente del exterior. Prepará una factura E por JSON con J desde Inicio.".into(),
+        );
+    }
+    let kind = contact_type(entry)?;
     let doc = read(entry, "doc");
-    let kind = if doc == "0" {
-        "99"
-    } else if doc.len() == 11 {
-        "80"
-    } else {
-        "96"
-    };
-    if !form.fields.iter().any(|f| f.name == "document_type") && kind != "80" {
+    let selector = form
+        .fields
+        .iter()
+        .find(|field| field.name == "document_type");
+    if selector.is_none() && kind != "80" {
         return Err("La clase A requiere CUIT. Elegí otra ficha.".into());
+    }
+    if selector.is_some_and(|field| !field.accepts(kind)) {
+        return Err("Este perfil no permite ese tipo de documento. Elegí otra ficha.".into());
     }
     let name = entry["name"]
         .as_str()
@@ -27,6 +55,16 @@ pub(super) fn contact(form: &mut Form, entry: &Value) -> Result<(), String> {
     form.put("document_type", kind);
     form.put("document_number", &doc);
     form.put("vat_status", &read(entry, "vat"));
+    // Switching customers must never carry over a previous customer's terms.
+    // A manual edit, even clearing a default, always takes precedence.
+    for field in &mut form.fields {
+        if matches!(field.name, "payment_terms" | "note") && !field.edited {
+            let text = entry[field.name]
+                .as_str()
+                .or_else(|| defaults[field.name].as_str());
+            field.set(text.unwrap_or_default());
+        }
+    }
     Ok(())
 }
 
@@ -78,7 +116,7 @@ impl App<'_> {
         let mut draft = json!({});
         let mut items = vec![];
         if let Some(row) = customer {
-            contact(&mut form, row)?;
+            contact(&mut form, row, &printing["details"])?;
         }
         if let Some(row) = preset {
             draft["template"] = row.clone();
@@ -465,11 +503,13 @@ impl App<'_> {
                 }
                 let currency = preview["currency"].as_str().unwrap_or("PES").to_string();
                 let mut review = preview;
+                review["message"] =
+                    "S guarda una simulación en este equipo. Sin validez fiscal.".into();
                 review["invoice"] = draft;
                 let lines = view::details(&review);
                 command.push("--confirm".into());
                 self.page(
-                    &format!("Revisá el borrador  ·  {currency} {total}"),
+                    &format!("Revisá el borrador  ·  {}", view::price(&currency, &total)),
                     lines,
                     super::Intent::Confirm(command),
                     review,

@@ -303,7 +303,7 @@ impl App<'_> {
         }
     }
 
-    pub(super) fn record(&mut self, kind: Kind, key: char, row: Value) {
+    pub(super) fn record(&mut self, kind: Kind, key: char, row: Value) -> Result<(), String> {
         let contact = kind == Kind::Contacts;
         let name = read(&row, "alias");
         if key == 'b' {
@@ -319,7 +319,10 @@ impl App<'_> {
                     "--confirm",
                 ]),
             );
-            return;
+            return Ok(());
+        }
+        if contact && row["export"].is_object() {
+            return Err("Usá arca contacts update-export ALIAS DESTINO ID_IMPOSITIVO --name NOMBRE --address DIRECCION".into());
         }
         let mut form = Form::new(
             if contact {
@@ -333,6 +336,7 @@ impl App<'_> {
         form.source = name;
         if contact {
             form.prefill(&row);
+            form.put("document_type", super::billing::contact_type(&row)?);
             form.put("document_number", &read(&row, "doc"));
             form.put("vat_status", &read(&row, "vat"));
         } else {
@@ -340,5 +344,6 @@ impl App<'_> {
             form.put("unit_price", &read(&row, "amount"));
         }
         self.stack.push(Screen::Form(form));
+        Ok(())
     }
 }
