@@ -680,9 +680,14 @@ impl<'a> App<'a> {
                 } else {
                     action.extend(args(&["--preview-pdf", &v("path"), "--paper", &v("paper")]));
                 }
-                let saved = self.scoped(&action)?;
+                self.scoped(&action)?;
                 self.back();
-                self.notice = read(&saved, "message");
+                self.notice = if goal == Goal::Proof {
+                    view::PDF_SAVED
+                } else {
+                    view::JSON_SAVED
+                }
+                .into();
                 return Ok(());
             }
             Goal::Contact => {

@@ -8,6 +8,9 @@ use super::{
 };
 use unicode_width::UnicodeWidthStr;
 
+pub(super) const PDF_SAVED: &str = "PDF guardado · Datos privados";
+pub(super) const JSON_SAVED: &str = "JSON guardado · Datos privados";
+
 pub(super) const GUIDE: &[&str] = &[
     "PRODUCCIÓN",
     "Creá un perfil con N al empezar o con G → N desde Inicio.",
@@ -986,6 +989,8 @@ impl Frame {
                 "Enter Sigue  F2 Agenda  F5 Revisar  Esc Atrás"
             }
             Goal::Item => "Enter Sigue  F3 Plantilla  F5 Agregar  Esc Atrás",
+            Goal::Proof => "Enter Sigue  ↑↓ Campo  F5 Guardar PDF  Esc Atrás",
+            Goal::Draft => "F5 Guardar JSON  Esc Atrás",
             Goal::Lookup | Goal::Rate | Goal::Series | Goal::Recent => {
                 "F5 Consultar en ARCA   Esc Atrás"
             }
@@ -1333,6 +1338,8 @@ fn compact_footer(app: &App<'_>) -> &'static str {
         Screen::Form(form) => match form.goal {
             Goal::Customer if form.source.is_empty() => "F2 Agenda  F5 Revisar  Esc Atrás",
             Goal::Item => "F3 Plantilla  F5 Agregar  Esc",
+            Goal::Proof => "F5 Guardar PDF  Esc Atrás",
+            Goal::Draft => "F5 Guardar JSON  Esc Atrás",
             Goal::Series | Goal::Lookup | Goal::Rate | Goal::Recent => "F5 Consultar  Esc Atrás",
             _ => "↑↓ Campo  F5 Revisar  Esc Atrás",
         },
@@ -1436,6 +1443,8 @@ fn layout(app: &App<'_>, cols: usize, height: usize, plain: bool) -> Frame {
         } else {
             frame.line(Tone::Rule, "─".repeat(width));
         }
+    } else if matches!(app.notice.as_str(), PDF_SAVED | JSON_SAVED) {
+        frame.line(Tone::Brand, format!("✓ {}", app.notice));
     } else {
         frame.line(Tone::Warning, format!("! {}", app.notice));
     }

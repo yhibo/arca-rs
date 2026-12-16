@@ -1044,11 +1044,17 @@ fn preferences_and_saved_contact_appear_in_review_and_file_only_actions() {
     assert_eq!(first["print"]["customer_address"], "Local 2");
     assert_eq!(first["print"]["payment_terms"], "Transferencia");
     assert!(!first.to_string().contains("example.invalid"));
-    for (key, flag, path) in [
-        ('j', "--save-draft", "venta.json"),
-        ('p', "--preview-pdf", "borrador.pdf"),
+    for (key, flag, path, format) in [
+        ('j', "--save-draft", "venta.json", "JSON"),
+        ('p', "--preview-pdf", "borrador.pdf", "PDF"),
     ] {
         press(&mut app, &[Code::Char(key)]);
+        for (width, height) in [(35, 11), (110, 33)] {
+            let frame = view::render(&app, width, height);
+            let footer = &frame.lines[height - 2].text;
+            assert!(footer.contains(&format!("F5 Guardar {format}")));
+            assert!(!footer.contains("F5 Revisar"));
+        }
         let Some(Screen::Form(form)) = app.stack.last_mut() else {
             panic!()
         };
@@ -1066,6 +1072,14 @@ fn preferences_and_saved_contact_appear_in_review_and_file_only_actions() {
                 .iter()
                 .any(|s| matches!(s.as_str(), "--confirm" | "--submit" | "--approve"))
         );
+        for (width, height) in [(35, 11), (110, 33)] {
+            let frame = view::render(&app, width, height);
+            assert_eq!(
+                frame.lines[height - 3].text.trim(),
+                format!("✓ {format} guardado · Datos privados")
+            );
+            assert!(!frame.lines.iter().any(|line| line.text.contains(path)));
+        }
         assert_eq!(preview(&app), first);
     }
 }
