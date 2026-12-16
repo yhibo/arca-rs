@@ -172,8 +172,6 @@
 }
 .cli-player a[aria-current], .cli-player a:hover { color: #63efc6; border-bottom-color: currentColor }
 .transcript { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: .5rem 1.25rem; border-top: 1px solid #345473; align-items: baseline; font-size: .94rem; color: #c5d7ed; padding: .8rem 0 1.3rem }
-.preview { display: inline-block; color: #775400; font: 600 .85rem/1.5 var(--mono); padding: .18rem .45rem; background: #fff0c9; border-radius: 4px }
-.console .preview { background: #392f1d; color: #ffda83 }
 .transcript details { margin-left: auto; border: 0; max-width: 100% }
 .transcript summary { color: var(--sky); font-size: .94rem; padding: .8rem 0; width: fit-content; margin-left: auto }
 .transcript details[open] { flex: 1; min-width: min(100%, 33rem) }
@@ -201,7 +199,6 @@
 .cli-page h3:not(.cli-step h3) { font-size: clamp(1.42rem,2.15vw,2rem); line-height: 1.2; margin: .65rem 0 1rem; letter-spacing: -.03em; text-wrap: balance }
 .example a, .cli-draft, #automation .inner > a { display: inline-flex; align-items: center; min-height: 44px; margin-top: .7rem; font-weight: 600 }
 #vouchers .keys { border-top: 1px solid #c8d8e6; margin-top: 2rem; padding-top: 1.5rem }
-.keys .preview { margin-right: .5rem }
 .keys kbd { background: white; color: var(--ink); border-bottom-width: 2px }
 .print h2, #automation h2 { margin-top: .9rem }
 .print .shell { margin-top: 1.4rem }
@@ -220,6 +217,7 @@
 #automation video { width: 100%; height: auto; aspect-ratio: 16/9; background: var(--deep); border-radius: 12px }
 #automation pre { color: #f3f8ff; background: var(--deep); border-radius: 8px; padding: 1rem; margin-top: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all }
 #automation pre span { color: var(--sun) }
+#automation .inner > p code, #automation pre span { white-space: nowrap }
 .automation-guide { align-items: start; padding-block: 2rem; border-top: 1px solid #bccedf }
 .states { list-style: none; padding: 0; margin: 0; color: var(--soft) }
 .states li { display: flex; gap: 1rem; align-items: baseline; line-height: 1.55; padding-block: .65rem }
@@ -259,7 +257,6 @@
   .cli-player figcaption a { font-size: clamp(.75rem,3.32vw,.88rem); gap: .18rem }
   .cli-stage { border-radius: 8px }
   .transcript { display: block }
-  .transcript > span + span { display: block; margin-top: .65rem }
   #types th { font-size: clamp(.73rem,3.35vw,.86rem); overflow-wrap: anywhere }
   #types td { font-size: .85rem }
   #types th:first-child { width: 20% }
@@ -281,9 +278,6 @@
   .cli-player a[aria-current] { text-decoration: underline }
 }
 
-.build { margin-top: calc(var(--section-gap) * -.45); margin-bottom: calc(var(--section-gap) * .7); border-block: 1px solid #c6d5e5 }
-.build p { line-height: 1.65; color: var(--soft); margin-bottom: 1.3rem }
-.build .shell { margin: 1rem 0 1.35rem }
 .evidence { font-size: .94rem }
 @media (min-width: 921px) and (max-width: 1150px) {
   .cli-story .command { padding-left: .65rem; gap: .24rem }

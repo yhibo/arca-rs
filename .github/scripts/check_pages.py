@@ -3,6 +3,7 @@
 import json
 import re
 import sys
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -66,6 +67,18 @@ def check(actual, expected, field):
         raise SystemExit(f"{field} expected {expected!r}, got {actual!r}")
 
 
+def check_release_copy(text, path):
+    text = unescape(text)
+    copy = " ".join((text + " " + re.sub(r"<[^>]+>", " ", text)).split())
+    marker = re.search(
+        r"\b(?:en desarrollo|in development|development (?:build|version|features?)|"
+        r"unreleased|coming soon|próximamente)\b|cargo build --release --locked -p arca-rs-cli|"
+        r"target/release/arca\b", copy, re.IGNORECASE,
+    )
+    if marker:
+        raise SystemExit(f"{path} references an unreleased feature: {marker.group()}")
+
+
 def service_matrix():
     services = {}
     for line in Path("docs/services.md").read_text().splitlines():
@@ -108,6 +121,7 @@ class Guide(HTMLParser):
         self.cli_text = []
         self.row = None
         html = path.read_text()
+        check_release_copy(html, path)
         check("__BASE_URL__" in html, False, f"{path} unresolved base URL")
         self.feed(html)
         self.close()
@@ -129,7 +143,9 @@ class Guide(HTMLParser):
         cli = "".join(self.cli_text)
         for term in ("arca-rs-cli", "TUI", "rustls", "RustCrypto", "TLS", "WSAA", "openssl", "aws-lc-rs", "100.00 PES", "602", "no_results"):
             check(term in cli, True, f"{path} CLI context {term}")
-        for term in ("arca invoice example C > venta.json", "--issue sandbox --pdf venta.pdf",
+        notice = "Local simulation" if "en" in path.parts else "Simulación local"
+        for term in (notice, "arca invoice types", 'export ARCA_HOME="$PWD/state"',
+                     "arca invoice example C > venta.json", "--issue sandbox --pdf venta.pdf",
                      "--issue production --pdf definitiva.pdf", "--passphrase-line", "pdf_recovery",
                      "invoice batch lote.json --issue sandbox", "invoice reconcile ID"):
             check(term in cli, True, f"{path} CLI example {term}")
@@ -246,6 +262,7 @@ def main(base):
     root = Path(__file__).resolve().parents[2]
     crates = {"arca-rs", "arca-rs-cli"} | {p.parent.name for p in root.glob("crates/*/Cargo.toml")}
     index = (site / "llms.txt").read_text()
+    check_release_copy(index, site / "llms.txt")
     check(set(REGISTRY.findall(index)), crates, "llms.txt packages")
     check(CLI_COMMANDS[0] in index, True, "llms.txt CLI installation")
     for subdir in ("", "cli/"):

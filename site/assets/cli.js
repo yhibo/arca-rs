@@ -91,8 +91,6 @@ for (const link of views) {
 function enableTemplates() {
   const table = byId("types");
   const buttons = [];
-  // Published builds use letters for the original domestic invoice templates.
-  const invoiceLetters = {1: "A", 6: "B", 11: "C"};
   const families = ["domestic", "export", "credit"];
   function choose(button) {
     for (const choice of buttons) choice.setAttribute("aria-pressed", String(choice === button));
@@ -100,7 +98,7 @@ function enableTemplates() {
     const row = cell.parentElement;
     const kind = table.rows[0].cells[cell.cellIndex].textContent;
     byId("type-name").textContent = kind + " " + row.cells[0].textContent;
-    byId("type-code").textContent = invoiceLetters[button.textContent] || button.textContent;
+    byId("type-code").textContent = button.textContent;
     for (const family of families) byId(family).hidden = row.dataset.family !== family;
     byId("note").hidden = ![2, 3].includes(cell.cellIndex);
   }
@@ -121,7 +119,7 @@ function enableTemplates() {
   table.caption.textContent = es
     ? "Elegí un código para ver la plantilla"
     : "Choose a code to see its template";
-  choose(buttons.find((button) => invoiceLetters[button.textContent] === byId("type-code").textContent));
+  choose(buttons.find((button) => button.textContent === byId("type-code").textContent));
 }
 enableTemplates();
 
@@ -152,13 +150,3 @@ function filterCommands() {
 search.addEventListener("input", filterCommands);
 byId("reference-filter").hidden = false;
 filterCommands();
-
-// Fragment navigation to a collapsed disclosure should also reveal the build steps.
-function showBuild() {
-  if (location.hash === "#build") byId("build").open = true;
-}
-window.addEventListener("hashchange", showBuild);
-for (const link of document.querySelectorAll('a[href="#build"]')) {
-  link.addEventListener("click", () => byId("build").open = true);
-}
-showBuild();

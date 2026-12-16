@@ -106,12 +106,11 @@
         </figure>
       </div>
       <div class="inner transcript">
-        <span class="preview">In development</span>
         <span>Local simulation · No fiscal validity</span>
         <details>
           <summary>Video walkthrough <span aria-hidden="true">+</span></summary>
           <ol id="tui-keys">
-            <li>The video uses the <a href="#build">development build</a>.</li>
+            <li>Install <a href="#setup">arca-rs-cli</a> and check the version with <code>arca --version</code>.</li>
             <li>On first launch of <code>arca ui</code>, press <kbd>D</kbd> for the demo, confirm with <kbd>S</kbd> and press <kbd>Enter</kbd> to open Taller Demo.</li>
             <li>Press <kbd>F</kbd>. Pick a customer with <kbd>F2</kbd> and <kbd>Enter</kbd>, advance with <kbd>F5</kbd>, then select a template with <kbd>F3</kbd> and <kbd>Enter</kbd>. Review with <kbd>F5</kbd> and <kbd>Enter</kbd>.</li>
             <li>Choose <kbd>G</kbd>. Press <kbd>Enter</kbd> to see paper sizes and again to accept A4. Type <code>venta.pdf</code>. Press <kbd>F5</kbd> to save the simulation and PDF without a CAE or QR code.</li>
@@ -188,12 +187,6 @@
         </div>
       </div>
     </section>
-    <details class="inner build" id="build">
-      <summary>How to try the version shown in the videos <span aria-hidden="true">+</span></summary>
-      <p>Cargo installs the published crates.io release. To try the new TUI shortcuts or <code>--issue</code>, build the main branch from the root of the <a href="https://github.com/yhibo/arca-rs">repository</a>.</p>
-      <div class="shell"><code>cargo build --release --locked -p arca-rs-cli</code><button type="button" hidden>Copy</button></div>
-      <p>In development examples, replace <code>arca</code> with the path to <code>target/release/arca</code> (<code>arca.exe</code> on Windows). Practice in an empty private directory.</p>
-    </details>
     <section id="vouchers" aria-labelledby="voucher-title">
       <div class="inner">
         <h2 id="voucher-title">What are you issuing?</h2>
@@ -219,18 +212,18 @@
             <span class="prompt">JSON template</span>
             <div aria-live="polite" aria-atomic="true">
               <h3 id="type-name">Invoice C</h3>
-              <div class="shell"><code>arca invoice example <span id="type-code">C</span></code><button type="button" hidden>Copy</button></div>
+              <div class="shell"><code>arca invoice example <span id="type-code">11</span></code><button type="button" hidden>Copy</button></div>
               <p id="domestic"><strong>WSFEv1</strong> · Check customer ID, VAT status and per-item rates. For an invoice B in foreign currency use <code>B-foreign</code>.</p>
               <p id="export"><strong>WSFEXv1</strong> · Check country, currency and export ID. Use <code>E</code> for services, <code>E-goods</code> for goods or <code>E-other</code> for other exports.</p>
-              <p id="credit"><strong>WSFEv1</strong> · Check the threshold with <code>arca fce threshold</code>. For the invoice, review CUIT, CBU, due date and transfer option. The CLI supports goods in pesos.</p>
+              <p id="credit"><strong>WSFEv1</strong> · Check the threshold with <code>arca fce threshold</code>. For the invoice, review CUIT, CBU, due date and transfer option. MiPyME notes require an invoice for goods priced in pesos.</p>
               <p id="note">For a note, identify the original voucher in <code>originals</code>.</p>
             </div>
-            <p>Examples use fictional data. The development build adds domestic note and receipt templates and the <code>arca invoice types</code> catalog.</p>
+            <p>Run <code>arca invoice types</code> to list all 24 codes. Replace the sample data before issuing a voucher.</p>
             <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/docs/invoices.md">Check the fields for each type ↗</a>
           </div>
         </div>
-        <p class="keys"><span class="preview">In development</span> In A and B profiles, select the class per voucher. Press <kbd>T</kbd> for exports and MiPyME in the TUI. From an eligible original, press <kbd>N</kbd> for a credit note or <kbd>D</kbd> for a debit note. Use <kbd>J</kbd> to import JSON.</p>
-        <p class="evidence">Homologación checks read the last number for all 24 types without issuing vouchers. <a href="https://github.com/yhibo/arca-rs/blob/main/docs/verification.md#cli-voucher-verification">Verification details ↗</a></p>
+        <p class="keys">In A and B profiles, select the class per voucher. Press <kbd>T</kbd> for exports and MiPyME in the TUI. From an eligible original, press <kbd>N</kbd> for a credit note or <kbd>D</kbd> for a debit note. Use <kbd>J</kbd> to import JSON.</p>
+        <p class="evidence">Homologación checks read the last number for all 24 types without issuing vouchers. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/verification.md#cli-voucher-verification">Verification details ↗</a></p>
       </div>
     </section>
     <section class="inner print" id="pdf" aria-labelledby="pdf-title">
@@ -249,14 +242,14 @@
     </section>
     <section id="automation" aria-labelledby="automation-title">
       <div class="inner">
-        <span class="preview">In development</span>
         <h2 id="automation-title">One sale, one command</h2>
-        <p>The <a href="#build">development build</a> can issue a voucher and save its PDF in a single call. The crates.io release uses the two-step review flow.</p>
+        <p>Once your application has approved the sale, use <code>--issue</code> and <code>--pdf</code> to issue the voucher and save its PDF in one call. To review it first, <a href="#setup">create a draft</a>.</p>
         <div class="automation-grid">
           <div id="script-demo">
             <h3>Local simulation</h3>
-            <p>Create a practice profile and a fictional invoice C in an empty private directory.</p>
-            <pre><code>arca init --demo
+            <p>Open an empty private directory in a Unix shell. Keep the demo profile separate from your other profiles and create a sample invoice C.</p>
+            <pre><code>export ARCA_HOME="$PWD/state"
+arca init --demo
 arca invoice example C &gt; venta.json</code></pre>
             <p>Save the simulation and PDF. The JSON reports <code>simulated</code>. No request goes to ARCA. The video uses <code>jq</code> to summarize the output.</p>
             <pre><code>arca --json --profile 'Taller Demo' invoice create venta.json <span>--issue sandbox</span> --pdf venta.pdf</code></pre>
@@ -269,7 +262,7 @@ arca invoice example C &gt; venta.json</code></pre>
         <div class="automation-guide">
           <div>
             <h3>Live submission</h3>
-            <p>For authorized systems only. The explicit profile must match the environment. Use your own reviewed JSON and a new output path. This command requests real fiscal authorization.</p>
+            <p>Open another terminal with your production configuration. The explicit profile must match the environment. Use your own reviewed JSON and a new output path. This command requests real fiscal authorization.</p>
             <pre><code>arca --json --profile Negocio invoice create revisada.json <span>--issue production</span> --pdf definitiva.pdf</code></pre>
             <p>For encrypted keys, pipe in the passphrase. With <code>invoice create - --passphrase-line</code> the first line contains the passphrase and the rest holds JSON. Keep secrets out of arguments and logs.</p>
             <p>In the TUI, press <kbd>End</kbd> to finish reviewing, press <kbd>G</kbd>, select paper and path, then press <kbd>F5</kbd>. Type the confirmation code and press <kbd>Enter</kbd> to submit.</p>
@@ -290,7 +283,7 @@ arca invoice example C &gt; venta.json</code></pre>
           <p>Generate two examples with <code>arca invoice example batch</code>. In the TUI, open the JSON batch with <kbd>O</kbd>, review with <kbd>F5</kbd> and press <kbd>Enter</kbd> to inspect each result. To simulate a new series, save the array as <code>lote.json</code> and run <code>arca --json --profile 'Taller Demo' invoice batch lote.json --issue sandbox</code>.</p>
           <p>Read each result. Preserve previous approvals and reconcile uncertainty before continuing. Reading the last number does not reserve the next one. Coordinate all issuers sharing the series.</p>
         </details>
-        <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/direct.md">Development integration guide ↗</a>
+        <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/docs/direct.md">Integration guide and JSON contract ↗</a>
         <a href="../#operations">Homologación evidence by operation →</a>
       </div>
     </section>
@@ -309,7 +302,7 @@ arca invoice example C &gt; venta.json</code></pre>
         <details>
           <summary>Customers, drafts and paper size <span aria-hidden="true">+</span></summary>
           <p>During review, <kbd>J</kbd> saves JSON and <kbd>P</kbd> generates a PDF without reserving a number. To reprint a voucher, open the history with <kbd>C</kbd>, select the row and press <kbd>P</kbd>. From home, press <kbd>G</kbd> then <kbd>P</kbd> to set the paper size.</p>
-          <p><span class="preview">In development</span> In the address book, press <kbd>X</kbd> to add a foreign customer. From their record, press <kbd>F</kbd> to choose an export invoice type. Press <kbd>F2</kbd> in a form to see compatible customers.</p>
+          <p>In the address book, press <kbd>X</kbd> to add a foreign customer. From their record, press <kbd>F</kbd> to choose an export invoice type. Press <kbd>F2</kbd> in a form to see compatible customers.</p>
           <dl>
             <div><dt><code>arca profiles print show</code></dt><dd>Review the issuer details and the default paper size.</dd></div>
             <div><dt><code>arca contacts search Sur</code></dt><dd>Search by alias, legal name, address, email or document.</dd></div>

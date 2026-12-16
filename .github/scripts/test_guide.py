@@ -102,7 +102,7 @@ async function sdk(doc, version) {
     }
 }
 
-async function cli(doc) {
+async function cli(doc, version) {
     check(find("#cli-step-1 code").textContent === "cargo install arca-rs-cli --locked", "CLI install");
     check(find("#install-cli").textContent === find("#cli-step-1 code").textContent, "CLI hero install");
     check(find("a.language").hash === "#vouchers", "bilingual CLI anchor");
@@ -112,8 +112,7 @@ async function cli(doc) {
       "1,2,3,4,6,7,8,9,11,12,13,15,19,20,21,201,202,203,206,207,208,211,212,213", "voucher catalog");
     for (const button of codes) {
       button.click();
-      const example = {1:"A", 6:"B", 11:"C"}[button.textContent] || button.textContent;
-      check(find("#type-code").textContent === example, "template code");
+      check(find("#type-code").textContent === button.textContent, "template code");
       check(find("#types button[aria-pressed=true]") === button, "selected type");
       check(!find("#" + button.closest("tr").dataset.family).hidden, "template context");
       check(find("#note").hidden === ![2,3].includes(button.closest("td").cellIndex), "original reference");
@@ -125,9 +124,9 @@ async function cli(doc) {
       check(doc.querySelectorAll("#commands details:not([hidden])").length === count, "search " + term);
       if (term && count) check(find("#commands details:not([hidden])").open, "matching commands visible");
     }
-    find('#automation a[href="#build"]').click();
-    check(find("#build").open && find("#build code").textContent === "--issue", "development build");
-    check(find("#build .shell code").textContent === "cargo build --release --locked -p arca-rs-cli", "build command");
+    check(find("#tui-keys a").hash === "#setup", "demo points to released installation");
+    const guide = find('#automation a[href*="/docs/direct"]');
+    check(guide.href.includes("/blob/v" + version + "/tools/arca-rs-cli/"), "versioned integration guide");
     const movie = find("#frame-tour");
     check(movie.controls && !movie.autoplay && movie.preload === "none", "CLI video");
     for (const name of ["dashboard", "palette", "invoice", "review", "tour"]) {
@@ -216,7 +215,7 @@ frame.onload = async () => {
     const metadata = JSON.parse(find('script[type="application/ld+json"]').textContent);
     check(find(".release").textContent === "v" + metadata.version, "version badge");
     if (metadata.name === "arca-rs") await sdk(doc(), metadata.version);
-    else await cli(doc());
+    else await cli(doc(), metadata.version);
     document.body.textContent = "guide-ok";
   } catch (error) {
     document.body.textContent = String(error);

@@ -106,12 +106,11 @@
         </figure>
       </div>
       <div class="inner transcript">
-        <span class="preview">En desarrollo</span>
         <span>Simulación local · Sin validez fiscal</span>
         <details>
           <summary>Pasos del video <span aria-hidden="true">+</span></summary>
           <ol id="tui-keys">
-            <li>El video usa la <a href="#build">versión en desarrollo</a>.</li>
+            <li>Instalá <a href="#setup">arca-rs-cli</a> y verificá la versión con <code>arca --version</code>.</li>
             <li>En el primer inicio de <code>arca ui</code>, presioná <kbd>D</kbd> para practicar, confirmá con <kbd>S</kbd> y entrá a Taller Demo con <kbd>Enter</kbd>.</li>
             <li>Presioná <kbd>F</kbd>. Elegí el cliente con <kbd>F2</kbd> y <kbd>Enter</kbd>, avanzá con <kbd>F5</kbd> y seleccioná la plantilla con <kbd>F3</kbd> y <kbd>Enter</kbd>. Revisá la venta con <kbd>F5</kbd> y <kbd>Enter</kbd>.</li>
             <li>Elegí <kbd>G</kbd>. Presioná <kbd>Enter</kbd> para ver el papel y otra vez para aceptar A4. Escribí <code>venta.pdf</code>. Con <kbd>F5</kbd> guardás la simulación y el PDF sin CAE ni QR.</li>
@@ -188,12 +187,6 @@
         </div>
       </div>
     </section>
-    <details class="inner build" id="build">
-      <summary>Cómo probar la versión de los videos <span aria-hidden="true">+</span></summary>
-      <p>La instalación con Cargo descarga la versión publicada de crates.io. Para usar los nuevos atajos de la TUI o <code>--issue</code>, compilá la rama principal desde la raíz del <a href="https://github.com/yhibo/arca-rs">repositorio</a>.</p>
-      <div class="shell"><code>cargo build --release --locked -p arca-rs-cli</code><button type="button" hidden>Copiar</button></div>
-      <p>En los ejemplos de desarrollo, reemplazá <code>arca</code> por la ruta a <code>target/release/arca</code> (<code>arca.exe</code> en Windows). Practicá en una carpeta privada vacía.</p>
-    </details>
     <section id="vouchers" aria-labelledby="voucher-title">
       <div class="inner">
         <h2 id="voucher-title">¿Qué vas a emitir?</h2>
@@ -219,18 +212,18 @@
             <span class="prompt">Plantilla JSON</span>
             <div aria-live="polite" aria-atomic="true">
               <h3 id="type-name">Factura C</h3>
-              <div class="shell"><code>arca invoice example <span id="type-code">C</span></code><button type="button" hidden>Copiar</button></div>
+              <div class="shell"><code>arca invoice example <span id="type-code">11</span></code><button type="button" hidden>Copiar</button></div>
               <p id="domestic"><strong>WSFEv1</strong> · Revisá documento, condición de IVA y alícuotas por ítem. Para una factura B en moneda extranjera usá <code>B-foreign</code>.</p>
               <p id="export"><strong>WSFEXv1</strong> · Revisá destino, moneda y el ID de exportación. Usá <code>E</code> para servicios, <code>E-goods</code> para bienes o <code>E-other</code> para otras exportaciones.</p>
-              <p id="credit"><strong>WSFEv1</strong> · Consultá el umbral con <code>arca fce threshold</code>. Para la factura revisá CUIT, CBU, vencimiento y opción de transferencia. La CLI admite bienes en pesos.</p>
+              <p id="credit"><strong>WSFEv1</strong> · Consultá el umbral con <code>arca fce threshold</code>. Para la factura revisá CUIT, CBU, vencimiento y opción de transferencia. Las notas MiPyME requieren una factura de productos en pesos.</p>
               <p id="note">Para una nota, identificá el comprobante original en <code>originals</code>.</p>
             </div>
-            <p>Los ejemplos usan datos ficticios. La versión en desarrollo agrega las plantillas de notas y recibos locales y el catálogo <code>arca invoice types</code>.</p>
+            <p>Usá <code>arca invoice types</code> para listar los 24 códigos. Reemplazá los datos ficticios antes de emitir.</p>
             <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/docs/invoices.es.md">Ver los campos de cada tipo ↗</a>
           </div>
         </div>
-        <p class="keys"><span class="preview">En desarrollo</span> En perfiles A y B podés elegir la clase por comprobante. En la TUI, <kbd>T</kbd> abre exportación y MiPyME. Desde un original admitido, <kbd>N</kbd> inicia una nota de crédito y <kbd>D</kbd> una de débito. Usá <kbd>J</kbd> para importar JSON.</p>
-        <p class="evidence">En homologación se consultó la numeración de los 24 tipos sin emitir comprobantes. <a href="https://github.com/yhibo/arca-rs/blob/main/docs/verification.md#cli-voucher-verification">Qué se verificó ↗</a></p>
+        <p class="keys">En perfiles A y B podés elegir la clase por comprobante. En la TUI, <kbd>T</kbd> abre exportación y MiPyME. Desde un original admitido, <kbd>N</kbd> inicia una nota de crédito y <kbd>D</kbd> una de débito. Usá <kbd>J</kbd> para importar JSON.</p>
+        <p class="evidence">En homologación se consultó la numeración de los 24 tipos sin emitir comprobantes. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/verification.md#cli-voucher-verification">Qué se verificó ↗</a></p>
       </div>
     </section>
     <section class="inner print" id="pdf" aria-labelledby="pdf-title">
@@ -249,14 +242,14 @@
     </section>
     <section id="automation" aria-labelledby="automation-title">
       <div class="inner">
-        <span class="preview">En desarrollo</span>
         <h2 id="automation-title">Una venta, un comando</h2>
-        <p>La <a href="#build">versión en desarrollo</a> permite emitir y guardar el PDF en una sola llamada. La versión de crates.io conserva el flujo de revisión en dos pasos.</p>
+        <p>Si tu aplicación ya aprobó la venta, usá <code>--issue</code> y <code>--pdf</code> para emitir y guardar el PDF en una sola llamada. Para revisar primero, <a href="#setup">generá un borrador</a>.</p>
         <div class="automation-grid">
           <div id="script-demo">
             <h3>Simulación local</h3>
-            <p>En una carpeta privada vacía, creá el perfil de práctica y una factura C ficticia.</p>
-            <pre><code>arca init --demo
+            <p>En una terminal de Unix, abrí una carpeta privada vacía. Separá el perfil de práctica de tus otros perfiles y creá una factura C ficticia.</p>
+            <pre><code>export ARCA_HOME="$PWD/state"
+arca init --demo
 arca invoice example C &gt; venta.json</code></pre>
             <p>Guardá la simulación y el PDF. El JSON informa <code>simulated</code>. No se envía nada a ARCA. El video usa <code>jq</code> para resumir la salida.</p>
             <pre><code>arca --json --profile 'Taller Demo' invoice create venta.json <span>--issue sandbox</span> --pdf venta.pdf</code></pre>
@@ -269,7 +262,7 @@ arca invoice example C &gt; venta.json</code></pre>
         <div class="automation-guide">
           <div>
             <h3>Emisión real</h3>
-            <p>Solo para sistemas autorizados. El perfil explícito debe coincidir con el ambiente. Usá un JSON propio revisado y una ruta nueva. Este comando solicita autorización fiscal real.</p>
+            <p>Usá otra terminal con tu configuración de producción. El perfil explícito debe coincidir con el ambiente. Usá un JSON propio revisado y una ruta nueva. Este comando solicita autorización fiscal real.</p>
             <pre><code>arca --json --profile Negocio invoice create revisada.json <span>--issue production</span> --pdf definitiva.pdf</code></pre>
             <p>Para una clave cifrada, enviá la contraseña por una tubería. Con <code>invoice create - --passphrase-line</code>, la primera línea lleva la contraseña y el resto contiene el JSON. Evitá argumentos con secretos y logs del contenido.</p>
             <p>En la TUI, llegá al final de la revisión con <kbd>Fin</kbd>, presioná <kbd>G</kbd>, elegí papel y ruta y avanzá con <kbd>F5</kbd>. Para enviar, escribí el código y confirmá con <kbd>Enter</kbd>.</p>
@@ -290,7 +283,7 @@ arca invoice example C &gt; venta.json</code></pre>
           <p>Generá dos ejemplos con <code>arca invoice example batch</code>. En la TUI, abrí el lote JSON con <kbd>O</kbd>, revisá con <kbd>F5</kbd> y usá <kbd>Enter</kbd> para inspeccionar cada resultado. Para simular en una serie nueva, guardá el arreglo en <code>lote.json</code> y ejecutá <code>arca --json --profile 'Taller Demo' invoice batch lote.json --issue sandbox</code>.</p>
           <p>Revisá cada resultado. Conservá las aprobaciones previas y conciliá cualquier duda antes de continuar. Consultar el último número no reserva el siguiente. Coordiná los emisores que compartan una serie.</p>
         </details>
-        <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/direct.es.md">Guía de integración en desarrollo ↗</a>
+        <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/docs/direct.es.md">Integración y contrato JSON ↗</a>
         <a href="../#operations">Evidencia de homologación por operación →</a>
       </div>
     </section>
@@ -309,7 +302,7 @@ arca invoice example C &gt; venta.json</code></pre>
         <details>
           <summary>Clientes, borradores y papel <span aria-hidden="true">+</span></summary>
           <p>En la revisión, <kbd>J</kbd> guarda el JSON y <kbd>P</kbd> genera el PDF sin reservar numeración. Para reimprimir, abrí Comprobantes con <kbd>C</kbd>, elegí la fila y presioná <kbd>P</kbd>. Configurá el papel con <kbd>G</kbd> y luego <kbd>P</kbd> desde el inicio.</p>
-          <p><span class="preview">En desarrollo</span> En la agenda, usá <kbd>X</kbd> para crear un cliente del exterior. Desde su ficha, <kbd>F</kbd> abre las opciones de factura E. En los formularios, <kbd>F2</kbd> muestra clientes compatibles.</p>
+          <p>En la agenda, usá <kbd>X</kbd> para crear un cliente del exterior. Desde su ficha, <kbd>F</kbd> abre las opciones de factura E. En los formularios, <kbd>F2</kbd> muestra clientes compatibles.</p>
           <dl>
             <div><dt><code>arca profiles print show</code></dt><dd>Revisá qué datos del emisor se van a imprimir y cuál es el papel preferido.</dd></div>
             <div><dt><code>arca contacts search Sur</code></dt><dd>Buscá por alias, razón social, domicilio, correo o documento.</dd></div>
