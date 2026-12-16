@@ -11,6 +11,21 @@ cargo test -p arca-rs-pdf
 
 El ejemplo usa datos de la [especificación pública del QR](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf). Admite `a4`, `58` y `80`. En una aplicación vecina usá `cargo add arca-rs-pdf --path ../arca-rs/crates/arca-rs-pdf`.
 
+## Factura con detalle y totales
+
+`invoice::Invoice` imprime emisor, clase, punto de venta, numeración, receptor, renglones e impuestos. Completá los datos comerciales y calculá los importes antes de imprimir. Usá decimales con punto, sin separadores de miles, y fechas `AAAAMMDD` o `AAAA-MM-DD`. La impresión conserva los decimales y usa coma. A4 repite la identificación en cada página. Los rollos de 58 y 80 mm ajustan su largo al contenido.
+
+Usá `invoice::Status::Draft` para una vista previa sin CAE ni QR. Para una autorización conciliada, elegí `Homologation` o `Production` y pasá el `Document` y su vencimiento. Usá `invoice::recipient_label` para identificar al receptor cuando figure en el QR. Se comprueba la coincidencia del documento y los campos impresos del QR. La aplicación debe verificar la autorización, los impuestos, la suma de los renglones y los requisitos de su régimen.
+
+La CLI genera una muestra independiente con el QR público de ARCA y la leyenda «SIN VALIDEZ FISCAL». Desde la raíz del repositorio podés verificar los tres PDF con PyMuPDF, Pillow y zxing-cpp.
+
+```sh
+cargo run -p arca-rs-cli -- invoice sample --output sample.pdf
+python3 crates/arca-rs-pdf/tests/verify_layout.py --samples site/assets/examples
+```
+
+[A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
+
 ## Desde una autorización
 
 Con la feature `documents` del SDK, guardá la aprobación y luego usá `receipt.document()?` sobre la factura C aprobada o conciliada. Conservá el ambiente y marcá los comprobantes de prueba. Un QR por sí solo no acredita la autorización.

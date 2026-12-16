@@ -10,7 +10,7 @@ const CATALOG: Ref = Ref::new(1);
 const PAGES: Ref = Ref::new(2);
 const REGULAR: Ref = Ref::new(3);
 const BOLD: Ref = Ref::new(4);
-const QR: Ref = Ref::new(5);
+pub(crate) const QR: Ref = Ref::new(5);
 const LOGO: Ref = Ref::new(6);
 const SANS: Ref = Ref::new(7);
 const SANS_BOLD: Ref = Ref::new(8);
@@ -22,7 +22,7 @@ const DISPLAY: Name<'static> = Name(b"Display");
 const CODE: Name<'static> = Name(b"QR");
 const BRAND: Name<'static> = Name(b"Logo");
 
-fn qr_image(pdf: &mut Pdf, url: &str) -> Result<(), Error> {
+pub(crate) fn qr_image(pdf: &mut Pdf, url: &str) -> Result<(), Error> {
     // QR Model 2 requires a clear margin of four modules on every side.
     // One grayscale bit per module, row-padded to whole bytes per PDF.
     const BORDER: usize = 4;
@@ -48,7 +48,14 @@ fn qr_image(pdf: &mut Pdf, url: &str) -> Result<(), Error> {
     Ok(())
 }
 
-fn place(canvas: &mut Content, name: Name<'_>, center: f32, top: f32, width: f32, height: f32) {
+pub(crate) fn place(
+    canvas: &mut Content,
+    name: Name<'_>,
+    center: f32,
+    top: f32,
+    width: f32,
+    height: f32,
+) {
     canvas
         .save_state()
         .transform([width, 0., 0., height, center - width / 2., top - height])

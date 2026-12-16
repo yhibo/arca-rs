@@ -11,6 +11,21 @@ cargo test -p arca-rs-pdf
 
 The example uses the [public QR specification](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf). Its data is illustrative. Accepted formats are `a4`, `58` and `80`. A sibling project can use `cargo add arca-rs-pdf --path ../arca-rs/crates/arca-rs-pdf`.
 
+## Itemized invoices
+
+`invoice::Invoice` lays out the issuer, class, point of sale, serial, recipient, line items and taxes. Supply the commercial details and calculated amounts. Enter ungrouped decimals with a period and dates as `YYYYMMDD` or `YYYY-MM-DD`. Printed values retain their precision with an Argentine decimal comma. A4 repeats the document identity on each page. The 58 and 80 mm formats adjust the paper length to the content.
+
+Use `invoice::Status::Draft` for a preview without authorization or QR. For a reconciled authorization, select `Homologation` or `Production` and provide the `Document` and expiry. Use `invoice::recipient_label` for a recipient identified in the QR. The renderer checks the printed QR fields against the document. Your application must verify the authorization, tax treatment, sum of the lines and required disclosures.
+
+The CLI also generates a separate example marked “SIN VALIDEZ FISCAL” with ARCA’s public sample QR. From the repository root, check the three supplied PDFs with PyMuPDF, Pillow and zxing-cpp.
+
+```sh
+cargo run -p arca-rs-cli -- invoice sample --output sample.pdf
+python3 crates/arca-rs-pdf/tests/verify_layout.py --samples site/assets/examples
+```
+
+[A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
+
 ## From an approval
 
 With the SDK's optional `documents` feature, save the approval, then call `receipt.document()?` on an approved or reconciled Factura C. Keep the environment with the saved record. Test receipts must be visibly marked. Only print trusted data. A QR URL alone is not proof of approval.

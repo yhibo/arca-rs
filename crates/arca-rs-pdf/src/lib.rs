@@ -19,6 +19,7 @@ use std::{fmt, io};
 
 use arca_rs_documents::Document;
 
+pub mod invoice;
 mod layout;
 mod render;
 mod template;

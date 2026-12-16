@@ -156,6 +156,7 @@ dependencies = [
  "pdf-writer",
  "qrcode",
  "thiserror",
+ "time",
 ]
 
 [[package]]

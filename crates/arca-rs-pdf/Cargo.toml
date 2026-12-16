@@ -30,3 +30,4 @@ arca-rs-documents = { version = "0.1", path = "../arca-rs-documents" }
 pdf-writer = "0.15"
 qrcode = { version = "0.15", default-features = false }
 thiserror = "2"
+time = { version = "0.3.47", default-features = false }
