@@ -142,6 +142,8 @@ async function cli(doc, version) {
       const range = container.querySelector(".movie-seek");
       if (video.controls) continue; // Some test browsers cannot decode H.264.
       check(range?.max === container.dataset.duration && range.value === "0", "timeline");
+      check(range.offsetHeight >= 24 && range.getBoundingClientRect().bottom <=
+        container.querySelector(".movie-toggle").getBoundingClientRect().top + 1, "seek target and control spacing");
       check(container.querySelector(".movie-toggle").getAttribute("aria-label"), "video play button");
       check(container.querySelector(".movie-controls").offsetHeight === 56, "control bar height");
       const chapters = container.querySelector(".movie-list");
