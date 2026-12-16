@@ -14,7 +14,7 @@
 ### Terminal workflows and guides
 
 - Open special invoices with `T` and review JSON batches with `O`. At individual review `G` combines submission and PDF output. Real submissions retain manual confirmation. The contact book now supports foreign recipients.
-- Add bilingual CLI guides, two recorded simulations, a QR sample preview and a new project mark. Mark the new workflows as development-only and keep the published installation separate.
+- Add bilingual CLI guides, two recorded simulations, a QR sample preview and a new project mark. The guides show how to install the release, try local simulations and switch to a production profile.
 
 ### Terminal navigation
 
