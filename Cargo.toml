@@ -1,6 +1,6 @@
 [package]
 name = "arca-rs"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.90"
 description = "Async Rust SDK for Argentina's ARCA (formerly AFIP) with WSAA authentication, WSFEv1 electronic invoicing and taxpayer registries"

@@ -27,7 +27,7 @@ default = ["deadpool"]
 deadpool = ["dep:bytes", "dep:deadpool-postgres", "dep:tokio", "dep:tokio-postgres"]
 
 [dependencies]
-arca-rs = { version = "0.2.0", path = "../..", default-features = false }
+arca-rs = { version = "0.2.1", path = "../..", default-features = false }
 bytes = { optional = true, version = "1.12.2", default-features = false }
 deadpool-postgres = { optional = true, version = "0.15", default-features = false }
 tokio = { optional = true, version = "1.54.2", features = ["time"] }

@@ -56,7 +56,7 @@ dependencies = [
 
 [[package]]
 name = "arca-rs"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aes-gcm",
  "arca-rs-documents",
@@ -98,7 +98,7 @@ dependencies = [
 
 [[package]]
 name = "arca-rs-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "arca-rs",
  "arca-rs-checks",

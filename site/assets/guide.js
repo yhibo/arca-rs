@@ -68,7 +68,7 @@ filter();
 const modules = [...byId("modules").querySelectorAll("input")];
 function dependency(groups) {
   const features = groups.length ? " features = [" + groups.map((group) => JSON.stringify(group)).join(", ") + "]," : "";
-  return 'arca-rs = { version = "0.2.0",' + features + ' default-features = false }';
+  return 'arca-rs = { version = "0.2.1",' + features + ' default-features = false }';
 }
 function compose() {
   const selected = modules.filter((box) => box.checked).map((box) => box.value);

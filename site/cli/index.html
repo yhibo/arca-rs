@@ -35,14 +35,14 @@
     "inLanguage": "es-AR",
     "programmingLanguage": "Rust",
     "codeRepository": "https://github.com/yhibo/arca-rs",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "license": [
         "https://spdx.org/licenses/MIT.html",
         "https://spdx.org/licenses/Apache-2.0.html"
     ],
     "sameAs": [
         "https://crates.io/crates/arca-rs-cli",
-        "https://github.com/yhibo/arca-rs/tree/v0.2.0/tools/arca-rs-cli"
+        "https://github.com/yhibo/arca-rs/tree/v0.2.1/tools/arca-rs-cli"
     ],
     "runtimePlatform": "Rust 1.90+",
     "image": "__BASE_URL__/assets/preview.png"
@@ -56,7 +56,7 @@
   <div class="mast">
     <header class="inner">
       <a class="brand" href="../"><img src="../assets/logo.svg" alt="" width="38" height="38">arca-rs</a>
-      <a class="release" href="https://github.com/yhibo/arca-rs/releases/tag/v0.2.0">v0.2.0</a>
+      <a class="release" href="https://github.com/yhibo/arca-rs/releases/tag/v0.2.1">v0.2.1</a>
       <nav aria-label="Navegación principal">
         <a class="section-link" href="../">SDK</a>
         <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="sections" hidden>
@@ -129,7 +129,7 @@
           <button type="button" id="cli-tab-3" aria-controls="cli-step-3"><span aria-hidden="true">03</span><span class="cli-wide">Verificá el acceso</span><span class="cli-short">Acceso</span></button>
           <button type="button" id="cli-tab-4" aria-controls="cli-step-4"><span aria-hidden="true">04</span><span class="cli-wide">Revisá el borrador</span><span class="cli-short">Borrador</span></button>
         </div>
-        <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/README.es.md">Guía de la CLI ↗</a>
+        <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/README.es.md">Guía de la CLI ↗</a>
       </div>
       <div class="cli-window">
         <div class="cli-bar"><span aria-hidden="true">›_</span> arca <span> / wsfev1</span><strong>Sin emisión</strong></div>
@@ -171,14 +171,14 @@
             <div class="cli-command"><span aria-hidden="true">$</span><code>leer-secreto | arca <span>--profile</span> Negocio login <span>--cert</span> cert.pem <span>--key</span> clave.pem <span>--encrypted</span> <span>--service</span> wsfev1</code></div>
             <div class="cli-command"><span aria-hidden="true">$</span><code>leer-secreto | arca <span>--profile</span> Negocio readiness</code></div>
             <div class="cli-result"><strong>login</strong><span>Ticket de WSAA</span><strong>readiness</strong><span>Punto, actividades y numeración</span></div>
-            <p>Usá el <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/enrollment.es.md">certificado y los permisos</a> de producción. Cambiá las rutas y reemplazá <code>leer-secreto</code> por tu gestor de contraseñas. Debe entregar una línea por salida estándar en cada llamada. Revisá los controles pendientes. En JSON, buscá <code>ready</code>.</p>
+            <p>Usá el <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/enrollment.es.md">certificado y los permisos</a> de producción. Cambiá las rutas y reemplazá <code>leer-secreto</code> por tu gestor de contraseñas. Debe entregar una línea por salida estándar en cada llamada. Revisá los controles pendientes. En JSON, buscá <code>ready</code>.</p>
           </div>
           <div class="cli-step" id="cli-step-4">
             <h3>Revisá el borrador</h3>
             <div class="cli-command"><span aria-hidden="true">$</span><code>arca <span>--profile</span> Negocio invoice create factura.json</code><button type="button" hidden aria-label="Copiar arca --profile Negocio invoice create factura.json">Copiar</button></div>
             <div class="cli-command"><span aria-hidden="true">$</span><code>arca <span>--profile</span> Negocio invoice create factura.json <span>--preview-pdf</span> vista.pdf</code><button type="button" hidden aria-label="Copiar arca --profile Negocio invoice create factura.json --preview-pdf vista.pdf">Copiar</button></div>
             <div class="cli-paper"><div><strong>Factura C</strong><span>Ejemplo</span></div><div><span>1 × Muestra</span><strong>100.00 PES</strong></div><div>Borrador · Sin emitir</div></div>
-            <p>Prepará <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/invoices.es.md">tu archivo JSON</a> y comprobá el emisor, el receptor, la fecha, el número y el total. El segundo comando crea una vista previa sin CAE ni QR. Usá una ruta privada nueva. Para emitir en producción necesitás confirmar el ID y aprobar el envío con el código de la CLI.</p>
+            <p>Prepará <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/docs/invoices.es.md">tu archivo JSON</a> y comprobá el emisor, el receptor, la fecha, el número y el total. El segundo comando crea una vista previa sin CAE ni QR. Usá una ruta privada nueva. Para emitir en producción necesitás confirmar el ID y aprobar el envío con el código de la CLI.</p>
           </div>
         </div>
         <div class="cli-actions" hidden>
@@ -226,7 +226,7 @@
               <p id="note">Para una nota, identificá el comprobante original en <code>originals</code>.</p>
             </div>
             <p>Los ejemplos usan datos ficticios. La versión en desarrollo agrega las plantillas de notas y recibos locales y el catálogo <code>arca invoice types</code>.</p>
-            <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/invoices.es.md">Ver los campos de cada tipo ↗</a>
+            <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/docs/invoices.es.md">Ver los campos de cada tipo ↗</a>
           </div>
         </div>
         <p class="keys"><span class="preview">En desarrollo</span> En perfiles A y B podés elegir la clase por comprobante. En la TUI, <kbd>T</kbd> abre exportación y MiPyME. Desde un original admitido, <kbd>N</kbd> inicia una nota de crédito y <kbd>D</kbd> una de débito. Usá <kbd>J</kbd> para importar JSON.</p>
@@ -303,7 +303,7 @@ arca invoice example C &gt; venta.json</code></pre>
           <span id="reference-result" role="status"></span>
         </div>
         <p>El SDK y la CLI usan rustls y RustCrypto para TLS y las firmas de WSAA. Por defecto solo necesitás Rust y el enlazador del sistema. Los proveedores opcionales <code>openssl</code> y <code>aws-lc-rs</code> agregan dependencias nativas. Si activás ambos, tiene prioridad <code>openssl</code>.</p>
-        <p>Guardá documentos y condiciones de venta en la <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/invoices.es.md#clientes-e-historial">agenda de clientes</a>. Para un mes cerrado, revisá el <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/vat-book.es.md">Libro IVA de ventas</a> antes de importar los dos archivos en IVA Simple.</p>
+        <p>Guardá documentos y condiciones de venta en la <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/docs/invoices.es.md#clientes-e-historial">agenda de clientes</a>. Para un mes cerrado, revisá el <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/docs/vat-book.es.md">Libro IVA de ventas</a> antes de importar los dos archivos en IVA Simple.</p>
       </div>
       <div id="commands">
         <details>
@@ -323,7 +323,7 @@ arca invoice example C &gt; venta.json</code></pre>
           <dl>
             <div><dt><code>arca invoice example E-goods</code></dt><dd>Explorá una exportación de bienes. Para otros tipos usá <code>E-other</code> y para moneda extranjera, <code>B-foreign</code>.</dd></div>
             <div><dt><code>arca invoice batch lote.json</code></dt><dd>Revisá hasta 100 comprobantes sin enviar. Tras la confirmación, la CLI procesa en orden y se detiene si hay dudas o un rechazo. Las autorizaciones anteriores se mantienen.</dd></div>
-            <div><dt><code>arca monotributo categories</code></dt><dd>Revisá la tabla A–K y su vigencia. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/monotributo.es.md">Simulá tu categoría sin conexión</a>.</dd></div>
+            <div><dt><code>arca monotributo categories</code></dt><dd>Revisá la tabla A–K y su vigencia. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/tools/arca-rs-cli/docs/monotributo.es.md">Simulá tu categoría sin conexión</a>.</dd></div>
             <div><dt><code>arca data backups</code></dt><dd>Revisá fechas y tamaños antes de restaurar en un espacio vacío.</dd></div>
           </dl>
         </details>
@@ -389,8 +389,8 @@ arca invoice example C &gt; venta.json</code></pre>
       <p>Proyecto independiente de código abierto, sin afiliación con ARCA.</p></div>
       <nav aria-label="Recursos">
         <a href="../">SDK</a>
-        <a href="https://github.com/yhibo/arca-rs">GitHub</a><a href="https://crates.io/crates/arca-rs-cli">crates.io</a><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/">docs.rs</a>
-        <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/sources.md">Fuentes de ARCA</a><a href="../llms.txt">llms.txt</a>
+        <a href="https://github.com/yhibo/arca-rs">GitHub</a><a href="https://crates.io/crates/arca-rs-cli">crates.io</a><a href="https://docs.rs/arca-rs/0.2.1/arca_rs/">docs.rs</a>
+        <a href="https://github.com/yhibo/arca-rs/blob/v0.2.1/docs/sources.md">Fuentes de ARCA</a><a href="../llms.txt">llms.txt</a>
       </nav>
     </div>
   </footer>

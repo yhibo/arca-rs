@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-16
+
 ### CLI issuance and recovery
 
 - Discover 24 voucher types with `invoice types`. Generate a JSON template for any code with `invoice example CODE` or two consecutive demo invoices with `invoice example batch`.
