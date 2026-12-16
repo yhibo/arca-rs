@@ -25,7 +25,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 50
     permissions:
       contents: read
       pages: read
@@ -59,6 +59,24 @@ jobs:
           python3 .github/scripts/operation_index.py
           python3 .github/scripts/check_pages.py "$base"
           python3 .github/scripts/test_guide.py
+      # Main is also the release source. Keep the existing guide live until
+      # Cargo can resolve both versions advertised by the new pages.
+      - name: Wait for advertised versions in the crates.io index
+        timeout-minutes: 44
+        shell: bash
+        run: |
+          set -euo pipefail
+          for page in site/index.html site/cli/index.html; do
+            metadata=$(sed -n '/<script type="application\/ld+json">/,/<\/script>/p' "$page" | sed '1d;$d')
+            name=$(jq -er '.name' <<< "$metadata")
+            version=$(jq -er '.version' <<< "$metadata")
+            [[ "$name" == arca-rs || "$name" == arca-rs-cli ]]
+            until curl -fsS --retry 2 --max-time 15 "https://index.crates.io/ar/ca/$name" |
+              jq -se --arg v "$version" 'any(.[]; .vers == $v and .yanked == false)' >/dev/null; do
+              echo "Waiting for $name $version before deploying the guide"
+              sleep 60
+            done
+          done
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
