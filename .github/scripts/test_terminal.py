@@ -14,17 +14,28 @@ import termios
 import time
 
 
-def read_frame(fd, timeout=15):
+def read_frame(fd, timeout=15, *, until=None):
     data = bytearray()
     deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if not select.select([fd], [], [], 0.15 if data else timeout)[0]:
+    while (remaining := deadline - time.monotonic()) > 0:
+        # A command can draw a progress screen before it asks for input. A
+        # quiet PTY between those writes does not mean that the prompt is ready.
+        if until is not None and until in data:
+            break
+        wait = remaining if until is not None or not data else min(remaining, 0.15)
+        if not select.select([fd], [], [], wait)[0]:
             break
         chunk = os.read(fd, 32768)
         if not chunk:
             break
         data.extend(chunk)
     assert data, "Timed out waiting for the next screen"
+    if until is not None and until not in data:
+        progress = b"Vinculando con WSAA" in data
+        invalid = b"No se pudo validar el certificado" in data
+        raise AssertionError(
+            f"Missing screen marker {until!r} (progress={progress}, validation_error={invalid})"
+        )
     return data
 
 
@@ -126,13 +137,14 @@ def promote(master, cwd):
     os.write(master, b"\x1b[15~")
     assert b"Vincular certificado y clave" in read_frame(master)
     os.write(master, b"s")
-    assert "Contraseña oculta".encode() in read_frame(master)
+    prompt = read_frame(master, until=b"Esc para cancelar.")
+    assert "Contraseña oculta".encode() in prompt
     marker = b"ui-no-echo-" + os.urandom(12).hex().encode()
     os.write(master, marker)
     assert not select.select([master], [], [], 0.2)[0], "Hidden input wrote to the terminal"
     os.write(master, b"\r")
-    frame = read_frame(master)
-    assert b"No se pudo validar el certificado" in frame and marker not in frame
+    frame = read_frame(master, until=b"No se pudo validar el certificado")
+    assert marker not in frame
     assert all(marker not in path.read_bytes() for path in cwd.rglob("*") if path.is_file())
 
 
