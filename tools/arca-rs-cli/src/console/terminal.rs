@@ -279,6 +279,7 @@ fn full(
             before = Some(&frame);
             now = start.elapsed();
         }
+        let page_step = frame.page_step;
         prior = Some(frame);
         let result = match event::read()? {
             Event::Resize(_, _) => {
@@ -321,7 +322,7 @@ fn full(
                 if w < 35 || h < 11 {
                     continue;
                 }
-                app.key(k.code, usize::from(h.saturating_sub(7)).max(1))
+                app.key(k.code, page_step)
             }
             Event::Paste(s) if w >= 35 && h >= 11 => app.paste(&s),
             _ => continue,

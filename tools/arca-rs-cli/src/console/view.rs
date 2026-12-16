@@ -75,6 +75,8 @@ pub(super) struct Line {
 pub(super) struct Frame {
     pub lines: Vec<Line>,
     pub cursor: Option<(usize, usize)>,
+    // Page keys move by the rows actually rendered, including on resize.
+    pub page_step: usize,
     width: usize,
     height: usize,
     left: usize,
@@ -800,6 +802,11 @@ impl Line {
 }
 
 impl Frame {
+    fn list_window(&mut self, pos: usize, count: usize, capacity: usize) -> usize {
+        self.page_step = capacity.min(count).max(1);
+        window(pos, count, capacity)
+    }
+
     fn line(&mut self, tone: Tone, text: impl AsRef<str>) {
         self.rich(&[(tone, text.as_ref())]);
     }
@@ -1027,6 +1034,9 @@ impl Frame {
             );
         }
         if let Some(row) = t.row() {
+            let roomy = self.room() > 5;
+            let available = self.room().saturating_sub(if roomy { 2 } else { 1 });
+            let start = self.list_window(t.selected, count, available);
             let mut cols = columns(t.kind, row);
             cols.truncate(((self.width - 4) / 14).clamp(2, 6));
             let count_cols = cols.len().max(1);
@@ -1058,9 +1068,6 @@ impl Frame {
                     .join(" ")
             };
             let name = format!("  {}", show(None));
-            let roomy = self.room() > 5;
-            let available = self.room().saturating_sub(if roomy { 2 } else { 1 });
-            let start = window(t.selected, count, available);
             let rendered = t
                 .visible
                 .iter()
@@ -1384,9 +1391,12 @@ pub(super) fn plain(app: &App<'_>) -> Frame {
 fn layout(app: &App<'_>, cols: usize, height: usize, plain: bool) -> Frame {
     let width = cols.saturating_sub(3).min(112);
     let left = cols.saturating_sub(width) / 2;
+    let height = height.min(60);
     let mut frame = Frame {
         width,
-        height: height.min(60),
+        height,
+        // Text pages retain one overlapping line. Lists set their own step.
+        page_step: height.saturating_sub(7).max(1),
         left,
         plain,
         lines: vec![],

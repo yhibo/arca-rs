@@ -1475,3 +1475,66 @@ fn contact_preference_limits_use_bytes_and_clear_explicitly() {
         assert!(action.iter().any(|arg| arg == flag));
     }
 }
+
+#[test]
+fn paging_follows_the_visible_menu_and_palette_after_resize() {
+    let mut callback = mock;
+    let mut app = App::start(&mut callback).unwrap();
+    let page = |app: &mut App<'_>, size: (usize, usize), key| {
+        app.viewport = size;
+        let frame = view::render(app, size.0, size.1);
+        app.key(key, frame.page_step).unwrap();
+    };
+    let regular = (80, 24);
+    let minimum = (35, 11);
+
+    page(&mut app, regular, Code::PageDown);
+    assert!(matches!(app.current(), Screen::Home(3)));
+    page(&mut app, minimum, Code::PageDown);
+    assert!(matches!(app.current(), Screen::Home(8)));
+    page(&mut app, minimum, Code::PageUp);
+    assert!(matches!(app.current(), Screen::Home(3)));
+    page(&mut app, regular, Code::PageUp);
+    assert!(matches!(app.current(), Screen::Home(0)));
+
+    press(&mut app, &[Code::Char('/')]);
+    for (key, expected) in [(Code::PageDown, 7), (Code::PageDown, 14), (Code::PageUp, 7)] {
+        page(&mut app, regular, key);
+        assert!(matches!(app.current(), Screen::Palette(p) if p.selected == expected));
+    }
+    press(&mut app, &[Code::Home]);
+    page(&mut app, minimum, Code::PageDown);
+    assert!(matches!(app.current(), Screen::Palette(p) if p.selected == 3));
+    press(&mut app, &[Code::End]);
+    assert!(
+        matches!(app.current(), Screen::Palette(p) if p.selected == p.results(app.menu()).len() - 1)
+    );
+}
+
+#[test]
+fn page_step_excludes_hints_column_titles_and_filter_rows() {
+    let mut callback = mock;
+    let mut app = App::start(&mut callback).unwrap();
+    press(&mut app, &[Code::Char('h')]);
+    let hub = view::render(&app, 35, 11);
+    let visible = Hub::Tutorial
+        .entries()
+        .iter()
+        .filter(|item| hub.lines.iter().any(|line| line.text.contains(item.title)))
+        .count();
+    assert!(visible > 0 && visible < Hub::Tutorial.entries().len());
+    app.key(Code::PageDown, hub.page_step).unwrap();
+    assert!(matches!(app.current(), Screen::Hub(_, n) if *n == visible));
+
+    let data =
+        json!({"rows": vec![json!({"customer_name":"Demo","total":"10.00","currency":"PES"});30]});
+    app.stack
+        .push(Screen::Table(Table::new(Kind::Invoices, data)));
+    let frame = view::render(&app, 35, 11);
+    assert_eq!(frame.page_step, 4);
+    press(&mut app, &[Code::Char('/'), Code::Char('d'), Code::Enter]);
+    let filtered = view::render(&app, 35, 11);
+    assert_eq!(filtered.page_step, 3);
+    app.key(Code::PageDown, filtered.page_step).unwrap();
+    assert!(matches!(app.current(), Screen::Table(t) if t.selected == 3));
+}

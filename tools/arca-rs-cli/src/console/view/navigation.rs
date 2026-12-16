@@ -3,7 +3,7 @@ use super::{
     super::{Menu, palette::Palette},
     App, Frame, Hub, Line,
     Tone::*,
-    align, clip, display, pad, read, rows, window, wrap,
+    align, clip, display, pad, read, rows, wrap,
 };
 use unicode_width::UnicodeWidthStr;
 
@@ -118,7 +118,7 @@ impl Frame {
     fn actions(&mut self, entries: &[&Menu], pos: usize) {
         let size = self.room();
         let spaced = size >= 2 * entries.len() && !self.plain;
-        let start = window(pos, entries.len(), size);
+        let start = self.list_window(pos, entries.len(), size);
         for (i, &m) in entries.iter().enumerate().skip(start).take(size) {
             self.action(m, i == pos, self.width >= 65);
             if spaced {
@@ -195,10 +195,18 @@ impl Frame {
         if spacious {
             self.space();
         }
-        let start = (pos / 3 * 3).min(entries.len().saturating_sub(3));
+        const ACTIONS_PER_PAGE: usize = 3;
+        self.page_step = ACTIONS_PER_PAGE;
+        let start = (pos / ACTIONS_PER_PAGE * ACTIONS_PER_PAGE)
+            .min(entries.len().saturating_sub(ACTIONS_PER_PAGE));
         let hints = self.width >= 65;
         let column = if hints { 26 } else { self.width - 12 };
-        for (i, entry) in entries.iter().enumerate().skip(start).take(3) {
+        for (i, entry) in entries
+            .iter()
+            .enumerate()
+            .skip(start)
+            .take(ACTIONS_PER_PAGE)
+        {
             let active = i == pos;
             let (head, desc, cap) = if active {
                 (ActiveValue, Focus, Marker)
@@ -229,7 +237,7 @@ impl Frame {
             if active {
                 self.rich(&[(Marker, "▎"), (Focus, &" ".repeat(self.width - 1))]);
             }
-            if spacious && i < start + 2 {
+            if spacious && i + 1 < start + ACTIONS_PER_PAGE {
                 self.space();
             }
         }
@@ -271,6 +279,7 @@ impl Frame {
         Self {
             width,
             height: self.room() + 3,
+            page_step: self.page_step,
             left: 0,
             plain: false,
             lines: Vec::new(),
@@ -342,7 +351,7 @@ impl Frame {
         let description = wrap(entries[pos].hint, self.width);
         let size = self.room().saturating_sub(description.len() + 1).max(1);
         let big = !self.plain && self.width >= 95 && size >= entries.len() * 2;
-        let start = window(pos, entries.len(), size);
+        let start = self.list_window(pos, entries.len(), size);
         for (i, entry) in entries.iter().enumerate().skip(start).take(size) {
             self.action(entry, i == pos, big);
             if big {
@@ -407,7 +416,7 @@ impl Frame {
         } else if modal {
             let gap = self.room() >= 13;
             let size = ((self.room() + usize::from(gap)) / (1 + usize::from(gap))).min(8);
-            let start = window(search.selected, entries.len(), size);
+            let start = self.list_window(search.selected, entries.len(), size);
             for (n, entry) in entries.iter().enumerate().skip(start).take(size) {
                 if gap && n > start {
                     self.space();
