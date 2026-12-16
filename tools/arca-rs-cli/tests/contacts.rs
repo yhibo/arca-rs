@@ -124,6 +124,13 @@ fn invalid_edits_leave_the_previous_contact_unchanged() {
         &["--name", &long],
         &["--name", "Primero", "--name", "Otro"],
         &["--clear-name", "--clear-name"],
+        &["--note", "Con nota", "--clear-note"],
+        &["--payment-terms", "Contado", "--clear-payment-terms"],
+        &["--payment-terms", &"x".repeat(121)],
+        &["--note", &long],
+        &["--note", "🌾"],
+        &["--document-type", "86"],
+        &["--document-type", "1"],
     ] {
         demo.fails(&[&["contacts", "update", "Sur", "87654321", "5"][..], options].concat());
     }
@@ -223,11 +230,38 @@ fn a_cuil_does_not_match_a_cuit_with_the_same_digits() {
     request["document_number"] = json!(20_000_000_001_i64);
     request["document_type"] = 86.into();
     let id = demo.save_invoice(&request);
-    demo.fails(&["contacts", "from-invoice", "Persona", &id]);
+    let row = demo.ok(&["contacts", "from-invoice", "Persona", &id]);
+    assert_eq!(row["rows"][0]["document_type"], 86);
+    demo.ok(&[
+        "contacts",
+        "update",
+        "Persona",
+        "20000000001",
+        "5",
+        "--name",
+        "Nueva",
+    ]);
+    assert_eq!(
+        demo.ok(&["contacts", "history", "Persona"])["rows"][0]["id"],
+        id
+    );
+    assert_eq!(
+        demo.ok(&["fc", "--template", "Muestra", "--customer", "Persona"])["invoice"]["document_type"],
+        86
+    );
+    demo.fails(&[
+        "contacts",
+        "add",
+        "Repetido",
+        "20000000001",
+        "5",
+        "--document-type",
+        "86",
+    ]);
     demo.ok(&["contacts", "add", "Contribuyente", "20000000001", "5"]);
     assert_eq!(
         demo.ok(&["contacts", "search", "20-00000000-1"])["count"],
-        1
+        2
     );
     assert_eq!(
         demo.ok(&["contacts", "history", "Contribuyente"])["count"],
@@ -267,4 +301,299 @@ fn an_unresolved_or_unbound_invoice_cannot_seed_the_address_book() {
         assert_eq!(history["rows"], json!([]));
     }
     assert_eq!(demo.ok(&["summary"])["contact_count"], 2);
+}
+
+#[test]
+fn document_type_is_validated_before_saving_or_billing() {
+    let demo = Demo::new();
+    for (number, vat, kind) in [
+        ("20000000000", "5", "86"),
+        ("20000000000", "5", "87"),
+        ("20000000001", "5", "96"),
+        ("20000000001", "1", "86"),
+        ("20000000001", "4", "87"),
+        ("00000001", "5", "96"),
+        ("12345677", "1", "96"),
+        ("1", "5", "99"),
+        ("0", "5", "96"),
+        ("0", "1", "99"),
+    ] {
+        demo.fails(&[
+            "contacts",
+            "add",
+            "Prueba",
+            number,
+            vat,
+            "--document-type",
+            kind,
+        ]);
+    }
+    demo.ok(&[
+        "contacts",
+        "add",
+        "Prueba",
+        "20000000001",
+        "5",
+        "--document-type",
+        "87",
+    ]);
+    let saved = demo.ok(&[
+        "fc",
+        "--template",
+        "Muestra",
+        "--customer",
+        "Prueba",
+        "--confirm",
+    ]);
+    assert_eq!(saved["invoice"]["document_type"], 87);
+    assert_eq!(demo.ok(&["contacts", "history", "Prueba"])["count"], 1);
+    demo.ok(&[
+        "contacts",
+        "update",
+        "Prueba",
+        "20000000001",
+        "5",
+        "--document-type",
+        "80",
+    ]);
+    assert_eq!(demo.ok(&["contacts", "history", "Prueba"])["count"], 0);
+    let id = saved["id"].as_str().unwrap();
+    assert_eq!(
+        demo.ok(&["contacts", "from-invoice", "Anterior", id])["rows"][0]["document_type"],
+        87
+    );
+}
+
+#[test]
+fn contact_print_defaults_override_profile_and_yield_to_sale_flags() {
+    let demo = Demo::new();
+    let prefs = json!({"issuer_name":"Taller Demo","paper":"a4","details":{"payment_terms":"Contado","note":"Desde el perfil"}});
+    fs::write(demo.0.path().join("prefs.json"), prefs.to_string()).unwrap();
+    demo.ok(&["profiles", "print", "set", "prefs.json"]);
+    demo.ok(&[
+        "contacts",
+        "add",
+        "Taller",
+        "34567890",
+        "5",
+        "--payment-terms",
+        "Cuenta corriente",
+        "--note",
+        "Entregar en sucursal",
+    ]);
+    demo.ok(&[
+        "contacts",
+        "update",
+        "Taller",
+        "34567890",
+        "5",
+        "--name",
+        "Taller Centro",
+    ]);
+    let bill = ["fc", "--template", "Muestra", "--customer", "Taller"];
+    let defaults = demo.ok(&bill);
+    assert_eq!(
+        defaults["invoice"]["print"]["payment_terms"],
+        "Cuenta corriente"
+    );
+    assert_eq!(defaults["invoice"]["print"]["note"], "Entregar en sucursal");
+    let direct = demo.ok(&[
+        &bill[..],
+        &[
+            "--payment-terms",
+            "Transferencia",
+            "--note",
+            "Pago recibido",
+        ],
+    ]
+    .concat());
+    assert_eq!(direct["invoice"]["print"]["payment_terms"], "Transferencia");
+    assert_eq!(direct["invoice"]["print"]["note"], "Pago recibido");
+    assert_eq!(
+        demo.ok(&bill)["invoice"]["print"],
+        defaults["invoice"]["print"]
+    );
+    demo.ok(&[
+        "contacts",
+        "update",
+        "Taller",
+        "34567890",
+        "5",
+        "--clear-payment-terms",
+        "--clear-note",
+    ]);
+    assert_eq!(demo.ok(&bill)["invoice"]["print"], prefs["details"]);
+    let events = demo.ok(&["events"]).to_string();
+    for item in ["Cuenta corriente", "Entregar en sucursal", "Pago recibido"] {
+        assert!(!events.contains(item));
+    }
+}
+
+#[test]
+fn export_history_uses_destination_and_exact_tax_id() {
+    let demo = Demo::new();
+    let mut request = demo.ok(&["invoice", "example", "E"]);
+    request["export"]["customer_id"] = "001-Original".into();
+    let id = demo.save_invoice(&request);
+    let saved = demo.ok(&["contacts", "from-invoice", "Destino", &id]);
+    let row = &saved["rows"][0];
+    assert_eq!(
+        row["export"],
+        json!({"destination":212,"customer_id":"001-Original"})
+    );
+    assert_eq!(row["address"], request["export"]["address"]);
+    assert!(row.get("doc").is_none() && row.get("vat").is_none());
+    demo.fails(&["contacts", "from-invoice", "Duplicado", &id]);
+    for (i, (dest, tax_id)) in [(211, "001-Original"), (212, "001-Otro")]
+        .into_iter()
+        .enumerate()
+    {
+        request["number"] = json!(i + 2);
+        request["export"]["id"] = json!(i + 2);
+        request["export"]["destination"] = json!(dest);
+        request["export"]["customer_id"] = tax_id.into();
+        demo.save_invoice(&request);
+    }
+    let history = demo.ok(&["contacts", "history", "Destino"]);
+    assert_eq!(history["count"], 1);
+    assert_eq!(history["rows"][0]["id"], id);
+    let fields = ["--name", "Nuevo destino", "--address", "Plaza Demo"];
+    demo.ok(&[
+        &["contacts", "add-export", "Segundo", "211", "001-Original"][..],
+        &fields,
+    ]
+    .concat());
+    assert_eq!(demo.ok(&["contacts", "search", "001-original"])["count"], 2);
+    assert_eq!(
+        demo.ok(&["contacts", "history", "Segundo"])["rows"][0]["number"],
+        2
+    );
+    demo.fails(
+        &[
+            &[
+                "contacts",
+                "update-export",
+                "Segundo",
+                "212",
+                "001-Original",
+            ][..],
+            &fields,
+        ]
+        .concat(),
+    );
+    demo.ok(&[
+        &["contacts", "update-export", "Segundo", "212", "001-Otro"][..],
+        &fields,
+    ]
+    .concat());
+    assert_eq!(
+        demo.ok(&["contacts", "history", "Segundo"])["rows"][0]["number"],
+        3
+    );
+    assert_eq!(
+        demo.ok(&["invoice", "get", &id])["invoice"]["export"]["customer_id"],
+        "001-Original"
+    );
+    assert!(!demo.ok(&["events"]).to_string().contains("001-Original"));
+}
+
+#[test]
+fn apply_customer_only_saves_a_new_export_draft() {
+    let demo = Demo::new();
+    let fields = ["--name", "Norte exterior", "--address", "Plaza 7"];
+    for (code, tax_id) in [
+        ("0", "Prueba"),
+        ("1000", "Prueba"),
+        ("212", " "),
+        ("212", "\n"),
+        ("212", &"x".repeat(51)),
+    ] {
+        demo.fails(
+            &[
+                &["contacts", "add-export", "Exterior", code, tax_id][..],
+                &fields,
+            ]
+            .concat(),
+        );
+    }
+    demo.fails(&[
+        "contacts",
+        "add-export",
+        "Exterior",
+        "211",
+        "001-EX",
+        "--name",
+        "Exterior",
+    ]);
+    demo.ok(&[
+        &["contacts", "add-export", "Exterior", "211", "001-EX"][..],
+        &fields,
+    ]
+    .concat());
+    demo.fails(&["contacts", "update", "Exterior", "34567890", "5"]);
+    demo.fails(
+        &[
+            &[
+                "contacts",
+                "update-export",
+                "Cliente de prueba",
+                "211",
+                "001-OT",
+            ][..],
+            &fields,
+        ]
+        .concat(),
+    );
+    demo.fails(&["fc", "--template", "Muestra", "--customer", "Exterior"]);
+    let apply = [
+        "invoice",
+        "apply-customer",
+        "Exterior",
+        "original.json",
+        "--save-draft",
+        "draft.json",
+    ];
+    let input = demo.0.path().join("original.json");
+    let output = demo.0.path().join("draft.json");
+    for class in ["C", "20", "21"] {
+        let request = demo.ok(&["invoice", "example", class]);
+        fs::write(&input, request.to_string()).unwrap();
+        demo.fails(&apply);
+        assert!(!output.exists());
+    }
+    let mut request = demo.ok(&["invoice", "example", "E"]);
+    request["print"] = json!({"note":"Conservar"});
+    fs::write(&input, request.to_string()).unwrap();
+    demo.fails(&[
+        "invoice",
+        "apply-customer",
+        "Cliente de prueba",
+        "original.json",
+        "--save-draft",
+        "draft.json",
+    ]);
+    demo.fails(&[&apply[..], &["--submit"]].concat());
+    let result = demo.ok(&apply);
+    assert_eq!(result["submitted"], false);
+    assert_eq!(result["state"], "draft");
+    assert_eq!(demo.ok(&["summary"])["invoice_count"], 0);
+    assert_eq!(fs::read_to_string(&input).unwrap(), request.to_string());
+    demo.fails(&apply);
+    let draft: Value = serde_json::from_slice(&fs::read(&output).unwrap()).unwrap();
+    let mut expected = request.clone();
+    expected["customer_name"] = "Norte exterior".into();
+    expected["export"]["address"] = "Plaza 7".into();
+    expected["export"]["destination"] = 211.into();
+    expected["export"]["customer_id"] = "001-EX".into();
+    assert_eq!(draft, expected);
+    demo.save_invoice(&request);
+    demo.fails(&[
+        "invoice",
+        "apply-customer",
+        "Exterior",
+        "original.json",
+        "--save-draft",
+        "new.json",
+    ]);
+    assert!(!demo.0.path().join("new.json").exists());
 }

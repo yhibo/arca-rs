@@ -18,7 +18,7 @@ const FILES: &str = "@files";
 const RULES: &[(&str, &str)] = &[
     (
         "1:invoice:*",
-        "sample example new create batch list get last recent lookup reconcile pdf",
+        "sample example new create apply-customer batch list get last recent lookup reconcile pdf",
     ),
     ("1:profiles:*", "list use print"),
     ("2:profiles:print:*", "show set example clear"),
@@ -36,7 +36,7 @@ const RULES: &[(&str, &str)] = &[
     ("1:verify:*", "--manual"),
     (
         "1:contacts:*",
-        "list get add update remove search history from-invoice",
+        "list get add update add-export update-export remove search history from-invoice",
     ),
     ("1:templates:*", "list get add update remove"),
     ("1:taxpayer:*", "lookup"),
@@ -82,6 +82,8 @@ const RULES: &[(&str, &str)] = &[
     ("3:invoice:lookup:*", "--offline --refresh"),
     ("2:invoice:pdf:*", ""),
     ("2:invoice:create:*", FILES),
+    ("3:invoice:apply-customer:*", FILES),
+    ("4:invoice:apply-customer:*", "--save-draft"),
     ("2:invoice:batch:*", FILES),
     ("2:verify:--manual:*", FILES),
     ("1:restore:*", FILES),
@@ -96,6 +98,8 @@ const RULES: &[(&str, &str)] = &[
     ("*:login:*:--service", SERVICES),
     ("*:invoice:new:--kind", KINDS),
     ("*:invoice:new:--document-type", "80 86 87 96 99"),
+    ("*:contacts:add:--document-type", "80 86 87 96 99"),
+    ("*:contacts:update:--document-type", "80 86 87 96 99"),
     ("*:invoice:new:--vat-status", "1 4 5 6 7 8 9 10 13 15 16"),
     (
         "*:invoice:new:--vat",
@@ -142,10 +146,15 @@ const RULES: &[(&str, &str)] = &[
     ("*:invoice:pdf:*", "--output --paper"),
     ("*:invoice:sample:*", "--output --paper"),
     ("*:invoice:create:*", "--save-draft --preview-pdf --paper"),
-    ("*:contacts:add:*", "--name --address --email"),
+    ("*:contacts:add-export:*", "--name --address"),
+    ("*:contacts:update-export:*", "--name --address"),
+    (
+        "*:contacts:add:*",
+        "--document-type --name --address --email --payment-terms --note",
+    ),
     (
         "*:contacts:update:*",
-        "--name --address --email --clear-name --clear-address --clear-email",
+        "--document-type --name --address --email --payment-terms --note --clear-name --clear-address --clear-email --clear-payment-terms --clear-note",
     ),
     (
         "*:invoice:new:*",
@@ -397,6 +406,18 @@ mod tests {
                 ("vat-book sales 2025-11", "--output", "--submit"),
                 ("invoice sample --paper", "80", "--output"),
                 ("invoice new --vat", "10.5", "--date"),
+                ("contacts add demo 12345678 5", "--note", "--clear-note"),
+                (
+                    "contacts update demo 12345678 5 --document-type",
+                    "86",
+                    "--name",
+                ),
+                ("contacts add-export demo 212 x", "--address", "--email"),
+                (
+                    "invoice apply-customer demo draft.json",
+                    "--save-draft",
+                    "--submit",
+                ),
                 ("ncb --amount 20", "--original", "--amount"),
                 ("fc --name demo", "--document", "--customer"),
                 ("fc", "--quantity", "--kind"),

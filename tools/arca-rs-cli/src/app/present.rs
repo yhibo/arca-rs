@@ -98,6 +98,8 @@ arca invoice create factura.json               Revisar sin enviar
 arca invoice create factura.json --preview-pdf prueba.pdf [--paper a4|58|80]
 arca invoice create factura.json --save-draft borrador.json
 Ambas salidas también admiten invoice new y sus atajos. Nunca reservan un número.
+arca invoice apply-customer ALIAS entrada.json --save-draft salida.json
+Completa el receptor de una factura E nueva (tipo 19). Solo guarda un borrador local.
 arca invoice create factura.json --confirm     Registrar en sandbox
 arca invoice create factura.json --submit --confirm ID   Homologación
 arca invoice create factura.json --submit --confirm ID --approve TOKEN   Producción
@@ -126,8 +128,15 @@ arca invoice pdf ID --output ticket.pdf [--paper a4|58|80]
 ID = 0001-00000001 o TIPO-0001-00000001. Sin reenvío automático."
         }
         "contacts" | "templates" | "export" => {
-            "arca contacts add|update ALIAS CUIT_O_DNI CODIGO_IVA [--name RAZÓN_SOCIAL] [--address DOMICILIO] [--email CORREO]
-En update, --clear-name, --clear-address y --clear-email quitan esos datos.
+            "arca contacts add|update ALIAS NÚMERO CODIGO_IVA [--document-type 80|86|87|96|99]
+80 CUIT · 86 CUIL · 87 CDI · 96 DNI · 99 sin identificar (número 0).
+Para CUIL o CDI indicá el tipo. Salvo CUIT, usá IVA 5.
+--name RAZÓN_SOCIAL · --address DOMICILIO · --email CORREO
+--payment-terms CONDICIÓN · --note NOTA         Se imprimen salvo que los cambies al facturar.
+En update, --clear-name, --clear-address, --clear-email, --clear-payment-terms
+y --clear-note quitan esos datos.
+arca contacts add-export|update-export ALIAS DESTINO ID_IMPOSITIVO --name NOMBRE --address DOMICILIO
+arca invoice apply-customer ALIAS entrada.json --save-draft salida.json   Solo factura E nueva
 arca contacts search TEXTO · arca contacts history ALIAS
 arca contacts from-invoice ALIAS ID             Guardar el receptor del comprobante
 arca templates add|update NOMBRE DESCRIPCION IMPORTE

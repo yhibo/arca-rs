@@ -1,6 +1,6 @@
 # Invoicing with `arca`
 
-[Español](invoices.es.md) · [Monotributo](monotributo.md) · [ARCA service manuals](https://www.arca.gob.ar/ws/documentacion/ws-factura-electronica.asp)
+[Español](invoices.es.md) · [Sample PDF](#print-a-sample-with-a-qr-code) · [Monotributo](monotributo.md) · [ARCA service manuals](https://www.arca.gob.ar/ws/documentacion/ws-factura-electronica.asp)
 
 ## Set up production
 
@@ -41,6 +41,20 @@ arca --profile Practice invoice create test.json --submit --confirm ID
 
 To switch to production, `arca --profile Practice promote --profile Business --point POINT` creates a fresh profile with the same issuer and class. Choose your production point. Continue from `login` with the production certificate. Each environment retains separate records, credentials and authorizations.
 
+## Print a sample with a QR code
+
+Use `invoice sample` to test a printer or scanner before setting up a profile. Choose a new path for each PDF. A4 is the default. The other sizes are 80 and 58 mm thermal rolls.
+
+```sh
+arca invoice sample --output sample-a4.pdf
+arca invoice sample --paper 80 --output sample-80.pdf
+arca invoice sample --paper 58 --output sample-58.pdf
+```
+
+Each file shows the same fictional class A invoice. The three items add up to USD 10,000.00 before VAT. At 21% VAT the total is USD 12,100.00. The QR and CAE come from [ARCA’s published example](https://arca.gob.ar/fe/qr/documentos/30000000007_001_00010_00000094.pdf). Each page says **EJEMPLO** and **SIN VALIDEZ FISCAL**.
+
+The command runs offline with fixed data. It accepts only the paper size and output path, leaves profiles and numbering untouched and never submits a request. For editable input, use `invoice example` in the next section.
+
 ## Offline practice
 
 Start in an empty directory with a fresh demo profile. The example generator uses the current Argentine date and synthetic data.
@@ -55,6 +69,32 @@ arca invoice pdf 0001-00000001 --paper a4 --output invoice.pdf
 ```
 
 The first `create` validates the file. The second saves a simulation. The printed draft omits the CAE and QR. The paper choices also include `58` and `80` in millimeters. If you have already used the profile, run `arca invoice last 11` and choose the next available number. Use the ID returned by the command. The usual format is `POINT-NUMBER`. For a different type use `TYPE-POINT-NUMBER`.
+
+## Customers and history
+
+Try these examples in the demo profile. Each profile has its own address book. Use synthetic data at the command line because the shell may retain arguments in its history.
+
+```sh
+arca contacts add Norte 20000000001 5 --document-type 86 --name "Cliente Norte" --payment-terms "A 30 días" --note "Entrega en sucursal"
+arca fc --template Muestra --customer Norte --payment-terms "Contado"
+arca contacts update Norte 20000000001 5 --clear-note
+arca contacts history Norte
+```
+
+- `--document-type` accepts CUIT (80), CUIL (86), CDI (87), DNI (96) or an unidentified consumer (99, number 0). Only CUIT supports a VAT status other than 5. For new contacts without a type, the CLI interprets eleven digits as CUIT, zero as 99 and other valid numbers as DNI. Specify CUIL and CDI explicitly. Edits preserve the stored type.
+- `invoice new --customer ALIAS` and its shortcuts use the customer's address, payment terms and note. Values on the sale take priority over contact defaults, which in turn override profile defaults. `contacts update` preserves omitted optional fields. Use `--clear-payment-terms` or `--clear-note` to fall back to the profile. Email stays in the address book.
+- `contacts from-invoice ALIAS ID` creates a contact from a saved simulation or a verifiable authorization. It copies the recipient's identity and any address, leaving the original sale's terms and notes behind. History matches both document type and number, keeping CUIT and CUIL separate even when the digits coincide. Type 99 is excluded from import and history. The `omitted` count covers matches without verifiable confirmation.
+
+For foreign customers, use the WSFEX destination code and the exact tax ID as shown on the invoice. The address book uses both fields for identification and history.
+
+```sh
+arca contacts add-export Delta 212 001-DEMO --name "Estudio Delta" --address "Plaza de prueba 7"
+arca invoice example E > entrada-e.json
+arca invoice apply-customer Delta entrada-e.json --save-draft borrador-e.json
+arca invoice create borrador-e.json
+```
+
+`contacts update-export` requires the same arguments as `add-export`. `apply-customer` accepts only a new E invoice (19) without references. It fills in `customer_name`, `export.destination`, `export.customer_id` and `export.address`, preserving the transaction's payment terms. The usual print defaults apply when the print block is omitted. It validates offline and saves to a new file without submitting or reserving a number. Before issuing, review the destination, applicable permits, payment, numbering and `export.id` in the [export guide](#fce-and-exports).
 
 ## Print details
 
@@ -72,6 +112,14 @@ arca invoice create pedido.json --preview-pdf vista.pdf --paper 80
 - `profiles print show` displays the current settings. `profiles print clear --confirm` removes defaults for future drafts. In the console, press `G` then `P` to edit the active profile. Use `--customer-address`, `--payment-terms` and `--note` with `invoice new` or its shortcuts to customize one sale.
 - Choose **one output** at the end of `invoice new`, a shortcut or `invoice create`. `--save-draft FILE` saves only the JSON request to reopen with `invoice create`. Check the issuer and profile before reopening it. `--preview-pdf FILE` creates a draft without a CAE or QR. Append `--paper a4`, `--paper 58` or `--paper 80` after the PDF path to change the size. Both outputs work offline, including in a production profile. For `invoice new` outside sandbox, supply the series number with `--number` before choosing the output. They reject confirmation options and leave numbering and journal entries unchanged. In the console review screen, save with `J` or `P`.
 - On a saved invoice or receipt matching the profile class, `R` starts a new sale with up to 100 lines. Check the new date, number and current terms. For another copy of the original, use `P` on its detail screen or `invoice pdf ID --output copia.pdf`. Reprints use the saved transaction details even if the contact or issuer settings change. You can select a different paper size.
+
+### Reading the PDF
+
+Check the issuer and recipient, voucher class and number, date and terms before reviewing the items. The PDF uses Argentine punctuation. A JSON amount of `12100.00` prints as `12.100,00`. Currency codes `PES` and `DOL` appear as ARS and USD. Foreign currency vouchers also show the exchange rate.
+
+- For A and B, prices and line subtotals are net. The breakdown uses the same VAT amounts per rate as the WSFE request. Exempt and non-taxable amounts appear separately when present. Class B vouchers for final consumers also show the VAT included in the total.
+- C and E have no separate VAT breakdown. E uses the destination address, payment terms and export data from the transaction.
+- On approved documents, the final page shows the QR, CAE and expiration date. Local previews and sandbox records remain drafts without a CAE or QR. For an approved transaction, follow the [reprint instructions](#queries-recovery-and-pdf).
 
 ## JSON request
 
@@ -288,7 +336,7 @@ Before submission the CLI verifies the next number and the previous voucher date
 
 Reconciliation only reads and compares fiscal details. An empty response does not establish rejection. Pending or conflicting records block that series. An unresolved E voucher blocks E submissions across all points for the same issuer and environment in that workspace.
 
-Reprint with `arca --profile Business invoice pdf ID --paper a4 --output invoice.pdf`. The CLI also supports 58 and 80 mm rolls. Only an approval bound to the environment, issuer and request enables the CAE and [ARCA QR](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf). Homologation copies carry test warnings. The QR does not encode the environment. A local checksum detects accidental mismatches but cannot establish authenticity. Protect your private directory, PDFs and backups.
+Reprint with `arca --profile Business invoice pdf ID --paper a4 --output invoice.pdf`. The CLI also supports 58 and 80 mm rolls. For your own transactions, only an approval bound to the environment, issuer and request enables the CAE and [ARCA QR](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf). Homologation copies carry test warnings. The QR does not encode the environment. A local checksum detects accidental mismatches but cannot establish authenticity. Protect your private directory, PDFs and backups.
 
 Production PDFs include the available voucher data. Before delivery, review the [printing requirements](https://www.arca.gob.ar/fe/emision-autorizacion/datos-comprobantes.asp) for your regime, including applicable addresses, registrations and disclosures. The template does not establish legal completeness.
 

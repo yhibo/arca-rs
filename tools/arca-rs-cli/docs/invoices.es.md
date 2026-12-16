@@ -1,6 +1,6 @@
 # Facturación con `arca`
 
-[English](invoices.md) · [Monotributo](monotributo.es.md) · [Manuales de ARCA](https://www.arca.gob.ar/ws/documentacion/ws-factura-electronica.asp)
+[English](invoices.md) · [PDF de ejemplo](#imprimir-un-ejemplo-con-qr) · [Monotributo](monotributo.es.md) · [Manuales de ARCA](https://www.arca.gob.ar/ws/documentacion/ws-factura-electronica.asp)
 
 ## Preparar producción
 
@@ -41,6 +41,20 @@ arca --profile Pruebas invoice create prueba.json --submit --confirm ID
 
 Para pasar a producción, `arca --profile Pruebas promote --profile Negocio --point PUNTO` crea un perfil nuevo con el emisor y la clase. Elegí el punto de producción. Vinculá el certificado correspondiente y continuá desde `login`. Cada ambiente conserva su propio historial, sus credenciales y sus autorizaciones.
 
+## Imprimir un ejemplo con QR
+
+Probá la impresora o el lector con `invoice sample` antes de configurar un perfil. Elegí una ruta nueva para cada PDF. El tamaño predeterminado es A4. Las otras opciones son rollos térmicos de 80 y 58 mm.
+
+```sh
+arca invoice sample --output sample-a4.pdf
+arca invoice sample --paper 80 --output sample-80.pdf
+arca invoice sample --paper 58 --output sample-58.pdf
+```
+
+Cada archivo muestra la misma factura A ficticia. Los tres productos suman USD 10.000,00 netos. Con el 21 % de IVA, el total es USD 12.100,00. El QR y el CAE corresponden al [ejemplo publicado por ARCA](https://arca.gob.ar/fe/qr/documentos/30000000007_001_00010_00000094.pdf). Cada página lleva las leyendas **EJEMPLO** y **SIN VALIDEZ FISCAL**.
+
+El comando funciona sin conexión y usa datos fijos. Solo acepta el tamaño de papel y la ruta de salida. La generación del PDF deja intactos los perfiles y la numeración. No hay envíos a ARCA. Para editar los datos, usá `invoice example` como se muestra en la sección siguiente.
+
 ## Práctica local sin red
 
 En una carpeta vacía y con el perfil de demostración recién creado, ejecutá los siguientes comandos. El ejemplo genera la fecha local de Argentina y datos ficticios.
@@ -55,6 +69,32 @@ arca invoice pdf 0001-00000001 --paper a4 --output factura.pdf
 ```
 
 La primera llamada a `create` valida. La segunda guarda una simulación. El borrador impreso no lleva CAE ni QR. También se admite papel `58` y `80` en milímetros. Si ya usaste el perfil, consultá `arca invoice last 11` y elegí un número libre que siga la serie. Usá el ID que devuelve el comando. El formato habitual es `PUNTO-NÚMERO`. Para otro tipo, `TIPO-PUNTO-NÚMERO`.
+
+## Clientes e historial
+
+Probá estos ejemplos en el perfil de demostración. La agenda pertenece al perfil activo. Usá datos ficticios en la terminal porque el historial del shell puede guardar los argumentos.
+
+```sh
+arca contacts add Norte 20000000001 5 --document-type 86 --name "Cliente Norte" --payment-terms "A 30 días" --note "Entrega en sucursal"
+arca fc --template Muestra --customer Norte --payment-terms "Contado"
+arca contacts update Norte 20000000001 5 --clear-note
+arca contacts history Norte
+```
+
+- `--document-type` admite CUIT (80), CUIL (86), CDI (87), DNI (96) o consumidor sin identificar (99, número 0). Salvo CUIT, usá IVA 5. Al crear un cliente sin indicar el tipo, la CLI interpreta once dígitos como CUIT, cero como 99 y los demás números válidos como DNI. Para CUIL o CDI indicá el tipo. Al editar se conserva el tipo guardado.
+- `invoice new --customer ALIAS` y sus atajos toman el domicilio, la condición de venta y la nota de la ficha. Los valores de la venta tienen prioridad sobre los del cliente y estos sobre los del perfil. `contacts update` conserva los campos opcionales omitidos. Usá `--clear-payment-terms` o `--clear-note` para volver a los del perfil. El correo queda en la agenda.
+- `contacts from-invoice ALIAS ID` crea una ficha desde una simulación guardada o una autorización verificable. Copia la identidad y el domicilio disponible, sin trasladar notas ni condiciones de esa venta. El historial usa el tipo y número exactos, por eso distingue una CUIT de un CUIL con los mismos dígitos. El tipo 99 queda fuera de la importación y del historial. `omitted` cuenta coincidencias sin confirmación verificable.
+
+Para clientes del exterior, usá el código de destino WSFEX y el ID impositivo tal como figura en el comprobante. La agenda usa ambos datos para identificar al cliente y consultar su historial.
+
+```sh
+arca contacts add-export Delta 212 001-DEMO --name "Estudio Delta" --address "Plaza de prueba 7"
+arca invoice example E > entrada-e.json
+arca invoice apply-customer Delta entrada-e.json --save-draft borrador-e.json
+arca invoice create borrador-e.json
+```
+
+`contacts update-export` requiere los mismos argumentos que `add-export`. `apply-customer` acepta solo una factura E nueva (19) sin referencias. Completa `customer_name`, `export.destination`, `export.customer_id` y `export.address`. Conserva las condiciones de pago de la operación. Si falta el bloque de impresión se aplican las preferencias habituales. Valida sin conexión y guarda en un archivo nuevo, sin enviar ni reservar número. Antes de emitir, revisá el destino, los permisos si corresponden, el pago, la numeración y `export.id` en la [guía de exportación](#fce-y-exportación).
 
 ## Datos de impresión
 
@@ -72,6 +112,14 @@ arca invoice create pedido.json --preview-pdf vista.pdf --paper 80
 - `profiles print show` muestra los datos vigentes. `profiles print clear --confirm` borra las preferencias para futuros borradores. En la consola, `G` y luego `P` edita el perfil activo. `invoice new` y sus atajos permiten ajustar `--customer-address`, `--payment-terms` y `--note` para una venta.
 - Al final de `invoice new`, un atajo o `invoice create` elegí **una sola salida**. `--save-draft ARCHIVO` guarda solo la solicitud JSON para abrirla con `invoice create`. Revisá el perfil y el emisor al volver a abrirla. `--preview-pdf ARCHIVO` genera un borrador sin CAE ni QR. Podés agregar `--paper a4`, `--paper 58` o `--paper 80` después de la ruta del PDF. Ambas salidas funcionan sin conexión, incluso en un perfil de producción. En `invoice new` fuera de sandbox, indicá el número de la serie con `--number` antes de elegir la salida. No admiten opciones de confirmación, no reservan un número ni modifican el historial. La vista previa en consola permite guardar con `J` o `P`.
 - `R` en el detalle de una factura o recibo de la clase del perfil prepara una venta nueva con hasta 100 conceptos. Revisá la fecha, numeración y condiciones actuales. Para otra copia del mismo comprobante, usá `P` en el detalle o `invoice pdf ID --output copia.pdf`. La reimpresión toma los datos guardados con la operación aunque después cambies la agenda o el emisor. El papel se puede volver a elegir.
+
+### Cómo leer el PDF
+
+Revisá el emisor, el receptor, la clase y el número de comprobante, la fecha y la condición de venta. El PDF usa el formato numérico argentino. Un importe de `12100.00` en el JSON se imprime como `12.100,00`. Los códigos `PES` y `DOL` se muestran como ARS y USD. Los comprobantes en moneda extranjera también indican el tipo de cambio.
+
+- En A y B, los precios y subtotales por renglón son netos. El desglose usa los mismos importes de IVA por alícuota que la solicitud de WSFE. Los importes exentos y no gravados aparecen por separado cuando corresponden. En los comprobantes B a consumidor final también figura el IVA contenido en el total.
+- En C y E no se discrimina el IVA. En E figuran el domicilio de destino, las condiciones de pago y los datos de exportación de la operación.
+- En los comprobantes autorizados, la última página muestra el QR, el CAE y su fecha de vencimiento. Las vistas previas y las simulaciones del sandbox son borradores sin CAE ni QR. Para recuperar un comprobante autorizado, seguí los [pasos de reimpresión](#consultas-conciliación-y-pdf).
 
 ## Solicitud JSON
 
@@ -288,7 +336,7 @@ Antes del envío se verifican el siguiente número y la fecha del anterior, si e
 
 La conciliación solo consulta y compara los datos fiscales. Una respuesta vacía no demuestra rechazo. La serie queda bloqueada mientras haya un pendiente o conflicto. Para E el bloqueo incluye todos los puntos del mismo emisor en ese ambiente y espacio de trabajo.
 
-Generá una copia con `arca --profile Negocio invoice pdf ID --paper a4 --output factura.pdf`. También hay rollos de 58 y 80 mm. Solo una aprobación vinculada al ambiente, emisor y solicitud habilita el CAE y el [QR de ARCA](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf). En homologación aparecen leyendas de prueba. El QR no identifica el ambiente. La suma de verificación local detecta mezclas accidentales, pero no prueba autenticidad. Protegé el directorio privado, los PDF y las copias de respaldo.
+Generá una copia con `arca --profile Negocio invoice pdf ID --paper a4 --output factura.pdf`. También hay rollos de 58 y 80 mm. En tus operaciones, solo una aprobación vinculada al ambiente, emisor y solicitud habilita el CAE y el [QR de ARCA](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf). En homologación aparecen leyendas de prueba. El QR no identifica el ambiente. La suma de verificación local detecta mezclas accidentales, pero no prueba autenticidad. Protegé el directorio privado, los PDF y las copias de respaldo.
 
 La representación de producción incluye los datos disponibles del comprobante. Antes de entregarla, verificá los [requisitos de impresión](https://www.arca.gob.ar/fe/emision-autorizacion/datos-comprobantes.asp) de tu régimen, incluidos domicilios, inscripciones y leyendas aplicables. Esta plantilla no valida la integridad legal del formato.
 

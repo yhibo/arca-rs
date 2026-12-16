@@ -515,16 +515,17 @@ fn simple(p: &Profile, args: &[&str]) -> Result<Request> {
             .into();
     } else if let Some(contact) = o.take("--customer") {
         let row = p.contacts.get(contact).ok_or("Cliente no registrado.")?;
-        let doc = row["doc"].as_str().ok_or(BAD)?;
+        let (kind, number) = super::contacts::domestic(row)?;
         v["customer_name"] = row["name"].as_str().unwrap_or(contact).into();
         print.customer_address = row["address"].as_str().map(str::to_owned);
-        v["document_number"] = doc.parse::<i64>().map_err(|_| BAD)?.into();
-        v["document_type"] = if doc == "0" {
-            99
-        } else {
-            super::contacts::document_type(doc).ok_or(BAD)?
+        if let Some(terms) = row["payment_terms"].as_str() {
+            print.payment_terms = Some(terms.to_owned());
         }
-        .into();
+        if let Some(note) = row["note"].as_str() {
+            print.note = Some(note.to_owned());
+        }
+        v["document_number"] = number.into();
+        v["document_type"] = kind.into();
         v["vat_status"] = row["vat"].clone();
     } else if class == "C" && kind == 11 && v["service"].is_null() {
         v["customer_name"] = "Consumidor final".into();
@@ -644,6 +645,25 @@ fn pdf(p: &Profile, id: &str, args: &[&str]) -> Result<Value> {
 pub fn run(home: &mut Home, args: &[&str]) -> Result<Value> {
     let p = home.profile()?;
     match args {
+        ["apply-customer", alias, input, "--save-draft", output] => {
+            let mut req = parse_file(input)?;
+            if req.voucher_type != 19
+                || req.export.is_none()
+                || !req.originals.is_empty()
+                || req.credit_note.is_some()
+                || req.period.is_some()
+            {
+                return Err(
+                    "Usá una factura E nueva (tipo 19), sin referencias a comprobantes anteriores."
+                        .into(),
+                );
+            }
+            if p.invoices.contains_key(&identifier(p, &req)) {
+                return Err(RESERVED.into());
+            }
+            super::contacts::apply_export(p, alias, &mut req)?;
+            save_preview(p, prepare(p, req)?, &["--save-draft", output])
+        }
         ["create", path, flags @ ..] => {
             input_source(p, path, flags)?;
             submit(home, prepare(p, parse_file(path)?)?, flags)
