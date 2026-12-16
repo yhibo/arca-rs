@@ -1,15 +1,14 @@
 # arca-rs-pdf
 
-English | [Español](README.es.md)
+English | [Español](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/README.es.md) · [crates.io](https://crates.io/crates/arca-rs-pdf) · [docs.rs](https://docs.rs/arca-rs-pdf/)
 
-Render A4 documents and 58 or 80 mm receipts locally in Rust. No browser, native font service, network, certificate or ARCA client is required. Use Rust 1.90 or later from the workspace checkout.
+Render A4 documents and 58 or 80 mm receipts locally in Rust. No browser, native font service, network, certificate or ARCA client is required. Use Rust 1.90 or later.
 
 ```sh
-cargo run --quiet -p arca-rs-pdf --example receipt -- 80 > sample.pdf
-cargo test -p arca-rs-pdf
+cargo add arca-rs-pdf@0.2.0
 ```
 
-The example uses the [public QR specification](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf). Its data is illustrative. Accepted formats are `a4`, `58` and `80`. A sibling project can use `cargo add arca-rs-pdf --path ../arca-rs/crates/arca-rs-pdf`.
+For a standalone PDF, add `arca-rs-documents` to supply the authorization data. If your application uses the SDK’s Factura C workflow, enable `documents` on `arca-rs` and pass the result of `receipt.document()?` to the renderer.
 
 ## Itemized invoices
 
@@ -17,11 +16,11 @@ The example uses the [public QR specification](https://www.arca.gob.ar/fe/qr/doc
 
 Use `invoice::Status::Draft` for a preview without authorization or QR. For a reconciled authorization, select `Homologation` or `Production` and provide the `Document` and expiry. Use `invoice::recipient_label` for a recipient identified in the QR. The renderer checks the printed QR fields against the document. Your application must verify the authorization, tax treatment, sum of the lines and required disclosures.
 
-The CLI also generates a separate example marked “SIN VALIDEZ FISCAL” with ARCA’s public sample QR. From the repository root, check the three supplied PDFs with PyMuPDF, Pillow and zxing-cpp.
+The [CLI](https://crates.io/crates/arca-rs-cli) generates a sample marked “SIN VALIDEZ FISCAL” with [ARCA’s public QR example](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf). Choose `a4`, `58` or `80` for the paper size.
 
 ```sh
-cargo run -p arca-rs-cli -- invoice sample --output sample.pdf
-python3 crates/arca-rs-pdf/tests/verify_layout.py --samples site/assets/examples
+cargo install arca-rs-cli --locked
+arca invoice sample --paper 80 --output sample.pdf
 ```
 
 [A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
@@ -41,7 +40,7 @@ let pdf = Print::new(data, "Empresa de ejemplo")
     .render(Paper::A4)?;
 ```
 
-The application supplies the required tax, item and commercial disclosures for its regime. This is a presentation layer. Never retry issuance after a print error. For a preview use `Print::draft`, which emits a marked single copy without a QR. `Print::new` also accepts a trusted document built with [arca-rs-documents](../arca-rs-documents). Reprinting requires only the archived data.
+The application supplies the required tax, item and commercial disclosures for its regime. This is a presentation layer. Never retry issuance after a print error. For a preview use `Print::draft`, which emits a marked single copy without a QR. `Print::new` also accepts a trusted document built with [arca-rs-documents](https://crates.io/crates/arca-rs-documents). Reprinting requires only the archived data.
 
 - Use `lines` for addresses, tax information and legal text. Each entry wraps separately. Use printable Latin-1 without control characters. The PDF uses Courier and Courier-Bold with WinAnsi encoding. A4 adds Helvetica and Helvetica-Bold. Other characters return an error.
 - Use `.emphasize_lines(&[0, 3])` to highlight the first and fourth custom lines as section headings on A4. Indexes start at zero before wrapping. An out-of-range index fails validation. Thermal layouts ignore valid highlights.
@@ -132,7 +131,7 @@ let by_period = Form::DomesticNote {
 };
 ```
 
-Set `Details::form` to one of these variants. Keep the dedicated export, tourism and MiPyME profiles for those vouchers. See [WSFEv1 rules 10196–10208](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf#page=67) and [reference, date and pagination tests](tests/templates.rs).
+Set `Details::form` to one of these variants. Keep the dedicated export, tourism and MiPyME profiles for those vouchers. See [WSFEv1 rules 10196–10208](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf#page=67) and [reference, date and pagination tests](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/tests/templates.rs).
 
 ## Reprint and verify
 
@@ -141,8 +140,10 @@ Authenticate the reader and verify the archive's integrity, environment and docu
 Set `margin_mm` within 12–20 on A4, 5–8 on 58 mm or 4–14 on 80 mm. The renderer references standard PDF fonts without embedding font files. To check page boundaries, copy labels, discounts, fonts and QR payloads at 203 and 300 dpi, use Python with PyMuPDF, Pillow and zxing-cpp from the workspace root. This optional test processes six example PDFs in memory, one job at a time.
 
 ```sh
-cargo test --frozen -p arca-rs-pdf --all-features
-python -B crates/arca-rs-pdf/tests/verify_layout.py target/debug/examples/receipt
+cargo test --locked -p arca-rs-pdf --all-features
+cargo build --locked -p arca-rs-pdf --example receipt
+python3 crates/arca-rs-pdf/tests/verify_layout.py --samples site/assets/examples
+python3 -B crates/arca-rs-pdf/tests/verify_layout.py target/debug/examples/receipt
 ```
 
 Use the `long` example mode for physical tests of multi-page triplicates, contrast and paper cutting. To measure the renderer alone on macOS, run `/usr/bin/time -l target/debug/examples/receipt 58 long >/dev/null` and repeat with `80` and `a4`. In one local debug build on Apple silicon the three long jobs produced 43,169, 39,650 and 28,024 bytes respectively, with peak resident memory up to 2,228,224 bytes. These figures depend on the build, platform and document.

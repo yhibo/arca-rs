@@ -1,25 +1,25 @@
 # arca-rs-postgres
 
-[English](README.md) | Español
+[English](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.md) | Español · [crates.io](https://crates.io/crates/arca-rs-postgres) · [docs.rs](https://docs.rs/arca-rs-postgres/)
 
 Compartí tickets cifrados de WSAA entre procesos con un único servidor primario de PostgreSQL. Cada operación comprueba el permiso de representación vigente y la generación de la clave. El SDK se ocupa de autenticar, cifrar y renovar. Coordiná por separado la numeración y los reintentos de facturas.
 
-## Instalar desde el repositorio
+## Instalación desde crates.io
 
-Necesitás Rust 1.90 o superior, Tokio con temporizadores, un pool exclusivo de PostgreSQL y un registro confiable de las identidades de aplicación y los CUIT representados. Ajustá la ruta a tu copia local. La feature predeterminada `deadpool` incluye el driver. Con `default-features = false` se comparten solo `Representation` y `MIGRATION` con el adaptador SQLx.
+Usá Rust 1.90 o posterior, Tokio con temporizadores, un pool exclusivo de PostgreSQL y un registro confiable de identidades de aplicación y CUIT representados. La feature predeterminada `deadpool` incluye el driver.
 
 ```toml
 [dependencies]
-arca-rs = { path = "../arca-rs", default-features = false }
-arca-rs-postgres = { path = "../arca-rs/crates/arca-rs-postgres" }
+arca-rs = { version = "0.2.0", default-features = false }
+arca-rs-postgres = "0.2.0"
 deadpool-postgres = "0.15"
 ```
 
-Las dos rutas deben apuntar a la misma copia del repositorio. Al mezclar orígenes, Rust distingue los tipos.
+Si ya usás SQLx, instalá [`arca-rs-sqlx`](https://crates.io/crates/arca-rs-sqlx). Reutiliza `Representation` y `MIGRATION` con `deadpool` desactivado.
 
 ## Preparar la base
 
-1. Ejecutá [la migración](migrations/0001_wsaa.sql) una sola vez dentro de una transacción con un rol propietario dedicado sin inicio de sesión, por ejemplo con `SET LOCAL ROLE`. La crate exporta el mismo texto en `MIGRATION`. Usá permisos predeterminados restrictivos y un primario con escritura. Mantené las migraciones fuera del procesamiento de solicitudes.
+1. Ejecutá [la migración](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/migrations/0001_wsaa.sql) una sola vez dentro de una transacción con un rol propietario dedicado sin inicio de sesión, por ejemplo con `SET LOCAL ROLE`. La crate exporta el mismo texto en `MIGRATION`. Usá permisos predeterminados restrictivos y un primario con escritura. Mantené las migraciones fuera del procesamiento de solicitudes.
 2. Otorgale al usuario de servicio solo el uso del esquema y la ejecución de las funciones operativas. Reservá para la administración el acceso a tablas, la creación de esquemas, la gestión de roles y la rotación. Las funciones comprueban `SESSION_USER`. Separá los usuarios de base entre despliegues que no confían entre sí.
 
 ```sql
@@ -29,7 +29,7 @@ GRANT EXECUTE ON FUNCTION arca_wsaa.authorized,
 ```
 
 3. A cada identidad de la aplicación y CUIT representado le corresponde un UUID privado e inmutable del directorio de identidades. Verificá la asociación oficial antes de dar acceso. Vinculá estos ID, el CUIT y la generación en código confiable del servidor. Nunca los tomes directamente de los parámetros de una solicitud. Si varias identidades comparten usuario de base, la aplicación debe garantizar esa correspondencia.
-4. Registrá una sola vez la clave opaca `TicketScope::storage_key()` por ambiente, certificado firmante y servicio lógico de WSAA. Una herramienta administrativa puede capturarla en `TicketStore::authorize` y devolver `Denied`. La [implementación del SDK](https://github.com/yhibo/arca-rs/blob/v0.1.0/src/auth/shared.rs) especifica cómo se calcula. Al agregar otro representado, conservá la misma fila. Pasá los parámetros de cada sentencia por separado dentro de una transacción. La primera y la tercera reciben la clave de ámbito y la generación. La segunda recibe la clave y ambos UUID. Empezá con la generación 1.
+4. Registrá una sola vez la clave opaca `TicketScope::storage_key()` por ambiente, certificado firmante y servicio lógico de WSAA. Una herramienta administrativa puede capturarla en `TicketStore::authorize` y devolver `Denied`. La [implementación del SDK](https://github.com/yhibo/arca-rs/blob/v0.2.0/src/auth/shared.rs) especifica cómo se calcula. Al agregar otro representado, conservá la misma fila. Pasá los parámetros de cada sentencia por separado dentro de una transacción. La primera y la tercera reciben la clave de ámbito y la generación. La segunda recibe la clave y ambos UUID. Empezá con la generación 1.
 
 ```sql
 INSERT INTO arca_wsaa.scopes (scope_key, generation) VALUES ($1, $2);
@@ -69,6 +69,8 @@ Cada operación usa una transacción breve en nivel de aislamiento read committe
 Frená la entrada de trabajo, esperá a que terminen las tareas, deshabilitá los ámbitos afectados y resolvé las reservas pendientes. Una vez vencidos los tickets y las esperas obligatorias, ejecutá `SELECT arca_wsaa.retire_generation($1, $2)` como propietario con el ámbito y la generación anterior. La función archiva la fila cifrada si existe y aumenta la generación en la misma transacción. El ámbito queda deshabilitado. Revisá los permisos, reconstruí todos los clientes con una clave nueva y la generación devuelta, y recién entonces rehabilitá el ámbito. Un certificado nuevo requiere otro ámbito.
 
 ## Verificar
+
+Ejecutá estas pruebas desde la raíz del [repositorio](https://github.com/yhibo/arca-rs).
 
 ```sh
 cargo test -p arca-rs-postgres

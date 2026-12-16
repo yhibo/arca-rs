@@ -26,7 +26,8 @@ MANIFESTS = {
     "arca-rs-workflows": "crates/arca-rs-workflows/Cargo.toml",
     "arca-rs-cli": "tools/arca-rs-cli/Cargo.toml",
 }
-PUBLISHABLE = set(MANIFESTS) - {"arca-rs-cli"}
+CLI_SOURCE = "tools/arca-rs-cli/src/main.rs"
+SDK_REQUIREMENT = r'^(const SDK_REQUIREMENT: &str = ")[^"]+'
 NUMBER = r"(?:0|[1-9][0-9]*)"
 IDENT = rf"(?:{NUMBER}|[0-9]*[A-Za-z-][A-Za-z0-9-]*)"
 VERSION = rf"{NUMBER}\.{NUMBER}\.{NUMBER}(?:-{IDENT}(?:\.{IDENT})*)?"
@@ -75,6 +76,13 @@ def check_versions(packages, version):
             raise SystemExit(f"{package} does not match {version}")
         if lock_version(lock, package, version) != lock:
             raise SystemExit(f"Stale Cargo.lock for {package}")
+    if "arca-rs-cli" in packages and "-" not in version:
+        # The CLI has its own release tag and can advance independently of the SDK.
+        cli = tomllib.loads(read(MANIFESTS["arca-rs-cli"]))
+        sdk = cli["dependencies"]["arca-rs"]["version"]
+        source = read(CLI_SOURCE)
+        if replace_one(source, SDK_REQUIREMENT, sdk) != source:
+            raise SystemExit("CLI manifest generator disagrees with the SDK dependency")
 
 
 def changelog(tag, version):
@@ -110,8 +118,7 @@ def prefix(package):
 
 
 def update_site(changes, version):
-    # The stable guide links to crates.io. Keep historical 0.1.0 caveats,
-    # the demo project's own version, and prerelease-only versions out of it.
+    # Keep the demo project's own version and historical migration notes intact.
     if "-" in version:
         return
     old = re.search(r'"version": "([0-9.]+)"', read("site/index.html"))[1]
@@ -143,6 +150,8 @@ def prepare(packages, version, tag):
             text = re.sub(pattern, lambda m: m[1] + version, text, flags=re.M)
         changes[path] = text
     if tag.startswith("v"):
+        if "-" not in version:
+            changes[CLI_SOURCE] = replace_one(read(CLI_SOURCE), SDK_REQUIREMENT, version)
         changes["CHANGELOG.md"] = changelog(tag, version)
         citation = replace_one(read("CITATION.cff"), r"^(version: ).*$", f'"{version}"')
         released = f'date-released: "{date.today().isoformat()}"'
@@ -179,7 +188,7 @@ def main():
     os.chdir(ROOT)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("version", help="X.Y.Z or X.Y.Z-rc.N, without a leading v")
-    parser.add_argument("--package", default="arca-rs", choices=sorted(PUBLISHABLE))
+    parser.add_argument("--package", default="arca-rs", choices=sorted(MANIFESTS))
     parser.add_argument("--workspace", action="store_true", help="Bump all crates with the root SDK")
     parser.add_argument("--tag-only", action="store_true", help="Tag an already versioned commit")
     mode = parser.add_mutually_exclusive_group()
@@ -223,9 +232,10 @@ def main():
     git("tag", "-s", tag, "-m", f"Release {tag}")
     verify_signature("tag", f"refs/tags/{tag}")
     if args.push:
-        git("push", "--atomic", "origin", "main", f"refs/tags/{tag}")
+        git("push", "--no-follow-tags", "--atomic", "origin", "main", f"refs/tags/{tag}")
     else:
-        print(f"Push main, wait for green CI, then run git push origin refs/tags/{tag}")
+        print("Push main with git push --no-follow-tags origin main, then wait for green CI.")
+        print(f"After dependencies reach crates.io, run git push --no-follow-tags origin refs/tags/{tag}")
 
 
 if __name__ == "__main__":

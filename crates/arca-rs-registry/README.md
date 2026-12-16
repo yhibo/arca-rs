@@ -1,17 +1,17 @@
 # arca-rs-registry
 
-English | [Español](README.es.md)
+English | [Español](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-registry/README.es.md) · [crates.io](https://crates.io/crates/arca-rs-registry) · [docs.rs](https://docs.rs/arca-rs-registry/)
 
 Look up taxpayers, preserve each registry's original fields and match incomplete responses by identifier. Prepare requests and interpret typed replies offline, or send one authenticated read with an existing `arca_rs::Client`.
 
-## Install from source
+## Install from crates.io
 
-Use Rust 1.90+ and the same checkout for both paths. This crate enables only the SDK's `registry` feature and has no independent features.
+Use Rust 1.90 or later. This adapter enables only the SDK’s `registry` feature. Add these dependencies to `Cargo.toml` for the examples.
 
 ```toml
 [dependencies]
-arca-rs = { path = "../arca-rs", default-features = false, features = ["registry"] }
-arca-rs-registry = { path = "../arca-rs/crates/arca-rs-registry" }
+arca-rs = { version = "0.2.0", default-features = false, features = ["registry"] }
+arca-rs-registry = "0.2.0"
 ```
 
 ## Prepare a query offline
@@ -76,6 +76,8 @@ A missing result container, an invalid key or a mismatched individual record ret
 This is a local inference. The codes identify registrations and cannot be used as WSFE recipient codes. Never assume final consumer status from missing data. Verify the applicable condition independently before invoicing.
 
 ## Verification
+
+Run these checks from the [repository root](https://github.com/yhibo/arca-rs).
 
 ```sh
 cargo test -p arca-rs-registry

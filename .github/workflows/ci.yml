@@ -65,27 +65,29 @@ jobs:
           cargo test --frozen -p arca-rs-sqlx --lib -- --ignored --test-threads=1
       - run: cargo doc --frozen --workspace --no-deps
       - run: cargo doc --frozen --workspace --all-features --no-deps
-      - name: Verify the crate and its distribution files
+      - name: Verify every published archive, including the installable CLI
         shell: bash
         run: |
           set -euo pipefail
-          cargo package --locked --all-features --workspace --exclude arca-rs-cli
-          for package in arca-rs-documents arca-rs-invoicing arca-rs-pdf arca-rs-postgres arca-rs-sqlx arca-rs-workflows arca-rs-registry arca-rs-checks; do
-            archive=(target/package/"$package"-[0-9]*.crate)
-            [[ ${#archive[@]} == 1 && -f "${archive[0]}" ]]
-            tar -tzf "${archive[0]}" > "$RUNNER_TEMP/$package-files"
-            for file in LICENSE-MIT LICENSE-APACHE README.md README.es.md; do
-              grep -F "/$file" "$RUNNER_TEMP/$package-files"
+          cargo package --locked --all-features --workspace
+          packages=$(cargo metadata --locked --no-deps --format-version 1 |
+            jq -er '.packages[] | [.name, .version] | @tsv')
+          while IFS=$'\t' read -r package version; do
+            prefix="$package-$version"
+            files=(LICENSE-MIT LICENSE-APACHE README.md README.es.md)
+            case "$package" in
+              arca-rs) files+=(CHANGELOG.md docs/third-party.md) ;;
+              arca-rs-postgres) files+=(migrations/0001_wsaa.sql) ;;
+              arca-rs-cli)
+                files+=(Cargo.lock src/main.rs recovery.json catalog/coverage.txt
+                        catalog/dispatch.tsv catalog/services.txt catalog/sources.txt)
+                ;;
+            esac
+            tar -tzf "target/package/$prefix.crate" > "$RUNNER_TEMP/$package-files"
+            for file in "${files[@]}"; do
+              grep -Fx "$prefix/$file" "$RUNNER_TEMP/$package-files"
             done
-          done
-          grep -F '/migrations/0001_wsaa.sql' "$RUNNER_TEMP/arca-rs-postgres-files"
-          version=$(cargo metadata --locked --no-deps --format-version 1 |
-            jq -er '.packages[] | select(.name == "arca-rs") | .version')
-          archive="target/package/arca-rs-$version.crate"
-          tar -tzf "$archive" > "$RUNNER_TEMP/arca-rs-files"
-          for file in LICENSE-MIT LICENSE-APACHE CHANGELOG.md README.md README.es.md docs/third-party.md; do
-            grep -Fx "arca-rs-$version/$file" "$RUNNER_TEMP/arca-rs-files"
-          done
+          done <<< "$packages"
 
   features:
     permissions:

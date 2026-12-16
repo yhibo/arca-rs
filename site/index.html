@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>arca-rs · SDK de Rust para ARCA (ex AFIP) en Argentina</title>
-  <meta name="description" content="Integrá ARCA en Rust con arca-rs. Buscá entre 65 servicios, desde facturación electrónica WSFEv1 y autenticación WSAA hasta padrón por CUIT. Probá en homologación.">
+  <title>arca-rs · SDK y CLI de Rust para ARCA (ex AFIP) en Argentina</title>
+  <meta name="description" content="Integrá 65 servicios de ARCA con el SDK de Rust. Usá la CLI para facturación electrónica, PDF y consultas de padrón. Incluye WSAA, WSFEv1 y homologación.">
   <meta name="theme-color" content="#07172f">
   <link rel="canonical" href="__BASE_URL__/">
   <link rel="alternate" hreflang="es" href="__BASE_URL__/">
@@ -16,8 +16,8 @@
   <link rel="sitemap" type="application/xml" href="sitemap.xml">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="arca-rs">
-  <meta property="og:title" content="arca-rs · SDK de Rust para ARCA (ex AFIP) en Argentina">
-  <meta property="og:description" content="Integrá ARCA en Rust con arca-rs. Buscá entre 65 servicios, desde facturación electrónica WSFEv1 y autenticación WSAA hasta padrón por CUIT. Probá en homologación.">
+  <meta property="og:title" content="arca-rs · SDK y CLI de Rust para ARCA (ex AFIP) en Argentina">
+  <meta property="og:description" content="Integrá 65 servicios de ARCA con el SDK de Rust. Usá la CLI para facturación electrónica, PDF y consultas de padrón. Incluye WSAA, WSFEv1 y homologación.">
   <meta property="og:url" content="__BASE_URL__/">
   <meta property="og:locale" content="es_AR">
   <meta property="og:image" content="__BASE_URL__/assets/preview.png">
@@ -29,19 +29,19 @@
     "@type": "SoftwareSourceCode",
     "@id": "__BASE_URL__/#arca-rs",
     "name": "arca-rs",
-    "description": "Integrá ARCA en Rust con arca-rs. Buscá entre 65 servicios, desde facturación electrónica WSFEv1 y autenticación WSAA hasta padrón por CUIT. Probá en homologación.",
+    "description": "Integrá 65 servicios de ARCA con el SDK de Rust. Usá la CLI para facturación electrónica, PDF y consultas de padrón. Incluye WSAA, WSFEv1 y homologación.",
     "url": "__BASE_URL__/",
     "inLanguage": "es-AR",
     "programmingLanguage": "Rust",
     "codeRepository": "https://github.com/yhibo/arca-rs",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "license": [
         "https://spdx.org/licenses/MIT.html",
         "https://spdx.org/licenses/Apache-2.0.html"
     ],
     "sameAs": [
-        "https://crates.io/crates/arca-rs/0.1.0",
-        "https://docs.rs/arca-rs/0.1.0/arca_rs/"
+        "https://crates.io/crates/arca-rs/0.2.0",
+        "https://docs.rs/arca-rs/0.2.0/arca_rs/"
     ],
     "runtimePlatform": "Rust 1.90+",
     "image": "__BASE_URL__/assets/preview.png"
@@ -54,14 +54,14 @@
   <div class="mast">
     <header class="inner">
       <a class="brand" href="./"><img src="assets/logo.svg" alt="" width="38" height="38">arca-rs</a>
-      <a class="release" href="https://github.com/yhibo/arca-rs/releases/tag/v0.1.0">v0.1.0</a>
+      <a class="release" href="https://github.com/yhibo/arca-rs/releases/tag/v0.2.0">v0.2.0</a>
       <nav aria-label="Navegación principal">
         <a href="#cli">CLI</a>
         <a class="wide" href="#services">Servicios</a>
         <a class="wide" href="#operations">Operaciones</a>
-        <a class="wide" href="#workspace">Workspace</a>
+        <a class="wide" href="#workspace">Crates</a>
         <a class="wide" href="#guide">Guía</a>
-        <a href="https://docs.rs/arca-rs/0.1.0/arca_rs/">docs.rs <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+        <a href="https://docs.rs/arca-rs/0.2.0/arca_rs/">docs.rs <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         <a href="https://github.com/yhibo/arca-rs">GitHub <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         <a class="language" href="en/" lang="en" aria-label="English"><svg class="icon globe" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></svg> EN</a>
       </nav>
@@ -72,12 +72,12 @@
       <div class="inner hero">
         <div class="intro">
           <h1>ARCA en Rust<span>.</span></h1>
-          <p>Integrá los servicios de ARCA (ex AFIP) en Argentina con un SDK asíncrono. Autenticación WSAA, facturación electrónica con WSFEv1 y consultas de padrón por CUIT.</p>
+          <p>Integrá los servicios de ARCA (ex AFIP) con el SDK asíncrono o usá la CLI para facturar y generar PDF. Incluye WSAA, WSFEv1 y consultas de padrón por CUIT.</p>
           <div class="actions">
             <div class="command"><span aria-hidden="true">$</span><code id="install">cargo add arca-rs</code><button type="button" class="clip" data-copy="install" aria-label="Copiar comando" title="Copiar comando" hidden><svg class="icon copy" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h10a1 1 0 0 1 1 1v1"/></svg><svg class="icon ok" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg></button></div>
             <a href="#services"><span class="verb">Explorar</span> servicios <svg class="icon arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
           </div>
-          <p class="requirements"><a href="https://crates.io/crates/arca-rs/0.1.0">crates.io</a> <span>/</span> Rust 1.90+ <span>/</span> MIT OR Apache-2.0</p>
+          <p class="requirements"><a href="https://crates.io/crates/arca-rs/0.2.0">crates.io</a> <span>/</span> Rust 1.90+ <span>/</span> MIT OR Apache-2.0</p>
         </div>
         <div class="editor">
           <div class="tabs">
@@ -105,7 +105,7 @@ edition = <span class="str">"2024"</span>
 rust-version = <span class="str">"1.90"</span>
 
 [dependencies]
-arca-rs = <span class="str">"0.1.0"</span>
+arca-rs = <span class="str">"0.2.0"</span>
 tokio = { version = <span class="str">"1"</span>, features = [
     <span class="str">"macros"</span>, <span class="str">"rt-multi-thread"</span>
 ] }</code></pre>
@@ -164,18 +164,18 @@ tokio = { version = <span class="str">"1"</span>, features = [
         <button type="button" id="cli-tab-3" aria-controls="cli-step-3"><span aria-hidden="true">03</span><span class="cli-wide">Verificá el acceso</span><span class="cli-short">Acceso</span></button>
         <button type="button" id="cli-tab-4" aria-controls="cli-step-4"><span aria-hidden="true">04</span><span class="cli-wide">Revisá el borrador</span><span class="cli-short">Borrador</span></button>
       </div>
-      <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md">Guía de la CLI ↗</a>
+      <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/README.es.md">Guía de la CLI ↗</a>
     </div>
     <div class="cli-window">
       <div class="cli-bar"><span aria-hidden="true">›_</span> arca <span> / wsfev1</span><strong>Sin emisión</strong></div>
       <div class="cli-screen">
         <div class="cli-step" id="cli-step-1">
           <h3>Instalá la CLI</h3>
-          <div class="cli-command"><span aria-hidden="true">$</span><code>cargo install <span>--locked</span> <span>--path</span> tools/arca-rs-cli</code><button type="button" hidden aria-label="Copiar cargo install --locked --path tools/arca-rs-cli">Copiar</button></div>
+          <div class="cli-command"><span aria-hidden="true">$</span><code>cargo install arca-rs-cli <span>--locked</span></code><button type="button" hidden aria-label="Copiar cargo install arca-rs-cli --locked">Copiar</button></div>
           <div class="cli-command"><span aria-hidden="true">$</span><code>arca guide</code><button type="button" hidden aria-label="Copiar arca guide">Copiar</button></div>
           <div class="cli-command"><span aria-hidden="true">$</span><code>arca ui</code><button type="button" hidden aria-label="Copiar arca ui">Copiar</button></div>
           <div class="cli-ready"><span>Primer inicio</span><strong><kbd>N</kbd> Perfil</strong><strong><kbd>H</kbd> Tutorial</strong><strong><kbd>D</kbd> Demo</strong></div>
-          <p>Instalá desde la raíz del <a href="https://github.com/yhibo/arca-rs">repositorio</a>. En una carpeta privada, usá <code>arca guide</code> para ver los pasos o <code>arca ui</code> para seguirlos en la TUI.</p>
+          <p>Cargo instala <code>arca</code> desde <a href="https://crates.io/crates/arca-rs-cli">crates.io</a>. En una carpeta privada, ejecutá <code>arca guide</code> para ver los pasos o <code>arca ui</code> para seguirlos en la TUI.</p>
         </div>
         <div class="cli-step" id="cli-step-2">
           <h3>Creá tu perfil</h3>
@@ -206,14 +206,14 @@ tokio = { version = <span class="str">"1"</span>, features = [
           <div class="cli-command"><span aria-hidden="true">$</span><code>leer-secreto | arca <span>--profile</span> Negocio login <span>--cert</span> cert.pem <span>--key</span> clave.pem <span>--encrypted</span> <span>--service</span> wsfev1</code></div>
           <div class="cli-command"><span aria-hidden="true">$</span><code>leer-secreto | arca <span>--profile</span> Negocio readiness</code></div>
           <div class="cli-result"><strong>login</strong><span>Ticket de WSAA</span><strong>readiness</strong><span>Punto, actividades y numeración</span></div>
-          <p>Usá el <a href="https://github.com/yhibo/arca-rs/blob/main/docs/enrollment.es.md">certificado y los permisos</a> de producción. Cambiá las rutas y reemplazá <code>leer-secreto</code> por tu gestor de contraseñas. Debe entregar una línea por salida estándar en cada llamada. Revisá los controles pendientes. En JSON, buscá <code>ready</code>.</p>
+          <p>Usá el <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/enrollment.es.md">certificado y los permisos</a> de producción. Cambiá las rutas y reemplazá <code>leer-secreto</code> por tu gestor de contraseñas. Debe entregar una línea por salida estándar en cada llamada. Revisá los controles pendientes. En JSON, buscá <code>ready</code>.</p>
         </div>
         <div class="cli-step" id="cli-step-4">
           <h3>Revisá el borrador</h3>
           <div class="cli-command"><span aria-hidden="true">$</span><code>arca <span>--profile</span> Negocio invoice create factura.json</code><button type="button" hidden aria-label="Copiar arca --profile Negocio invoice create factura.json">Copiar</button></div>
           <div class="cli-command"><span aria-hidden="true">$</span><code>arca <span>--profile</span> Negocio invoice create factura.json <span>--preview-pdf</span> vista.pdf</code><button type="button" hidden aria-label="Copiar arca --profile Negocio invoice create factura.json --preview-pdf vista.pdf">Copiar</button></div>
           <div class="cli-paper"><div><strong>Factura C</strong><span>Ejemplo</span></div><div><span>1 × Muestra</span><strong>100.00 PES</strong></div><div>Borrador · Sin emitir</div></div>
-          <p>Prepará <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md">tu archivo JSON</a> y comprobá el emisor, el receptor, la fecha, el número y el total. El segundo comando crea una vista previa sin CAE ni QR. Usá una ruta privada nueva. Para emitir en producción necesitás confirmar el ID y aprobar el envío con el código de la CLI.</p>
+          <p>Prepará <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/invoices.es.md">tu archivo JSON</a> y comprobá el emisor, el receptor, la fecha, el número y el total. El segundo comando crea una vista previa sin CAE ni QR. Usá una ruta privada nueva. Para emitir en producción necesitás confirmar el ID y aprobar el envío con el código de la CLI.</p>
         </div>
       </div>
       <div class="cli-actions" hidden>
@@ -232,9 +232,9 @@ tokio = { version = <span class="str">"1"</span>, features = [
     </div>
     <div class="cli-info">
       <div class="cli-build">
-        <p><strong>Versión en desarrollo.</strong> La CLI incluye producción por defecto. El SDK requiere activar la opción <code>production</code> y elegir el ambiente. Ambos se compilan desde el <a href="https://github.com/yhibo/arca-rs">código fuente</a> con Rust y el enlazador del sistema, sin OpenSSL ni compilador de C.</p>
-        <p>TLS y WSAA usan Rust puro por defecto. Podés activar <code>openssl</code> o <code>aws-lc-rs</code> con Cargo. Si activás ambas, tiene prioridad <code>openssl</code>. El <a href="#guide">SDK 0.1.0 publicado</a> tiene otros requisitos.</p>
-        <p>Guardá documentos y condiciones de venta en la <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md#clientes-e-historial">agenda de clientes</a>. Para un mes cerrado, revisá el <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/vat-book.es.md">Libro IVA de ventas</a> antes de importar los dos archivos en IVA Simple.</p>
+        <p><strong>Producción.</strong> La CLI ya incluye soporte para producción. Creá un perfil específico e iniciá sesión con las credenciales de ese ambiente. En el SDK activá <code>production</code> y elegí el ambiente al crear el cliente.</p>
+        <p>El SDK y la CLI usan rustls y RustCrypto para TLS y las firmas de WSAA. Por defecto solo necesitás Rust y el enlazador del sistema. Los proveedores opcionales <code>openssl</code> y <code>aws-lc-rs</code> agregan dependencias nativas. Si activás ambos, tiene prioridad <code>openssl</code>.</p>
+        <p>Guardá documentos y condiciones de venta en la <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/invoices.es.md#clientes-e-historial">agenda de clientes</a>. Para un mes cerrado, revisá el <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/vat-book.es.md">Libro IVA de ventas</a> antes de importar los dos archivos en IVA Simple.</p>
       </div>
       <div>
         <details>
@@ -253,7 +253,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
           <dl>
             <div><dt><code>arca invoice example E-goods</code></dt><dd>Explorá una exportación de bienes. Para otros tipos usá <code>E-other</code> y para moneda extranjera, <code>B-foreign</code>.</dd></div>
             <div><dt><code>arca invoice batch lote.json</code></dt><dd>Revisá hasta 100 comprobantes sin enviar. Tras la confirmación, la CLI procesa en orden y se detiene si hay dudas o un rechazo. Las autorizaciones anteriores se mantienen.</dd></div>
-            <div><dt><code>arca monotributo categories</code></dt><dd>Revisá la tabla A–K y su vigencia. <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/monotributo.es.md">Simulá tu categoría sin conexión</a>.</dd></div>
+            <div><dt><code>arca monotributo categories</code></dt><dd>Revisá la tabla A–K y su vigencia. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/tools/arca-rs-cli/docs/monotributo.es.md">Simulá tu categoría sin conexión</a>.</dd></div>
             <div><dt><code>arca data backups</code></dt><dd>Revisá fechas y tamaños antes de restaurar en un espacio vacío.</dd></div>
           </dl>
         </details>
@@ -316,9 +316,9 @@ tokio = { version = <span class="str">"1"</span>, features = [
   <section class="inner directory" id="services" aria-labelledby="directory-title">
     <div class="section-head">
       <h2 id="directory-title">Explorá los 65 servicios</h2>
-      <a href="https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/coverage.md">Matriz de operaciones <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+      <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/coverage.md">Matriz de operaciones <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
     </div>
-    <p>Probamos 805 operaciones localmente. De ellas, 233 pasaron controles en homologación. <a href="https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/verification.md">Cómo se verificó</a></p>
+    <p>Probamos 805 operaciones localmente. De ellas, 233 pasaron controles en homologación. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/verification.md">Cómo se verificó</a></p>
     <form id="finder" role="search" hidden>
       <label class="search"><svg class="icon search" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5.5 5.5"/></svg><input id="query" type="search" autocomplete="off" placeholder="Buscá por servicio o sigla" aria-label="Buscar servicios"><kbd>/</kbd></label>
       <select id="feature" aria-label="Filtrar por opción de Cargo">
@@ -328,82 +328,82 @@ tokio = { version = <span class="str">"1"</span>, features = [
         <option>customs</option><option>tax</option><option>seti</option>
       </select>
     </form>
-    <div class="waypoints" hidden><a href="#setup">Configurar Cargo.toml ↓</a><a href="#operations">Operaciones ↓</a><a href="#workspace">Workspace ↓</a></div>
+    <div class="waypoints" hidden><a href="#setup">Configurar Cargo.toml ↓</a><a href="#operations">Operaciones ↓</a><a href="#workspace">Crates ↓</a></div>
     <div id="matches" class="sr" role="status"></div>
     <table id="catalog">
       <caption class="sr">Operaciones que pasaron las pruebas por servicio</caption>
       <thead><tr><th scope="col">Servicio y módulo</th><th scope="col">Opción</th><th scope="col">Local</th><th scope="col">Homolo&shy;gación</th></tr></thead>
       <tbody>
-          <tr data-feature="core" data-alias="Authentication and authorization loginCms certificado certificate ticket base core"><td data-group="Base"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/auth/index.html">Autenticación y autorización</a><code>wsaa</code></td><td>Base</td><td>1</td><td>1</td></tr>
-          <tr data-feature="core" data-alias="Electronic invoices without line items WSFE CAE CAEA Factura C FECAESolicitar FEDummy base core"><td data-group="Base"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsfev1/index.html">Factura electrónica sin detalle de ítems</a><code>wsfev1</code></td><td>Base</td><td>22</td><td>12</td></tr>
-          <tr data-feature="registry" data-alias="A4 taxpayer lookup by CUIT getPersona padrón registry"><td data-group="registry"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/ws_sr_padron_a4/index.html">Padrón A4 por CUIT</a><code>ws_sr_padron_a4</code></td><td>registry</td><td>2</td><td>2</td></tr>
-          <tr data-feature="registry" data-alias="Proof of tax registration CUIT contribuyente taxpayer padrón registry"><td data-group="registry"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/ws_sr_constancia_inscripcion/index.html">Constancia de inscripción</a><code>ws_sr_constancia_inscripcion</code></td><td>registry</td><td>7</td><td>1</td></tr>
-          <tr data-feature="agriculture" data-alias="Electronic waybills CPE transporte granos grain agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wscpe/index.html">Carta de porte electrónica</a><code>wscpe</code></td><td>agriculture</td><td>75</td><td>9</td></tr>
-          <tr data-feature="invoicing" data-alias="Electronic export invoices WSFEX factura E facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsfexv1/index.html">Factura electrónica de exportación</a><code>wsfexv1</code></td><td>invoicing</td><td>19</td><td>11</td></tr>
-          <tr data-feature="invoicing" data-alias="Itemized electronic invoices MTXCA facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsmtxca/index.html">Factura electrónica con detalle de ítems</a><code>wsmtxca</code></td><td>invoicing</td><td>27</td><td>11</td></tr>
-          <tr data-feature="tax" data-alias="Electronic tax withholdings certificados impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/sire/index.html">Retenciones electrónicas</a><code>sire</code></td><td>tax</td><td>5</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Customs declarations MOA aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wconsdeclaracion/index.html">Declaraciones aduaneras</a><code>wconsdeclaracion</code></td><td>customs</td><td>41</td><td>1</td></tr>
-          <tr data-feature="seti" data-alias="Electronic payment slips SETI volante electrónico de pago WSAUTH pagos payments"><td data-group="seti"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/seti/index.html">Creación y consulta de VEP</a><code>setiws-pago-api</code></td><td>seti</td><td>7</td><td>1</td></tr>
-          <tr data-feature="invoicing" data-alias="Electronic tax credit vouchers BFE facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsbfe/index.html">Bonos fiscales electrónicos</a><code>wsbfe</code></td><td>invoicing</td><td>14</td><td>9</td></tr>
-          <tr data-feature="invoicing" data-alias="Electronic tax credit vouchers V1 BFE facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsbfev1/index.html">Bonos fiscales electrónicos V1</a><code>wsbfev1</code></td><td>invoicing</td><td>15</td><td>11</td></tr>
-          <tr data-feature="invoicing" data-alias="Invoice validation CAE CAEA verificar factura facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wscdc/index.html">Constatación de comprobantes</a><code>wscdc</code></td><td>invoicing</td><td>6</td><td>4</td></tr>
-          <tr data-feature="invoicing" data-alias="Tourism invoices factura T facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsct/index.html">Comprobantes de turismo</a><code>wsct</code></td><td>invoicing</td><td>22</td><td>17</td></tr>
-          <tr data-feature="invoicing" data-alias="Electronic credit invoices for small businesses FCE registro facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsfecred/index.html">Facturas de crédito electrónicas MiPyME</a><code>wsfecred</code></td><td>invoicing</td><td>21</td><td>5</td></tr>
-          <tr data-feature="invoicing" data-alias="Credit invoices in collective custody FCE agente MiPyME facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsfecredagente/index.html">Facturas de crédito en depósito colectivo</a><code>wsfecredagente</code></td><td>invoicing</td><td>7</td><td>1</td></tr>
-          <tr data-feature="invoicing" data-alias="Credit invoices in open circulation FCE SCA MiPyME facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsfecredsca/index.html">Facturas de crédito en circulación abierta</a><code>wsfecredsca</code></td><td>invoicing</td><td>3</td><td>1</td></tr>
-          <tr data-feature="invoicing" data-alias="Surety bonds pólizas facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsseg/index.html">Seguros de caución</a><code>wsseg</code></td><td>invoicing</td><td>11</td><td>7</td></tr>
-          <tr data-feature="registry" data-alias="A10 taxpayer lookup by CUIT getPersona padrón registry"><td data-group="registry"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/ws_sr_padron_a10/index.html">Padrón A10 por CUIT</a><code>ws_sr_padron_a10</code></td><td>registry</td><td>2</td><td>1</td></tr>
-          <tr data-feature="registry" data-alias="A100 registry parameters provincias provinces padrón registry"><td data-group="registry"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/ws_sr_padron_a100/index.html">Parámetros del padrón A100</a><code>ws_sr_padron_a100</code></td><td>registry</td><td>2</td><td>2</td></tr>
-          <tr data-feature="registry" data-alias="A13 taxpayer lookup by document DNI getPersona padrón registry"><td data-group="registry"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/ws_sr_padron_a13/index.html">Padrón A13 por documento</a><code>ws_sr_padron_a13</code></td><td>registry</td><td>4</td><td>1</td></tr>
-          <tr data-feature="agriculture" data-alias="Sugarcane settlements LCA agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wslca/index.html">Liquidación de caña de azúcar</a><code>wslca</code></td><td>agriculture</td><td>14</td><td>8</td></tr>
-          <tr data-feature="agriculture" data-alias="Primary grain settlements LPG agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wslpg/index.html">Liquidación primaria de granos</a><code>wslpg</code></td><td>agriculture</td><td>48</td><td>13</td></tr>
-          <tr data-feature="agriculture" data-alias="Livestock settlements ganado agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wslsp/index.html">Liquidación del sector pecuario</a><code>wslsp</code></td><td>agriculture</td><td>23</td><td>15</td></tr>
-          <tr data-feature="agriculture" data-alias="Green tobacco settlements LTV agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsltv/index.html">Liquidación de tabaco verde</a><code>wsltv</code></td><td>agriculture</td><td>15</td><td>6</td></tr>
-          <tr data-feature="agriculture" data-alias="Monthly dairy settlements leche milk agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wslum/index.html">Liquidación mensual de lechería</a><code>wslum</code></td><td>agriculture</td><td>10</td><td>5</td></tr>
-          <tr data-feature="agriculture" data-alias="Sugar and alcohol delivery notes traslado agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsremazucar/index.html">Remito de azúcar y alcohol</a><code>wsremazucar</code></td><td>agriculture</td><td>27</td><td>11</td></tr>
-          <tr data-feature="agriculture" data-alias="Meat delivery notes REC carne agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsremcarne/index.html">Remito electrónico cárnico</a><code>wsremcarne</code></td><td>agriculture</td><td>29</td><td>9</td></tr>
-          <tr data-feature="agriculture" data-alias="Wheat flour delivery notes traslado agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsremharina/index.html">Remito de harinas de trigo</a><code>wsremharina</code></td><td>agriculture</td><td>29</td><td>10</td></tr>
-          <tr data-feature="agriculture" data-alias="Tobacco reporting tabaco agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wstabaco/index.html">Régimen tabacalero</a><code>wstabaco</code></td><td>agriculture</td><td>29</td><td>7</td></tr>
-          <tr data-feature="customs" data-alias="Shipment notice lookup comunicación aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wconscomunicacionembarque/index.html">Consulta de avisos de embarque</a><code>wconscomunicacionembarque</code></td><td>customs</td><td>6</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Customs records by CUIT MOA deuda aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wconscuit/index.html">Consultas aduaneras por CUIT</a><code>wconscuit</code></td><td>customs</td><td>13</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Document custodian queries estado aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wconsdepfiel/index.html">Consultas de depositario fiel</a><code>wconsdepfiel</code></td><td>customs</td><td>3</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Document custody records MOA aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wconsdepositariofiel/index.html">Legajos del depositario fiel</a><code>wconsdepositariofiel</code></td><td>customs</td><td>9</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Customs collections MOA aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wconsrecaudacion/index.html">Recaudación aduanera</a><code>wconsrecaudacion</code></td><td>customs</td><td>24</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Terminal and warehouse movements mercadería aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wdepmovimientos/index.html">Movimientos de terminales y depósitos</a><code>wdepmovimientos</code></td><td>customs</td><td>6</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="PEMA queries and updates precinto electrónico contenedor aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wdiautides/index.html">Consulta y actualización de dispositivos PEMA</a><code>wdiautides</code></td><td>customs</td><td>8</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Digitization of custody records documentos aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wdigdepfiel/index.html">Digitalización de legajos del depositario fiel</a><code>wdigdepfiel</code></td><td>customs</td><td>3</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Vehicle entry and exit ENYSA aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wenysa/index.html">Entrada y salida de vehículos</a><code>wenysa</code></td><td>customs</td><td>6</td><td>2</td></tr>
-          <tr data-feature="customs" data-alias="Shipment notice management comunicación aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wgescomunicacionembarque/index.html">Gestión de avisos de embarque</a><code>wgescomunicacionembarque</code></td><td>customs</td><td>16</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Courier shipments for individuals AIDA aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wgescouparticulares/index.html">Envíos por courier para particulares</a><code>wgescouparticulares</code></td><td>customs</td><td>4</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Advance air cargo information IATA XFFM aérea aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wgesinfantiataxffm/index.html">Información aérea anticipada IATA XFFM</a><code>wgesinfantiataxffm</code></td><td>customs</td><td>2</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Advance air cargo information IATA XFHL aérea aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wgesinfantiataxfhl/index.html">Información aérea anticipada IATA XFHL</a><code>wgesinfantiataxfhl</code></td><td>customs</td><td>2</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Advance air cargo information IATA XFWB aérea aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wgesinfantiataxfwb/index.html">Información aérea anticipada IATA XFWB</a><code>wgesinfantiataxfwb</code></td><td>customs</td><td>2</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Advance air cargo information IATA XFZB aérea aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wgesinfantiataxfzb/index.html">Información aérea anticipada IATA XFZB</a><code>wgesinfantiataxfzb</code></td><td>customs</td><td>2</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Advance maritime cargo information embarque aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wgesinformacionanticipada/index.html">Información marítima anticipada</a><code>wgesinformacionanticipada</code></td><td>customs</td><td>12</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="INV customs clearances VUCEA aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wgesinv/index.html">Despachos del INV</a><code>wgesinv</code></td><td>customs</td><td>7</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Security seals in bonded warehouses WSCES coraza electrónica aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wgesprecintosdepfis/index.html">Precintos de seguridad en depósitos fiscales</a><code>wgesprecintosdepfis</code></td><td>customs</td><td>8</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="MARIA reference tables aranceles aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wgestabref/index.html">Tablas de referencia MARIA</a><code>wgestabref</code></td><td>customs</td><td>13</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Duty-free shop inventory inventario aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wgestiendaslibres/index.html">Stock en tiendas libres</a><code>wgestiendaslibres</code></td><td>customs</td><td>17</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Vehicle tracking vehículos aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wssv/index.html">Seguimiento vehicular</a><code>wssv</code></td><td>customs</td><td>7</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Customs procedures contenedores containers aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wutidestinaciones/index.html">Destinaciones aduaneras</a><code>wutidestinaciones</code></td><td>customs</td><td>27</td><td>1</td></tr>
-          <tr data-feature="customs" data-alias="Large operator declarations GOP aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wutigopdeclaraciones/index.html">Declaraciones de grandes operadores</a><code>wutigopdeclaraciones</code></td><td>customs</td><td>10</td><td>1</td></tr>
-          <tr data-feature="tax" data-alias="Gambling activity reporting juego impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/jaza/index.html">Juegos de azar</a><code>jaza</code></td><td>tax</td><td>11</td><td>1</td></tr>
-          <tr data-feature="tax" data-alias="Mi Argentina employment information trabajo impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/miargentina/index.html">Información laboral de Mi Argentina</a><code>miargentina</code></td><td>tax</td><td>2</td><td>1</td></tr>
-          <tr data-feature="tax" data-alias="Outstanding debt lookup SUD impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/sud_restricciones/index.html">Consulta de deuda</a><code>sud_restricciones</code></td><td>tax</td><td>3</td><td>0</td></tr>
-          <tr data-feature="tax" data-alias="F931 payroll returns seguridad social DDJJ impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/trabajo_f931/index.html">Declaraciones juradas F931</a><code>trabajo_f931</code></td><td>tax</td><td>6</td><td>1</td></tr>
-          <tr data-feature="tax" data-alias="Reproweb withholding queries AGR CUIT impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsagr/index.html">Consultas de retención en Reproweb</a><code>wsagr</code></td><td>tax</td><td>8</td><td>3</td></tr>
-          <tr data-feature="tax" data-alias="Taxpayers flagged as fictitious APOC CUIT impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsapoc/index.html">Contribuyentes apócrifos</a><code>wsapoc</code></td><td>tax</td><td>4</td><td>1</td></tr>
-          <tr data-feature="tax" data-alias="Electronic inbox notices domicilio fiscal impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsccomu/index.html">Comunicaciones de ventanilla electrónica</a><code>wsccomu</code></td><td>tax</td><td>5</td><td>3</td></tr>
-          <tr data-feature="tax" data-alias="Knowledge economy invoices exportación impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wscec/index.html">Comprobantes de economía del conocimiento</a><code>wscec</code></td><td>tax</td><td>5</td><td>1</td></tr>
-          <tr data-feature="tax" data-alias="DNRPA certificates automotor impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wscta/index.html">Certificados de la DNRPA</a><code>wscta</code></td><td>tax</td><td>4</td><td>0</td></tr>
-          <tr data-feature="tax" data-alias="Tax return filing DDJJ impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsddjj/index.html">Presentación de declaraciones juradas</a><code>wsddjj</code></td><td>tax</td><td>3</td><td>1</td></tr>
-          <tr data-feature="tax" data-alias="Tax relief on bank credits and debits registro impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsicdb/index.html">Beneficios fiscales sobre créditos y débitos</a><code>wsicdb</code></td><td>tax</td><td>8</td><td>3</td></tr>
-          <tr data-feature="tax" data-alias="VAT collection certificates constancias impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsrgiva/index.html">Percepciones de IVA</a><code>wsrgiva</code></td><td>tax</td><td>2</td><td>1</td></tr>
+          <tr data-feature="core" data-alias="Authentication and authorization loginCms certificado certificate ticket base core"><td data-group="Base"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/auth/index.html">Autenticación y autorización</a><code>wsaa</code></td><td>Base</td><td>1</td><td>1</td></tr>
+          <tr data-feature="core" data-alias="Electronic invoices without line items WSFE CAE CAEA Factura C FECAESolicitar FEDummy base core"><td data-group="Base"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsfev1/index.html">Factura electrónica sin detalle de ítems</a><code>wsfev1</code></td><td>Base</td><td>22</td><td>12</td></tr>
+          <tr data-feature="registry" data-alias="A4 taxpayer lookup by CUIT getPersona padrón registry"><td data-group="registry"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/ws_sr_padron_a4/index.html">Padrón A4 por CUIT</a><code>ws_sr_padron_a4</code></td><td>registry</td><td>2</td><td>2</td></tr>
+          <tr data-feature="registry" data-alias="Proof of tax registration CUIT contribuyente taxpayer padrón registry"><td data-group="registry"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/ws_sr_constancia_inscripcion/index.html">Constancia de inscripción</a><code>ws_sr_constancia_inscripcion</code></td><td>registry</td><td>7</td><td>1</td></tr>
+          <tr data-feature="agriculture" data-alias="Electronic waybills CPE transporte granos grain agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wscpe/index.html">Carta de porte electrónica</a><code>wscpe</code></td><td>agriculture</td><td>75</td><td>9</td></tr>
+          <tr data-feature="invoicing" data-alias="Electronic export invoices WSFEX factura E facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsfexv1/index.html">Factura electrónica de exportación</a><code>wsfexv1</code></td><td>invoicing</td><td>19</td><td>11</td></tr>
+          <tr data-feature="invoicing" data-alias="Itemized electronic invoices MTXCA facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsmtxca/index.html">Factura electrónica con detalle de ítems</a><code>wsmtxca</code></td><td>invoicing</td><td>27</td><td>11</td></tr>
+          <tr data-feature="tax" data-alias="Electronic tax withholdings certificados impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/sire/index.html">Retenciones electrónicas</a><code>sire</code></td><td>tax</td><td>5</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Customs declarations MOA aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wconsdeclaracion/index.html">Declaraciones aduaneras</a><code>wconsdeclaracion</code></td><td>customs</td><td>41</td><td>1</td></tr>
+          <tr data-feature="seti" data-alias="Electronic payment slips SETI volante electrónico de pago WSAUTH pagos payments"><td data-group="seti"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/seti/index.html">Creación y consulta de VEP</a><code>setiws-pago-api</code></td><td>seti</td><td>7</td><td>1</td></tr>
+          <tr data-feature="invoicing" data-alias="Electronic tax credit vouchers BFE facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsbfe/index.html">Bonos fiscales electrónicos</a><code>wsbfe</code></td><td>invoicing</td><td>14</td><td>9</td></tr>
+          <tr data-feature="invoicing" data-alias="Electronic tax credit vouchers V1 BFE facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsbfev1/index.html">Bonos fiscales electrónicos V1</a><code>wsbfev1</code></td><td>invoicing</td><td>15</td><td>11</td></tr>
+          <tr data-feature="invoicing" data-alias="Invoice validation CAE CAEA verificar factura facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wscdc/index.html">Constatación de comprobantes</a><code>wscdc</code></td><td>invoicing</td><td>6</td><td>4</td></tr>
+          <tr data-feature="invoicing" data-alias="Tourism invoices factura T facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsct/index.html">Comprobantes de turismo</a><code>wsct</code></td><td>invoicing</td><td>22</td><td>17</td></tr>
+          <tr data-feature="invoicing" data-alias="Electronic credit invoices for small businesses FCE registro facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsfecred/index.html">Facturas de crédito electrónicas MiPyME</a><code>wsfecred</code></td><td>invoicing</td><td>21</td><td>5</td></tr>
+          <tr data-feature="invoicing" data-alias="Credit invoices in collective custody FCE agente MiPyME facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsfecredagente/index.html">Facturas de crédito en depósito colectivo</a><code>wsfecredagente</code></td><td>invoicing</td><td>7</td><td>1</td></tr>
+          <tr data-feature="invoicing" data-alias="Credit invoices in open circulation FCE SCA MiPyME facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsfecredsca/index.html">Facturas de crédito en circulación abierta</a><code>wsfecredsca</code></td><td>invoicing</td><td>3</td><td>1</td></tr>
+          <tr data-feature="invoicing" data-alias="Surety bonds pólizas facturación invoicing"><td data-group="invoicing"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsseg/index.html">Seguros de caución</a><code>wsseg</code></td><td>invoicing</td><td>11</td><td>7</td></tr>
+          <tr data-feature="registry" data-alias="A10 taxpayer lookup by CUIT getPersona padrón registry"><td data-group="registry"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/ws_sr_padron_a10/index.html">Padrón A10 por CUIT</a><code>ws_sr_padron_a10</code></td><td>registry</td><td>2</td><td>1</td></tr>
+          <tr data-feature="registry" data-alias="A100 registry parameters provincias provinces padrón registry"><td data-group="registry"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/ws_sr_padron_a100/index.html">Parámetros del padrón A100</a><code>ws_sr_padron_a100</code></td><td>registry</td><td>2</td><td>2</td></tr>
+          <tr data-feature="registry" data-alias="A13 taxpayer lookup by document DNI getPersona padrón registry"><td data-group="registry"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/ws_sr_padron_a13/index.html">Padrón A13 por documento</a><code>ws_sr_padron_a13</code></td><td>registry</td><td>4</td><td>1</td></tr>
+          <tr data-feature="agriculture" data-alias="Sugarcane settlements LCA agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wslca/index.html">Liquidación de caña de azúcar</a><code>wslca</code></td><td>agriculture</td><td>14</td><td>8</td></tr>
+          <tr data-feature="agriculture" data-alias="Primary grain settlements LPG agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wslpg/index.html">Liquidación primaria de granos</a><code>wslpg</code></td><td>agriculture</td><td>48</td><td>13</td></tr>
+          <tr data-feature="agriculture" data-alias="Livestock settlements ganado agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wslsp/index.html">Liquidación del sector pecuario</a><code>wslsp</code></td><td>agriculture</td><td>23</td><td>15</td></tr>
+          <tr data-feature="agriculture" data-alias="Green tobacco settlements LTV agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsltv/index.html">Liquidación de tabaco verde</a><code>wsltv</code></td><td>agriculture</td><td>15</td><td>6</td></tr>
+          <tr data-feature="agriculture" data-alias="Monthly dairy settlements leche milk agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wslum/index.html">Liquidación mensual de lechería</a><code>wslum</code></td><td>agriculture</td><td>10</td><td>5</td></tr>
+          <tr data-feature="agriculture" data-alias="Sugar and alcohol delivery notes traslado agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsremazucar/index.html">Remito de azúcar y alcohol</a><code>wsremazucar</code></td><td>agriculture</td><td>27</td><td>11</td></tr>
+          <tr data-feature="agriculture" data-alias="Meat delivery notes REC carne agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsremcarne/index.html">Remito electrónico cárnico</a><code>wsremcarne</code></td><td>agriculture</td><td>29</td><td>9</td></tr>
+          <tr data-feature="agriculture" data-alias="Wheat flour delivery notes traslado agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsremharina/index.html">Remito de harinas de trigo</a><code>wsremharina</code></td><td>agriculture</td><td>29</td><td>10</td></tr>
+          <tr data-feature="agriculture" data-alias="Tobacco reporting tabaco agro agricultura agriculture"><td data-group="agriculture"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wstabaco/index.html">Régimen tabacalero</a><code>wstabaco</code></td><td>agriculture</td><td>29</td><td>7</td></tr>
+          <tr data-feature="customs" data-alias="Shipment notice lookup comunicación aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wconscomunicacionembarque/index.html">Consulta de avisos de embarque</a><code>wconscomunicacionembarque</code></td><td>customs</td><td>6</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Customs records by CUIT MOA deuda aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wconscuit/index.html">Consultas aduaneras por CUIT</a><code>wconscuit</code></td><td>customs</td><td>13</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Document custodian queries estado aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wconsdepfiel/index.html">Consultas de depositario fiel</a><code>wconsdepfiel</code></td><td>customs</td><td>3</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Document custody records MOA aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wconsdepositariofiel/index.html">Legajos del depositario fiel</a><code>wconsdepositariofiel</code></td><td>customs</td><td>9</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Customs collections MOA aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wconsrecaudacion/index.html">Recaudación aduanera</a><code>wconsrecaudacion</code></td><td>customs</td><td>24</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Terminal and warehouse movements mercadería aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wdepmovimientos/index.html">Movimientos de terminales y depósitos</a><code>wdepmovimientos</code></td><td>customs</td><td>6</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="PEMA queries and updates precinto electrónico contenedor aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wdiautides/index.html">Consulta y actualización de dispositivos PEMA</a><code>wdiautides</code></td><td>customs</td><td>8</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Digitization of custody records documentos aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wdigdepfiel/index.html">Digitalización de legajos del depositario fiel</a><code>wdigdepfiel</code></td><td>customs</td><td>3</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Vehicle entry and exit ENYSA aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wenysa/index.html">Entrada y salida de vehículos</a><code>wenysa</code></td><td>customs</td><td>6</td><td>2</td></tr>
+          <tr data-feature="customs" data-alias="Shipment notice management comunicación aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wgescomunicacionembarque/index.html">Gestión de avisos de embarque</a><code>wgescomunicacionembarque</code></td><td>customs</td><td>16</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Courier shipments for individuals AIDA aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wgescouparticulares/index.html">Envíos por courier para particulares</a><code>wgescouparticulares</code></td><td>customs</td><td>4</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Advance air cargo information IATA XFFM aérea aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wgesinfantiataxffm/index.html">Información aérea anticipada IATA XFFM</a><code>wgesinfantiataxffm</code></td><td>customs</td><td>2</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Advance air cargo information IATA XFHL aérea aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wgesinfantiataxfhl/index.html">Información aérea anticipada IATA XFHL</a><code>wgesinfantiataxfhl</code></td><td>customs</td><td>2</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Advance air cargo information IATA XFWB aérea aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wgesinfantiataxfwb/index.html">Información aérea anticipada IATA XFWB</a><code>wgesinfantiataxfwb</code></td><td>customs</td><td>2</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Advance air cargo information IATA XFZB aérea aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wgesinfantiataxfzb/index.html">Información aérea anticipada IATA XFZB</a><code>wgesinfantiataxfzb</code></td><td>customs</td><td>2</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Advance maritime cargo information embarque aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wgesinformacionanticipada/index.html">Información marítima anticipada</a><code>wgesinformacionanticipada</code></td><td>customs</td><td>12</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="INV customs clearances VUCEA aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wgesinv/index.html">Despachos del INV</a><code>wgesinv</code></td><td>customs</td><td>7</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Security seals in bonded warehouses WSCES coraza electrónica aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wgesprecintosdepfis/index.html">Precintos de seguridad en depósitos fiscales</a><code>wgesprecintosdepfis</code></td><td>customs</td><td>8</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="MARIA reference tables aranceles aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wgestabref/index.html">Tablas de referencia MARIA</a><code>wgestabref</code></td><td>customs</td><td>13</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Duty-free shop inventory inventario aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wgestiendaslibres/index.html">Stock en tiendas libres</a><code>wgestiendaslibres</code></td><td>customs</td><td>17</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Vehicle tracking vehículos aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wssv/index.html">Seguimiento vehicular</a><code>wssv</code></td><td>customs</td><td>7</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Customs procedures contenedores containers aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wutidestinaciones/index.html">Destinaciones aduaneras</a><code>wutidestinaciones</code></td><td>customs</td><td>27</td><td>1</td></tr>
+          <tr data-feature="customs" data-alias="Large operator declarations GOP aduana comercio exterior customs"><td data-group="customs"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wutigopdeclaraciones/index.html">Declaraciones de grandes operadores</a><code>wutigopdeclaraciones</code></td><td>customs</td><td>10</td><td>1</td></tr>
+          <tr data-feature="tax" data-alias="Gambling activity reporting juego impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/jaza/index.html">Juegos de azar</a><code>jaza</code></td><td>tax</td><td>11</td><td>1</td></tr>
+          <tr data-feature="tax" data-alias="Mi Argentina employment information trabajo impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/miargentina/index.html">Información laboral de Mi Argentina</a><code>miargentina</code></td><td>tax</td><td>2</td><td>1</td></tr>
+          <tr data-feature="tax" data-alias="Outstanding debt lookup SUD impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/sud_restricciones/index.html">Consulta de deuda</a><code>sud_restricciones</code></td><td>tax</td><td>3</td><td>0</td></tr>
+          <tr data-feature="tax" data-alias="F931 payroll returns seguridad social DDJJ impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/trabajo_f931/index.html">Declaraciones juradas F931</a><code>trabajo_f931</code></td><td>tax</td><td>6</td><td>1</td></tr>
+          <tr data-feature="tax" data-alias="Reproweb withholding queries AGR CUIT impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsagr/index.html">Consultas de retención en Reproweb</a><code>wsagr</code></td><td>tax</td><td>8</td><td>3</td></tr>
+          <tr data-feature="tax" data-alias="Taxpayers flagged as fictitious APOC CUIT impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsapoc/index.html">Contribuyentes apócrifos</a><code>wsapoc</code></td><td>tax</td><td>4</td><td>1</td></tr>
+          <tr data-feature="tax" data-alias="Electronic inbox notices domicilio fiscal impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsccomu/index.html">Comunicaciones de ventanilla electrónica</a><code>wsccomu</code></td><td>tax</td><td>5</td><td>3</td></tr>
+          <tr data-feature="tax" data-alias="Knowledge economy invoices exportación impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wscec/index.html">Comprobantes de economía del conocimiento</a><code>wscec</code></td><td>tax</td><td>5</td><td>1</td></tr>
+          <tr data-feature="tax" data-alias="DNRPA certificates automotor impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wscta/index.html">Certificados de la DNRPA</a><code>wscta</code></td><td>tax</td><td>4</td><td>0</td></tr>
+          <tr data-feature="tax" data-alias="Tax return filing DDJJ impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsddjj/index.html">Presentación de declaraciones juradas</a><code>wsddjj</code></td><td>tax</td><td>3</td><td>1</td></tr>
+          <tr data-feature="tax" data-alias="Tax relief on bank credits and debits registro impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsicdb/index.html">Beneficios fiscales sobre créditos y débitos</a><code>wsicdb</code></td><td>tax</td><td>8</td><td>3</td></tr>
+          <tr data-feature="tax" data-alias="VAT collection certificates constancias impuestos tax"><td data-group="tax"><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsrgiva/index.html">Percepciones de IVA</a><code>wsrgiva</code></td><td>tax</td><td>2</td><td>1</td></tr>
       </tbody>
     </table>
     <p id="empty" hidden>No hay coincidencias. Probá con otra sigla o quitá el filtro.</p>
     <button class="expand" type="button" hidden aria-controls="catalog">Ver los 65 servicios <svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-    <p class="legend">WSAA y WSFEv1 siempre están incluidos. Cargo activa <code>invoicing</code> y <code>registry</code> por defecto. <a href="https://github.com/yhibo/arca-rs/blob/main/README.es.md">Configurar el SDK</a></p>
+    <p class="legend">WSAA y WSFEv1 siempre están incluidos. Cargo activa <code>invoicing</code> y <code>registry</code> por defecto. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/README.es.md">Configurar el SDK</a></p>
   </section>
   <section class="inner composer" id="setup" hidden aria-labelledby="setup-title">
     <div>
@@ -415,7 +415,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
       </fieldset>
     </div>
     <div class="recipe">
-      <div><span>v0.1.0</span><button type="button" id="recipe-copy" hidden>Copiar</button></div>
+      <div><span>v0.2.0</span><button type="button" id="recipe-copy" hidden>Copiar</button></div>
       <code id="recipe-code"></code>
       <div><output id="recipe-count" for="modules"></output><button type="button" id="recipe-reset">Restablecer</button></div>
     </div>
@@ -423,7 +423,7 @@ tokio = { version = <span class="str">"1"</span>, features = [
   <section id="operations" class="inner operations" aria-labelledby="op-title">
     <div class="section-head">
       <h2 id="op-title">Buscá una operación</h2>
-      <a href="https://github.com/yhibo/arca-rs/blob/main/docs/coverage.md">Ver la matriz completa ↗</a>
+      <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/coverage.md">Ver la matriz completa ↗</a>
     </div>
     <p>Consultá qué hace cada método, cómo habilitarlo y qué se verificó en homologación. La búsqueda es local.</p>
     <div id="op-panel" hidden>
@@ -461,22 +461,23 @@ tokio = { version = <span class="str">"1"</span>, features = [
     </div>
   </section>
   <section class="inner ecosystem" aria-labelledby="packages-title" id="workspace">
-    <h2 id="packages-title">Herramientas del workspace</h2>
-    <p>En desarrollo en el código fuente. La versión 0.1.0 publicada en crates.io mantiene su API original.</p>
+    <h2 id="packages-title">Elegí tus crates</h2>
+    <p>Agregá a tu proyecto solo las bibliotecas que necesites. Para integrar ARCA y generar comprobantes en PDF, usá <code>cargo add arca-rs arca-rs-pdf</code>.</p>
     <dl>
-      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.es.md"><code>arca-rs-invoicing</code></a></dt><dd>Validá A, B y C, notas y lotes. Conciliá cada número por separado. Con <code>specialized</code> prepará MTXCA, exportación, turismo y crédito MiPyME.</dd></div>
-      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.es.md"><code>arca-rs-documents</code></a></dt><dd>Construí y validá el contenido de un QR de ARCA a partir de una autorización confirmada. Funciona sin red ni certificados.</dd></div>
-      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/README.es.md"><code>arca-rs-pdf</code></a></dt><dd>Generá PDF A4 y tickets de 58 u 80 mm. Los borradores llevan una identificación visible y omiten el QR.</dd></div>
-      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.es.md"><code>arca-rs-postgres</code></a></dt><dd>Compartí tickets cifrados de WSAA entre réplicas con permisos por representado y control de concurrencia.</dd></div>
-      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-sqlx/README.es.md"><code>arca-rs-sqlx</code></a></dt><dd>Reutilizá un <code>PgPool</code> de SQLx y la misma migración de PostgreSQL. Requiere Rust 1.94 o superior.</dd></div>
-      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-workflows/README.es.md"><code>arca-rs-workflows</code></a></dt><dd>Revisá cartas de porte y liquidaciones de granos. Contrastá presentaciones, retenciones, bonos y caución con la solicitud original.</dd></div>
-      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-registry/README.es.md"><code>arca-rs-registry</code></a></dt><dd>Buscá por documento o CUIT. Detectá coincidencias múltiples y revisá la evidencia de la condición de IVA.</dd></div>
-      <div><dt><a href="https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.es.md"><code>arca-rs-checks</code></a></dt><dd>Prepará una consulta de CAE, CAEA o CAI. Validá cada QR del lote con <code>qr wscdc</code> y la opción <code>checks</code> de la CLI.</dd></div>
+      <div><dt><a href="https://crates.io/crates/arca-rs/0.2.0"><code>arca-rs</code></a></dt><dd>Autenticate con WSAA y emití comprobantes con WSFEv1. Elegí los servicios de tu proyecto con el <a href="#services">catálogo</a>.</dd></div>
+      <div><dt><a href="https://crates.io/crates/arca-rs-invoicing"><code>arca-rs-invoicing</code></a></dt><dd>Validá A, B y C, notas y lotes. Conciliá cada número por separado. Con <code>specialized</code> prepará MTXCA, exportación, turismo y crédito MiPyME.</dd></div>
+      <div><dt><a href="https://crates.io/crates/arca-rs-documents"><code>arca-rs-documents</code></a></dt><dd>Construí y validá el contenido de un QR de ARCA a partir de una autorización confirmada. Funciona sin red ni certificados.</dd></div>
+      <div><dt><a href="https://crates.io/crates/arca-rs-pdf"><code>arca-rs-pdf</code></a></dt><dd>Generá PDF A4 y tickets de 58 u 80 mm. Los borradores llevan una identificación visible y omiten el QR.</dd></div>
+      <div><dt><a href="https://crates.io/crates/arca-rs-postgres"><code>arca-rs-postgres</code></a></dt><dd>Compartí tickets cifrados de WSAA entre réplicas con permisos por representado y control de concurrencia.</dd></div>
+      <div><dt><a href="https://crates.io/crates/arca-rs-sqlx"><code>arca-rs-sqlx</code></a></dt><dd>Reutilizá un <code>PgPool</code> de SQLx y la misma migración de PostgreSQL. Requiere Rust 1.94 o superior.</dd></div>
+      <div><dt><a href="https://crates.io/crates/arca-rs-workflows"><code>arca-rs-workflows</code></a></dt><dd>Revisá cartas de porte y liquidaciones de granos. Contrastá presentaciones, retenciones, bonos y caución con la solicitud original.</dd></div>
+      <div><dt><a href="https://crates.io/crates/arca-rs-registry"><code>arca-rs-registry</code></a></dt><dd>Buscá por documento o CUIT. Detectá coincidencias múltiples y revisá la evidencia de la condición de IVA.</dd></div>
+      <div><dt><a href="https://crates.io/crates/arca-rs-checks"><code>arca-rs-checks</code></a></dt><dd>Prepará una consulta de CAE, CAEA o CAI. Validá cada QR del lote con <code>qr wscdc</code> y la opción <code>checks</code> de la CLI.</dd></div>
     </dl>
-    <p class="terminal">Con <a href="https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.es.md"><code>arca-rs-cli</code></a> podés consultar la evidencia guardada sin conectarte a ARCA. <a href="https://github.com/yhibo/arca-rs/blob/main/docs/workspace.es.md">Guía del workspace ↗</a></p>
+    <p class="terminal">Para trabajar desde la terminal, instalá <a href="https://crates.io/crates/arca-rs-cli"><code>arca-rs-cli</code></a>. <a href="#cli">Ver la CLI en acción ↗</a> · <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/workspace.es.md">Guía de integración ↗</a></p>
     <div class="lab">
       <h3>Probalo en tu equipo</h3>
-      <p>Ejecutá los ejemplos desde la raíz del workspace. No necesitás un certificado.</p>
+      <p>Probá los comandos con la <a href="#cli">CLI instalada</a>, sin certificado. Para los tests de WSCDC y SQLx, usá la raíz del <a href="https://github.com/yhibo/arca-rs/tree/v0.2.0">repositorio</a>.</p>
       <div id="lab-options" role="group" aria-label="Ejercicio local" hidden>
         <button type="button" aria-controls="demo-loss" aria-pressed="true">Respuesta perdida</button>
         <button type="button" aria-controls="demo-registry" aria-pressed="false">Padrón</button>
@@ -486,17 +487,17 @@ tokio = { version = <span class="str">"1"</span>, features = [
       </div>
       <div class="exercise" id="demo-loss">
         <h4>Respuesta perdida</h4>
-        <div class="shell"><code>cargo run --locked -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar</code><button type="button" hidden>Copiar</button></div>
+        <div class="shell"><code>arca preflight homologation wsfev1 FECAESolicitar</code><button type="button" hidden>Copiar</button></div>
         <p>Buscá <code>FECompConsultar</code> en <code>recovery</code>. Conservá la solicitud y cotejá cada número antes de decidir cómo seguir.</p>
       </div>
       <div class="exercise" id="demo-registry">
         <h4>Padrón</h4>
-        <div class="shell"><code>cargo run --locked -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13</code><button type="button" hidden>Copiar</button></div>
+        <div class="shell"><code>arca manifest wsfev1 ws_sr_padron_a13</code><button type="button" hidden>Copiar</button></div>
         <p>Obtené la dependencia para WSFEv1 y padrón A13. La salida activa solo <code>registry</code>.</p>
       </div>
       <div class="exercise" id="demo-pdf">
         <h4>Ticket de 80 mm</h4>
-        <div class="shell"><code>cargo run --quiet --locked -p arca-rs-pdf --example receipt -- 80 &gt; sample.pdf</code><button type="button" hidden>Copiar</button></div>
+        <div class="shell"><code>arca invoice sample --paper 80 --output sample.pdf</code><button type="button" hidden>Copiar</button></div>
         <p>Creá <code>sample.pdf</code> con el ejemplo público de ARCA. Elegí un nombre libre para evitar sobrescribir otro archivo.</p>
       </div>
       <div class="exercise" id="demo-checks">
@@ -510,22 +511,23 @@ tokio = { version = <span class="str">"1"</span>, features = [
         <p>Ejecutá los controles locales con Rust 1.94 o superior. La suite de integración con PostgreSQL requiere un entorno de prueba aparte.</p>
       </div>
     </div>
-    <div class="sectors"><strong>Guías prácticas</strong><a href="https://github.com/yhibo/arca-rs/blob/main/docs/enrollment.es.md">Alta y permisos ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/agriculture.es.md">Agro ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/customs.es.md">Aduana ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/tax.es.md">Impuestos y SETI ↗</a><a href="https://github.com/yhibo/arca-rs/blob/main/docs/regimes.es.md">Regímenes especiales ↗</a></div>
+    <div class="sectors"><strong>Guías prácticas</strong><a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/enrollment.es.md">Alta y permisos ↗</a><a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/agriculture.es.md">Agro ↗</a><a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/customs.es.md">Aduana ↗</a><a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/tax.es.md">Impuestos y SETI ↗</a><a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/regimes.es.md">Regímenes especiales ↗</a></div>
   </section>
   <section id="guide" aria-labelledby="guide-title">
     <div class="inner questions">
       <div>
         <h2 id="guide-title">Guía de integración</h2>
-        <p>La versión 0.1.0 de crates.io requiere Rust 1.90 o superior, un compilador de C, las cabeceras de OpenSSL y <code>pkg-config</code>. Usá <code>arca-rs</code> en Cargo y <code>arca_rs</code> en tu código.</p>
-        <a href="https://docs.rs/arca-rs/0.1.0/arca_rs/">Referencia de la API <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+        <p>El SDK requiere Rust 1.90 o superior y el enlazador del sistema. Por defecto compila sin OpenSSL ni compilador de C. Usá <code>arca-rs</code> en Cargo y <code>arca_rs</code> en tu código.</p>
+        <a href="https://docs.rs/arca-rs/0.2.0/arca_rs/">Referencia de la API <svg class="icon external" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
       </div>
       <div class="answers">
-        <details open><summary>¿Cómo pruebo WSFE sin certificado?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>Creá un proyecto con <code>cargo new arca-demo</code>. Copiá los dos archivos del ejemplo y ejecutá <code>cargo run</code> desde el proyecto. <a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/wsfev1/struct.FeDummy.html">FEDummy</a> consulta el estado en homologación. El ejemplo imprime el estado del servidor de aplicaciones. No emite comprobantes ni valida tus permisos.</p></details>
-        <details><summary>¿Cómo me autentico con WSAA?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>En homologación, vinculá el certificado con el servicio en WSASS. Para WSFEv1 el identificador es <code>wsfe</code>. Cargá el certificado y la clave con <code>Credentials</code> y configurá la CUIT representada con <code>ClientBuilder::identity</code>. El SDK obtiene y reutiliza el ticket. <a href="https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/security.md">Guía de certificados</a>.</p></details>
-        <details><summary>¿Cómo integro la factura C y el CAE?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/invoice/struct.InvoiceC.html">InvoiceC</a> cubre ventas locales de bienes en pesos a consumidor final. Guardá la operación antes de autorizar. Si se pierde la respuesta, usá <code>reconcile()</code> para consultar ese comprobante antes de reintentar. Un resultado incierto requiere conciliación. <a href="https://docs.rs/arca-rs/0.1.0/arca_rs/invoice/index.html">Ejemplo de autorización y conciliación</a>.</p></details>
-        <details><summary>¿Cómo consulto el padrón por CUIT?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>La opción <code>registry</code> viene activa. Elegí el padrón habilitado para tu identidad, asociá el servicio en el ambiente de prueba y usá la solicitud tipada correspondiente. <a href="https://docs.rs/arca-rs/0.1.0/arca_rs/services/ws_sr_padron_a4/struct.GetPersona.html">Consulta GetPersona de Padrón A4</a>.</p></details>
-        <details><summary>¿Qué está verificado en homologación?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>De las 805 operaciones probadas localmente, 233 pasaron controles en homologación. Hay resultados de estado, autenticación, padrones y catálogos. La clasificación actual identifica 234 posibles escrituras, todas simuladas. Incluye consultas que pueden enviar avisos de IVA, cambiar el estado de una factura o consumir novedades aduaneras. No se probó producción. <a href="https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/verification.md">Resultados y límites</a>.</p></details>
-        <details><summary>¿Qué cambia en producción?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>El SDK arranca en homologación. Para elegir producción, activá la opción <code>production</code> y seleccioná explícitamente el ambiente. Usá credenciales separadas, verificá el destino y revisá los permisos por servicio. La <a href="#cli">CLI</a> incluye producción y requiere un perfil específico, un inicio de sesión independiente y confirmación antes de emitir. SETI tiene su propio cliente y requiere un JWT externo para operaciones autenticadas. <a href="https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/sources.md">Servicios y ambientes</a>.</p></details>
+        <details open><summary>¿Cómo pruebo WSFE sin certificado?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>Creá un proyecto con <code>cargo new arca-demo</code>. Copiá los dos archivos del ejemplo y ejecutá <code>cargo run</code> desde el proyecto. <a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/wsfev1/struct.FeDummy.html">FEDummy</a> consulta el estado en homologación. El ejemplo imprime el estado del servidor de aplicaciones. No emite comprobantes ni valida tus permisos.</p></details>
+        <details><summary>¿Cómo migro desde 0.1.0?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>Actualizá la versión en <code>Cargo.toml</code> y probá la conexión en homologación. El SDK usa certificados raíz integrados. Si tu clave RSA está cifrada en el formato PEM tradicional, convertila a PKCS#8 cifrado con PBES2. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/dependencies.md">Proveedores y certificados</a>.</p></details>
+        <details><summary>¿Cómo me autentico con WSAA?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>En homologación, vinculá el certificado con el servicio en WSASS. Para WSFEv1 el identificador es <code>wsfe</code>. Cargá el certificado y la clave con <code>Credentials</code> y configurá la CUIT representada con <code>ClientBuilder::identity</code>. El SDK obtiene y reutiliza el ticket. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/security.md">Guía de certificados</a>.</p></details>
+        <details><summary>¿Cómo integro la factura C y el CAE?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/invoice/struct.InvoiceC.html">InvoiceC</a> cubre ventas locales de bienes en pesos a consumidor final. Guardá la operación antes de autorizar. Si se pierde la respuesta, usá <code>reconcile()</code> para consultar ese comprobante antes de reintentar. Un resultado incierto requiere conciliación. <a href="https://docs.rs/arca-rs/0.2.0/arca_rs/invoice/index.html">Ejemplo de autorización y conciliación</a>.</p></details>
+        <details><summary>¿Cómo consulto el padrón por CUIT?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>La opción <code>registry</code> viene activa. Elegí el padrón habilitado para tu identidad, asociá el servicio en el ambiente de prueba y usá la solicitud tipada correspondiente. <a href="https://docs.rs/arca-rs/0.2.0/arca_rs/services/ws_sr_padron_a4/struct.GetPersona.html">Consulta GetPersona de Padrón A4</a>.</p></details>
+        <details><summary>¿Qué está verificado en homologación?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>De las 805 operaciones probadas localmente, 233 pasaron controles en homologación. Hay resultados de estado, autenticación, padrones y catálogos. La clasificación actual identifica 234 posibles escrituras, todas simuladas. Incluye consultas que pueden enviar avisos de IVA, cambiar el estado de una factura o consumir novedades aduaneras. No se probó producción. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/verification.md">Resultados y límites</a>.</p></details>
+        <details><summary>¿Qué cambia en producción?<svg class="icon more" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary><p>El SDK arranca en homologación. Para elegir producción, activá la opción <code>production</code> y seleccioná explícitamente el ambiente. Usá credenciales separadas, verificá el destino y revisá los permisos por servicio. La <a href="#cli">CLI</a> incluye producción y requiere un perfil específico, un inicio de sesión independiente y confirmación antes de emitir. SETI tiene su propio cliente y requiere un JWT externo para operaciones autenticadas. <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/sources.md">Servicios y ambientes</a>.</p></details>
       </div>
     </div>
   </section>
@@ -535,8 +537,8 @@ tokio = { version = <span class="str">"1"</span>, features = [
       <div><a class="brand" href="./"><img src="assets/logo.svg" alt="" width="30" height="30">arca-rs</a>
       <p>Proyecto independiente de código abierto, sin afiliación con ARCA.</p></div>
       <nav aria-label="Recursos">
-        <a href="https://github.com/yhibo/arca-rs">GitHub</a><a href="https://crates.io/crates/arca-rs/0.1.0">crates.io</a><a href="https://docs.rs/arca-rs/0.1.0/arca_rs/">docs.rs</a>
-        <a href="https://github.com/yhibo/arca-rs/blob/v0.1.0/docs/sources.md">Fuentes de ARCA</a><a href="llms.txt">llms.txt</a>
+        <a href="https://github.com/yhibo/arca-rs">GitHub</a><a href="https://crates.io/crates/arca-rs/0.2.0">crates.io</a><a href="https://docs.rs/arca-rs/0.2.0/arca_rs/">docs.rs</a>
+        <a href="https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/sources.md">Fuentes de ARCA</a><a href="llms.txt">llms.txt</a>
       </nav>
     </div>
   </footer>

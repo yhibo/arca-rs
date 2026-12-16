@@ -1,15 +1,15 @@
 # arca-rs-documents
 
-English | [Español](README.es.md)
+English | [Español](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.es.md) · [crates.io](https://crates.io/crates/arca-rs-documents) · [docs.rs](https://docs.rs/arca-rs-documents/)
 
 Generate the exact text for an ARCA invoice QR and read it back offline. Use the same validated fields to print a receipt or reprint an authorized invoice. This package runs independently of the [arca-rs SDK](https://github.com/yhibo/arca-rs), without HTTP, OpenSSL, certificates or a rendering engine.
 
 ## Build a verification QR
 
-Use **Rust 1.90** or newer. If your application sits alongside a checkout of this repository, add the local package with Cargo.
+Use **Rust 1.90** or later. Add the crate to your application from crates.io.
 
 ```sh
-cargo add arca-rs-documents --path ../arca-rs/crates/arca-rs-documents
+cargo add arca-rs-documents@0.2.0
 ```
 
 Start from a confirmed authorization and the original transaction data. The following values come from ARCA's public example.
@@ -63,4 +63,4 @@ The [ARCA QR specification, version 1](https://www.arca.gob.ar/fe/qr/documentos/
 
 From the repository root, run `cargo test --locked -p arca-rs-documents`. See the [contribution guide](https://github.com/yhibo/arca-rs/blob/main/CONTRIBUTING.md) for workspace checks.
 
-Licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+Licensed under [MIT](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/LICENSE-MIT) or [Apache-2.0](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/LICENSE-APACHE), at your option.

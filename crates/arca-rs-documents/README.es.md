@@ -1,15 +1,15 @@
 # arca-rs-documents
 
-[English](README.md) | Español
+[English](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.md) | Español · [crates.io](https://crates.io/crates/arca-rs-documents) · [docs.rs](https://docs.rs/arca-rs-documents/)
 
 Generá el texto exacto del QR de un comprobante de ARCA y leelo sin conexión. Usá los mismos datos validados para imprimir un ticket o reimprimir una factura autorizada. Este paquete funciona de manera independiente del [SDK arca-rs](https://github.com/yhibo/arca-rs), sin HTTP, OpenSSL, certificados ni motor de impresión.
 
 ## Generá un QR de verificación
 
-Usá **Rust 1.90** o posterior. Si tu aplicación está junto a una copia de este repositorio, agregá el paquete local con Cargo.
+Usá **Rust 1.90** o posterior. Agregá la crate a tu aplicación desde crates.io.
 
 ```sh
-cargo add arca-rs-documents --path ../arca-rs/crates/arca-rs-documents
+cargo add arca-rs-documents@0.2.0
 ```
 
 Partí de una autorización confirmada y de los datos originales de la operación. Los valores del ejemplo provienen de la especificación pública de ARCA.
@@ -63,4 +63,4 @@ Consultamos la [especificación del QR de ARCA, versión 1](https://www.arca.gob
 
 Desde la raíz del repositorio, ejecutá `cargo test --locked -p arca-rs-documents`. La [guía para contribuir](https://github.com/yhibo/arca-rs/blob/main/CONTRIBUTING.md) detalla los controles del workspace.
 
-Podés elegir entre las licencias [MIT](LICENSE-MIT) y [Apache-2.0](LICENSE-APACHE).
+Podés elegir entre las licencias [MIT](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/LICENSE-MIT) y [Apache-2.0](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/LICENSE-APACHE).

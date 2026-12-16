@@ -1,17 +1,17 @@
 # arca-rs-registry
 
-[English](README.md) | Español
+[English](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-registry/README.md) | Español · [crates.io](https://crates.io/crates/arca-rs-registry) · [docs.rs](https://docs.rs/arca-rs-registry/)
 
 Consultá contribuyentes, conservá los campos de cada padrón y vinculá respuestas incompletas por identificador. Podés armar solicitudes e interpretar respuestas tipadas sin conexión o hacer una lectura autenticada con tu `arca_rs::Client`.
 
-## Instalar desde el código fuente
+## Instalación desde crates.io
 
-Usá Rust 1.90 o superior y apuntá ambas rutas a la misma copia del repositorio. La crate habilita solo la feature `registry` del SDK y no define features propias.
+Usá Rust 1.90 o posterior. El adaptador activa únicamente la feature `registry` del SDK. Para probar los ejemplos, agregá estas dependencias a `Cargo.toml`.
 
 ```toml
 [dependencies]
-arca-rs = { path = "../arca-rs", default-features = false, features = ["registry"] }
-arca-rs-registry = { path = "../arca-rs/crates/arca-rs-registry" }
+arca-rs = { version = "0.2.0", default-features = false, features = ["registry"] }
+arca-rs-registry = "0.2.0"
 ```
 
 ## Preparar una consulta sin conexión
@@ -76,6 +76,8 @@ La ausencia del contenedor de resultados, una clave inválida o un registro indi
 La inferencia es local. Los códigos indican inscripciones y no sirven como códigos de condición del receptor en WSFE. Nunca supongas que alguien es consumidor final por falta de datos. Verificá por separado la condición aplicable antes de facturar.
 
 ## Verificar
+
+Ejecutá estas pruebas desde la raíz del [repositorio](https://github.com/yhibo/arca-rs).
 
 ```sh
 cargo test -p arca-rs-registry

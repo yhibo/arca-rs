@@ -1,6 +1,6 @@
 [package]
 name = "arca-rs"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.90"
 description = "Async Rust SDK for Argentina's ARCA (formerly AFIP) with WSAA authentication, WSFEv1 electronic invoicing and taxpayer registries"
@@ -56,7 +56,7 @@ todo = "deny"
 unimplemented = "deny"
 
 [dependencies]
-arca-rs-documents = { version = "0.1", path = "crates/arca-rs-documents", optional = true }
+arca-rs-documents = { version = "0.2.0", path = "crates/arca-rs-documents", optional = true }
 base64 = { version = "0.23.1", default-features = false, features = ["alloc"] }
 bytes = { version = "1.12.2", default-features = false }
 memchr = "2"

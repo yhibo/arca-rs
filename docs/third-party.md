@@ -1,6 +1,6 @@
 # Third-party sources and notices
 
-The [arca-rs 0.1.0 source package](../Cargo.toml) includes Rust bindings, examples, tests and synthetic fixtures. It excludes the original WSDL and XSD files, reference SDKs, dependency source trees and native binaries.
+The [arca-rs 0.2.0 source package](../Cargo.toml) includes Rust bindings, examples, tests and synthetic fixtures. It excludes the original WSDL and XSD files, reference SDKs, dependency source trees and native binaries.
 
 ## MTXCA schema
 
@@ -13,5 +13,5 @@ Both JARs contained the same WSDL as the generator input. Its SHA-256 is `d3b8a8
 ## Distributing a compiled application
 
 1. Review the application's own lockfile and enabled features for each target. Collect the licenses and applicable notices of the components shipped with that application. The SDK's [lockfile](../Cargo.lock) records the versions used for its own checks.
-2. For the development checkout, review the [provider selection](dependencies.md#choosing-a-cryptographic-provider) and the compiled [webpki-roots](https://docs.rs/webpki-roots/latest/webpki_roots/) trust anchors. RustCrypto handles TLS and WSAA signing by default. The `aws-lc-rs` feature adds native AWS-LC. Review its [license and notices](https://github.com/aws/aws-lc/blob/main/LICENSE) when distributing a linked application.
-3. If the build includes OpenSSL, identify the actual linked library. The checkout’s `openssl` feature uses [OpenSSL bindings](https://docs.rs/openssl/0.10.82/openssl/) without requesting `vendored`. The published 0.1.0 SDK uses those bindings for WSAA and [native-tls](https://docs.rs/native-tls/0.2.18/native_tls/) for HTTPS. Check the final application for feature unification, static linking and shared libraries bundled with installers or containers. OpenSSL documents [different licenses by release](https://openssl-library.org/source/license/). Follow the [native patch checks](dependencies.md#native-patch-verification) for libraries in the deployment.
+2. For 0.2.0, review the [provider selection](dependencies.md#choosing-a-cryptographic-provider) and the compiled [webpki-roots](https://docs.rs/webpki-roots/latest/webpki_roots/) trust anchors. RustCrypto handles TLS and WSAA signing by default. The `aws-lc-rs` feature adds native AWS-LC. Review its [license and notices](https://github.com/aws/aws-lc/blob/main/LICENSE) when distributing a linked application.
+3. If the build includes OpenSSL, identify the actual linked library. The SDK’s `openssl` feature uses [OpenSSL bindings](https://docs.rs/openssl/0.10.82/openssl/) without requesting `vendored`. The published 0.1.0 SDK uses those bindings for WSAA and [native-tls](https://docs.rs/native-tls/0.2.18/native_tls/) for HTTPS. Check the final application for feature unification, static linking and shared libraries bundled with installers or containers. OpenSSL documents [different licenses by release](https://openssl-library.org/source/license/). Follow the [native patch checks](dependencies.md#native-patch-verification) for libraries in the deployment.

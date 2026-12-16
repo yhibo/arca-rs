@@ -56,7 +56,7 @@ dependencies = [
 
 [[package]]
 name = "arca-rs"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "aes-gcm",
  "arca-rs-documents",
@@ -88,7 +88,7 @@ dependencies = [
 
 [[package]]
 name = "arca-rs-checks"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arca-rs",
  "arca-rs-documents",
@@ -98,7 +98,7 @@ dependencies = [
 
 [[package]]
 name = "arca-rs-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arca-rs",
  "arca-rs-checks",
@@ -128,7 +128,7 @@ dependencies = [
 
 [[package]]
 name = "arca-rs-documents"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.23.1",
  "proptest",
@@ -140,7 +140,7 @@ dependencies = [
 
 [[package]]
 name = "arca-rs-invoicing"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arca-rs",
  "proptest",
@@ -150,7 +150,7 @@ dependencies = [
 
 [[package]]
 name = "arca-rs-pdf"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arca-rs-documents",
  "pdf-writer",
@@ -161,7 +161,7 @@ dependencies = [
 
 [[package]]
 name = "arca-rs-postgres"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arca-rs",
  "bytes",
@@ -174,7 +174,7 @@ dependencies = [
 
 [[package]]
 name = "arca-rs-registry"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arca-rs",
  "thiserror",
@@ -182,7 +182,7 @@ dependencies = [
 
 [[package]]
 name = "arca-rs-sqlx"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arca-rs",
  "arca-rs-postgres",
@@ -193,7 +193,7 @@ dependencies = [
 
 [[package]]
 name = "arca-rs-workflows"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "arca-rs",
  "thiserror",

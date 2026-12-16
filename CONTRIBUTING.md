@@ -8,7 +8,7 @@ Use stable Rust for development. The SDK and [CLI](https://github.com/yhibo/arca
 
 ### Pick a provider
 
-The following switches apply to the development checkout. The [published SDK 0.1.0](https://github.com/yhibo/arca-rs/blob/v0.1.0/Cargo.toml) uses native TLS and OpenSSL and predates these switches and the CLI.
+The following switches apply to the SDK and CLI starting with 0.2.0. The [published SDK 0.1.0](https://github.com/yhibo/arca-rs/blob/v0.1.0/Cargo.toml) uses native TLS and OpenSSL and predates these switches and the CLI.
 
 | Build | TLS provider and WSAA signer | Additional prerequisites |
 |---|---|---|
@@ -140,6 +140,6 @@ Keep each commit focused. Check `git diff --cached` for unrelated files and sens
 
 The root remains the default package. Run `cargo test -p arca-rs` for a consumer using defaults and `cargo test -p arca-rs --no-default-features` for WSAA and WSFEv1. A full workspace build can unify features requested by different members. Run `python3 .github/scripts/check_features.py` after fetching the locked graph. Only the root package selects the production environment, explicitly at runtime and gated by its Cargo feature. Workspace tests use anonymous local fixtures or throwaway local database instances.
 
-The standalone document crate precedes the SDK and PDF crate in release order. Any downstream adapter must use compatible published versions. Install the CLI from source with `cargo install --locked --path tools/arca-rs-cli`. It is excluded from registry publication. Run `cargo package --locked --workspace --exclude arca-rs-cli --all-features` to verify packaging as a group. Check package contents, signatures, docs, MSRV and all release checks before creating a release. Use a signed annotated `vX.Y.Z` tag for the root and `arca-rs-PACKAGE-vX.Y.Z` for an allowed sibling. Confirm ownership and configure Trusted Publishing separately for each new crate after its initial release. Release workflows use explicit package selection and never publish the entire workspace. No production call is part of a release.
+The standalone document crate precedes the SDK and PDF crate in release order. Any downstream adapter must use compatible published versions. Install the published CLI with `cargo install arca-rs-cli --locked` or test this checkout with `cargo install --locked --path tools/arca-rs-cli`. Run `cargo package --locked --workspace --all-features` to verify packaging as a group. Check package contents, signatures, docs, MSRV and all release checks before creating a release. Use a signed annotated `vX.Y.Z` tag for the root and `arca-rs-PACKAGE-vX.Y.Z` for an allowed sibling. Confirm ownership and configure Trusted Publishing separately for each new crate after its initial release. Release workflows use explicit package selection and never publish the entire workspace. No production call is part of a release.
 
 For the site, run `python3 .github/scripts/operation_index.py` in a staging copy of the checkout and prepare its final URL as in the Pages workflow. The index is generated solely from the public operation matrix. Do not put local captures or account data under `site/`.

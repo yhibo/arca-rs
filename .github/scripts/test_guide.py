@@ -44,6 +44,11 @@ frame.onload = async () => {
     }
     const boxes = [...doc.querySelectorAll("#modules input")];
     const groups = [...doc.querySelectorAll("#catalog tbody tr")];
+    const metadata = JSON.parse(find('script[type="application/ld+json"]').textContent);
+    const version = metadata.version;
+    check(find(".release").textContent === "v" + version, "version badge");
+    check(find("#manifest").textContent.includes('arca-rs = "' + version + '"'), "SDK dependency");
+    check(find("#cli-step-1 code").textContent === "cargo install arca-rs-cli --locked", "CLI install");
     check(boxes.length === 6, "module count");
     for (let mask = 0; mask < 64; mask++) {
       boxes.forEach((b, i) => b.checked = Boolean(mask & (1 << i)));
@@ -52,17 +57,25 @@ frame.onload = async () => {
       const rows = groups.filter(r => r.dataset.feature === "core" || choices.includes(r.dataset.feature));
       const total = rows.reduce((n, r) => n + Number(r.cells[2].innerText), 0);
       const snippet = find("#recipe-code").textContent;
+      check(snippet.includes('version = "' + version + '"'), "recipe version");
       for (const b of boxes) check(snippet.includes('"' + b.value + '"') === b.checked, "snippet");
       check(snippet.includes("default-features = false"), "default features");
       check(find("#recipe-count").textContent.match(/[0-9]+/g).join() === [rows.length,total].join(), "counts");
     }
     const buttons = doc.querySelectorAll("#lab-options button");
-    check(buttons.length === 5, "examples");
+    const examples = {
+      "demo-loss": "arca preflight homologation wsfev1 FECAESolicitar",
+      "demo-registry": "arca manifest wsfev1 ws_sr_padron_a13",
+      "demo-pdf": "arca invoice sample --paper 80 --output sample.pdf",
+      "demo-checks": "cargo test --locked -p arca-rs-cli --features checks --test commands voucher_preflight",
+      "demo-sqlx": "cargo test --locked -p arca-rs-sqlx --lib"
+    };
+    check(buttons.length === Object.keys(examples).length, "examples");
     for (const button of buttons) {
       button.click();
       const demos = doc.querySelectorAll(".exercise:not([hidden])");
       check(demos.length === 1 && demos[0].id === button.getAttribute("aria-controls"), "example panel");
-      check(demos[0].querySelector("code").textContent.includes("--locked"), "command");
+      check(demos[0].querySelector("code").textContent === examples[demos[0].id], demos[0].id + " command");
     }
     await doc.fonts.ready;
     const movie = find("#frame-tour");

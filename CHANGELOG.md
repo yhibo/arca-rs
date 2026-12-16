@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## [Unreleased]
+
+## [0.2.0] - 2026-12-16
+
+Install the SDK with `cargo add arca-rs@0.2.0` and the terminal application with `cargo install arca-rs-cli --locked`. The [workspace guide](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/workspace.md) covers all ten crates.
+
+### Upgrading from 0.1
+
+Review the [TLS provider and trust roots](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/dependencies.md) and [encrypted key formats](https://github.com/yhibo/arca-rs/blob/v0.2.0/docs/security.md) before migrating. Recheck workflows that relied on the previous operation classifications.
+
+### Terminal and PDF output
 
 - Navigate the home screen three actions at a time, with a short interruptible introduction, keyboard focus transitions and optional progress feedback. Set `ARCA_MOTION=off` for a static terminal.
 - Keep CUIT, CUIL, CDI and DNI identities separate in the address book. Save customer-specific terms and notes and reuse foreign customer details for new export drafts.
@@ -13,10 +23,14 @@
 - Store print preferences per issuer profile, keep each voucher’s commercial details and export reviewed drafts as JSON or a marked PDF. Separate contact aliases from printed names, search the address book and inspect confirmed customer history.
 - Add profile-scoped offline reads and explicit refresh to voucher queries. Request a new exchange rate when repeating a foreign currency voucher in the assistant.
 
+### SDK and authentication
+
 - Make RustCrypto and rustls the default for signing and HTTPS. Use bundled trust roots and select an explicit client provider without changing global state. New features `aws-lc-rs` and `openssl` opt into native providers. OpenSSL takes precedence when both features are enabled. See [migration notes](docs/dependencies.md#choosing-a-cryptographic-provider) before changing the TLS or key-file configuration.
 - Support encrypted PKCS#8 PEM keys with PBES2. Convert legacy encrypted RSA PEM files before upgrading. Preserve encrypted WSAA store compatibility and expose the validated leaf digest through `Credentials::certificate_sha256`.
 - Add `Client::authenticate` for ticket acquisition without invoking a business operation.
 - Add a standalone `arca` terminal workspace with a keyboard and line-oriented assistant, local simulation, explicit production profiles, reviewed submission, reconciliation and an optional homologation tutorial, a loopback sandbox and read-only MCP tools. The bilingual guide now includes a runnable example from draft to PDF.
+
+### Invoicing, recovery and companion crates
 
 - Bind approvals to the reviewed request, profile and environment. Add resumable sequential batch processing, PDF recovery, additional WSFE and WSFEX currency and export scenarios, a dated monotributo calculator, WSCDC manual checks and profile diagnostics. Distinguish a WSFE 602 no-data answer from missing permissions.
 - Compare individual WSFE batch entries after a lost reply, rebuild a CAEA journal from original requests and evidence, check CAEA usage, validate special buyer and rental fields, and prepare linked tourism notes. Extend print profiles for special documents.

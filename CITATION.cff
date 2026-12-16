@@ -6,8 +6,8 @@ abstract: "Independent async Rust workspace and CLI covering 65 ARCA web service
 authors:
   - alias: "yhibo"
     name: "Yhibo"
-version: "0.1.0"
-date-released: "2026-12-13"
+version: "0.2.0"
+date-released: "2026-12-16"
 license:
   - MIT
   - Apache-2.0

@@ -1,6 +1,6 @@
 [package]
 name = "arca-rs-registry"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.90"
 description = "Typed taxpayer registry lookups and offline matching for Argentina's ARCA"
@@ -23,5 +23,5 @@ todo = "deny"
 unimplemented = "deny"
 
 [dependencies]
-arca-rs = { version = "0.1.0", path = "../..", default-features = false, features = ["registry"] }
+arca-rs = { version = "0.2.0", path = "../..", default-features = false, features = ["registry"] }
 thiserror = "2"

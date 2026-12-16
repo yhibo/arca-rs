@@ -1,6 +1,6 @@
 [package]
 name = "arca-rs-invoicing"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.90"
 description = "Offline drafts, exact tax totals and typed WSFEv1, MTXCA, export and tourism requests for Argentina's ARCA"
@@ -33,7 +33,7 @@ unimplemented = "deny"
 specialized = ["arca-rs/invoicing"]
 
 [dependencies]
-arca-rs = { version = "0.1.0", path = "../..", default-features = false }
+arca-rs = { version = "0.2.0", path = "../..", default-features = false }
 thiserror = "2"
 time = { version = "0.3.47", default-features = false, features = ["parsing", "macros"] }
 

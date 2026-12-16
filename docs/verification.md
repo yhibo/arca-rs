@@ -1,5 +1,7 @@
 # Verification and release limits
 
+The [0.2.0 release](https://github.com/yhibo/arca-rs/releases/tag/v0.2.0) includes the SDK, eight companion libraries and the CLI. See the [release checks](https://github.com/yhibo/arca-rs/actions/workflows/ci.yml) for package, feature, database and CLI tests. The [operation matrix](coverage.md) now treats twelve additional methods as potential writes. The live results below describe the original run and do not imply new calls to ARCA.
+
 **2026-12-13 · 0.1.0 verification snapshot · macOS arm64**
 
 [Results by service](services.md) · [Operation matrix](coverage.md) · [Source register](sources.md) · [Enrollment](security.md) · [Reproduce the checks](../CONTRIBUTING.md)

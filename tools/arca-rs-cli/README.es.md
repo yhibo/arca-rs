@@ -1,12 +1,12 @@
 # arca · Facturación electrónica desde la terminal
 
-[English](README.md) · Español · [Formato de los comprobantes](docs/invoices.es.md)
+[English](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md) · Español · [Formato de los comprobantes](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md)
 
 `arca-rs-cli` instala `arca`. Automatizá tareas con comandos o usá su interfaz interactiva (TUI) con `arca ui` para facturar paso a paso. Para practicar podés seguir el [tutorial de homologación](#homologación) o usar el simulador sin credenciales.
 
-[![Generación de un PDF desde la revisión de una factura C y consulta de la venta simulada](../../site/assets/cli/walkthrough.gif)](https://arca.yhibo.dev/#cli)
+[![Generación de un PDF desde la revisión de una factura C y consulta de la venta simulada](https://arca.yhibo.dev/assets/cli/walkthrough.gif)](https://arca.yhibo.dev/#cli)
 
-[De la venta al PDF en 37 segundos](https://arca.yhibo.dev/#cli) · [MP4](../../site/assets/cli/walkthrough.mp4) · [Borrador del video](../../site/assets/cli/borrador.pdf) · [Bienvenida](../../site/assets/cli/onboarding.png) · [Inicio](../../site/assets/cli/dashboard.png) · [Acciones](../../site/assets/cli/palette.png) · [Cliente](../../site/assets/cli/invoice.png) · [Revisión](../../site/assets/cli/review.png)
+[De la venta al PDF en 37 segundos](https://arca.yhibo.dev/#cli) · [MP4](https://arca.yhibo.dev/assets/cli/walkthrough.mp4) · [Borrador del video](https://arca.yhibo.dev/assets/cli/borrador.pdf) · [Bienvenida](https://arca.yhibo.dev/assets/cli/onboarding.png) · [Inicio](https://arca.yhibo.dev/assets/cli/dashboard.png) · [Acciones](https://arca.yhibo.dev/assets/cli/palette.png) · [Cliente](https://arca.yhibo.dev/assets/cli/invoice.png) · [Revisión](https://arca.yhibo.dev/assets/cli/review.png)
 
 | Quiero… | Por dónde empezar | Dónde quedan los datos |
 |---|---|---|
@@ -20,17 +20,17 @@
 
 ## Instalación
 
-Esta guía corresponde al código en desarrollo. La CLI se instala desde la raíz del repositorio. El paquete `arca-rs` 0.1.0 publicado en crates.io es la biblioteca y no incluye este binario. Usá Rust 1.90 o posterior, Cargo y el enlazador del sistema.
+Instalá [`arca-rs-cli`](https://crates.io/crates/arca-rs-cli) con Rust 1.90 o posterior, Cargo y el enlazador del sistema. El ejecutable `arca` incluye la interfaz interactiva. Para llamar a ARCA desde código Rust, usá la [biblioteca `arca-rs`](https://crates.io/crates/arca-rs).
 
 ```sh
-cargo install --locked --path tools/arca-rs-cli
+cargo install arca-rs-cli --locked
 arca --version
 arca help invoice
 ```
 
-Por defecto TLS y la firma de WSAA usan Rust puro, sin requerir OpenSSL ni un compilador de C. Para cambiar **ambos**, agregá `--features openssl` o `--features aws-lc-rs` al comando de instalación. Estas variantes requieren dependencias nativas. Si habilitás las dos, tiene prioridad OpenSSL. Verificá `crypto_backend` con `arca --version`. La feature `checks` viene activada y habilita `qr wscdc` y `verify`.
+Por defecto la CLI usa rustls y RustCrypto para TLS y la firma de WSAA, sin OpenSSL ni compilador de C. Para cambiar **ambos**, agregá `--features openssl` o `--features aws-lc-rs` al comando de instalación. Estas opciones tienen [requisitos nativos](https://github.com/yhibo/arca-rs/blob/main/CONTRIBUTING.md#prepare-a-checkout). Si habilitás las dos, tiene prioridad OpenSSL. Verificá `crypto_backend` con `arca --version`. La feature `checks` viene activada y habilita `qr wscdc` y `verify`.
 
-Para compilar sin instalar usá `cargo build --locked -p arca-rs-cli` y ejecutá `target/debug/arca --help`. Los ejemplos siguientes suponen que `arca` está en el `PATH`.
+También podés descargar un [binario precompilado](https://github.com/yhibo/arca-rs/releases/tag/v0.2.0) y [verificarlo](https://github.com/yhibo/arca-rs/blob/main/docs/releasing.md#verify-downloaded-cli-binaries). Para compilar sin instalar desde la raíz del repositorio, usá `cargo build --locked -p arca-rs-cli` y ejecutá `target/debug/arca --help`. Los ejemplos siguientes suponen que `arca` está en el `PATH`.
 
 ### Probá la impresora sin configurar un perfil
 
@@ -61,7 +61,7 @@ arca --profile Negocio invoice create factura.json
 - Una vez activo, el perfil se usa al abrir `arca`. En scripts fijalo con `--profile`. La instalación por sí sola no selecciona producción. `health` sin perfil siempre consulta homologación. Para el ambiente real usá `arca --profile Negocio health --all`.
 - **Emitir puede generar un comprobante fiscal real.** Revisá los datos completos. Solo después agregá `--submit --confirm ID --approve TOKEN` al comando de creación. Usá `id` y `confirmation` del borrador. El código cambia si modificás la operación o el perfil. Es una comprobación de revisión local, independiente de la autorización de ARCA.
 - Con `--pdf factura.pdf` al final, la CLI guarda el comprobante antes de imprimir. Ante un error de salida, verificá `invoice get ID` y recuperá el PDF con `invoice pdf ID --output otra.pdf`. Si el resultado fiscal quedó pendiente, usá `invoice reconcile ID`. Evitá reenviar.
-- **Evidencia** · El circuito de producción se verificó localmente con datos ficticios. Las pruebas en línea se limitaron a [lecturas en homologación](../../docs/verification.md). Antes de operar, revisá las [condiciones de cada tipo](docs/invoices.es.md) y asegurá la coordinación de la numeración si hay otros emisores.
+- **Evidencia** · El circuito de producción se verificó localmente con datos ficticios. Las pruebas en línea se limitaron a [lecturas en homologación](https://github.com/yhibo/arca-rs/blob/main/docs/verification.md). Antes de operar, revisá las [condiciones de cada tipo](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md) y asegurá la coordinación de la numeración si hay otros emisores.
 
 ### Diagnóstico y trabajo diario
 
@@ -69,10 +69,10 @@ arca --profile Negocio invoice create factura.json
 |---|---|
 | Configuración del emisor | `readiness` revisa WSAA, punto activo, actividades y serie. `ready: false` requiere revisión. No reserva números. |
 | WSFE 602 | `points list` y `activities list` devuelven `status: no_results`, `code: 602` y `rows: []` si el servicio [no encontró registros](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf#page=21). Revisá el emisor, el ambiente y el alta para Web Services. Un resultado de prueba no describe producción. |
-| Historial y tablas | `invoice recent 11 5` consulta las últimas cinco facturas C. Para [consultar sin conexión o actualizar](docs/invoices.es.md#consultas-con-y-sin-conexión), agregá `--offline` o `--refresh`. `tables currencies` y `help tables` muestran las consultas de catálogos disponibles. |
+| Historial y tablas | `invoice recent 11 5` consulta las últimas cinco facturas C. Para [consultar sin conexión o actualizar](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md#consultas-con-y-sin-conexión), agregá `--offline` o `--refresh`. `tables currencies` y `help tables` muestran las consultas de catálogos disponibles. |
 | Constancia y FCE | `taxpayer lookup self` informa la evidencia para inferir IVA sin decidirlo por vos. `fce threshold CUIT AAAAMMDD` consulta el umbral de recepción de crédito electrónico. Evitá identificadores en historiales compartidos. |
 | Verificación | `verify ARCHIVO_QR` o `verify --manual datos.json` para comprobar CAI, CAE o CAEA en pesos. Consultá `help verify` para ver los campos. |
-| Monotributo | `monotributo categories` y `monotributo simulate -` comparan parámetros locales con una [tabla fechada](docs/monotributo.es.md). `monotributo current` consulta la constancia del emisor. |
+| Monotributo | `monotributo categories` y `monotributo simulate -` comparan parámetros locales con una [tabla fechada](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/monotributo.es.md). `monotributo current` consulta la constancia del emisor. |
 | Datos locales | `data status` y `data backups` muestran tamaño y copias diarias. `completions install zsh DIRECTORIO` escribe el completado sin editar tu shell. También admite Bash y Fish. |
 
 ## Tu primer PDF
@@ -117,7 +117,7 @@ arca invoice create venta.json --preview-pdf vista.pdf --paper 58
 
 `venta.json` se puede volver a abrir con `arca invoice create venta.json` o desde la consola con `J`. `vista.pdf` lleva la marca de borrador, sin CAE ni QR. Cada opción crea un archivo nuevo. Ninguna registra la venta, reserva un número ni envía datos a ARCA. Podés usarlas en `invoice new` e `invoice create`, por separado y sin confirmar.
 
-Para cargar preferencias por entrada estándar usá `arca profiles print set - < impresion.json`. `arca profiles print clear --confirm` quita las preferencias del perfil elegido. Los comprobantes guardados conservan sus datos. Revisá [campos y límites de impresión](docs/invoices.es.md#datos-de-impresión) antes de cargar los datos del negocio.
+Para cargar preferencias por entrada estándar usá `arca profiles print set - < impresion.json`. `arca profiles print clear --confirm` quita las preferencias del perfil elegido. Los comprobantes guardados conservan sus datos. Revisá [campos y límites de impresión](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md#datos-de-impresión) antes de cargar los datos del negocio.
 
 ### Agenda e historial
 
@@ -135,7 +135,7 @@ Cada perfil tiene su agenda. El alias identifica al cliente en la terminal. En e
 
 Para incorporar un receptor de un comprobante guardado, usá `arca contacts from-invoice ALIAS ID` con un alias nuevo. Copia nombre, documento, condición de IVA y domicilio si existe. La agenda distingue el tipo de documento aunque dos identificaciones compartan los mismos dígitos. `history` busca por tipo y número de documento, aun si cambia el nombre. Ambas operaciones requieren un receptor identificado y una simulación guardada o una autorización local verificable. En el historial, `omitted` cuenta coincidencias que quedaron fuera por falta de confirmación.
 
-Para conservar el tipo de documento usá `--document-type`. Las preferencias `--payment-terms` y `--note` se aplican a ventas nuevas y se pueden cambiar en cada borrador. Para quitarlas usá `--clear-payment-terms` o `--clear-note`. La guía de [clientes e historial](docs/invoices.es.md#clientes-e-historial) muestra cómo conservar CUIL y CDI y cómo usar una ficha de otro país en una factura E.
+Para conservar el tipo de documento usá `--document-type`. Las preferencias `--payment-terms` y `--note` se aplican a ventas nuevas y se pueden cambiar en cada borrador. Para quitarlas usá `--clear-payment-terms` o `--clear-note`. La guía de [clientes e historial](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md#clientes-e-historial) muestra cómo conservar CUIL y CDI y cómo usar una ficha de otro país en una factura E.
 
 ## Asistente interactivo
 
@@ -183,12 +183,12 @@ arca export csv historial.csv
 arca export json historial.json
 ```
 
-- Para revisar un mes cerrado, usá `arca --profile Negocio vat-book sales 2026-11`. Con `--output IVA-2026-11` guarda los dos TXT del [Libro IVA Digital de ventas](docs/vat-book.es.md). El alcance se limita a ventas locales verificadas A y B de los perfiles de producción del mismo emisor. Revisá faltantes y regímenes antes de importar. No envía datos a ARCA.
+- Para revisar un mes cerrado, usá `arca --profile Negocio vat-book sales 2026-11`. Con `--output IVA-2026-11` guarda los dos TXT del [Libro IVA Digital de ventas](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/vat-book.es.md). El alcance se limita a ventas locales verificadas A y B de los perfiles de producción del mismo emisor. Revisá faltantes y regímenes antes de importar. No envía datos a ARCA.
 - `contacts` recibe alias, CUIT, DNI, CUIL o CDI y código de condición de IVA. `0 5` significa consumidor final sin identificar y solo aplica a la factura C de productos. `templates` recibe nombre, descripción e importe. Ambos admiten `list`, `get NOMBRE`, `update` con los mismos argumentos que `add` y `remove NOMBRE --confirm`. Borrar un registro conserva los comprobantes.
 - Para una sola línea usá `arca invoice new --description Muestra --amount 100.00`. A y B requieren `--customer` o `--name`, `--document-type`, `--document` y `--vat-status`. Podés indicar `--date AAAAMMDD`, `--number N` y `--vat 21` cuando corresponda. En sandbox agregá `--confirm` al final para guardar.
-- Para varias líneas, notas, recibos, FCE MiPyME o exportación de servicios consultá el [esquema JSON y los límites por tipo](docs/invoices.es.md). `arca invoice example` genera `A`, `B`, `C`, `E` o `FCE`. Pasá importes como cadenas decimales, por ejemplo `"100.00"`. `invoice create` lee un archivo de hasta 1 MiB o `-` para entrada estándar.
-- Para generar un ejemplo de nota de débito o crédito usá el código numérico, por ejemplo `arca invoice example 21`. Los pares débito/crédito son 20/21 para E y 202/203, 207/208 o 212/213 para FCE MiPyME A, B o C. Revisá la [guía de comprobantes](docs/invoices.es.md) para vincular el original y verificar los límites de cada régimen.
-- `arca invoice batch lote.json` valida un arreglo de 1 a 100 comprobantes, hasta 8 MiB y con numeración consecutiva por tipo. En sandbox, `--confirm` guarda todo localmente. Para ARCA revisá [el envío secuencial y la recuperación](docs/invoices.es.md#consultas-conciliación-y-pdf). `export` guarda resúmenes del perfil. Para el JSON completo de un comprobante usá el campo `invoice` de `arca --json invoice get ID`.
+- Para varias líneas, notas, recibos, FCE MiPyME o exportación de servicios consultá el [esquema JSON y los límites por tipo](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md). `arca invoice example` genera `A`, `B`, `C`, `E` o `FCE`. Pasá importes como cadenas decimales, por ejemplo `"100.00"`. `invoice create` lee un archivo de hasta 1 MiB o `-` para entrada estándar.
+- Para generar un ejemplo de nota de débito o crédito usá el código numérico, por ejemplo `arca invoice example 21`. Los pares débito/crédito son 20/21 para E y 202/203, 207/208 o 212/213 para FCE MiPyME A, B o C. Revisá la [guía de comprobantes](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md) para vincular el original y verificar los límites de cada régimen.
+- `arca invoice batch lote.json` valida un arreglo de 1 a 100 comprobantes, hasta 8 MiB y con numeración consecutiva por tipo. En sandbox, `--confirm` guarda todo localmente. Para ARCA revisá [el envío secuencial y la recuperación](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md#consultas-conciliación-y-pdf). `export` guarda resúmenes del perfil. Para el JSON completo de un comprobante usá el campo `invoice` de `arca --json invoice get ID`.
 
 Los atajos `fa fb fc`, `ra rb rc`, `nca ncb ncc` y `nda ndb ndc` seleccionan factura, recibo, nota de crédito o nota de débito por clase. Comparten la revisión de `invoice new`. Para servicios usá `--service-start`, `--service-end` y `--due` en AAAAMMDD. Para una nota simple agregá `--original ID --original-date AAAAMMDD`. Para un comprobante en moneda extranjera o una exportación consultá `invoice example B-foreign`, `invoice example E-goods` e `invoice example E-other`.
 
@@ -240,7 +240,7 @@ Probá primero `arca health --all`. Consulta en paralelo los cinco servicios pú
 
 Para esta sección abrí **otra terminal** y elegí un directorio privado persistente. El espacio predeterminado es `~/.arca`. Podés cambiarlo con `ARCA_HOME` antes de crear el perfil. Usá exclusivamente la identidad, los certificados y los permisos destinados a pruebas. Las consultas pueden revelar datos del emisor y el envío registra una operación en los servicios de prueba de ARCA.
 
-1. Verificá el [alta y las asociaciones por servicio](../../docs/enrollment.es.md). Si necesitás una clave, `arca keygen clave.pem` crea un archivo PKCS#8 cifrado. Para solicitar el certificado usá `arca csr sujeto.json clave.pem > solicitud.csr`. Ambos leen la contraseña por una tubería. Consultá [Datos privados](#datos-privados) antes de generar archivos.
+1. Verificá el [alta y las asociaciones por servicio](https://github.com/yhibo/arca-rs/blob/main/docs/enrollment.es.md). Si necesitás una clave, `arca keygen clave.pem` crea un archivo PKCS#8 cifrado. Para solicitar el certificado usá `arca csr sujeto.json clave.pem > solicitud.csr`. Ambos leen la contraseña por una tubería. Consultá [Datos privados](#datos-privados) antes de generar archivos.
 2. Creá el perfil con `arca init --profile Pruebas --issuer-file emisor.txt --point PUNTO --class C --env homologation`. Sustituí el punto y la clase por los asignados. Elegí una sola opción. Con `--issuer-file ARCHIVO` usá un archivo privado UTF-8 de hasta 64 bytes con la CUIT de prueba de 11 dígitos. La alternativa `--issuer CUIT` deja el identificador en los argumentos del proceso y puede quedar en el historial. Verificá `arca summary`. Cada combinación de ambiente, emisor y punto de venta tiene un único historial en ese espacio.
 3. Validá el par y vinculá las rutas. En los ejemplos, `leer-secreto` representa **el comando de tu gestor** que entrega una sola línea por salida estándar. Reemplazalo en cada línea. Nunca escribas la contraseña como argumento.
 
@@ -264,7 +264,7 @@ leer-secreto | arca --profile Pruebas invoice last 11
 
 ### Enviar una vez y conciliar
 
-Prepará un archivo propio de homologación según la [guía de comprobantes](docs/invoices.es.md). `arca --profile Pruebas invoice create pedido.json` valida localmente. Revisá el ID, el receptor, el total, la fecha y la numeración. `invoice last` consulta el último número y no reserva el siguiente. Coordiná los demás sistemas que usen la serie.
+Prepará un archivo propio de homologación según la [guía de comprobantes](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md). `arca --profile Pruebas invoice create pedido.json` valida localmente. Revisá el ID, el receptor, el total, la fecha y la numeración. `invoice last` consulta el último número y no reserva el siguiente. Coordiná los demás sistemas que usen la serie.
 
 Solo si querés transmitir, el comando con clave cifrada es `leer-secreto | arca --profile Pruebas invoice create pedido.json --submit --confirm ID`. Reemplazá `ID` por el valor exacto del borrador. La CLI registra `pending` antes del pedido de autorización. Ante un corte, conservá tanto el original como el historial y evitá reintentar.
 
@@ -276,7 +276,7 @@ Solo si querés transmitir, el comando con clave cifrada es `leer-secreto | arca
 
 `invoice get ID` lee el historial local. `invoice lookup ID` devuelve un resumen que puede provenir de la caché. `invoice lookup ID --refresh` fuerza una consulta a ARCA sin modificar el historial. `invoice reconcile ID` actualiza el registro sin reenviar el pedido. Una operación pendiente o en conflicto frena nuevos envíos del mismo tipo en ese perfil. En exportación se bloquean los envíos E del mismo emisor y ambiente en todos los puntos de venta de ese espacio.
 
-**Solo ante un rechazo explícito en homologación**, verificá con `invoice last TIPO` que el número siga disponible y validá el archivo corregido sin enviar. Para solicitar una autorización con el mismo ID usá `leer-secreto | arca --profile Pruebas invoice create corregido.json --correct-rejected --submit --confirm ID`. Los datos fiscales deben diferir de los intentos rechazados. Los códigos anteriores se conservan en `rejected_attempts`. Revisá la [guía de correcciones](docs/invoices.es.md#cómo-corregir-un-rechazo) antes de confirmar.
+**Solo ante un rechazo explícito en homologación**, verificá con `invoice last TIPO` que el número siga disponible y validá el archivo corregido sin enviar. Para solicitar una autorización con el mismo ID usá `leer-secreto | arca --profile Pruebas invoice create corregido.json --correct-rejected --submit --confirm ID`. Los datos fiscales deben diferir de los intentos rechazados. Los códigos anteriores se conservan en `rejected_attempts`. Revisá la [guía de correcciones](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md#cómo-corregir-un-rechazo) antes de confirmar.
 
 ## Perfiles, automatización y respaldo
 
@@ -302,7 +302,7 @@ El estado de uso individual se guarda como JSON **sin cifrar** en `~/.arca` o en
 
 La agenda, los correos, las preferencias de impresión y los comprobantes quedan en claro, también en los respaldos. Protegé los borradores, PDF y exportaciones del mismo modo. La consola evita poner nombres y domicilios en el historial del shell. Los argumentos de línea de comandos pueden quedar visibles.
 
-- `arca backup copia.json` guarda todos los perfiles, rutas vinculadas, eventos y comprobantes. La copia diaria en `backups/` conserva el estado previo al primer cambio del día sobre un archivo existente. Protegé ambas copias como el original. No incluyen el contenido de las claves, los tickets ni la [caché de consultas](docs/invoices.es.md#consultas-con-y-sin-conexión).
+- `arca backup copia.json` guarda todos los perfiles, rutas vinculadas, eventos y comprobantes. La copia diaria en `backups/` conserva el estado previo al primer cambio del día sobre un archivo existente. Protegé ambas copias como el original. No incluyen el contenido de las claves, los tickets ni la [caché de consultas](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/docs/invoices.es.md#consultas-con-y-sin-conexión).
 - `arca restore copia.json` requiere un `ARCA_HOME` nuevo y vacío. Usá solo copias propias de confianza. La restauración desvincula las credenciales. Volvé a asociarlas y contrastá la numeración y los pendientes con ARCA antes de continuar.
 - Los tickets cifrados quedan en `tickets/`. La clave se genera en `.arca-session-keys` junto al directorio de datos o en la ruta absoluta privada `ARCA_KEY_HOME`. Podés indicar una clave binaria propia de 32 bytes con `login --ticket-key ARCHIVO` junto con `--cert` y `--key`. Mantenela separada de los datos. `arca logout` desvincula rutas del perfil, conserva los archivos y no revoca permisos ni tickets.
 
@@ -315,8 +315,8 @@ Estos comandos funcionan sin perfil ni red y conservan su formato de salida espe
 | `arca manifest wsaa wsfev1 wscpe` | Genera la dependencia del SDK publicado con las features mínimas de Cargo. Nunca habilita producción. |
 | `arca service ws_sr_padron_a5` | Busca en los 73 nombres del catálogo, incluidos cinco retirados. Indica el reemplazo para revisión sin redirección automática. El valor `null` en `named_operations` significa inventario desconocido. |
 | `arca preflight homologation wsfev1 FEParamGetPtosVenta` | Muestra el protocolo, la autenticación, la audiencia de WSAA y los posibles efectos. Con `production` señala rutas deshabilitadas o pendientes de revisión. No consulta el servicio ni confirma permisos. |
-| `arca relationship delegate accepted wsfev1 FEParamGetTiposMonedas` | Muestra el paso manual siguiente para una designación de producción. Ver [etapas y roles](../../docs/enrollment.es.md). |
-| `arca status wsfev1 FECAESolicitar` | Muestra en JSON la evidencia de la versión en desarrollo para el método exacto. Incluye faltantes conocidos. |
+| `arca relationship delegate accepted wsfev1 FEParamGetTiposMonedas` | Muestra el paso manual siguiente para una designación de producción. Ver [etapas y roles](https://github.com/yhibo/arca-rs/blob/main/docs/enrollment.es.md). |
+| `arca status wsfev1 FECAESolicitar` | Muestra en JSON la evidencia incluida para este método y los faltantes conocidos. Funciona sin conexión. |
 | `arca qr check` | Lee un JSON o URL de QR por línea desde la entrada estándar. Solo indica validez estructural. |
 | `arca qr encode` o `arca qr decode` | Convierte el mismo lote a URL o JSON normalizado. El resultado contiene datos sensibles. |
 | `arca preview 58` | Lee un JSON o URL y escribe un único borrador en PDF en la salida estándar. También admite 80 y a4. |
@@ -346,17 +346,17 @@ Con la feature `checks`, activada de forma predeterminada, la CLI puede validar 
 arca qr wscdc --original-currency --csv --input muestra.csv
 ```
 
-El ejemplo está en dólares. Sin `--original-currency` se aceptan únicamente importes en pesos. Con la opción se conserva el importe original, sin conversión. El resultado de cada fila válida es `{"valid_request":true,"submitted":false,"authorization":"unchecked"}`. Si falla una fila, el lote no emite resultados. El contenido queda en el equipo. La aceptación de divisas por el servicio sigue pendiente de confirmación. Para comprobar la respuesta posterior o preparar una consulta de CAI, usá [arca-rs-checks](../../crates/arca-rs-checks/README.es.md).
+El ejemplo está en dólares. Sin `--original-currency` se aceptan únicamente importes en pesos. Con la opción se conserva el importe original, sin conversión. El resultado de cada fila válida es `{"valid_request":true,"submitted":false,"authorization":"unchecked"}`. Si falla una fila, el lote no emite resultados. El contenido queda en el equipo. La aceptación de divisas por el servicio sigue pendiente de confirmación. Para comprobar la respuesta posterior o preparar una consulta de CAI, usá [arca-rs-checks](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.es.md).
 
 ## Versión y evidencia
 
-`manifest` recomienda el requisito de Cargo `0.1.0` para el SDK publicado. Cargo puede resolver un parche compatible. La CLI lleva su propia versión. En `status`, `cli_version` identifica la herramienta, `manifest_sdk_requirement` indica el requisito de Cargo y `catalog_source` vale `workspace`. Los datos de cada operación provienen de la [matriz](../../docs/coverage.md) incluida al compilar la CLI. Volvé a compilarla para incorporar cambios.
+`manifest` recomienda el requisito de Cargo `0.2.0` para el SDK. Cargo puede resolver un parche compatible. En `status`, `cli_version` identifica la herramienta, `manifest_sdk_requirement` indica el requisito de Cargo y `catalog_source` vale `workspace`. La [matriz de operaciones](https://github.com/yhibo/arca-rs/blob/main/docs/coverage.md) se incluye al compilar. Actualizá la CLI para incorporar nuevas verificaciones.
 
 Por ejemplo, `arca status wsrgiva consultarConstanciaPorLote_v2` informa una posible escritura porque la consulta puede notificar al contribuyente. El SDK 0.1.0 trataba ese método, diez consultas de detalle de Aduana y la recuperación de facturas aceptadas de SCA como lecturas. En esa versión, una respuesta perdida puede quedar sin `Error::Uncertain` para esos métodos. Conciliá el resultado antes de considerar otro envío.
 
 ## Vista previa
 
-`preview` muestra el tipo de comprobante, la fecha de emisión y el total con su moneda bajo el título `BORRADOR - SIN VALIDEZ`. Omite la leyenda de original, el QR, la autorización, el número de comprobante y los identificadores de las partes. El borrador aún contiene datos sensibles. Para probar la impresión de QR, usá el [ejemplo de impresión](../../crates/arca-rs-pdf/examples/receipt.rs) con sus datos públicos fijos.
+`preview` muestra el tipo de comprobante, la fecha de emisión y el total con su moneda bajo el título `BORRADOR - SIN VALIDEZ`. Omite la leyenda de original, el QR, la autorización, el número de comprobante y los identificadores de las partes. El borrador aún contiene datos sensibles. Para probar la impresión de QR, usá el [ejemplo de impresión](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/examples/receipt.rs) con sus datos públicos fijos.
 
 ## Datos privados
 
@@ -380,4 +380,4 @@ En 168 casos hay una o más consultas del mismo servicio para evaluar con los pe
 
 ## Migrar un nombre retirado
 
-`arca preflight homologation wscreatevep findMyVEPByTransactionId` devuelve `routing = unimplemented`. Dentro de `gap.review` indica qué contrato de SETI revisar y qué parámetros identifican la transacción. El acceso autenticado necesita un convenio y WSAUTH. No hay redirección automática. Para los dos nombres sin contrato invocable, `gap.reason` explica el impedimento. Consultá [la guía de SETI](../../docs/tax.es.md).
+`arca preflight homologation wscreatevep findMyVEPByTransactionId` devuelve `routing = unimplemented`. Dentro de `gap.review` indica qué contrato de SETI revisar y qué parámetros identifican la transacción. El acceso autenticado necesita un convenio y WSAUTH. No hay redirección automática. Para los dos nombres sin contrato invocable, `gap.reason` explica el impedimento. Consultá [la guía de SETI](https://github.com/yhibo/arca-rs/blob/main/docs/tax.es.md).

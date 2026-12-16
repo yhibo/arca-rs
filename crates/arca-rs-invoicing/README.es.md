@@ -1,17 +1,17 @@
 # arca-rs-invoicing
 
-[English](README.md) | Español
+[English](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.md) | Español · [crates.io](https://crates.io/crates/arca-rs-invoicing) · [docs.rs](https://docs.rs/arca-rs-invoicing/)
 
 Validá un borrador, revisá los totales exactos y prepará una solicitud tipada `FECAESolicitar` para WSFEv1. Podés armar facturas comunes A, B y C y notas de crédito o débito vinculadas, para bienes, servicios y operaciones mixtas. Todo se ejecuta localmente y sin credenciales. Tu aplicación controla la numeración, el envío y la conciliación.
 
-## Instalación desde el workspace
+## Instalación desde crates.io
 
-Usá Rust 1.90 o posterior y los [requisitos de compilación del SDK](https://github.com/yhibo/arca-rs/blob/main/CONTRIBUTING.md#prepare-a-checkout), incluido OpenSSL. Apuntá ambas dependencias a la misma copia del repositorio para que coincidan los tipos de Rust. Por defecto se incluye WSFEv1. Agregá `features = ["specialized"]` a la dependencia de facturación para habilitar la familia `invoicing` del SDK.
+Usá Rust 1.90 o posterior. La configuración predeterminada incluye WSFEv1 y usa el proveedor criptográfico en Rust puro del SDK. No requiere OpenSSL ni compilador de C. Agregá `features = ["specialized"]` a `arca-rs-invoicing` para activar la familia `invoicing` del SDK.
 
 ```toml
 [dependencies]
-arca-rs = { path = "../arca-rs", default-features = false }
-arca-rs-invoicing = { path = "../arca-rs/crates/arca-rs-invoicing" }
+arca-rs = { version = "0.2.0", default-features = false }
+arca-rs-invoicing = "0.2.0"
 ```
 
 ## Prepará un borrador
@@ -63,7 +63,7 @@ Usá un cliente que represente al mismo emisor. Consultá la última fecha y num
 
 Para una cotización explícita, empezá con `validated.quote_plan(&scope, submitted, closed, &currencies)?`. Aportá una respuesta autorizada `FeParamGetTiposMonedasResponse`, la fecha de presentación en Argentina y todos los cierres cambiarios de días de semana en `AAAAMMDD`. El plan busca el día hábil anterior a la fecha más temprana entre emisión y presentación, descontando fines de semana y esos cierres. Para CAEA usá la fecha de emisión. Revisá aparte el calendario cambiario y la [RG 5616, art. 2](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5616%7Co%3A9%7Ca%3A2024%7Cf%3A17%2F12%2F2024).
 
-Enviá `plan.request(&scope)?` con tu cliente autorizado. Pasá la respuesta tipada a `plan.confirm(&scope, verified_rate, &reply)?`. El servicio es orientativo. Indicá la cotización verificada de forma independiente como decimal exacto. Si coincide, se incorpora al pago en la misma moneda sin cambiar `CanMisMonExt=S`. Para pagos en otra moneda, usá este control opcional solo si la cotización pactada debe coincidir con la de referencia. Un cambio de fecha de corte, un rechazo, otra moneda o una fecha ausente impiden completar la verificación. Conservá la respuesta y revisá los eventos. Consultá los [ejemplos con fecha](tests/workflows.rs) y [WSFEv1 4.8, págs. 46 y 119–122](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=119).
+Enviá `plan.request(&scope)?` con tu cliente autorizado. Pasá la respuesta tipada a `plan.confirm(&scope, verified_rate, &reply)?`. El servicio es orientativo. Indicá la cotización verificada de forma independiente como decimal exacto. Si coincide, se incorpora al pago en la misma moneda sin cambiar `CanMisMonExt=S`. Para pagos en otra moneda, usá este control opcional solo si la cotización pactada debe coincidir con la de referencia. Un cambio de fecha de corte, un rechazo, otra moneda o una fecha ausente impiden completar la verificación. Conservá la respuesta y revisá los eventos. Consultá los [ejemplos con fecha](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/tests/workflows.rs) y [WSFEv1 4.8, págs. 46 y 119–122](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=119).
 
 ## Coordiná los flujos locales
 
@@ -85,13 +85,13 @@ Usá `with_catalog_options` para cruzar los opcionales permitidos con los vigent
 
 Para alquiler de vivienda B/C, `with_residential_rental` vincula cada CUIT con el nombre del locador. La facturación por intermediario exige al menos un propietario. En la directa, indicá solo a los copropietarios distintos del emisor. Para seguros de caución A/B, `with_surety` acepta entre 1 y 3000 pares de póliza y endoso de hasta 30 caracteres alfanuméricos ASCII. Acreditá la inscripción del emisor y la habilitación SEGWS de su punto por separado.
 
-Cada grupo requiere una respuesta vigente de `FEParamGetTiposOpcional` y se usa por separado. Para CAE consultá las reglas 10054, 10123–10150 y 10273–10282 de [WSFEv1 4.8](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=58) y los [ejemplos sintéticos](tests/workflows.rs).
+Cada grupo requiere una respuesta vigente de `FEParamGetTiposOpcional` y se usa por separado. Para CAE consultá las reglas 10054, 10123–10150 y 10273–10282 de [WSFEv1 4.8](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=58) y los [ejemplos sintéticos](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/tests/workflows.rs).
 
 ### Alcance de CAEA
 
 Para facturas y notas B de alquiler de vivienda, pasá el borrador validado con `with_residential_rental` a `Journal::prepare_usage`. El informe conserva el modo (17) y cada par de CUIT y nombre (1801/1802) en orden. Verificá en el padrón a cada locador y comprobá que el punto esté habilitado para CAEA. Usá una sola resolución por comprobante (813).
 
-El diario rechaza el grupo `Compradores` incluso con inscripciones verificadas (1432), cualquier opcional en comprobantes comunes C (1426) y la caución de puntos SEGWS (1444 y 10279). El rechazo deja el diario intacto. El receptor individual sigue identificado. Revisá [los controles de modalidad](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=145) y [las pruebas locales](tests/workflows/caea_extras.rs).
+El diario rechaza el grupo `Compradores` incluso con inscripciones verificadas (1432), cualquier opcional en comprobantes comunes C (1426) y la caución de puntos SEGWS (1444 y 10279). El rechazo deja el diario intacto. El receptor individual sigue identificado. Revisá [los controles de modalidad](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=145) y [las pruebas locales](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/tests/workflows/caea_extras.rs).
 
 **Límite del manual.** El SDK sigue las [reglas específicas de alquiler B 1517–1526](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=154), incorporadas en la versión 4.3. La [tabla general 1100–1101](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf#page=164) todavía indica un único ID 2 sin repetición. Confirmá la aceptación del régimen en homologación, especialmente con varios locadores. Los ensayos locales verifican la preparación y el cotejo de la solicitud.
 
@@ -119,11 +119,11 @@ Para notas A/B/C, `validated.check_originals(&scope, &replies)?` contrasta las r
 
 `regimes::Regime::wsfe_code` coteja la variante A/B elegida contra el catálogo tipado desde el 01/12/2025. `legend` devuelve la leyenda de la RG 5762 para el encabezado. Los códigos de impresión 058 y 059 quedan fuera de la regla 10007 de WSFEv1. Este flujo solo clasifica. La habilitación, las retenciones y la emisión especial se resuelven aparte. La [RG 5762, arts. 10, 21 y 27–32](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5762%7Co%3A9%7Ca%3A2025%7Cf%3A24%2F09%2F2025) y la [RG 5764, arts. 1 y 7](https://biblioteca.arca.gob.ar/search/query/norma.aspx?p=t%3ARAG%7Cn%3A5764%7Co%3A9%7Ca%3A2025%7Cf%3A24%2F09%2F2025) distinguen los códigos electrónicos de los impresos.
 
-Los [ejemplos de archivo](tests/regimes.rs) usan `regimes::Reprint::from_archive` para los comprobantes electrónicos 051–054. Proporcioná la fecha de emisión original, la clase verificada y el documento aprobado desde almacenamiento protegido. `as_bytes` devuelve una referencia al original intacto, sin cliente emisor, credenciales ni reserva de numeración. Verificá en tu aplicación la aprobación, integridad y permisos del archivo.
+Los [ejemplos de archivo](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/tests/regimes.rs) usan `regimes::Reprint::from_archive` para los comprobantes electrónicos 051–054. Proporcioná la fecha de emisión original, la clase verificada y el documento aprobado desde almacenamiento protegido. `as_bytes` devuelve una referencia al original intacto, sin cliente emisor, credenciales ni reserva de numeración. Verificá en tu aplicación la aprobación, integridad y permisos del archivo.
 
 ## Facturas con detalle, de exportación y de turismo
 
-Activá `specialized` para validar los registros tipados de cada servicio en forma local. Pasá la fecha real de presentación en Argentina y un `catalog::Scope` vigente. Los [ejemplos con datos ficticios](tests/specialized.rs) incluyen solicitudes y respuestas completas para cada flujo.
+Activá `specialized` para validar los registros tipados de cada servicio en forma local. Pasá la fecha real de presentación en Argentina y un `catalog::Scope` vigente. Los [ejemplos con datos ficticios](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/tests/specialized.rs) incluyen solicitudes y respuestas completas para cada flujo.
 
 - **[MTXCA 0.25.9](https://www.arca.gob.ar/fe/ayuda/documentos/wsmtxca-RG-2904.pdf)**. Usá `specialized::mtxca::prepare` para una factura A o B con renglones gravados y fechas `AAAA-MM-DD`. En A, ingresá precios unitarios sin IVA. En B, incluí el IVA. El control abarca el dígito verificador de GTIN de 8, 12 y 13 cifras, unidades por envase, cantidades, bonificaciones, IVA y subtotales. Usá `adjustment` para una nota de ajuste exclusivo de IVA vinculada a una factura. Para informar el uso de un CAEA confirmado, pasá la fecha y hora local de generación del mismo día a `report` o `report_adjustment`. Verificá aparte la inscripción, las unidades permitidas, el punto, el titular del CAEA y su historial. Antes de probar con ARCA, revisá las [diferencias del contrato MTXCA](https://github.com/yhibo/arca-rs/blob/main/docs/sources.md#contract-differences).
 - **[WSFEXv1 3.1.1](https://www.arca.gob.ar/ws/documentacion/manuales/WSFEX-Manualparaeldesarrollador_V3.1.1_ARCA.pdf)**. Reservá el identificador de solicitud y el número del comprobante. Usá `specialized::export::prepare` con fechas `AAAAMMDD` para una factura E (19) o una nota (20 o 21) vinculada a una sola factura aprobada en la misma moneda. Ejecutá `check_destinations` con un catálogo de países vigente. Verificá por separado la inscripción como exportador, los permisos, las condiciones de venta y las cotizaciones oficiales. Las unidades especiales, los opcionales sectoriales y los remitos requieren el contrato directo.
@@ -139,7 +139,7 @@ Para controles adicionales, usá `check_units` con el catálogo vigente de unida
 
 ## Factura de crédito electrónica MiPyME
 
-Activá `specialized` e importá `arca_rs_invoicing::specialized::credit`. Los [ejemplos locales](tests/credit.rs) recorren el circuito del vendedor, el comprador y dos intermediarios distintos. No se probaron cambios de cuenta ni operaciones de circulación contra ARCA.
+Activá `specialized` e importá `arca_rs_invoicing::specialized::credit`. Los [ejemplos locales](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/tests/credit.rs) recorren el circuito del vendedor, el comprador y dos intermediarios distintos. No se probaron cambios de cuenta ni operaciones de circulación contra ARCA.
 
 1. **Verificá quién puede operar.** Construí `Evidence::new` con el `Scope` vigente, el `Role` confirmado, la fecha de Argentina en `AAAA-MM-DD`, el instante del control más antiguo y una vigencia limitada por el primer vencimiento. Verificá por separado la representación, las partes, la inscripción, la actividad alcanzada, el domicilio fiscal electrónico y los plazos legales. Usá evidencia propia de cada operación y renovala si cambia algún requisito. `plan.request(&scope, today)` controla la fecha, la vigencia y el ámbito antes de entregar la solicitud.
 2. **Consultá el umbral del comprador.** `Evidence::threshold` prepara `consultarMontoObligadoRecepcion` para ese receptor y fecha de emisión. `obligation` compara el total exacto en pesos con el mínimo inclusivo informado. Guardá la consulta junto con su respuesta porque el servicio no devuelve el receptor ni la fecha consultados. Los datos ausentes, contradictorios u observados dejan el caso sin resolver.
@@ -156,7 +156,7 @@ Las páginas de comprobantes y las cuentas completas verifican tipo de autorizac
 
 **Cotejá los historiales.** Obtené respuestas nuevas de `account.history()` y `account.invoice_history()` en el mismo ámbito. Ejecutá `account.reconcile_histories(&cuenta, &factura)?` sobre el detalle recuperado. El último estado de cada historial y su fecha y hora deben coincidir una sola vez, independientemente del orden. Dentro de cada historial usá fechas locales o RFC 3339 con zona explícita, con hasta nueve decimales de segundo. Si el detalle cambió entre consultas, volvé a obtenerlo. Las coincidencias por sí solas no prueban qué operación causó el cambio ni que se hayan transferido fondos.
 
-**Simulá el registro.** Las [pruebas de movimientos](tests/credit/movements.rs) cubren tres escenarios independientes. En uno se informa la factura al agente de depósito colectivo. En otro se informa la cancelación total de la factura por el canal ADC. En el tercero se cambia a SCA antes de la aceptación y el operador confirma la recepción. Las pruebas cotejan lecturas sintéticas de apertura, aceptación y cancelación en pesos. Verifican los roles permitidos y las acciones incompatibles contra la cuenta actualizada. Tu aplicación debe cotejar los registros de intermediarios, coordinar las decisiones y conservar su propio libro de movimientos. Los ejemplos no inician transferencias bancarias.
+**Simulá el registro.** Las [pruebas de movimientos](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/tests/credit/movements.rs) cubren tres escenarios independientes. En uno se informa la factura al agente de depósito colectivo. En otro se informa la cancelación total de la factura por el canal ADC. En el tercero se cambia a SCA antes de la aceptación y el operador confirma la recepción. Las pruebas cotejan lecturas sintéticas de apertura, aceptación y cancelación en pesos. Verifican los roles permitidos y las acciones incompatibles contra la cuenta actualizada. Tu aplicación debe cotejar los registros de intermediarios, coordinar las decisiones y conservar su propio libro de movimientos. Los ejemplos no inician transferencias bancarias.
 
 ## Verificación
 
@@ -164,8 +164,8 @@ Ejecutá `cargo test --locked -p arca-rs-invoicing --all-features` desde la raí
 
 Fuentes consultadas el 14 de diciembre de 2026. El [manual de WSFEv1 v4.8](https://www.arca.gob.ar/ws/documentacion/manuales/manual-desarrollador-ARCA-COMPG.pdf) detalla las reglas de solicitud, el redondeo y las condiciones de IVA por clase. La [tabla de códigos de IVA](https://www.arca.gob.ar/iva/documentos/Libro-IVA-Digital-Tablas-del-Sistema.pdf) de ARCA enumera las alícuotas.
 
-Podés elegir entre las licencias [MIT](LICENSE-MIT) y [Apache-2.0](LICENSE-APACHE).
+Podés elegir entre las licencias [MIT](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/LICENSE-MIT) y [Apache-2.0](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/LICENSE-APACHE).
 
 ## Recuperar el diario de CAEA
 
-[`Grant::restore`](src/caea/replay.rs) reconstruye un diario completo sin transmitir nada. Mantené el archivo original y su recuento independiente bajo bloqueo exclusivo. No crees un diario nuevo al fallar la recuperación. Los [ejemplos de reinicio](tests/workflows/replay.rs) distinguen respuesta directa, consulta, falta de confirmación y traspaso de quincena.
+[`Grant::restore`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/src/caea/replay.rs) reconstruye un diario completo sin transmitir nada. Mantené el archivo original y su recuento independiente bajo bloqueo exclusivo. No crees un diario nuevo al fallar la recuperación. Los [ejemplos de reinicio](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/tests/workflows/replay.rs) distinguen respuesta directa, consulta, falta de confirmación y traspaso de quincena.

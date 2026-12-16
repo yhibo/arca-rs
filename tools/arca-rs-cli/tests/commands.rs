@@ -34,22 +34,25 @@ fn run(args: &[&str], data: &[u8]) -> Output {
 
 #[test]
 fn exact_catalog_and_minimal_installation() {
-    let out = run(&["manifest", "wscpe", "wsct", "wsaa", "wscpe"], b"");
-    assert!(out.status.success());
-    assert_eq!(
-        String::from_utf8(out.stdout).unwrap(),
-        "arca-rs = { version = \"0.1.0\", default-features = false, features = [\"agriculture\", \"invoicing\"] }\n"
-    );
-    let out = run(&["manifest", "wsfev1"], b"");
-    assert_eq!(
-        String::from_utf8(out.stdout).unwrap(),
-        "arca-rs = { version = \"0.1.0\", default-features = false }\n"
-    );
     let out = run(&["status", "wsfev1", "FECAESolicitar"], b"");
     let result: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(result["catalog_source"], "workspace");
     assert_eq!(result["cli_version"], env!("CARGO_PKG_VERSION"));
-    assert_eq!(result["manifest_sdk_requirement"], "0.1.0");
+    let sdk = result["manifest_sdk_requirement"].as_str().unwrap();
+    assert!(!sdk.is_empty());
+    let out = run(&["manifest", "wscpe", "wsct", "wsaa", "wscpe"], b"");
+    assert!(out.status.success());
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap(),
+        format!(
+            "arca-rs = {{ version = \"{sdk}\", default-features = false, features = [\"agriculture\", \"invoicing\"] }}\n"
+        )
+    );
+    let out = run(&["manifest", "wsfev1"], b"");
+    assert_eq!(
+        String::from_utf8(out.stdout).unwrap(),
+        format!("arca-rs = {{ version = \"{sdk}\", default-features = false }}\n")
+    );
     assert_eq!(result["homologation"], "No");
     assert!(result["local"].as_str().unwrap().ends_with("write"));
     let unsupported = run(&["status", "wsfecredagente", "obtenerCuitsEmisores"], b"");

@@ -1,18 +1,18 @@
 # arca-rs-checks
 
-English | [Español](README.es.md)
+English | [Español](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.es.md) · [crates.io](https://crates.io/crates/arca-rs-checks) · [docs.rs](https://docs.rs/arca-rs-checks/)
 
 Prepare a WSCDC voucher check from a CAE or CAEA document or a printed CAI. Verify the returned fields against the original request and keep functional observations separate from service errors. This crate never issues a voucher or requests a new authorization.
 
-## Install from source
+## Install from crates.io
 
-Use Rust 1.90 or later. Point all paths to the same checkout. The adapter enables the SDK's `invoicing` feature and defines no additional features.
+Use Rust 1.90 or later. This adapter enables the SDK’s `invoicing` feature for WSCDC. Add the following to `Cargo.toml` to run the examples.
 
 ```toml
 [dependencies]
-arca-rs = { path = "../arca-rs", default-features = false, features = ["invoicing"] }
-arca-rs-documents = { path = "../arca-rs/crates/arca-rs-documents" }
-arca-rs-checks = { path = "../arca-rs/crates/arca-rs-checks" }
+arca-rs = { version = "0.2.0", default-features = false, features = ["invoicing"] }
+arca-rs-documents = "0.2.0"
+arca-rs-checks = "0.2.0"
 ```
 
 ## Prepare or send a check
@@ -72,9 +72,11 @@ A missing result container returns `Error::MissingResult`. SDK failures remain a
 - The public [CAE](https://servicioscf.arca.gob.ar/publico/comprobantes/cae.aspx) and [CAEA](https://servicioscf.arca.gob.ar/publico/comprobantes/caea.aspx) forms request the original currency amount. SOAP has no currency or exchange rate field. This interpretation has been tested locally only. A matching echo cannot establish currency or sandbox acceptance.
 - Reconciliation compares all eleven fields of `CmpResp`, including the authorization mode, original code, both recipient fields and ordered optional values. Totals must be numerically identical, allowing equivalent scale and exponent notation. Rule 110 describes ARCA's internal tolerance against its own database. This helper applies exact equality to the echoed request.
 - The minimum date is 2013-01-01. Rule 3 allows points of sale through 99,998 despite the narrower response table. The recipient field table permits 20 characters while rule 9 describes 11 numeric digits. This helper caps the number at 11 digits, retains shorter numeric IDs and validates CUIT, CUIL and CDI checksums. It never truncates digits.
-- [Local recipient rules](src/request.rs) cover listed A and MiPyME types requiring CUIT, the strict threshold above PES 10,000,000 in rules 115–116, and T document types in rule 118. Check the issuing regime, effective dates, identification requirements and current catalogs separately. The local table cannot establish service eligibility.
+- [Local recipient rules](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/src/request.rs) cover listed A and MiPyME types requiring CUIT, the strict threshold above PES 10,000,000 in rules 115–116, and T document types in rule 118. Check the issuing regime, effective dates, identification requirements and current catalogs separately. The local table cannot establish service eligibility.
 
 ## Verification
+
+Run these checks from the [repository root](https://github.com/yhibo/arca-rs).
 
 ```sh
 cargo test -p arca-rs-checks

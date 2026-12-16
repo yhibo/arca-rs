@@ -23,25 +23,24 @@ English | [Español](README.es.md) &nbsp; · &nbsp; <a href="https://arca.yhibo.
 
 **arca-rs** is an independent async SDK for Argentina’s ARCA web services. Use it for [WSAA authentication](https://docs.rs/arca-rs/latest/arca_rs/auth/index.html), [electronic invoicing with WSFEv1](https://docs.rs/arca-rs/latest/arca_rs/services/wsfev1/index.html) and [taxpayer lookups by CUIT in Padrón A4](https://docs.rs/arca-rs/latest/arca_rs/services/ws_sr_padron_a4/struct.GetPersona.html). It also covers agriculture, customs, taxes and payments.
 
-The client defaults to ARCA’s test environment (homologación). Local tests cover **805 typed operations across 65 services**. Of these, [233 passed live checks in homologación](docs/services.md). Tests simulated all operations that could change tax records. See the [0.1.0 release notes](CHANGELOG.md).
+The client defaults to ARCA’s test environment (homologación). Local tests cover **805 typed operations across 65 services**. Of these, [233 passed live checks in homologación](docs/services.md). Tests simulated all operations that could change tax records. See the [0.2.0 release notes](CHANGELOG.md).
 
 ## Get started
 
-Use Rust **1.90** or newer, Cargo and the platform linker. Choose the build that matches your project.
+Use **Rust 1.90** or later, Cargo and your platform’s linker. The SDK and CLI use RustCrypto and rustls by default. Neither requires OpenSSL or a C compiler. The optional SQLx adapter requires Rust 1.94.
 
-| Build | What you get | Requirements |
+| To… | Install | First step |
 |---|---|---|
-| Development checkout | SDK, interactive CLI and workspace packages | The SDK and CLI default to RustCrypto with rustls. They need no C compiler or OpenSSL. |
-| Published SDK **0.1.0** | Rust library from crates.io | Native TLS and OpenSSL. See the [build prerequisites](CONTRIBUTING.md#prepare-a-checkout) and [native patch checks](docs/dependencies.md#native-patch-verification). |
+| Integrate ARCA in Rust | `cargo add arca-rs` | [Check WSFE](#check-wsfe-without-credentials) |
+| Automate tasks in the terminal | `cargo install arca-rs-cli --locked` | `arca guide` |
+| Issue invoices interactively | Same CLI installation | `arca ui` |
 
 ### Try a local invoice without credentials
 
-From a fresh checkout, install the CLI and calculate a class C invoice using the sample customer and template. After installation, the demo runs entirely on your machine.
+Install the [CLI](https://crates.io/crates/arca-rs-cli) and calculate a class C invoice with a sample customer and template. After installation, this demo runs offline.
 
 ```sh
-git clone https://github.com/yhibo/arca-rs.git
-cd arca-rs
-cargo install --locked --path tools/arca-rs-cli
+cargo install arca-rs-cli --locked
 arca --version
 arca init --demo
 arca invoice new --template Muestra --customer "Cliente de prueba"
@@ -70,17 +69,15 @@ Alternatively, add the dependencies directly to `Cargo.toml`.
 
 ```toml
 [dependencies]
-arca-rs = "0.1.0"
+arca-rs = "0.2.0"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
-### Run the examples from source
+### TLS and WSAA signing
 
-From the repository root, run `cargo test --locked` to test the default SDK without credentials. To use the checkout in your application, see [local integration](docs/workspace.md).
+The SDK and CLI use the same [provider options](docs/dependencies.md#choosing-a-cryptographic-provider). To switch from RustCrypto, enable `aws-lc-rs` or `openssl` on the SDK dependency or pass `--features aws-lc-rs` or `--features openssl` to `cargo install arca-rs-cli --locked`. Both options add native dependencies. If both are enabled, OpenSSL takes precedence. Confirm the provider with `arca_rs::crypto_backend()` or `arca --version`.
 
-**TLS and WSAA signing in development** share one build-time choice. Keep RustCrypto with rustls by default, or add `--features aws-lc-rs` or `--features openssl` to the build or CLI installation command. Both options add native dependencies. If Cargo enables both, OpenSSL takes precedence. Inspect `arca_rs::crypto_backend()` or `arca --version` to confirm the choice. The published 0.1.0 release predates these options.
-
-Review the [provider configurations](docs/dependencies.md#choosing-a-cryptographic-provider) and [trust roots](docs/dependencies.md#using-reqwest-in-the-same-application) before switching. The checkout uses bundled roots, so a private root installed only in the operating system will not establish trust.
+**Upgrading from 0.1.0?** The SDK now uses [bundled trust roots](docs/dependencies.md#using-reqwest-in-the-same-application). A private root installed only in the operating system will no longer establish trust. Convert legacy encrypted RSA PEM keys to [encrypted PKCS#8](docs/security.md) before upgrading.
 
 ### Check WSFE without credentials
 
@@ -128,32 +125,32 @@ Use `Credentials::from_encrypted_pem` for a passphrase-protected key. Keep keys,
 
 Share a client by cloning it within one environment, represented CUIT and identity. Clones reuse connections and coordinate ticket renewal per service. For multiple processes, use `ClientBuilder::shared_tickets` with a `TicketStore` and a dedicated encryption key. See [shared tickets and recovery](docs/replicas.md).
 
-## Workspace packages
+## Packages on crates.io
 
-**In development.** The following packages and the `documents` and `resilience` features are available from source. The published 0.1.0 release installed with `cargo add arca-rs` predates these changes. Read the [local integration guide](docs/workspace.md).
+Install only the packages you need. The [integration guide](docs/workspace.md) shows how to combine them, from drafting an invoice to reprinting it. The SDK’s `documents` and `resilience` features are opt-in.
 
-Choose the right package for your application. <a href="https://arca.yhibo.dev/en/#setup">Build a Cargo.toml</a> for the published SDK or <a href="https://arca.yhibo.dev/en/#operations/wsfev1/FECAESolicitar">explore invoice recovery</a> before integrating the workspace.
+[Build a Cargo.toml](https://arca.yhibo.dev/en/#setup) · [Explore invoice recovery](https://arca.yhibo.dev/en/#operations/wsfev1/FECAESolicitar)
 
 | Package | Use |
 |---|---|
-| [`arca-rs-invoicing`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-invoicing/README.md) | A/B/C drafts, buyers, notes, batches, CAEA and reconciliation by voucher number. Enable `specialized` for MTXCA, E, T and MiPyME credit. |
-| [`arca-rs-registry`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-registry/README.md) | Document and registry lookup, partial responses and evidence-based VAT inference. |
-| [`arca-rs-checks`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.md) | WSCDC checks in pesos for CAE, CAEA and CAI. Optional original foreign amounts for CAE and CAEA, tested locally. |
-| [`arca-rs-documents`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-documents/README.md) | Offline authorization data and ARCA QR v1 encoding and decoding. |
-| [`arca-rs-pdf`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/README.md) | A4 PDFs and 58 or 80 mm receipts with labelled copies and total checks. |
-| [`arca-rs-postgres`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.md) | Encrypted WSAA tickets shared across replicas with grants and conditional writes. |
-| [`arca-rs-sqlx`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-sqlx/README.md) | Share WSAA tickets using a SQLx `PgPool`. Requires Rust 1.94 or later. |
-| [`arca-rs-workflows`](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-workflows/README.md) | Waybills, grain settlements, delivery notes, SIRE, filings and perceptions. Reconcile bonds and surety insurance. |
-| [`arca-rs-cli`](https://github.com/yhibo/arca-rs/blob/main/tools/arca-rs-cli/README.md) | Production and test profiles, interactive invoicing, PDF, HTTP sandbox, read-only MCP and recovery. Local WSCDC batch validation with `checks` enabled by default. |
+| [`arca-rs-invoicing`](https://crates.io/crates/arca-rs-invoicing) | A/B/C drafts, buyers, notes, batches, CAEA and reconciliation by voucher number. Enable `specialized` for MTXCA, E, T and MiPyME credit. |
+| [`arca-rs-registry`](https://crates.io/crates/arca-rs-registry) | Document and registry lookup, partial responses and evidence-based VAT inference. |
+| [`arca-rs-checks`](https://crates.io/crates/arca-rs-checks) | WSCDC checks in pesos for CAE, CAEA and CAI. Optional original foreign amounts for CAE and CAEA, tested locally. |
+| [`arca-rs-documents`](https://crates.io/crates/arca-rs-documents) | Offline authorization data and ARCA QR v1 encoding and decoding. |
+| [`arca-rs-pdf`](https://crates.io/crates/arca-rs-pdf) | A4 PDFs and 58 or 80 mm receipts with labelled copies and total checks. |
+| [`arca-rs-postgres`](https://crates.io/crates/arca-rs-postgres) | Encrypted WSAA tickets shared across replicas with grants and conditional writes. |
+| [`arca-rs-sqlx`](https://crates.io/crates/arca-rs-sqlx) | Share WSAA tickets using a SQLx `PgPool`. Requires Rust 1.94 or later. |
+| [`arca-rs-workflows`](https://crates.io/crates/arca-rs-workflows) | Waybills, grain settlements, delivery notes, SIRE, filings and perceptions. Reconcile bonds and surety insurance. |
+| [`arca-rs-cli`](https://crates.io/crates/arca-rs-cli) | Production and test profiles, interactive invoicing, PDF, HTTP sandbox, read-only MCP and recovery. Local WSCDC batch validation with `checks` enabled by default. |
 
 ```sh
-cargo run --locked -p arca-rs-cli -- guide
-cargo run --locked -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13
-cargo run --locked -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar
-cargo run --locked --quiet -p arca-rs-pdf --example receipt -- 80 > sample.pdf
+arca guide
+arca manifest wsfev1 ws_sr_padron_a13
+arca preflight homologation wsfev1 FECAESolicitar
+arca invoice sample --paper 80 --output sample.pdf
 ```
 
-The development CLI supports production through an explicit profile. `arca guide` walks through direct setup or a transition from homologation. See the [issuance guide](tools/arca-rs-cli/docs/invoices.md) for review and recovery of uncertain outcomes. The published SDK retains its defaults.
+The CLI requires an explicit production profile. `arca guide` walks you through direct setup or a transition from homologación. See the [issuance guide](tools/arca-rs-cli/docs/invoices.md) to review a draft or recover an uncertain outcome.
 
 ### Sector guides
 
@@ -177,9 +174,9 @@ Start with the [source register](docs/sources.md) for each service’s feature, 
 | `tax` | [Withholding certificates (SIRE)](https://docs.rs/arca-rs/latest/arca_rs/services/sire/index.html), communications, social security and agency services | No |
 | `seti` | [VEP creation and queries](https://docs.rs/arca-rs/latest/arca_rs/seti/struct.Client.html) with an external WSAUTH JWT, public status without credentials | No |
 | `resilience` | Deadlines and events for SOAP reads. Only reviewed WSFEv1 reads allow automatic retries | No |
-| `documents` | QR data for an approved or reconciled Factura C, from the workspace | No |
-| `aws-lc-rs` | AWS-LC for TLS and WSAA signing in the development checkout | No |
-| `openssl` | OpenSSL for TLS and WSAA signing in the development checkout. Takes precedence over AWS-LC | No |
+| `documents` | QR data for an approved or reconciled Factura C | No |
+| `aws-lc-rs` | AWS-LC for TLS and WSAA signing | No |
+| `openssl` | OpenSSL for TLS and WSAA signing. Takes precedence over AWS-LC | No |
 | `production` | Allows explicit production selection | No |
 
 Set `default-features = false` for WSAA and WSFEv1 alone. Add individual features as needed.
@@ -209,7 +206,7 @@ SETI exposes all 83 properties across the 12 published object schemas. Use `Rece
 
 ## Handle an invoice safely
 
-The [Factura C workflow](src/invoice.rs) covers one domestic sale of goods in pesos to a final consumer with a DNI, CUIT, CUIL or CDI. Use `InvoiceC::products_for` with a validated `Buyer`. Only homologación accepts `Buyer::unidentified()` (99/0) in this workflow. The development build adds `Buyer::unidentified_for` with the `production` feature for one date and total. Your application must verify when identification is required. Use `Pesos::from_centavos` for the total and `YYYYMMDD` for the issue date. For other regimes, use the [WSFEv1 contract](src/services/wsfev1.rs) and apply the relevant business rules.
+The [Factura C workflow](src/invoice.rs) covers one domestic sale of goods in pesos to a final consumer with a DNI, CUIT, CUIL or CDI. Use `InvoiceC::products_for` with a validated `Buyer`. Only homologación accepts `Buyer::unidentified()` (99/0) in this workflow. With the `production` feature, `Buyer::unidentified_for` binds the buyer to one date and total. Your application must verify when identification is required. Use `Pesos::from_centavos` for the total and `YYYYMMDD` for the issue date. For other regimes, use the [WSFEv1 contract](src/services/wsfev1.rs) and apply the relevant business rules.
 
 1. Serialize number allocation by environment, issuer, point of sale and invoice type. The last authorized number query reserves nothing. Persist the intended invoice before sending.
 2. For DNI, you can also use `InvoiceC::products`. Then call `authorize` once. Record an approval and its CAE securely. Inspect notices on both approval and rejection.
@@ -231,7 +228,7 @@ The single-attempt guard belongs to the invoice instance. Coordinate across work
 | Scope | Result |
 |---|---|
 | Operation tests | [805 of 805 implemented operations](docs/services.md) have a passing local test. All 234 potential writes under the [updated VAT, credit and customs classification](docs/coverage.md) were simulated. |
-| Local tests | The [0.1.0 snapshot](docs/verification.md#quality-gates) records 917 passing tests. It predates the new workspace packages. |
+| Local tests | [CI](https://github.com/yhibo/arca-rs/actions/workflows/ci.yml) tests the workspace, all three crypto providers and both PostgreSQL adapters. See [verification](docs/verification.md#quality-gates) for scope and limits. |
 | Homologación | **233 distinct operations passed**. These include 63 public probes, WSAA login, 11 WSFE queries, [156 more catalogs](docs/verification.md#expanded-catalog-results) across agriculture, tax and invoicing, and [2 registry checks](docs/verification.md#registry-checks) using A100 and A4. In [14 status replies](docs/services.md#component-reports), at least one component returned a value other than OK. |
 | Outstanding | 2 public probes failed. We could not validate 2 [issuer lists](docs/verification.md#issuer-configuration) or 6 additional catalogs. We count 34 private checks and [107 synthetic checks](docs/verification.md#synthetic-lookups) separately. There are 421 implemented operations without a recorded call in homologación. |
 | Production | No live test submitted an invoice or called a production API. |

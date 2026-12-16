@@ -1,23 +1,23 @@
-# Local workspace integration
+# Integrating the arca-rs packages
 
 [Español](workspace.es.md) · [Services](services.md) · [Operation evidence](coverage.md) · [Build requirements](../CONTRIBUTING.md#prepare-a-checkout)
 
-The published **0.1.0** release keeps its original API. The following packages require a source checkout and Rust 1.90 or newer. The [SQLx adapter](../crates/arca-rs-sqlx/README.md) and full workspace builds require Rust 1.94. Both PostgreSQL adapters share the same migration and can be built independently. For the published version, follow the [quick start](../README.md#get-started). The local walkthrough needs no credentials.
+Use Rust 1.90 or later with the [SDK](https://crates.io/crates/arca-rs), the [CLI](https://crates.io/crates/arca-rs-cli) and the companion libraries. The [SQLx adapter](../crates/arca-rs-sqlx/README.md) and full workspace builds require Rust 1.94. The PostgreSQL adapters share a migration and can be installed independently. Start with the [quick start](../README.md#get-started) or try the offline walkthrough below.
 
 [Setup and permissions](enrollment.md) · [Special regimes](regimes.md) · [Agriculture](agriculture.md) · [Customs](customs.md) · [Tax and SETI](tax.md)
 
 ## Select the smallest set of dependencies
 
-If the application and `arca-rs` share a parent directory, use these paths and remove any unused dependencies. Point all packages at the same checkout to avoid incompatible copies of Rust types.
+For an application that prepares drafts, authorizes a Factura C and prints receipts, add these dependencies from crates.io to `Cargo.toml`. Omit any packages you do not use.
 
 ```toml
 [dependencies]
-arca-rs = { path = "../arca-rs", default-features = false, features = ["documents"] }
-arca-rs-invoicing = { path = "../arca-rs/crates/arca-rs-invoicing" }
-arca-rs-pdf = { path = "../arca-rs/crates/arca-rs-pdf" }
+arca-rs = { version = "0.2.0", default-features = false, features = ["documents"] }
+arca-rs-invoicing = "0.2.0"
+arca-rs-pdf = "0.2.0"
 ```
 
-The SDK includes WSAA and WSFEv1 with defaults disabled. `documents` exposes `Receipt::document`. To print authorizations from another system, use `arca-rs-documents` and `arca-rs-pdf` on their own. They require neither the SDK nor TLS or a database. Cargo [unifies features](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification) of shared dependencies. Inspect the graph with `cargo tree -e features -i arca-rs`. This checkout uses RustCrypto by default. The [provider selection](dependencies.md#choosing-a-cryptographic-provider) for TLS and WSAA signing gives `openssl` precedence over `aws-lc-rs`.
+The SDK includes WSAA and WSFEv1 with defaults disabled. `documents` exposes `Receipt::document`. To print authorizations from another system, use `arca-rs-documents` and `arca-rs-pdf` on their own. They require neither the SDK nor TLS or a database. Cargo [unifies features](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification) of shared dependencies. Inspect the graph with `cargo tree -e features -i arca-rs`. The SDK and CLI default to RustCrypto and rustls without OpenSSL or a C compiler. The [provider selection](dependencies.md#choosing-a-cryptographic-provider) for TLS and WSAA signing gives `openssl` precedence over `aws-lc-rs`.
 
 ## Recover a sector operation
 
@@ -26,7 +26,7 @@ The SDK includes WSAA and WSFEv1 with defaults disabled. `documents` exposes `Re
 ## If the response is lost
 
 1. Save the original request, environment, issuer, outlet, voucher type and number. Block resubmission while the outcome is uncertain.
-2. Run `cargo run --locked -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar` in this checkout. The [CLI](../tools/arca-rs-cli/README.md) reads a local catalog and returns `recovery.read_candidates`. Here it suggests `FECompConsultar`. Check permissions and scope before reading.
+2. Run `arca preflight homologation wsfev1 FECAESolicitar`. The [CLI](../tools/arca-rs-cli/README.md) reads a local catalog and returns `recovery.read_candidates`. Here it suggests `FECompConsultar`. Check permissions and scope before reading.
 3. For a batch, prepare a read per number with `Batch::lookup` and compare the reply using `Batch::recovery_status`. Keep observations. Review any conflicting data and leave an empty lookup pending. Track reported CAEA usage separately from code validity.
 4. Recovery guidance covers all 234 operations with possible side effects. There are candidate reads for 168 and manual review for 66. The catalog never retries a submission. Sector workflows have their own state and scope requirements.
 
@@ -47,13 +47,22 @@ The SDK compares full requests. Confirmed entries require a matching response or
 
 ## Reproducible walkthrough
 
-Run the following from the repository root to save a sample receipt to a temporary directory. It uses ARCA's public example vector and is marked as a sample. Replace `80` with `58` or `a4` to change the format.
+Install the CLI once from crates.io. The next four commands run offline without a profile. The sample uses ARCA’s public QR example and is marked as a sample. Choose a new output path and use `58` or `a4` for other paper sizes.
+
+```sh
+cargo install arca-rs-cli --locked
+arca manifest wsfev1 ws_sr_padron_a13
+arca status wsfev1 FECAESolicitar
+arca preflight homologation wsfev1 FECAESolicitar
+arca invoice sample --paper 80 --output sample.pdf
+```
+
+### Run the repository tests
+
+From the repository root, fetch dependencies once, then run the checks offline. The PDF example writes to a temporary directory.
 
 ```sh
 cargo fetch --locked
-cargo run --frozen -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13
-cargo run --frozen -p arca-rs-cli -- status wsfev1 FECAESolicitar
-cargo run --frozen -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar
 cargo test --frozen -p arca-rs-cli --features checks --test commands
 cargo test --frozen -p arca-rs-workflows --all-features
 out=$(mktemp -d)
@@ -68,7 +77,6 @@ The [CLI](../tools/arca-rs-cli/README.md) also checks PEM files, generates certi
 ## What the evidence establishes
 
 Local tests use synthetic data. The [matrix](coverage.md) records which methods have been called in homologación and what evidence was obtained. A successful status check applies to that method alone. Validate each new workflow with the relevant roles and tax regime before deploying. Review commercial fields, the physical print medium and applicable requirements before adopting a PDF layout.
-
 
 ## Time-bounded reads
 

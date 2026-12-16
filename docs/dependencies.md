@@ -2,11 +2,11 @@
 
 [Feature table](../README.md#choose-a-service) · [Security checks](../CONTRIBUTING.md#review-dependency-changes) · [Test evidence](verification.md)
 
-Provider choices below describe the **development checkout**. The [published 0.1.0 manifest](https://github.com/yhibo/arca-rs/blob/v0.1.0/Cargo.toml) uses native TLS and OpenSSL. Before distributing an application, review its resolved dependencies, runtime libraries, operating system and trust store. See [third-party sources and notices](third-party.md) for the distinction between the source package and a compiled application.
+Provider choices below apply to **0.2.0**. The [published 0.1.0 manifest](https://github.com/yhibo/arca-rs/blob/v0.1.0/Cargo.toml) uses native TLS and OpenSSL. Before distributing an application, review its resolved dependencies, runtime libraries, operating system and trust store. See [third-party sources and notices](third-party.md) for the distinction between the source package and a compiled application.
 
 ## Supported configurations
 
-The [public switches](../Cargo.toml) are additive. The core includes WSAA and WSFEv1 even with defaults disabled. In the development workspace `seti` and `documents` add optional dependencies using Cargo’s `dep:` syntax. The optional `resilience` read policy uses the existing Tokio time driver without new dependencies. Compiling `production` exposes an explicit selection API. Homologación remains the default if another crate enables every feature.
+The [public switches](../Cargo.toml) are additive. The core includes WSAA and WSFEv1 even with defaults disabled. In 0.2.0, `seti` and `documents` add optional dependencies using Cargo’s `dep:` syntax. The optional `resilience` read policy uses the existing Tokio time driver without new dependencies. Compiling `production` exposes an explicit selection API. Homologación remains the default if another crate enables every feature.
 
 ### Choosing a cryptographic provider
 
@@ -91,6 +91,6 @@ The optional `arca-rs-sqlx` package uses [SQLx 0.9.1](https://docs.rs/sqlx/0.9.1
 - Cargo-vet could add independent source audits. Introduce it with reviewed trust roots and a plan to audit missing coverage. No blanket exemptions or audit attestations are included.
 - Cargo-geiger counts unsafe constructs. Its counts cannot establish reachability, FFI safety or correctness. Native linkage and critical call sites need separate review.
 - Cargo-outdated reports available releases. Fresh compatible resolution and Dependabot already check update opportunities. Major changes need manual review.
-- Cargo-semver-checks can compare future changes against the public API of 0.1.0 once that release is available.
+- Cargo-semver-checks can compare future changes against the public API of the previous stable release.
 
 These four tools were evaluated for fit and were not run as verification gates.

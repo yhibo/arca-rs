@@ -12,7 +12,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 sys.dont_write_bytecode = True
-from release import (MANIFESTS, PUBLISHABLE, VERSION, check_versions, git, members,
+from release import (MANIFESTS, VERSION, check_versions, git, members,
                      prefix, read, verify_signature)
 
 
@@ -20,7 +20,7 @@ WORKFLOWS = ['ci.yml', 'dependencies.yml', 'pr-checks.yml']
 
 
 def verify_tag(tag, sha):
-    package = next((p for p in PUBLISHABLE if tag.startswith(prefix(p))), None)
+    package = next((p for p in MANIFESTS if tag.startswith(prefix(p))), None)
     if not package or not re.fullmatch(prefix(package) + VERSION, tag):
         raise SystemExit("Unknown release package or invalid version")
     version = tag.removeprefix(prefix(package))

@@ -1,15 +1,14 @@
 # arca-rs-pdf
 
-[English](README.md) | Español
+[English](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/README.md) | Español · [crates.io](https://crates.io/crates/arca-rs-pdf) · [docs.rs](https://docs.rs/arca-rs-pdf/)
 
-Generá comprobantes en PDF A4 y tickets de 58 u 80 mm en Rust, sin navegador, fuentes externas, red, certificado ni cliente de ARCA. Usá Rust 1.90 o posterior desde la raíz del workspace.
+Generá comprobantes en PDF A4 y tickets de 58 u 80 mm en Rust, sin navegador, fuentes externas, red, certificado ni cliente de ARCA. Usá Rust 1.90 o posterior.
 
 ```sh
-cargo run --quiet -p arca-rs-pdf --example receipt -- 58 > ejemplo.pdf
-cargo test -p arca-rs-pdf
+cargo add arca-rs-pdf@0.2.0
 ```
 
-El ejemplo usa datos de la [especificación pública del QR](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf). Admite `a4`, `58` y `80`. En una aplicación vecina usá `cargo add arca-rs-pdf --path ../arca-rs/crates/arca-rs-pdf`.
+Para generar un PDF de forma independiente, agregá `arca-rs-documents` y pasale los datos de la autorización. Si usás el flujo de factura C del SDK, activá `documents` en `arca-rs` y pasale al generador el resultado de `receipt.document()?`.
 
 ## Factura con detalle y totales
 
@@ -17,11 +16,11 @@ El ejemplo usa datos de la [especificación pública del QR](https://www.arca.go
 
 Usá `invoice::Status::Draft` para una vista previa sin CAE ni QR. Para una autorización conciliada, elegí `Homologation` o `Production` y pasá el `Document` y su vencimiento. Usá `invoice::recipient_label` para identificar al receptor cuando figure en el QR. Se comprueba la coincidencia del documento y los campos impresos del QR. La aplicación debe verificar la autorización, los impuestos, la suma de los renglones y los requisitos de su régimen.
 
-La CLI genera una muestra independiente con el QR público de ARCA y la leyenda «SIN VALIDEZ FISCAL». Desde la raíz del repositorio podés verificar los tres PDF con PyMuPDF, Pillow y zxing-cpp.
+La [CLI](https://crates.io/crates/arca-rs-cli) genera una muestra con el [QR público de ARCA](https://www.arca.gob.ar/fe/qr/documentos/QRespecificaciones.pdf) y la leyenda «SIN VALIDEZ FISCAL». Elegí `a4`, `58` u `80` para el tamaño de papel.
 
 ```sh
-cargo run -p arca-rs-cli -- invoice sample --output sample.pdf
-python3 crates/arca-rs-pdf/tests/verify_layout.py --samples site/assets/examples
+cargo install arca-rs-cli --locked
+arca invoice sample --paper 80 --output sample.pdf
 ```
 
 [A4](https://arca.yhibo.dev/assets/examples/sample-a4.pdf) · [80 mm](https://arca.yhibo.dev/assets/examples/sample-80.pdf) · [58 mm](https://arca.yhibo.dev/assets/examples/sample-58.pdf)
@@ -41,7 +40,7 @@ let pdf = Print::new(data, "Empresa de ejemplo")
     .render(Paper::A4)?;
 ```
 
-La aplicación aporta el detalle, las leyendas y los datos obligatorios de su régimen. Un error de impresión nunca justifica repetir la emisión. Para previsualizar usá `Print::draft`, que genera una única copia marcada sin QR. Podés reimprimir desde datos confiables archivados con [arca-rs-documents](../arca-rs-documents).
+La aplicación aporta el detalle, las leyendas y los datos obligatorios de su régimen. Un error de impresión nunca justifica repetir la emisión. Para previsualizar usá `Print::draft`, que genera una única copia marcada sin QR. Podés reimprimir desde datos confiables archivados con [arca-rs-documents](https://crates.io/crates/arca-rs-documents).
 
 - `lines` admite datos del emisor, receptor y tributos. Cada entrada se ajusta al ancho del papel. Se usan Courier y Courier-Bold con WinAnsi. A4 suma Helvetica y Helvetica-Bold. Solo se acepta texto Latin-1 imprimible sin caracteres de control.
 - Usá `.emphasize_lines(&[0, 3])` para destacar la primera y la cuarta línea adicional como títulos de sección en A4. Los índices empiezan en cero antes de ajustar el texto al ancho. Un índice fuera de rango falla la validación. Los tickets térmicos ignoran los destacados válidos.
@@ -132,7 +131,7 @@ let by_period = Form::DomesticNote {
 };
 ```
 
-Elegí una de las dos variantes para `Details::form`. Mantené las plantillas específicas de exportación, turismo y MiPyME para esos comprobantes. Ver [WSFEv1, reglas 10196–10208](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf#page=67) y [pruebas de referencias, fechas y paginación](tests/templates.rs).
+Elegí una de las dos variantes para `Details::form`. Mantené las plantillas específicas de exportación, turismo y MiPyME para esos comprobantes. Ver [WSFEv1, reglas 10196–10208](https://www.arca.gob.ar/fe/ayuda/documentos/wsfev1-RG-4291.pdf#page=67) y [pruebas de referencias, fechas y paginación](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-pdf/tests/templates.rs).
 
 ## Reimprimir y verificar
 
@@ -141,8 +140,10 @@ Autorizá el acceso y verificá la integridad del archivo, el ambiente y su asoc
 Configurá `margin_mm` entre 12 y 20 en A4, 5 y 8 en 58 mm o 4 y 14 en 80 mm. El PDF referencia fuentes estándar sin incluir sus archivos. Para verificar límites de página, copias, descuentos, fuentes y contenido del QR a 203 y 300 dpi, usá Python con PyMuPDF, Pillow y zxing-cpp desde la raíz del workspace. La prueba opcional procesa seis PDF de ejemplo en memoria, uno por vez.
 
 ```sh
-cargo test --frozen -p arca-rs-pdf --all-features
-python -B crates/arca-rs-pdf/tests/verify_layout.py target/debug/examples/receipt
+cargo test --locked -p arca-rs-pdf --all-features
+cargo build --locked -p arca-rs-pdf --example receipt
+python3 crates/arca-rs-pdf/tests/verify_layout.py --samples site/assets/examples
+python3 -B crates/arca-rs-pdf/tests/verify_layout.py target/debug/examples/receipt
 ```
 
 Usá el modo `long` del ejemplo para probar en papel los triplicados de varias páginas, el contraste y el corte. Para medir solo el generador en macOS, ejecutá `/usr/bin/time -l target/debug/examples/receipt 58 long >/dev/null` y repetí con `80` y `a4`. En una prueba local sin optimizaciones en Apple silicon los tres comprobantes largos ocuparon 43.169, 39.650 y 28.024 bytes respectivamente, con un pico de memoria residente de hasta 2.228.224 bytes. Los valores dependen de la compilación, la plataforma y el documento.

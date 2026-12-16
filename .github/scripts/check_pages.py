@@ -1,13 +1,16 @@
 """Check the rendered Pages artifact against the SDK's public service matrix."""
 
+import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
 from xml.etree import ElementTree
 
 
+REGISTRY = re.compile(r"https://crates\.io/crates/([\w-]+)")
+
 CLI_COMMANDS = [
-    "cargo install --locked --path tools/arca-rs-cli",
+    "cargo install arca-rs-cli --locked",
     "arca guide",
     "arca ui",
     "arca init --profile Negocio --issuer-file emisor.txt --point PUNTO --class C --env production",
@@ -81,6 +84,7 @@ class Guide(HTMLParser):
         self.core_label = core_label
         self.remaining = services.copy()
         self.links = []
+        self.crates = set()
         self.in_catalog = False
         self.in_cli = False
         self.cli_steps = []
@@ -106,13 +110,15 @@ class Guide(HTMLParser):
         check(self.drafts, ["borrador.pdf"], f"{path} CLI draft")
         check(self.samples, ["sample-a4.pdf", "sample-80.pdf", "sample-58.pdf"], f"{path} CLI samples")
         cli = "".join(self.cli_text)
-        for term in ("arca-rs-cli", "TUI", "Rust", "TLS", "WSAA", "openssl", "aws-lc-rs", "0.1.0", "100.00 PES", "602", "no_results"):
+        for term in ("arca-rs-cli", "TUI", "rustls", "RustCrypto", "TLS", "WSAA", "openssl", "aws-lc-rs", "100.00 PES", "602", "no_results"):
             check(term in cli, True, f"{path} CLI context {term}")
         for flag in ("--submit", "--approve"):
             check(flag in cli, False, f"{path} CLI submission flag {flag}")
 
     def handle_starttag(self, tag, attrs):
         attr = dict(attrs)
+        if tag == "a" and (package := REGISTRY.match(attr.get("href", ""))):
+            self.crates.add(package[1])
         if tag == "section":
             self.in_cli = attr.get("id") == "cli"
         if self.in_cli:
@@ -193,8 +199,14 @@ def main(base):
     alternates = [("alternate", lang, url) for lang, url in urls.items()]
     alternates.append(("alternate", "x-default", urls["es"]))
     services = service_matrix()
+    root = Path(__file__).resolve().parents[2]
+    crates = {"arca-rs", "arca-rs-cli"} | {p.parent.name for p in root.glob("crates/*/Cargo.toml")}
+    index = (site / "llms.txt").read_text()
+    check(set(REGISTRY.findall(index)), crates, "llms.txt packages")
+    check(CLI_COMMANDS[0] in index, True, "llms.txt CLI installation")
     for lang, filename, core in (("es", "index.html", "Base"), ("en", "en/index.html", "Core")):
         page = Guide(site / filename, core, services)
+        check(page.crates, crates, f"{filename} crates.io links")
         expected = [("canonical", "", urls[lang]), *alternates]
         check(sorted(page.links), sorted(expected), f"{filename} canonical and hreflang")
 

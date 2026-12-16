@@ -1,23 +1,23 @@
-# Integración local del workspace
+# Integración de los paquetes de arca-rs
 
 [English](workspace.md) · [Servicios](services.md) · [Evidencia por operación](coverage.md) · [Preparación del entorno](../CONTRIBUTING.md#prepare-a-checkout)
 
-La versión publicada **0.1.0** conserva su API. Para probar los paquetes de esta guía necesitás una copia del repositorio y Rust 1.90 o superior. El [adaptador SQLx](../crates/arca-rs-sqlx/README.es.md) y la compilación completa del workspace requieren Rust 1.94. Ambos adaptadores de PostgreSQL comparten la migración y se pueden usar por separado. Si solo querés usar la versión publicada, seguí el [inicio rápido](../README.es.md). Las pruebas de este recorrido funcionan sin credenciales.
+Usá Rust 1.90 o posterior con el [SDK](https://crates.io/crates/arca-rs), la [CLI](https://crates.io/crates/arca-rs-cli) y las bibliotecas complementarias. El [adaptador SQLx](../crates/arca-rs-sqlx/README.es.md) y la compilación completa del workspace requieren Rust 1.94. Ambos adaptadores de PostgreSQL comparten la migración y se pueden instalar por separado. Podés seguir los [primeros pasos](../README.es.md#primeros-pasos) o el recorrido sin conexión de esta guía.
 
 [Alta y permisos](enrollment.es.md) · [Regímenes especiales](regimes.es.md) · [Agro](agriculture.es.md) · [Aduana](customs.es.md) · [Impuestos y SETI](tax.es.md)
 
 ## Elegí el paquete más chico que resuelva el problema
 
-Si tu aplicación y `arca-rs` están en carpetas hermanas, podés usar estas rutas. Eliminá las dependencias que no uses. Usá una única copia del código para evitar dos versiones de un mismo tipo en Rust.
+Para preparar borradores, autorizar una factura C e imprimir comprobantes, agregá estas dependencias de crates.io a `Cargo.toml`. Omití los paquetes que no uses.
 
 ```toml
 [dependencies]
-arca-rs = { path = "../arca-rs", default-features = false, features = ["documents"] }
-arca-rs-invoicing = { path = "../arca-rs/crates/arca-rs-invoicing" }
-arca-rs-pdf = { path = "../arca-rs/crates/arca-rs-pdf" }
+arca-rs = { version = "0.2.0", default-features = false, features = ["documents"] }
+arca-rs-invoicing = "0.2.0"
+arca-rs-pdf = "0.2.0"
 ```
 
-El SDK incluye WSAA y WSFEv1 aun con los valores predeterminados desactivados. `documents` agrega `Receipt::document`. Si solo imprimís desde autorizaciones de otro sistema, podés usar `arca-rs-documents` y `arca-rs-pdf` sin el SDK, TLS ni una base de datos. Cargo [unifica las features](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification) de las dependencias compartidas. Revisá el resultado con `cargo tree -e features -i arca-rs`. Esta versión de desarrollo usa RustCrypto por defecto. En la [selección del proveedor](dependencies.md#choosing-a-cryptographic-provider) para TLS y firma de WSAA, `openssl` tiene prioridad sobre `aws-lc-rs`.
+El SDK incluye WSAA y WSFEv1 aun con los valores predeterminados desactivados. `documents` agrega `Receipt::document`. Si solo imprimís desde autorizaciones de otro sistema, podés usar `arca-rs-documents` y `arca-rs-pdf` sin el SDK, TLS ni una base de datos. Cargo [unifica las features](https://doc.rust-lang.org/cargo/reference/features.html#feature-unification) de las dependencias compartidas. Revisá el resultado con `cargo tree -e features -i arca-rs`. El SDK y la CLI usan RustCrypto y rustls por defecto, sin OpenSSL ni compilador de C. En la [selección del proveedor](dependencies.md#choosing-a-cryptographic-provider) para TLS y firma de WSAA, `openssl` tiene prioridad sobre `aws-lc-rs`.
 
 ## Recuperar una operación sectorial
 
@@ -26,7 +26,7 @@ El SDK incluye WSAA y WSFEv1 aun con los valores predeterminados desactivados. `
 ## Si se pierde la respuesta
 
 1. Guardá el pedido original con ambiente, emisor, punto, tipo y número. Bloqueá el reenvío mientras el resultado sea incierto.
-2. Corré `cargo run --locked -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar` en esta copia. La [CLI](../tools/arca-rs-cli/README.es.md) usa un catálogo local y devuelve `recovery.read_candidates`. Para esta factura propone `FECompConsultar`. Verificá los permisos y el alcance antes de consultar.
+2. Ejecutá `arca preflight homologation wsfev1 FECAESolicitar`. La [CLI](../tools/arca-rs-cli/README.es.md) usa un catálogo local y devuelve `recovery.read_candidates`. Para esta factura propone `FECompConsultar`. Verificá los permisos y el alcance antes de consultar.
 3. En un lote, prepará la lectura con `Batch::lookup` por cada número y compará la respuesta con `Batch::recovery_status`. Conservá las observaciones. Un conflicto necesita revisión, y una consulta vacía deja el envío pendiente. Para CAEA distinguí el uso informado de la vigencia del código.
 4. Las 234 operaciones con posibles efectos tienen orientación de recuperación. En 168 hay lecturas candidatas y en 66 corresponde revisión manual. El catálogo nunca repite el envío. Los perfiles sectoriales tienen sus propios estados y condiciones.
 
@@ -47,13 +47,22 @@ El SDK contrasta las solicitudes completas. Las confirmaciones requieren respues
 
 ## Recorrido reproducible
 
-Desde la raíz del repositorio, guardá el PDF de ejemplo en una carpeta temporal. El ejemplo contiene el vector público de ARCA y lleva una leyenda de prueba. Para otros formatos cambiá `80` por `58` o `a4`.
+Instalá la CLI una vez desde crates.io. Los cuatro comandos siguientes funcionan sin conexión y sin perfil. La muestra incluye el QR público de ARCA y una leyenda de prueba. Usá una ruta de salida nueva y elegí `58` o `a4` para otros tamaños de papel.
+
+```sh
+cargo install arca-rs-cli --locked
+arca manifest wsfev1 ws_sr_padron_a13
+arca status wsfev1 FECAESolicitar
+arca preflight homologation wsfev1 FECAESolicitar
+arca invoice sample --paper 80 --output ejemplo.pdf
+```
+
+### Pruebas del repositorio
+
+Desde la raíz del repositorio, descargá las dependencias una vez y ejecutá las pruebas sin conexión. El ejemplo de PDF se guarda en un directorio temporal.
 
 ```sh
 cargo fetch --locked
-cargo run --frozen -p arca-rs-cli -- manifest wsfev1 ws_sr_padron_a13
-cargo run --frozen -p arca-rs-cli -- status wsfev1 FECAESolicitar
-cargo run --frozen -p arca-rs-cli -- preflight homologation wsfev1 FECAESolicitar
 cargo test --frozen -p arca-rs-cli --features checks --test commands
 cargo test --frozen -p arca-rs-workflows --all-features
 out=$(mktemp -d)
@@ -68,7 +77,6 @@ La [CLI](../tools/arca-rs-cli/README.es.md) también revisa archivos PEM, genera
 ## Qué prueba cada resultado
 
 Las pruebas locales usan datos sintéticos. La [matriz](coverage.md) indica qué métodos tuvieron llamadas de homologación y el tipo de evidencia obtenido. Un control de disponibilidad se aplica únicamente a ese método. Las nuevas capas requieren su propia validación por régimen y por perfil antes del despliegue. Los ejemplos de PDF requieren revisión del contenido comercial, del medio físico y de los requisitos aplicables.
-
 
 ## Lecturas con presupuesto de tiempo
 

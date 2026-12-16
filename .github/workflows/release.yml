@@ -48,7 +48,7 @@ jobs:
       - uses: ./.github/actions/prepare-openssl
       - name: Verify prerelease crates together before their siblings reach crates.io
         if: steps.release.outputs.prerelease == 'true'
-        run: cargo +stable package --locked --all-features --workspace --exclude arca-rs-cli
+        run: cargo +stable package --locked --all-features --workspace
       - name: Check the stable crate against its published dependencies
         if: steps.release.outputs.prerelease == 'false'
         env:
@@ -185,6 +185,8 @@ jobs:
           name: "${{ needs.verify.outputs.package }} ${{ needs.verify.outputs.version }}"
           body_path: release-notes.md
           prerelease: ${{ needs.verify.outputs.prerelease == 'true' }}
+          # Keep /releases/latest pointing at the SDK and its portable CLI binaries.
+          make_latest: ${{ needs.verify.outputs.is_root == 'true' && needs.verify.outputs.prerelease == 'false' && 'true' || 'false' }}
           files: ${{ needs.verify.outputs.is_root == 'true' && 'release-assets/*' || '' }}
           fail_on_unmatched_files: ${{ needs.verify.outputs.is_root == 'true' }}
 

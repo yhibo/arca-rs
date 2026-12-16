@@ -2,72 +2,72 @@
 
 `arca-rs` uses **Trunk-Based Development**, **Semantic Versioning 2.0.0**, **Conventional Commits**, and a **signed-tag release pipeline** ([`.github/workflows/release.yml`](../.github/workflows/release.yml)).
 
-Pushing an SSH-signed annotated tag from a verified commit on `main` automatically:
+An SSH-signed annotated tag on a verified `main` commit starts the release workflow.
 
-1. Verifies the signed tag, signed commit, `main` lineage, manifest version, and passing **Rust SDK**, **Dependency security** and **PR & workflow checks** runs on that exact commit.
-2. Builds portable `arca` CLI release binaries (`x86_64-unknown-linux-gnu`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`), generates `SHA256SUMS`, and attaches GitHub **SLSA Build Provenance** attestations (`actions/attest-build-provenance`) for root `vX.Y.Z` releases.
-3. Generates grouped release notes from [`cliff.toml`](../cliff.toml) and publishes the GitHub Release (automatically marking `-rc` / `-alpha` / `-beta` tags as prereleases).
-4. Publishes stable crates to crates.io via **Trusted Publishing (OIDC)** inside the protected `crates-io` environment (idempotently skipping versions already on crates.io and printing bootstrap instructions for brand-new crates that still require an initial manual publish).
+1. The verifier checks both signatures, `main` lineage, manifest and lockfile versions, and passing **Rust SDK**, **Dependency security** and **PR & workflow checks** runs on that exact commit.
+2. Root `vX.Y.Z` tags build portable `arca` binaries for `x86_64-unknown-linux-gnu`, `aarch64-apple-darwin` and `x86_64-pc-windows-msvc`. GitHub attaches `SHA256SUMS` and SLSA build provenance attestations.
+3. Each tag gets its own GitHub Release with notes from [`cliff.toml`](../cliff.toml). Only stable SDK releases become **Latest**.
+4. For an existing crate, the workflow publishes a new stable version via **Trusted Publishing (OIDC)** in the protected `crates-io` environment. It skips published versions and reports `bootstrap` for a new crate.
 
 The companion [publication workflow](../.github/workflows/publish.yml) remains available if a stable GitHub Release is published manually from the GitHub UI without going through `release.yml`.
 
 ## Package selection and order
 
-Use one signed tag and one release per package. The root SDK (and `arca` CLI release assets) uses `vX.Y.Z`. Publishable workspace siblings use `<crate>-vX.Y.Z`, for example `arca-rs-pdf-v0.1.1`. Prereleases use `vX.Y.Z-rc.1` (or `<crate>-vX.Y.Z-rc.1`) and never publish to crates.io. The prerelease check packages all publishable siblings together so it can resolve local dependencies that have no registry release yet. Stable tags check the selected crate against crates.io. Wait for each required dependency to become available there before pushing a dependent stable tag.
+All ten crates have separate signed tags. `v0.2.0` publishes the SDK and carries the prebuilt CLI archives. `arca-rs-cli-v0.2.0` publishes the installable `arca-rs-cli` crate without rebuilding those archives. Other packages use the same `<crate>-vX.Y.Z` convention.
 
-Publish in topological dependency order:
+Prerelease tags such as `vX.Y.Z-rc.1` and `<crate>-vX.Y.Z-rc.1` validate the entire workspace together and never publish to crates.io. Stable tags check the selected crate against the registry. Wait for each dependency to be available there, including optional and development dependencies.
 
-1. `arca-rs-documents`
-2. `arca-rs` and `arca-rs-pdf`
-3. `arca-rs-invoicing`, `arca-rs-registry`, `arca-rs-postgres`, `arca-rs-workflows`, `arca-rs-checks`
-4. `arca-rs-sqlx` (depends on `arca-rs-postgres`)
+| Order | Crates |
+| --- | --- |
+| 1 | `arca-rs-documents` |
+| 2 | `arca-rs`, `arca-rs-pdf` |
+| 3 | `arca-rs-invoicing`, `arca-rs-registry`, `arca-rs-postgres`, `arca-rs-workflows`, `arca-rs-checks` |
+| 4 | `arca-rs-sqlx`, `arca-rs-cli` |
+
+**Push one tag at a time.** [GitHub skips tag push events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push) when a single push creates more than three tags. Use `--no-follow-tags` to override any automatic tag pushing configured locally.
 
 ## Prepare a release
 
 Use [`scripts/release.py`](../scripts/release.py) from a clean, up-to-date `main` checkout. Use Python 3.11+, Git with SSH signing and git-cliff 2.14.2. Run `cargo fetch --locked` to populate the offline cache. The default is `--dry-run`.
 
-A root bump also updates the CLI, local dependency requirements and citation. Stable bumps update the bilingual guide, versioned API links, text index and Cargo snippet generator. Prereleases leave the stable guide alone. Verify the guide on both languages before updating `main`. For a coordinated bump, push the commit first, then use `--tag-only --package arca-rs-documents` for the first dependency and wait for its registry upload before pushing the SDK tag. Release each later sibling in the order above.
+A root bump updates the CLI, local dependency requirements and citation. A stable SDK bump also updates the CLI manifest generator, bilingual guide, versioned API links, text index and Cargo snippets. A standalone CLI patch preserves the SDK requirement. Review both translations and the README files before updating `main`.
+
+The following example prepares a coordinated patch release. Substitute the intended version. The helper creates the SDK tag locally along with the signed commit.
 
 ```sh
-# 1. Preview a root SDK release (updates Cargo.toml, Cargo.lock, CHANGELOG.md, CITATION.cff)
-python3 scripts/release.py 0.2.0 --dry-run
+version=0.2.1
+python3 -B scripts/test_release.py
+python3 scripts/release.py "$version" --workspace --dry-run
+python3 scripts/release.py "$version" --workspace --execute
+cargo package --locked --workspace --all-features
+cargo publish --locked --workspace --dry-run --registry crates-io
+git push --no-follow-tags origin main
 
-# 2. Preview a single sibling crate release
-python3 scripts/release.py 0.1.1 --package arca-rs-pdf
+# After CI passes on this commit, start with the first dependency.
+python3 scripts/release.py "$version" --tag-only --package arca-rs-documents --execute
+git push --no-follow-tags origin "refs/tags/arca-rs-documents-v$version"
 
-# 3. Preview a coordinated workspace version bump
-python3 scripts/release.py 0.2.0 --workspace
-
-# 4. Run contributor & packaging checks before executing
-cargo package --locked --workspace --exclude arca-rs-cli --all-features
-cargo publish --locked --dry-run --registry crates-io -p arca-rs
-
-# 5. Execute locally (creates signed commit + signed annotated tag, does NOT push)
-python3 scripts/release.py 0.2.0 --execute
-
-# 6. Push main first, verify CI is green on that commit, then push the signed tag
-git push origin main
-# After all required main workflows succeed:
-git push origin v0.2.0
+# Wait for the documents crate to reach crates.io before pushing the SDK tag.
+git push --no-follow-tags origin "refs/tags/v$version"
 ```
 
-If a commit on `main` already carries the target version, create only the signed tag with:
+For each remaining package on the same commit, follow the order above. For example, once the CLI dependencies are available, run
 
 ```sh
-python3 scripts/release.py 0.2.0 --tag-only --execute
-git push origin v0.2.0
+python3 scripts/release.py "$version" --tag-only --package arca-rs-cli --execute
+git push --no-follow-tags origin "refs/tags/arca-rs-cli-v$version"
 ```
 
-Never move or delete a published tag. Fix any release defect in a new patch version.
+For a CLI-only patch, use `--package arca-rs-cli` without `--workspace` or `--tag-only`. For an already versioned SDK commit, use `--tag-only` with the default package. Never move or delete a published tag. Fix release defects in a new patch version.
 
 ## First upload of a new crate
 
-crates.io Trusted Publishing (OIDC) only applies to crates that already exist in the registry. For the initial upload of any brand-new sibling crate:
+For a new crate, follow the [first upload procedure](https://blog.rust-lang.org/2025/07/11/crates-io-development-update-2025-07/#trusted-publishing) after the signed tag workflow reports `bootstrap`.
 
 1. Create a short-lived crates.io token scoped to publish new crates. Keep it out of shell arguments, logs, and version control.
 2. Verify the clean, signed checkout and run `cargo publish --locked --dry-run --registry crates-io -p "$package"`.
-3. Run `cargo publish --locked --registry crates-io -p "$package"`, confirm the registry checksum, revoke the temporary token, and remove any temporary local login.
-4. Configure Trusted Publishing on crates.io before cutting the next version.
+3. Run `cargo publish --locked --registry crates-io -p "$package"` from that exact commit and confirm the registry checksum.
+4. Configure Trusted Publishing for that crate. Retire the temporary credential after the last first upload.
 
 ## Subsequent uploads (Trusted Publishing)
 
@@ -81,11 +81,11 @@ After a crate's initial upload, add a [Trusted Publisher](https://crates.io/docs
 | Workflow filename | `release.yml` (and optionally `publish.yml` for manual UI releases) |
 | GitHub environment | `crates-io` |
 
-Restrict the `crates-io` GitHub environment to release tags (`v*`, `arca-rs-*-v*`) and review its protection rules. No long-lived `CARGO_REGISTRY_TOKEN` secret is required.
+Restrict the `crates-io` GitHub environment to SDK and package tags (`v*.*.*`, `arca-rs-*-v*.*.*`) and review its protection rules. No long-lived `CARGO_REGISTRY_TOKEN` secret is required.
 
 ## Verify downloaded CLI binaries
 
-Every `vX.Y.Z` GitHub Release includes `SHA256SUMS` and SLSA build provenance attestations:
+Starting with `v0.2.0`, the SDK release includes `SHA256SUMS` and SLSA build provenance attestations. Check the downloaded archive with
 
 ```sh
 sha256sum -c SHA256SUMS --ignore-missing
@@ -94,7 +94,15 @@ gh attestation verify arca-v0.2.0-aarch64-apple-darwin.tar.gz --repo yhibo/arca-
 
 ## After publication
 
-Check the published version on [crates.io](https://crates.io/crates/arca-rs), verify the [docs.rs build](https://docs.rs/crate/arca-rs/latest/builds), and test installation in a fresh project. If an affected version should not be used by new consumers, run `cargo yank`.
+Check every published version and checksum on [crates.io](https://crates.io/crates/arca-rs), verify the [docs.rs builds](https://docs.rs/crate/arca-rs/latest/builds) for the libraries and test them in a fresh project. Install the released CLI into an empty directory and exercise it offline.
+
+```sh
+install_root=$(mktemp -d)
+cargo install --locked --root "$install_root" --version "=$version" arca-rs-cli
+"$install_root/bin/arca" --json --version
+"$install_root/bin/arca" manifest wsfev1
+"$install_root/bin/arca" invoice sample --output "$install_root/sample.pdf"
+```
 
 ## Keep the public guide in sync
 

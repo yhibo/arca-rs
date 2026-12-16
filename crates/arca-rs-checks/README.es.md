@@ -1,18 +1,18 @@
 # arca-rs-checks
 
-[English](README.md) | Español
+[English](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/README.md) | Español · [crates.io](https://crates.io/crates/arca-rs-checks) · [docs.rs](https://docs.rs/arca-rs-checks/)
 
 Prepará una constatación de WSCDC a partir de un documento con CAE o CAEA, o de un comprobante impreso con CAI. Verificá que los datos devueltos coincidan con la solicitud y distinguí observaciones funcionales de errores del servicio. La crate no emite comprobantes ni solicita autorizaciones.
 
-## Instalar desde el código fuente
+## Instalación desde crates.io
 
-Usá Rust 1.90 o posterior y apuntá todas las rutas a la misma copia del repositorio. El adaptador habilita la feature `invoicing` del SDK y no define features adicionales.
+Usá Rust 1.90 o posterior. El adaptador activa la feature `invoicing` del SDK para WSCDC. Para probar los ejemplos, agregá estas dependencias a `Cargo.toml`.
 
 ```toml
 [dependencies]
-arca-rs = { path = "../arca-rs", default-features = false, features = ["invoicing"] }
-arca-rs-documents = { path = "../arca-rs/crates/arca-rs-documents" }
-arca-rs-checks = { path = "../arca-rs/crates/arca-rs-checks" }
+arca-rs = { version = "0.2.0", default-features = false, features = ["invoicing"] }
+arca-rs-documents = "0.2.0"
+arca-rs-checks = "0.2.0"
 ```
 
 ## Preparar o enviar una constatación
@@ -72,9 +72,11 @@ Si falta el contenedor de resultados, se devuelve `Error::MissingResult`. Las fa
 - Los formularios públicos de [CAE](https://servicioscf.arca.gob.ar/publico/comprobantes/cae.aspx) y [CAEA](https://servicioscf.arca.gob.ar/publico/comprobantes/caea.aspx) piden la moneda original. El contrato SOAP carece de moneda y cotización. Esta interpretación se probó localmente, sin confirmación en homologación. Un eco coincidente tampoco acredita la moneda.
 - La conciliación compara los once campos de `CmpResp`, incluidos la modalidad, el código original, ambos datos del receptor y los opcionales en su orden. Los importes deben ser idénticos en valor, aunque difieran la escala o la notación exponencial. La regla 110 describe la tolerancia que aplica ARCA al comparar con su base. El asistente exige igualdad exacta contra la solicitud enviada.
 - La fecha mínima es el 1 de enero de 2013. La regla 3 admite puntos de venta hasta 99.998 pese al ancho menor de la tabla de respuesta. La tabla de campos permite 20 caracteres para el número de documento del receptor y la regla 9 describe 11 dígitos. El asistente limita el número a 11 dígitos, conserva números más cortos y valida el dígito verificador de CUIT, CUIL y CDI. Nunca trunca datos.
-- Las [reglas locales del receptor](src/request.rs) cubren los tipos A y MiPyME enumerados que exigen CUIT, el umbral estrictamente superior a 10.000.000 de pesos de las reglas 115 y 116, y los documentos de turismo T de la regla 118. Verificá por separado el régimen de emisión, las fechas de vigencia, las exigencias de identificación y los catálogos actuales. La tabla local no acredita habilitación.
+- Las [reglas locales del receptor](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-checks/src/request.rs) cubren los tipos A y MiPyME enumerados que exigen CUIT, el umbral estrictamente superior a 10.000.000 de pesos de las reglas 115 y 116, y los documentos de turismo T de la regla 118. Verificá por separado el régimen de emisión, las fechas de vigencia, las exigencias de identificación y los catálogos actuales. La tabla local no acredita habilitación.
 
 ## Verificar
+
+Ejecutá estas pruebas desde la raíz del [repositorio](https://github.com/yhibo/arca-rs).
 
 ```sh
 cargo test -p arca-rs-checks

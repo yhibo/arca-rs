@@ -25,7 +25,7 @@ const HELP: &str = "arca · diagnósticos locales (arca help para todos los coma
   arca relationship certificates|portal STAGE
   arca relationship delegate STAGE SERVICE READ_OPERATION
                                         next manual production enrollment step
-  arca status SERVICE OPERATION          evidence from this development checkout
+  arca status SERVICE OPERATION          evidence from the bundled catalog
   arca qr check|encode|decode [--csv] [--input FILE]
                                         QR JSON or URL per line, or QR v1 CSV
   arca qr wscdc [--original-currency] [--csv] [--input FILE]
@@ -41,9 +41,8 @@ Usage errors exit 2. Invalid input or I/O exits 1. These diagnostics make no net
 const MAX_FILE: u64 = 1024 * 1024;
 const MAX_BATCH: u64 = 8 * MAX_FILE;
 const MAX_ROWS: usize = 10_000;
-// The local CLI and the SDK are versioned independently. Update only when
-// a compatible SDK release has been verified on crates.io.
-const SDK_REQUIREMENT: &str = "0.1.0";
+// Keep the generated Cargo requirement aligned with the minimum supported SDK.
+const SDK_REQUIREMENT: &str = "0.2.0";
 
 #[derive(Debug, PartialEq)]
 enum Failure {

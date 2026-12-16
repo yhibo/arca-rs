@@ -1,6 +1,6 @@
 [package]
 name = "arca-rs-workflows"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.90"
 description = "Local checks and typed recovery queries for Argentine ARCA sector services"
@@ -29,6 +29,6 @@ invoicing = ["dep:arca-rs", "arca-rs/invoicing", "dep:time"]
 tax = ["dep:arca-rs", "arca-rs/tax", "dep:time"]
 
 [dependencies]
-arca-rs = { version = "0.1.0", path = "../..", default-features = false, optional = true }
+arca-rs = { version = "0.2.0", path = "../..", default-features = false, optional = true }
 time = { version = "0.3.47", default-features = false, features = ["parsing", "macros"], optional = true }
 thiserror = "2"

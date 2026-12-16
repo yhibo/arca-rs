@@ -1,25 +1,25 @@
 # arca-rs-postgres
 
-English | [Español](README.es.md)
+English | [Español](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/README.es.md) · [crates.io](https://crates.io/crates/arca-rs-postgres) · [docs.rs](https://docs.rs/arca-rs-postgres/)
 
 Share encrypted WSAA tickets across processes with one PostgreSQL primary. Each call checks the current representation grant and deployment generation. The SDK handles authentication, encryption and renewal. Coordinate invoice numbers and retries separately.
 
-## Install from the workspace
+## Install from crates.io
 
-Rust 1.90+, Tokio with timers, a dedicated PostgreSQL pool and a trusted mapping between application identities and represented CUITs are required. Adjust the local path for your checkout. The default `deadpool` feature provides the driver. With `default-features = false` only `Representation` and `MIGRATION` are shared with the SQLx adapter.
+Use Rust 1.90 or later, Tokio with timers, a dedicated PostgreSQL pool and a trusted mapping between application identities and represented CUITs. The default `deadpool` feature includes the driver.
 
 ```toml
 [dependencies]
-arca-rs = { path = "../arca-rs", default-features = false }
-arca-rs-postgres = { path = "../arca-rs/crates/arca-rs-postgres" }
+arca-rs = { version = "0.2.0", default-features = false }
+arca-rs-postgres = "0.2.0"
 deadpool-postgres = "0.15"
 ```
 
-Both paths must point into the same checkout. Mixing sources creates distinct Rust types.
+If you already use SQLx, install [`arca-rs-sqlx`](https://crates.io/crates/arca-rs-sqlx) instead. It reuses `Representation` and `MIGRATION` with `deadpool` disabled.
 
 ## Provision
 
-1. Run [the migration](migrations/0001_wsaa.sql) once inside a transaction as a dedicated non-login owner, for example with `SET LOCAL ROLE`. The crate exports the same text as `MIGRATION`. Use a database with restrictive default privileges and a writable primary. Never run migrations on the request path.
+1. Run [the migration](https://github.com/yhibo/arca-rs/blob/main/crates/arca-rs-postgres/migrations/0001_wsaa.sql) once inside a transaction as a dedicated non-login owner, for example with `SET LOCAL ROLE`. The crate exports the same text as `MIGRATION`. Use a database with restrictive default privileges and a writable primary. Never run migrations on the request path.
 2. Grant only schema usage and runtime function execution to the service login. Keep table access, schema creation, role management and rotation with trusted administrators. The functions check `SESSION_USER`. Use separate database logins for mutually untrusted deployments.
 
 ```sql
@@ -29,7 +29,7 @@ GRANT EXECUTE ON FUNCTION arca_wsaa.authorized,
 ```
 
 3. Each application principal and represented CUIT has a private, immutable UUID from your identity directory. Verify the official association before granting access. Bind these IDs, the matching CUIT and generation in trusted server code. Never take them directly from request parameters. All principals sharing one database login must trust the application to enforce this mapping.
-4. Provision the opaque `TicketScope::storage_key()` once per environment, signing certificate and logical WSAA service. An administrative tool can capture this key in `TicketStore::authorize` while returning `Denied`. The [SDK implementation](https://github.com/yhibo/arca-rs/blob/v0.1.0/src/auth/shared.rs) specifies the derivation. Keep the same row when adding another represented identity. Bind each SQL statement separately in one transaction. The first and third statements take the scope key and generation. The second takes the key and the two UUIDs. Start with generation 1.
+4. Provision the opaque `TicketScope::storage_key()` once per environment, signing certificate and logical WSAA service. An administrative tool can capture this key in `TicketStore::authorize` while returning `Denied`. The [SDK implementation](https://github.com/yhibo/arca-rs/blob/v0.2.0/src/auth/shared.rs) specifies the derivation. Keep the same row when adding another represented identity. Bind each SQL statement separately in one transaction. The first and third statements take the scope key and generation. The second takes the key and the two UUIDs. Start with generation 1.
 
 ```sql
 INSERT INTO arca_wsaa.scopes (scope_key, generation) VALUES ($1, $2);
@@ -69,6 +69,8 @@ Each operation uses a short read-committed transaction with shared locks on the 
 Stop and drain workers, disable the affected scopes and resolve outstanding reservations. After ticket and cooldown expiry, call `SELECT arca_wsaa.retire_generation($1, $2)` as owner with the scope and previous generation. It archives any encrypted row and increments the generation atomically. The scope stays disabled. Review grants, rebuild all clients with a fresh key and returned generation, then re-enable the scope. A new certificate needs a new scope.
 
 ## Verify
+
+Run these checks from the [repository root](https://github.com/yhibo/arca-rs).
 
 ```sh
 cargo test -p arca-rs-postgres
