@@ -3,6 +3,7 @@
 
 import argparse
 from datetime import date
+import json
 import os
 from pathlib import Path
 import re
@@ -10,10 +11,16 @@ import shutil
 import subprocess
 import sys
 import tomllib
+from urllib.request import Request, urlopen
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 SIGNERS = ROOT / ".github/release-signers"
+# Pin both login and immutable account ID for GitHub-signed squash commits.
+REPOSITORY = "yhibo/arca-rs"
+REPOSITORY_ID = 1494901212
+MAINTAINER_ID = 93679972
+WEB_FLOW_ID = 19864447
 MANIFESTS = {
     "arca-rs": "Cargo.toml",
     "arca-rs-checks": "crates/arca-rs-checks/Cargo.toml",
@@ -37,18 +44,83 @@ def git(*args):
     return subprocess.check_output(["git", *args], text=True).strip()
 
 
+def github(path):
+    """Use the read-only workflow token in Actions and public HTTPS locally."""
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        if os.environ.get("GITHUB_REPOSITORY") != REPOSITORY:
+            raise SystemExit("Unexpected repository for release verification")
+        return json.loads(subprocess.check_output(["gh", "api", "--hostname", "github.com", path]))
+    url = "https://api.github.com/" + path
+    request = Request(url, headers={"Accept": "application/vnd.github+json",
+                                    "User-Agent": f"release-check (https://github.com/{REPOSITORY})"})
+    with urlopen(request, timeout=20) as response:
+        if response.geturl() != url:
+            raise SystemExit("Unexpected redirect during GitHub verification")
+        return json.load(response)
+
+
+def maintainer(user):
+    return user["login"] == REPOSITORY.split("/")[0] and user["id"] == MAINTAINER_ID
+
+
+def merged_to_main(pull, sha):
+    base = pull["base"]
+    return (
+        pull["state"] == "closed" and pull["merged_at"] and pull["merge_commit_sha"] == sha
+        and base["ref"] == "main" and base["repo"]["full_name"] == REPOSITORY
+        and base["repo"]["id"] == REPOSITORY_ID and maintainer(pull["user"])
+    )
+
+
+def verify_github_commit(sha, header):
+    """Accept only a GitHub-verified web-flow signature on this exact commit."""
+    if not re.fullmatch(r"[a-f0-9]{40}", sha):
+        raise SystemExit("Expected the full commit SHA")
+    path = f"repos/{REPOSITORY}/commits/{sha}"
+    try:
+        record = github(path + "?per_page=1")
+        commit = record["commit"]
+        verification = commit["verification"]
+        signature = verification["signature"].rstrip("\n")
+        valid = (
+            record["sha"] == sha
+            and record["url"] == "https://api.github.com/" + path
+            and maintainer(record["author"])
+            and record["committer"]["login"] == "web-flow"
+            and record["committer"]["id"] == WEB_FLOW_ID
+            and commit["committer"]["name"] == "GitHub"
+            and commit["committer"]["email"] == "noreply@github.com"
+            and len(record["parents"]) == 1
+            and verification["verified"] is True
+            and verification["reason"] == "valid"
+            and signature.startswith("-----BEGIN PGP SIGNATURE-----\n")
+            and signature.endswith("\n-----END PGP SIGNATURE-----")
+            and "\ngpgsig " + signature.replace("\n", "\n ") + "\n" in "\n" + header + "\n"
+            and any(merged_to_main(pr, sha) for pr in github(path + "/pulls"))
+        )
+    except (OSError, subprocess.CalledProcessError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise SystemExit(f"Could not verify GitHub commit {sha}") from exc
+    if not valid:
+        raise SystemExit(f"Rejected GitHub commit {sha}")
+
+
 def verify_signature(kind, ref):
-    git("-c", f"gpg.ssh.allowedSignersFile={SIGNERS}", "-c",
-        "gpg.minTrustLevel=fully", f"verify-{kind}", ref)
-    # Git may also trust GPG keys configured on a maintainer's machine.
+    # Select the verifier by signature format. A failed SSH check never falls back.
     obj = git("cat-file", "-p", ref)
     marker = "-----BEGIN SSH SIGNATURE-----"
     if kind == "commit":
-        valid = "gpgsig " + marker in obj.partition("\n\n")[0].splitlines()
+        header = obj.partition("\n\n")[0]
+        signatures = [line for line in header.splitlines() if line.startswith("gpgsig ")]
+        if signatures == ["gpgsig -----BEGIN PGP SIGNATURE-----"]:
+            verify_github_commit(git("rev-parse", "--verify", ref + "^{commit}"), header)
+            return
+        valid = signatures == ["gpgsig " + marker]
     else:
         valid = obj.endswith("-----END SSH SIGNATURE-----") and marker in obj
     if not valid:
         raise SystemExit(f"Missing SSH signature on {ref}")
+    git("-c", f"gpg.ssh.allowedSignersFile={SIGNERS}", "-c",
+        "gpg.minTrustLevel=fully", f"verify-{kind}", ref)
 
 
 def read(path):
@@ -190,16 +262,21 @@ def main():
     parser.add_argument("version", help="X.Y.Z or X.Y.Z-rc.N, without a leading v")
     parser.add_argument("--package", default="arca-rs", choices=sorted(MANIFESTS))
     parser.add_argument("--workspace", action="store_true", help="Bump all crates with the root SDK")
-    parser.add_argument("--tag-only", action="store_true", help="Tag an already versioned commit")
+    operation = parser.add_mutually_exclusive_group()
+    operation.add_argument("--tag-only", action="store_true", help="Tag an already versioned commit")
+    operation.add_argument("--commit-only", action="store_true",
+                           help="Prepare a signed version bump on a PR branch without tagging")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="Preview only (default)")
-    mode.add_argument("--execute", action="store_true", help="Sign the commit and annotated tag")
+    mode.add_argument("--execute", action="store_true", help="Sign the selected Git objects locally")
     parser.add_argument("--push", action="store_true", help="With --execute, push main and the tag atomically")
     args = parser.parse_args()
     if not re.fullmatch(VERSION, args.version):
         parser.error("expected SemVer without build metadata")
     if args.push and not args.execute:
         parser.error("--push requires --execute")
+    if args.push and args.commit_only:
+        parser.error("--commit-only leaves pushing the PR branch to the maintainer")
     if args.workspace and args.package != "arca-rs":
         parser.error("--workspace requires the root SDK")
     packages = list(MANIFESTS) if args.workspace else members(args.package)
@@ -207,8 +284,13 @@ def main():
     if git("tag", "--list", tag):
         parser.error(f"{tag} already exists")
     if args.execute:
-        if git("branch", "--show-current") != "main" or git("status", "--porcelain"):
-            parser.error("execution requires a clean main checkout")
+        branch = git("branch", "--show-current")
+        if not branch or git("status", "--porcelain"):
+            parser.error("execution requires a clean branch checkout")
+        if args.commit_only and branch == "main":
+            parser.error("--commit-only requires a PR branch")
+        if not args.commit_only and branch != "main":
+            parser.error("tag creation requires main")
         if git("config", "--get", "gpg.format") != "ssh":
             parser.error("configure Git SSH signing before release")
         if args.push and git("ls-remote", "--tags", "origin", f"refs/tags/{tag}"):
@@ -229,12 +311,16 @@ def main():
         print("Dry run. Use --execute to sign locally.")
         return
     verify_signature("commit", "HEAD")
+    if args.commit_only:
+        print("Open a release PR. Once merged, update main and use --tag-only.")
+        return
     git("tag", "-s", tag, "-m", f"Release {tag}")
     verify_signature("tag", f"refs/tags/{tag}")
     if args.push:
         git("push", "--no-follow-tags", "--atomic", "origin", "main", f"refs/tags/{tag}")
     else:
-        print("Push main with git push --no-follow-tags origin main, then wait for green CI.")
+        if not args.tag_only:
+            print("Push main with git push --no-follow-tags origin main, then wait for green CI.")
         print(f"After dependencies reach crates.io, run git push --no-follow-tags origin refs/tags/{tag}")
 
 

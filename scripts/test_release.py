@@ -1,19 +1,98 @@
 """Offline contracts for the local release helper and tag workflow."""
 
+import io
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tomllib
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 
 import release
 import verify_release as gate
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_ssh_checks_stay_offline_and_never_fall_back(self):
+        obj = "tree tree\ngpgsig -----BEGIN SSH SIGNATURE-----\n\nmessage"
+        with patch.object(release, "github") as api, patch.object(release, "git") as git:
+            git.side_effect = [obj, "", obj, subprocess.CalledProcessError(1, "git")]
+            release.verify_signature("commit", "HEAD")
+            self.assertEqual(git.call_args.args[-2:], ("verify-commit", "HEAD"))
+            with self.assertRaises(subprocess.CalledProcessError):
+                release.verify_signature("commit", "HEAD")
+            git.side_effect = ["tag\n-----BEGIN PGP SIGNATURE-----\n-----END PGP SIGNATURE-----"]
+            with self.assertRaises(SystemExit):
+                release.verify_signature("tag", "refs/tags/v1.2.3")
+            api.assert_not_called()
+
+    def test_github_squash_requires_exact_verified_commit_and_merged_pr(self):
+        sha = "a" * 40
+        path = f"repos/{release.REPOSITORY}/commits/{sha}"
+        signature = "-----BEGIN PGP SIGNATURE-----\n\nexample\n-----END PGP SIGNATURE-----"
+        header = "tree tree\ngpgsig " + signature.replace("\n", "\n ")
+        user = {"id": release.MAINTAINER_ID, "login": "yhibo"}
+        repo = {"id": release.REPOSITORY_ID, "full_name": release.REPOSITORY}
+        proof = {"verified": True, "reason": "valid", "signature": signature + "\n"}
+        record = {
+            "sha": sha, "url": "https://api.github.com/" + path, "author": user, "parents": [{}],
+            "committer": {"id": release.WEB_FLOW_ID, "login": "web-flow"},
+            "commit": {"committer": {"name": "GitHub", "email": "noreply@github.com"},
+                       "verification": proof},
+        }
+        pr = {"state": "closed", "merged_at": "2026-01-01T00:00:00Z", "merge_commit_sha": sha,
+              "base": {"ref": "main", "repo": repo}, "user": user.copy()}
+        with patch.object(release, "git", side_effect=[header + "\n\nmessage", sha]), \
+                patch.object(release, "github", side_effect=[record, [pr]]) as api:
+            release.verify_signature("commit", "HEAD")
+            self.assertEqual(api.call_args_list, [call(path + "?per_page=1"), call(path + "/pulls")])
+        for field, change in [
+            (record, {"sha": "b" * 40}), (record, {"url": "wrong"}), (record, {"parents": [{}, {}]}),
+            (record["committer"], {"login": "other"}), (record["committer"], {"id": 0}),
+            (record["commit"]["committer"], {"name": "other"}), (user, {"id": 0}),
+            (user, {"login": "other"}), (proof, {"verified": False}), (proof, {"reason": "invalid"}),
+            (proof, {"signature": signature.replace("example", "different")}),
+            (pr, {"merged_at": None}), (pr, {"merge_commit_sha": "b" * 40}),
+            (pr["base"], {"ref": "other"}), (repo, {"full_name": "fork/arca-rs"}),
+            (repo, {"id": 0}), (pr["user"], {"login": "other"}),
+        ]:
+            with self.subTest(change=change), patch.dict(field, change), \
+                    patch.object(release, "github", side_effect=[record, [pr]]):
+                with self.assertRaises(SystemExit):
+                    release.verify_github_commit(sha, header)
+        with patch.object(release, "github", side_effect=[record, []]), self.assertRaises(SystemExit):
+            release.verify_github_commit(sha, header)
+        with patch.object(release, "github", side_effect=OSError), self.assertRaises(SystemExit):
+            release.verify_github_commit(sha, header)
+
+    def test_github_transport_is_public_locally_and_uses_gh_in_actions(self):
+        path = "repos/yhibo/arca-rs/commits/" + "a" * 40
+        response = io.BytesIO(b"{}")
+        response.geturl = Mock(return_value="https://api.github.com/" + path)
+        with patch.dict(os.environ, {"GITHUB_ACTIONS": "false"}), \
+                patch.object(release, "urlopen", return_value=response) as request:
+            self.assertEqual(release.github(path), {})
+            self.assertFalse(request.call_args.args[0].has_header("Authorization"))
+        with patch.dict(os.environ, {"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": release.REPOSITORY}), \
+                patch.object(subprocess, "check_output", return_value=b"{}") as gh:
+            self.assertEqual(release.github(path), {})
+            gh.assert_called_once_with(["gh", "api", "--hostname", "github.com", path])
+            os.environ["GITHUB_REPOSITORY"] = "fork/arca-rs"
+            with self.assertRaises(SystemExit):
+                release.github(path)
+
+    def test_pr_preparation_signs_only_the_commit(self):
+        with patch.object(sys, "argv", ["release.py", "9.8.7", "--commit-only", "--execute"]), \
+                patch.object(release, "git", side_effect=["", "release/test", "", "ssh", "abcd"]), \
+                patch.object(release, "prepare", return_value={"Cargo.toml": "test"}), \
+                patch.object(release, "commit") as commit, patch.object(release, "verify_signature") as verify:
+            release.main()
+            commit.assert_called_once()
+            verify.assert_called_once_with("commit", "HEAD")
+
     def test_every_workspace_member_has_a_publishable_manifest(self):
         patterns = tomllib.loads(release.read("Cargo.toml"))["workspace"]["members"]
         manifests = {"Cargo.toml"} | {

@@ -12,7 +12,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 sys.dont_write_bytecode = True
-from release import (MANIFESTS, VERSION, check_versions, git, members,
+from release import (MANIFESTS, REPOSITORY, VERSION, check_versions, git, members,
                      prefix, read, verify_signature)
 
 
@@ -100,9 +100,11 @@ def notes_range(tag_prefix):
 
 
 def main():
+    if os.environ["GITHUB_REPOSITORY"] != REPOSITORY:
+        raise SystemExit("Unexpected repository for release verification")
     tag = os.environ["GITHUB_REF_NAME"]
     package, version, head = verify_tag(tag, os.environ["GITHUB_SHA"])
-    require_green(os.environ["GITHUB_REPOSITORY"], head)
+    require_green(REPOSITORY, head)
     outputs = {
         "version": version,
         "notes_range": notes_range(prefix(package)),

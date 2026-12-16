@@ -32,22 +32,29 @@ Use [`scripts/release.py`](../scripts/release.py) from a clean, up-to-date `main
 
 A root bump updates the CLI, local dependency requirements and citation. A stable SDK bump also updates the CLI manifest generator, bilingual guide, versioned API links, text index and Cargo snippets. A standalone CLI patch preserves the SDK requirement. Review both translations and the README files before updating `main`.
 
-The following example prepares a coordinated patch release. Substitute the intended version. The helper creates the SDK tag locally along with the signed commit.
+Prepare a signed version bump on a release branch. Substitute the intended version in this example.
 
 ```sh
 version=0.2.1
+git switch -c "release/v$version"
 python3 -B scripts/test_release.py
-python3 scripts/release.py "$version" --workspace --dry-run
-python3 scripts/release.py "$version" --workspace --execute
+python3 scripts/release.py "$version" --workspace --commit-only --dry-run
+python3 scripts/release.py "$version" --workspace --commit-only --execute
 cargo package --locked --workspace --all-features
 cargo publish --locked --workspace --dry-run --registry crates-io
-git push --no-follow-tags origin main
+git push --no-follow-tags -u origin HEAD
+```
 
-# After CI passes on this commit, start with the first dependency.
+Open a pull request into `main`. After the squash merge, update the checkout and wait for the required checks on the merged SHA. Create the SSH-signed tags on that commit.
+
+```sh
+git switch main
+git pull --ff-only origin main
 python3 scripts/release.py "$version" --tag-only --package arca-rs-documents --execute
 git push --no-follow-tags origin "refs/tags/arca-rs-documents-v$version"
 
 # Wait for the documents crate to reach crates.io before pushing the SDK tag.
+python3 scripts/release.py "$version" --tag-only --execute
 git push --no-follow-tags origin "refs/tags/v$version"
 ```
 
@@ -58,7 +65,7 @@ python3 scripts/release.py "$version" --tag-only --package arca-rs-cli --execute
 git push --no-follow-tags origin "refs/tags/arca-rs-cli-v$version"
 ```
 
-For a CLI-only patch, use `--package arca-rs-cli` without `--workspace` or `--tag-only`. For an already versioned SDK commit, use `--tag-only` with the default package. Never move or delete a published tag. Fix release defects in a new patch version.
+For a CLI-only patch, prepare the branch with `--commit-only --package arca-rs-cli` and tag the merged commit with `--tag-only --package arca-rs-cli`. Never move or delete a published tag. Fix release defects in a new patch version.
 
 ## First upload of a new crate
 
@@ -110,4 +117,8 @@ The [Pages workflow](../.github/workflows/pages.yml) publishes the [static site]
 
 ## Signature and CI requirements
 
-The workflow verifies both Git objects with the maintainer public key in [release-signers](../.github/release-signers). Update this file through a reviewed change when rotating the key. The annotated tag must name the exact checked-out commit and that commit must be reachable from `origin/main`. The verifier waits up to 65 minutes for push checks on that SHA. When using `--execute --push`, Git pushes the branch and tag atomically. If the signed commit succeeded but tag creation failed, inspect the commit and retry with `--tag-only`. Never push a failed or unverified tag.
+Every annotated tag requires an SSH signature from [release-signers](../.github/release-signers). Update that file through a reviewed change when rotating keys. The tag must directly reference the checked-out commit on `origin/main`. The verifier waits up to 65 minutes for push checks on that SHA.
+
+Maintainer SSH signatures on commits verify offline. For a [GitHub-signed squash](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification), the verifier checks the [commit](https://docs.github.com/en/rest/commits/commits#get-a-commit) and [associated pull request](https://docs.github.com/en/rest/commits/commits#list-pull-requests-associated-with-a-commit) through GitHub's REST API. It requires one parent, a matching SHA and PGP signature, `verified=true` with reason `valid`, the `web-flow` committer, and `yhibo` as both commit and PR author. The PR must have merged that exact SHA into `yhibo/arca-rs` on `main`. Account and repository IDs are pinned.
+
+Local checks use public HTTPS with Python. Actions uses `gh` with read permissions for contents, pull requests and workflow runs. Failed lookups block the release. A failed SSH verification never falls back to GitHub.
