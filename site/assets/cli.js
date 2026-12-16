@@ -74,7 +74,7 @@ terminalTour();
 const movie = byId("frame-tour");
 const lines = [...byId("equivalent").children];
 movie.parentElement.addEventListener("chapterchange", ({ detail }) => {
-  const line = [0, 1, 1, 2, 2, 2][detail];
+  const line = [0, 1, 1, 1, 2, 2, 2][detail];
   lines.forEach((span, i) => span.classList.toggle("active", i === line));
 });
 movie.addEventListener("play", () => {

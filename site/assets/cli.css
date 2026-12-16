@@ -136,15 +136,14 @@
 }
 
 /* Keep the action and its terminal equivalent in the same view. */
-.console { position: relative; isolation: isolate; background: var(--deep); color: #f1f8ff }
-.console .horizon { height: clamp(136px, 14vw, 238px); position: absolute; z-index: -1 }
+.console { --landscape: clamp(222px, 21vw, 316px); --shore: clamp(64px, 42svh - 234px, 166px); position: relative; isolation: isolate; background-color: var(--deep); color: #f1f8ff }
 .console a { color: var(--sky) }
 .console :focus-visible { outline-color: var(--sun) }
 .cli-showcase {
   display: grid; grid-template-columns: var(--cli-columns); gap: 5%; align-items: center;
-  padding-block: clamp(36px, 3.9vw, 64px) clamp(100px, 10.5vw, 174px);
+  padding-block: clamp(24px, 4.6svh, 60px) var(--shore);
 }
-.cli-story { min-width: 0; align-self: start; padding-top: clamp(74px,7.1vw,110px) }
+.cli-story { min-width: 0; align-self: start; padding-top: clamp(24px, 5svh, 72px); margin-bottom: calc(var(--landscape) * .78 - var(--shore) + 20px) }
 .cli-story h1 { font-size: clamp(2.7rem, 4.62vw, 4rem); text-wrap: nowrap; line-height: 1.05 }
 .caret { display: inline-block; width: .46em; height: .08em; background: var(--sun); margin-left: .05em }
 .cli-story p {
@@ -168,7 +167,7 @@
   margin: 0; min-width: 0; border-radius: 16px; background: #071420;
   box-shadow: 0 0 0 1px #40617a, 0 26px 55px -18px #010b1ce6, 0 6px 16px -8px #0108128a;
 }
-.cli-player .movie:not(:fullscreen) { overflow: hidden; border-radius: 16px 16px 0 0 }
+.cli-player .movie:not(:fullscreen) { overflow: clip; border-radius: 16px 16px 0 0 }
 .cli-player figcaption { border-top: 1px solid #243849; padding: .25rem 1.45rem .15rem }
 .snippet-head { display: flex; align-items: center; gap: .55rem; color: #d4e2ef; font-size: .86rem; font-weight: 500; min-height: 44px }
 .snippet-head > svg, .local { color: #6ce6c4 }
@@ -231,15 +230,19 @@ html:has(.scene-modal[open]) { overflow: hidden }
 .stills a:hover { color: white }
 .stills img { width: 100%; height: auto; border-radius: 8px }
 @media (max-width: 920px) {
-  .cli-story { padding-top: 0 }
+  .console { display: flex; flex-direction: column; align-items: center; background: linear-gradient(var(--deep),var(--deep)) top / 100% calc(100% - 42px) no-repeat }
+  .cli-showcase { display: contents }
+  .cli-story, .cli-player { width: min(88%, 690px) }
+  .cli-story { align-self: center; padding-top: 42px; margin-bottom: 0 }
+  .cli-player { order: 3; z-index: 1; margin-top: -1px; box-shadow: 0 0 0 1px #345169, 0 14px 30px -15px #03102475 }
   .cli-story h1 { font-size: clamp(2.75rem,7.75vw,4rem) }
   .cli-story p { max-width: 48ch }
   .cli-story .command code { font-size: .9rem }
-  .cli-showcase { padding-bottom: clamp(90px,16vw,148px) }
-  .console .horizon { height: clamp(107px,20vw,172px) }
+  .console .horizon { height: clamp(144px,31vw,225px) }
 }
 @media (max-width: 570px) {
-  .cli-showcase { padding-top: 2.1rem }
+  .cli-story, .cli-player { width: 90% }
+  .cli-story { padding-top: 2.1rem }
   .cli-story h1 { font-size: clamp(2.35rem,11.4vw,3.5rem) }
   .cli-story p { font-size: 1rem; margin-block: 1rem 1.25rem; line-height: 1.55 }
   .cli-story .command { padding-left: .7rem; gap: .25rem }
@@ -345,7 +348,7 @@ html:has(.scene-modal[open]) { overflow: hidden }
 
 /* Scripts and operator reference */
 .automation-grid { grid-template-columns: minmax(0,.78fr) minmax(0,1.22fr); gap: 5% }
-#automation .movie:not(:fullscreen) { border-radius: 12px; overflow: hidden }
+#automation .movie:not(:fullscreen) { border-radius: 12px; overflow: clip }
 #automation pre { color: #f3f8ff; background: var(--deep); border-radius: 8px; padding: 1rem; margin-top: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all }
 #automation pre span { color: var(--sun) }
 #automation .inner > p code, #automation pre span { white-space: nowrap }
@@ -384,12 +387,8 @@ html:has(.scene-modal[open]) { overflow: hidden }
 }
 @media (max-width: 920px) {
   .type-grid, .print, .automation-grid, .automation-guide { grid-template-columns: minmax(0,1fr); gap: 1.8rem }
-  .cli-showcase { gap: 1.4rem }
-
 }
 @media (max-width: 570px) {
-  .cli-showcase { gap: 1rem }
-
   #types th { font-size: clamp(.73rem,3.35vw,.86rem); overflow-wrap: anywhere }
   #types td { font-size: .85rem }
   #types th:first-child { width: 20% }
