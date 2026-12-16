@@ -113,15 +113,15 @@ impl Table {
         rows(&self.data).get(*self.visible.get(self.selected)?)
     }
     fn filter(&mut self) {
-        let q = self.query.to_lowercase();
+        let q = palette::normalize(self.query.trim());
         self.visible = rows(&self.data)
             .iter()
             .enumerate()
             .filter_map(|(i, row)| {
                 (q.is_empty()
                     || view::columns(self.kind, row).iter().any(|(key, _)| {
-                        read(row, key).to_lowercase().contains(&q)
-                            || view::display(row, key).to_lowercase().contains(&q)
+                        palette::normalize(&read(row, key)).contains(&q)
+                            || palette::normalize(&view::display(row, key)).contains(&q)
                     }))
                 .then_some(i)
             })
@@ -812,11 +812,14 @@ impl<'a> App<'a> {
             return self.approve_key(key);
         }
         if let Some(Screen::Table(t)) = self.stack.last_mut()
-            && t.searching
+            && (t.searching || key == Code::Esc && !t.query.is_empty())
         {
+            if navigate(key, &mut t.selected, t.visible.len(), page) {
+                return Ok(());
+            }
             match key {
-                Code::Esc => {
-                    t.searching = false;
+                Code::Esc | Code::Delete => {
+                    t.searching = key != Code::Esc;
                     t.query.clear();
                     t.filter();
                 }
@@ -913,6 +916,21 @@ impl<'a> App<'a> {
                 }
                 if kind == Kind::Items {
                     return self.basket_key(key, index);
+                }
+                if key == Code::Enter && row.is_none() {
+                    if !t.query.is_empty() {
+                        t.query.clear();
+                        t.filter();
+                    } else {
+                        match kind {
+                            Kind::Profiles => self.form(Goal::Setup),
+                            Kind::Contacts => self.form(Goal::Contact),
+                            Kind::Templates => self.form(Goal::Template),
+                            Kind::Invoices => self.begin(None, None, None)?,
+                            _ => self.back(),
+                        }
+                    }
+                    return Ok(());
                 }
                 match (kind, shortcut) {
                     (Kind::Categories, 's') => self.form(Goal::Simulate),

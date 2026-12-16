@@ -26,7 +26,7 @@ pub(super) struct Palette {
     pub selected: usize,
 }
 
-fn normalize(s: &str) -> String {
+pub(super) fn normalize(s: &str) -> String {
     s.to_lowercase()
         .chars()
         .map(|ch| match ch {

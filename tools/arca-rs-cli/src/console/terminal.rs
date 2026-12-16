@@ -297,7 +297,10 @@ fn full(
                             continue;
                         }
                         Code::Char('u') => {
-                            if app.approving() || matches!(app.current(), Screen::Palette(_)) {
+                            if app.approving()
+                                || matches!(app.current(), Screen::Palette(_))
+                                || matches!(app.current(), Screen::Table(t) if t.searching)
+                            {
                                 app.key(Code::Delete, 1).ok();
                             } else if let Some(Screen::Form(f)) = app.stack.last_mut()
                                 && !f.fields[f.focus].is_choice()

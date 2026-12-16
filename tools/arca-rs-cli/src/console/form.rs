@@ -302,7 +302,6 @@ impl Field {
                 return Ok(());
             }
         }
-        self.replace = false;
         let prior = self.value[..self.cursor]
             .char_indices()
             .next_back()
@@ -324,8 +323,9 @@ impl Field {
             }
             Code::Home => self.cursor = 0,
             Code::End => self.cursor = self.value.len(),
-            _ => {}
+            _ => return Ok(()),
         }
+        self.replace = false;
         Ok(())
     }
 
@@ -913,25 +913,23 @@ impl Form {
             let number = read(&result, "document_number");
             // Repeats lock the currency in the draft, outside this form.
             // submit_invoice checks the effective currency before advancing.
-            if kind == "99"
-                && self.goal == Goal::Contact
-                && (number != "0" || result["vat_status"] != "5")
-            {
-                return Err("Sin identificar requiere documento 0 y consumidor final.".into());
-            }
-            if kind == "99"
-                && self.goal == Goal::Customer
-                && (result["currency"]
-                    .as_str()
-                    .is_some_and(|code| code != "PES")
-                    || number != "0"
-                    || result["receipt"] != "0"
-                    || result["concept"] != "1"
-                    || result["vat_status"] != "5")
-            {
-                return Err("Sin identificar requiere factura C de productos en pesos, documento 0 y consumidor final.".into());
-            }
-            if kind != "99" && (number == "0" || (kind == "96") == (number.len() == 11)) {
+            if kind == "99" {
+                if let Some(index) = self.fields.iter().position(|field| match field.name {
+                    "receipt" => result["receipt"] != "0",
+                    "document_number" => number != "0",
+                    "vat_status" => result["vat_status"] != "5",
+                    "concept" => result["concept"] != "1",
+                    "currency" => result["currency"] != "PES",
+                    _ => false,
+                }) {
+                    self.focus = index;
+                    return Err(if self.goal == Goal::Contact {
+                        "Sin identificar requiere documento 0 y consumidor final.".into()
+                    } else {
+                        "Sin identificar requiere factura C de productos en pesos, documento 0 y consumidor final.".into()
+                    });
+                }
+            } else if number == "0" || (kind == "96") == (number.len() == 11) {
                 self.focus = self
                     .fields
                     .iter()
@@ -941,5 +939,44 @@ impl Form {
             }
         }
         Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Code, Form, Goal, Rule, text};
+
+    #[test]
+    fn ignored_keys_preserve_replacement_of_prefilled_text() {
+        let mut field = text("name", "Nombre", "", Rule::Text);
+        field.set("Ejemplo");
+        field.edit(Code::PageDown).unwrap();
+        field.edit(Code::Char('A')).unwrap();
+        assert_eq!(field.value, "A");
+    }
+
+    #[test]
+    fn unidentified_recipient_focuses_the_first_incompatible_field() {
+        for goal in [Goal::Contact, Goal::Customer] {
+            let mut form = Form::new(goal, "C");
+            form.put("alias", "Ejemplo");
+            form.put("customer_name", "Ejemplo");
+            form.put("document_type", "99");
+            form.put("document_number", "12345678");
+            form.put("vat_status", "1");
+            form.put("currency", "DOL");
+            assert!(form.values().is_err());
+            assert_eq!(form.fields[form.focus].name, "document_number");
+            form.put("document_number", "0");
+            assert!(form.values().is_err());
+            assert_eq!(form.fields[form.focus].name, "vat_status");
+            form.put("vat_status", "5");
+            if goal == Goal::Customer {
+                assert!(form.values().is_err());
+                assert_eq!(form.fields[form.focus].name, "currency");
+                form.put("currency", "pes");
+            }
+            form.values().unwrap();
+        }
     }
 }

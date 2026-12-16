@@ -1552,3 +1552,33 @@ fn page_step_excludes_hints_column_titles_and_filter_rows() {
     app.key(Code::PageDown, filtered.page_step).unwrap();
     assert!(matches!(app.current(), Screen::Table(t) if t.selected == 3));
 }
+
+#[test]
+fn table_search_navigates_clears_and_recovers_empty_lists() {
+    let mut callback = mock;
+    let mut app = App::start(&mut callback).unwrap();
+    let contacts = json!({"rows":[{"alias":"Árbol"}, {"alias":"Árbol Sur"}, {"alias":"Centro"}]});
+    app.stack
+        .push(Screen::Table(Table::new(Kind::Contacts, contacts)));
+    press(&mut app, &[Code::Char('/')]);
+    app.paste("arbol").unwrap();
+    press(&mut app, &[Code::Down, Code::Enter]);
+    assert!(
+        matches!(app.current(), Screen::Table(t) if !t.searching && t.selected == 1 && t.visible.len() == 2)
+    );
+    press(
+        &mut app,
+        &[Code::Esc, Code::Char('/'), Code::Char('z'), Code::Delete],
+    );
+    assert!(matches!(app.current(), Screen::Table(t) if t.searching && t.visible.len() == 3));
+    press(&mut app, &[Code::Char('z'), Code::Enter, Code::Enter]);
+    assert!(
+        matches!(app.current(), Screen::Table(t) if !t.searching && t.query.is_empty() && t.visible.len() == 3)
+    );
+    app.stack.push(Screen::Table(Table::new(
+        Kind::Contacts,
+        json!({"rows":[]}),
+    )));
+    press(&mut app, &[Code::Enter]);
+    assert!(matches!(app.current(), Screen::Form(f) if f.goal == Goal::Contact));
+}

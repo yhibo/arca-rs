@@ -1130,7 +1130,22 @@ impl Frame {
             );
         }
         if t.searching {
-            return "Enter Aplicar   Esc Limpiar".into();
+            return "↑↓ Elegir  Enter Aplicar  Ctrl+U Limpiar  Esc Cancelar".into();
+        }
+        if count == 0 && !t.query.is_empty() {
+            return "Enter Limpiar  / Editar filtro".into();
+        }
+        if count == 0 {
+            return match t.kind {
+                Kind::Profiles | Kind::Templates | Kind::Contacts => "Enter Crear  Esc Atrás",
+                Kind::Invoices => "Enter Facturar  Esc Atrás",
+                Kind::Items => "Enter Agregar  Esc Atrás",
+                _ => "Enter Volver  Esc Atrás",
+            }
+            .into();
+        }
+        if !t.query.is_empty() {
+            return "Enter Abrir  / Editar filtro  Esc Limpiar".into();
         }
         match t.kind {
             Kind::Categories if app.connected() => {
@@ -1347,14 +1362,14 @@ fn compact_footer(app: &App<'_>) -> &'static str {
             _ => "↑↓ Campo  F5 Revisar  Esc Atrás",
         },
         Screen::Table(table) if table.searching => "Enter Aplicar  Esc Limpiar",
+        Screen::Table(table) if !table.query.is_empty() => "Enter Abrir  /  Esc Limpiar",
         Screen::Table(table) => match table.kind {
             Kind::Items => "Enter Revisar A + E Editar B −",
             Kind::Invoices => "Enter Ver  R Repetir  P PDF  /",
             Kind::Categories if app.connected() => "C Consultar ARCA S Simular Esc",
             Kind::Categories => "Enter Detalle  S Simular  Esc",
-            Kind::Contacts => "F Factura H Historial N Alta E Editar B Baja",
-            Kind::Templates => "N Alta E Editar B Baja F Factura",
-            Kind::Profiles => "P Impresión activa  Enter Usar  N Alta  V WSAA  B Copia",
+            Kind::Contacts | Kind::Templates => "Enter Ver  N Alta  E Editar  /",
+            Kind::Profiles => "Enter Usar  N Alta  V WSAA  /",
             _ => "Enter Ver  / Filtrar  Esc Atrás",
         },
         Screen::Page(Page {
