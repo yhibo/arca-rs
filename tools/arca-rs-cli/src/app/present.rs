@@ -22,6 +22,7 @@ Empezá acá
   services · operations · health        Catálogo y estado público de WSFE
 
 Comprobantes
+  invoice sample --output ejemplo.pdf   Ver una factura con QR de ejemplo
   invoice example C                     Generar una entrada JSON de ejemplo
   invoice create ARCHIVO                Revisar el borrador, sin enviar
   invoice list · get · pdf · last       Historial, comprobantes y numeración
@@ -82,8 +83,15 @@ arca profiles print set -                      Leer desde stdin
 arca profiles print show · arca profiles print clear --confirm
 ARCA_HOME define una carpeta privada absoluta. Por defecto se usa ~/.arca."
         }
+        "invoice sample" => "arca invoice sample --output ejemplo.pdf [--paper a4|58|80]
+Guarda una factura A ficticia con el QR de ejemplo de ARCA, sin validez fiscal.
+Usá una ruta nueva. El tamaño predeterminado es A4. Los rollos son de 58 u 80 mm.
+Funciona sin perfil ni conexión. Para revisar datos propios usá invoice create con --preview-pdf.",
         "fa"|"fb"|"fc"|"ra"|"rb"|"rc"|"nca"|"ncb"|"ncc"|"nda"|"ndb"|"ndc"|"invoice" => {
-            "arca invoice example A|B|C|E|FCE|B-foreign|E-goods|E-other > factura.json
+            "arca invoice sample --output ejemplo.pdf [--paper a4|58|80]
+Genera una factura A ficticia con el QR de ejemplo de ARCA, sin perfil ni conexión.
+No tiene validez fiscal. Los borradores propios se imprimen sin QR hasta su autorización.
+arca invoice example A|B|C|E|FCE|B-foreign|E-goods|E-other > factura.json
 También admite 19–21, 201–203, 206–208 y 211–213.
 arca invoice create factura.json               Revisar sin enviar
 arca invoice create factura.json --preview-pdf prueba.pdf [--paper a4|58|80]

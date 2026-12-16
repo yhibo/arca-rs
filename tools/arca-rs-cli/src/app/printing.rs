@@ -1,6 +1,6 @@
 //! Private print preferences belong to one issuer profile. Commercial fields
 //! are copied into a new request, never looked up again for a saved receipt.
-use super::{Home, Profile, Result, Value, home, json};
+use super::{Home, Options, Profile, Result, Value, home, json};
 use crate::billing::{self, PrintDetails};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -33,11 +33,16 @@ pub(super) enum Size {
 
 impl Size {
     pub fn select(p: &Profile, override_size: Option<&str>) -> Result<Self> {
-        match override_size {
-            None => Ok(p.printing.as_ref().map(|s| s.paper).unwrap_or_default()),
-            Some("a4") => Ok(Self::A4),
-            Some("58") => Ok(Self::Roll58),
-            Some("80") => Ok(Self::Roll80),
+        override_size.map_or_else(
+            || Ok(p.printing.as_ref().map(|s| s.paper).unwrap_or_default()),
+            Self::parse,
+        )
+    }
+    fn parse(size: &str) -> Result<Self> {
+        match size {
+            "a4" => Ok(Self::A4),
+            "58" => Ok(Self::Roll58),
+            "80" => Ok(Self::Roll80),
             _ => Err("Usá --paper a4, 58 u 80.".into()),
         }
     }
@@ -88,6 +93,25 @@ impl Profile {
         }
         details
     }
+}
+
+pub(super) fn sample(args: &[&str]) -> Result<Value> {
+    const SAMPLE_USAGE: &str = "Usá arca invoice sample --output ejemplo.pdf [--paper a4|58|80].";
+    let mut options =
+        Options::new(args, &["--paper", "--output"], &[]).map_err(|_| SAMPLE_USAGE)?;
+    let path = options
+        .take("--output")
+        .filter(|s| !s.is_empty() && *s != "-")
+        .ok_or(SAMPLE_USAGE)?;
+    let size = Size::parse(options.take("--paper").unwrap_or("a4"))?;
+    let bytes = billing::sample(size.paper())?;
+    home::save(Path::new(path), &bytes, false)?;
+    Ok(json!({
+        "title":"Factura A de ejemplo guardada",
+        "state":"sample","paper":size,"bytes":bytes.len(),"pdf_saved":true,
+        "submitted":false,"fiscal_validity":false,
+        "message":"Datos ficticios y QR de ejemplo de ARCA. Sin validez fiscal."
+    }))
 }
 
 pub(super) fn example() -> Value {

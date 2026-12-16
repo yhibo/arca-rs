@@ -18,7 +18,7 @@ const FILES: &str = "@files";
 const RULES: &[(&str, &str)] = &[
     (
         "1:invoice:*",
-        "example new create batch list get last recent lookup reconcile pdf",
+        "sample example new create batch list get last recent lookup reconcile pdf",
     ),
     ("1:profiles:*", "list use print"),
     ("2:profiles:print:*", "show set example clear"),
@@ -100,6 +100,7 @@ const RULES: &[(&str, &str)] = &[
     ),
     ("*:invoice:pdf:--paper", PAPER),
     ("*:invoice:pdf:--output", FILES),
+    ("*:invoice:sample:--output", FILES),
     ("*:invoice:*:--pdf", FILES),
     ("*:invoice:*:--save-draft", FILES),
     ("*:invoice:*:--preview-pdf", FILES),
@@ -136,6 +137,7 @@ const RULES: &[(&str, &str)] = &[
     ("*:logs:*", "--follow --limit"),
     ("*:sandbox:start:*", "--port --once"),
     ("*:invoice:pdf:*", "--output --paper"),
+    ("*:invoice:sample:*", "--output --paper"),
     ("*:invoice:create:*", "--save-draft --preview-pdf --paper"),
     ("*:contacts:add:*", "--name --address --email"),
     (
@@ -387,6 +389,8 @@ mod tests {
                 ("login --service", "wsfexv1", "--cert"),
                 ("invoice new --kind", "15", "19"),
                 ("invoice pdf id --paper", "58", "--output"),
+                ("invoice sample", "--output", "--submit"),
+                ("invoice sample --paper", "80", "--output"),
                 ("invoice new --vat", "10.5", "--date"),
                 ("ncb --amount 20", "--original", "--amount"),
                 ("fc --name demo", "--document", "--customer"),

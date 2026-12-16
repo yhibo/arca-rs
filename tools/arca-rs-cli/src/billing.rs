@@ -20,7 +20,7 @@ mod response;
 mod tests;
 
 pub use export::last_export_id;
-pub(crate) use print::PrintDetails;
+pub(crate) use print::{PrintDetails, sample};
 pub use print::{draft, pdf_for};
 
 type Result<T> = std::result::Result<T, &'static str>;

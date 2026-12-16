@@ -674,6 +674,97 @@ fn contains(pdf: &[u8], needle: &[u8]) -> bool {
 }
 
 #[test]
+fn invoice_breakdown_uses_exact_wsfe_groups_and_preserves_line_roles() {
+    let mut req = request(6);
+    req.customer_name = "TOTAL 0.00".into();
+    let line = |vat: &str, unit_price: &str| Line {
+        description: "IVA 21%".into(),
+        quantity: 1,
+        unit_price: unit_price.into(),
+        vat: vat.into(),
+    };
+    // Two 0.02 lines taxed together have 0.01 VAT. Per-line rounding would yield 0.
+    req.lines = vec![
+        line("21", "0.02"),
+        line("21", "0.02"),
+        line("10.5", "300"),
+        line("non_taxable", "0.40"),
+        line("exempt", "0.05"),
+    ];
+    let invoice = print::invoice(Environment::Homologation, ISSUER, &req).unwrap();
+    assert_eq!(invoice.title, "Factura");
+    assert_eq!(invoice.class, "B");
+    assert_eq!(invoice.customer_name, "TOTAL 0.00");
+    assert_eq!(invoice.customer_id, "DNI 12345678");
+    assert_eq!(invoice.items.len(), 5);
+    assert_eq!(invoice.items[0].description, "IVA 21%");
+    assert_eq!(invoice.items[0].amount, "0.02");
+    assert_eq!(invoice.items[2].tax, "10,5 %");
+    assert_eq!(invoice.items[3].tax, "No gravado");
+    assert_eq!(invoice.items[4].tax, "Exento");
+    assert_eq!(invoice.total, "332.00");
+    assert_eq!(invoice.totals.len(), 5);
+    for (label, amount) in [
+        ("Importe neto gravado", "300.04"),
+        ("Importe exento", "0.05"),
+        ("Importe no gravado", "0.40"),
+        ("IVA 21%", "0.01"),
+        ("IVA 10,5%", "31.50"),
+    ] {
+        assert!(
+            invoice
+                .totals
+                .iter()
+                .any(|(l, a)| l == label && a == amount)
+        );
+    }
+    assert!(
+        invoice
+            .notes
+            .iter()
+            .any(|s| s.contains("IVA Contenido") && s.ends_with("31,51"))
+    );
+    assert!(
+        invoice
+            .notes
+            .iter()
+            .any(|s| s.contains("Otros Impuestos Nacionales Indirectos") && s.ends_with("0,00"))
+    );
+}
+
+#[test]
+fn invoice_classes_keep_distinct_tax_treatment_and_export_terms() {
+    let render = |kind| print::invoice(Environment::Homologation, ISSUER, &request(kind)).unwrap();
+    let domestic = render(1);
+    assert_eq!(domestic.class, "A");
+    assert_eq!(domestic.customer_id, "CUIT 20-00000000-1");
+    assert_eq!(domestic.items[0].tax, "21 %");
+    assert!(!domestic.notes.iter().any(|s| s.contains("IVA Contenido")));
+    let credit = render(201);
+    assert!(credit.title.contains("MiPyME"));
+    assert!(
+        credit
+            .notes
+            .iter()
+            .any(|s| s.contains("ADC") && s.contains("31/12/2026"))
+    );
+    assert!(!credit.notes.iter().any(|s| s.contains(CBU)));
+    let receipt = render(15);
+    assert_eq!(receipt.title, "Recibo");
+    assert_eq!(receipt.class, "C");
+    assert!(receipt.totals.is_empty());
+    assert!(receipt.items[0].tax.is_empty());
+    let export = render(19);
+    assert_eq!(export.class, "E");
+    assert_eq!(export.customer_address, "Simulada");
+    assert_eq!(export.payment_terms, "Transferencia");
+    assert_eq!(export.customer_id, "ID impositivo FICTICIO");
+    assert!(export.notes.iter().any(|s| s.contains("20/12/2026")));
+    assert!(export.totals.is_empty());
+    assert!(export.items[0].tax.is_empty());
+}
+
+#[test]
 fn print_details_survive_reprints_without_changing_the_fiscal_qr() {
     let env = Environment::Production;
     let approved = |req: &Request| {
@@ -683,7 +774,7 @@ fn print_details_survive_reprints_without_changing_the_fiscal_qr() {
     let mut req = request(11);
     assert!(serde_json::to_value(&req).unwrap().get("print").is_none());
     let original = approved(&req);
-    let (document, _) = print::approved_document(env, ISSUER, &req, &original, Paper::A4).unwrap();
+    let (document, _, _) = print::approved_document(env, ISSUER, &req, &original).unwrap();
     let info = PrintDetails {
         issuer_address: Some("Local-42".into()),
         issuer_vat: Some("Monotributo".into()),
@@ -699,23 +790,24 @@ fn print_details_survive_reprints_without_changing_the_fiscal_qr() {
     assert_eq!(stored.print, req.print);
     assert!(original.verify(env, ISSUER, &stored).is_err());
     let outcome = approved(&stored);
-    let (printed, rows) =
-        print::approved_document(env, ISSUER, &stored, &outcome, Paper::A4).unwrap();
+    let (printed, invoice, expiry) =
+        print::approved_document(env, ISSUER, &stored, &outcome).unwrap();
     assert_eq!(printed.qr_json(), document.qr_json());
-    for value in [
-        "Local-42",
-        "Monotributo",
-        "Ejemplo-12",
-        "20240229",
-        "Taller-9",
-        "Contado",
-        "Retiro por caja",
-    ] {
-        assert_eq!(
-            rows.text.iter().filter(|row| row.contains(value)).count(),
-            1
-        );
-    }
+    assert_eq!(expiry, EXPIRY);
+    assert_eq!(invoice.issuer_address, "Local-42");
+    assert_eq!(invoice.issuer_vat, "Monotributo");
+    assert_eq!(invoice.gross_income, "Ejemplo-12");
+    assert_eq!(invoice.activity_start, "20240229");
+    assert_eq!(invoice.customer_address, "Taller-9");
+    assert_eq!(invoice.payment_terms, "Contado");
+    assert_eq!(
+        invoice
+            .notes
+            .iter()
+            .filter(|s| s.contains("Retiro por caja"))
+            .count(),
+        1
+    );
     for paper in [Paper::A4, Paper::Roll58, Paper::Roll80] {
         let draft = draft(ISSUER, &stored, paper).unwrap();
         let print = pdf_for(env, ISSUER, &stored, &outcome, paper).unwrap();
@@ -729,6 +821,35 @@ fn print_details_survive_reprints_without_changing_the_fiscal_qr() {
     }
     req.print.as_mut().unwrap().note = None;
     assert!(pdf_for(env, ISSUER, &req, &outcome, Paper::A4).is_err());
+}
+
+#[test]
+fn accepted_full_length_issuer_details_survive_printing_on_all_papers() {
+    fn field(limit: usize, tail: &str) -> String {
+        let sentence = "Palabra de ejemplo para factura local ";
+        let mut value = sentence.repeat(limit.div_ceil(sentence.len()));
+        value.truncate(limit - tail.len() - 1);
+        value.push(' ');
+        value.push_str(tail);
+        assert_eq!(value.len(), limit);
+        value
+    }
+    let mut req = request(11);
+    req.issuer_name = field(ISSUER_NAME_LIMIT, "Nombre-1");
+    req.print = Some(PrintDetails {
+        issuer_address: Some(field(CUSTOMER_TEXT_LIMIT, "Local-2")),
+        issuer_vat: Some(field(print::TERM_LIMIT, "IVA-3")),
+        gross_income: Some(field(print::REGISTRATION_LIMIT, "IIBB-4")),
+        ..PrintDetails::default()
+    });
+    validate(ISSUER, &req).unwrap();
+    let outcome = authorized(&req);
+    for paper in [Paper::A4, Paper::Roll80, Paper::Roll58] {
+        let bytes = pdf_for(Environment::Homologation, ISSUER, &req, &outcome, paper).unwrap();
+        for marker in ["Nombre-1", "Local-2", "IVA-3", "IIBB-4", "/QR Do"] {
+            assert!(contains(&bytes, marker.as_bytes()), "missing {marker}");
+        }
+    }
 }
 
 #[test]
@@ -775,11 +896,13 @@ fn drafts_never_contain_fiscal_qr_and_approvals_roundtrip() {
             assert!(local.starts_with(b"%PDF-"));
             assert!(contains(&local, b"BORRADOR"));
             assert!(!contains(&local, b"/Subtype /Image"));
+            assert!(!contains(&local, b"/QR Do"));
             assert!(!contains(&local, CAE.as_bytes()));
             let remote = pdf_for(Environment::Homologation, ISSUER, &req, &state, paper).unwrap();
             assert!(contains(&remote, b"SIN VALIDEZ FISCAL"));
             assert!(contains(&remote, CAE.as_bytes()));
             assert!(contains(&remote, b"/Subtype /Image"));
+            assert!(contains(&remote, b"/QR Do"));
             if kind == 201 {
                 assert!(!contains(&remote, CBU.as_bytes()));
             }
@@ -1080,7 +1203,12 @@ fn export_pdf_accepts_only_verified_approval_or_observation_in_the_same_environm
         let restored = serde_json::from_slice(&serde_json::to_vec(&receipt).unwrap()).unwrap();
         for paper in [Paper::A4, Paper::Roll58, Paper::Roll80] {
             let pdf = pdf_for(env, ISSUER, &req, &restored, paper).unwrap();
-            assert!(contains(&pdf, b"TOTAL DOL 100.00"));
+            if paper == Paper::A4 {
+                assert!(contains(&pdf, b"USD 100,00"));
+            } else {
+                assert!(contains(&pdf, b"TOTAL USD"));
+                assert!(contains(&pdf, b"100,00"));
+            }
             assert!(contains(&pdf, b"/Subtype /Image"));
             assert!(!contains(&pdf, b"SIN VALIDEZ"));
         }
@@ -1232,9 +1360,8 @@ fn wsfe_foreign_quote_and_recovery_keep_all_six_decimal_places() {
             .bound(response::fingerprint(env, ISSUER, &req).unwrap());
         assert_eq!(recovered.state, State::Approved);
         let bytes = pdf_for(env, ISSUER, &req, &recovered, Paper::A4).unwrap();
-        assert!(contains(&bytes, b"TOTAL DOL"));
-        let (document, _) =
-            print::approved_document(env, ISSUER, &req, &recovered, Paper::A4).unwrap();
+        assert!(contains(&bytes, b"USD"));
+        let (document, _, _) = print::approved_document(env, ISSUER, &req, &recovered).unwrap();
         let decoded = arca_rs_documents::Document::from_qr_url(&document.qr_url()).unwrap();
         assert_eq!(decoded.data().exchange_rate, "1000.123456");
         assert_eq!(decoded.data().amount, summary.total);

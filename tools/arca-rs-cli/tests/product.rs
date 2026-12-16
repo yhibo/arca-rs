@@ -49,6 +49,68 @@ impl Workspace {
 }
 
 #[test]
+fn sample_prints_only_the_public_example_on_each_size_without_a_profile() {
+    let w = Workspace::new();
+    let help = w.read(&["invoice", "sample", "--help"]);
+    assert!(
+        help["help"]
+            .as_str()
+            .unwrap()
+            .contains("arca invoice sample --output")
+    );
+    for paper in ["a4", "58", "80"] {
+        let name = format!("sample-{paper}.pdf");
+        let mut args = vec!["invoice", "sample", "--output", &name];
+        if paper != "a4" {
+            args.extend(["--paper", paper]);
+        }
+        let value = w.read(&args);
+        assert_eq!(value["state"], "sample");
+        assert_eq!(value["submitted"], false);
+        assert_eq!(value["fiscal_validity"], false);
+        assert_eq!(value["paper"], paper);
+        let bytes = fs::read(w.0.path().join(&name)).unwrap();
+        assert_eq!(value["bytes"], bytes.len());
+        assert!(bytes.starts_with(b"%PDF-"));
+        for marker in [
+            "EJEMPLO",
+            "SIN VALIDEZ FISCAL",
+            "/Subtype /Image",
+            "/QR Do",
+            "70417054367476",
+        ] {
+            assert!(
+                bytes.windows(marker.len()).any(|s| s == marker.as_bytes()),
+                "paper {paper}, missing {marker}"
+            );
+        }
+        w.fail(&args);
+        assert_eq!(fs::read(w.0.path().join(&name)).unwrap(), bytes);
+    }
+    w.fail(&["invoice", "sample"]);
+    w.fail(&[
+        "--profile",
+        "test",
+        "invoice",
+        "sample",
+        "--output",
+        "bad.pdf",
+    ]);
+    for extra in [
+        &["--paper", "letter"][..],
+        &["--submit"],
+        &["--output", "empty.pdf"],
+        &["--issuer-name", "Alias"],
+        &["--customer", "Buyer"],
+        &["invoice.json"],
+    ] {
+        w.fail(&[&["invoice", "sample", "--output", "bad.pdf"][..], extra].concat());
+    }
+    // No profile, key store, journal, or path from a rejected request.
+    assert_eq!(fs::read_dir(w.0.path()).unwrap().count(), 3);
+}
+
+#[test]
 fn draft_confirm_replay_render_and_redact() {
     let w = Workspace::new();
     let mut req = w.demo();

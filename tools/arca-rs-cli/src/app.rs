@@ -381,6 +381,14 @@ fn dispatch(args: &[&str], profile: Option<String>) -> Result<Value> {
         }
         ["desktop", "create", path] => return desktop::create(path),
         ["invoice", "example", kind] => return invoice::example(kind),
+        ["invoice", "sample", opts @ ..] => {
+            if profile.is_some() {
+                return Err(
+                    "El ejemplo usa datos fijos. Ejecutá arca invoice sample sin --profile.".into(),
+                );
+            }
+            return printing::sample(opts);
+        }
         ["keygen", path] => {
             let key = crate::identity::generate_key()
                 .map_err(|_| "Usá una contraseña segura desde tu gestor por entrada estándar.")?;
@@ -485,6 +493,9 @@ fn execute(args: &[&str], machine: bool) -> Result<()> {
         ),
         ["--help" | "-h" | "help"] => present::help("", machine),
         ["help", name] | [name, "-h" | "--help"] => present::help(name, machine),
+        ["help", "invoice", "sample"] | ["invoice", "sample", "-h" | "--help"] => {
+            present::help("invoice sample", machine)
+        }
         ["completions", "install", shell, dir] => {
             present::output(completion::install(shell, dir)?, machine)
         }
