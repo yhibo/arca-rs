@@ -49,6 +49,86 @@ impl Workspace {
 }
 
 #[test]
+fn offline_help_covers_every_command_and_nested_routes_without_a_profile() {
+    let w = Workspace::new();
+    let commands = w.read(&["help"])["commands"].as_array().unwrap().clone();
+    assert!(!commands.is_empty());
+    for command in &commands {
+        let name = command.as_str().unwrap();
+        let help = w.read(&[name, "--help"]);
+        assert!(!help["help"].as_str().unwrap().is_empty(), "{name}");
+    }
+    for path in [
+        &["invoice", "types"][..],
+        &["contacts", "add-export"],
+        &["profiles", "print", "example"],
+        &["qr", "encode"],
+        &["sandbox", "start"],
+        &["mcp", "serve"],
+        &["completions", "install"],
+    ] {
+        let long = w.read(&[&["help"][..], path].concat());
+        assert_eq!(long, w.read(&[path, &["--help"]].concat()));
+        assert_eq!(long, w.read(&[path, &["-h"]].concat()));
+    }
+    w.fail(&["invoice", "typo", "--help"]);
+    assert_eq!(fs::read_dir(w.0.path()).unwrap().count(), 0);
+}
+
+#[test]
+fn offline_catalog_templates_round_trip_without_fiscal_writes() {
+    let w = Workspace::new();
+    let catalog = w.read(&["invoice", "types"]);
+    let codes = [
+        1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 15, 19, 20, 21, 201, 202, 203, 206, 207, 208, 211, 212,
+        213,
+    ];
+    let rows = catalog["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), codes.len());
+    assert_eq!(catalog["count"], codes.len());
+    w.demo();
+    for (row, code) in rows.iter().zip(codes) {
+        let kind = code.to_string();
+        let service = if (19..=21).contains(&code) {
+            "wsfexv1"
+        } else {
+            "wsfev1"
+        };
+        assert_eq!(row["id"], code);
+        assert_eq!(row["service"], service);
+        let req = w.read(&["invoice", "example", &kind]);
+        assert_eq!(req["voucher_type"], code);
+        let mut invalid = req.clone();
+        invalid["lines"][0]["unit_price"] = "-10".into();
+        w.file("bad.json", &invalid);
+        w.fail(&["invoice", "create", "bad.json", "--confirm"]);
+        w.file("one.json", &req);
+        let preview = w.read(&["invoice", "create", "one.json"]);
+        assert_eq!(preview["state"], "draft", "{code}");
+        let saved = w.read(&["invoice", "create", "one.json", "--confirm"]);
+        assert_eq!(saved["state"], "simulated");
+        let id = saved["id"].as_str().unwrap();
+        let stored = w.read(&["invoice", "get", id]);
+        assert_eq!(stored["total"], preview["total"]);
+        assert_eq!(stored["voucher_type"], code);
+        assert_eq!(w.read(&["invoice", "last", &kind])["next"], 2);
+        let name = format!("{kind}.pdf");
+        w.read(&["invoice", "pdf", id, "--output", &name]);
+        let pdf = fs::read(w.0.path().join(&name)).unwrap();
+        assert!(pdf.windows(8).any(|s| s == b"BORRADOR"));
+        assert!(!pdf.windows(6).any(|s| s == b"/QR Do"));
+    }
+    w.fail(&["invoice", "example", "999"]);
+    assert_eq!(
+        w.read(&["invoice", "list"])["rows"]
+            .as_array()
+            .unwrap()
+            .len(),
+        codes.len()
+    );
+}
+
+#[test]
 fn sample_prints_only_the_public_example_on_each_size_without_a_profile() {
     let w = Workspace::new();
     let help = w.read(&["invoice", "sample", "--help"]);

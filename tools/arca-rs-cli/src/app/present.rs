@@ -8,7 +8,6 @@ use std::{
     time::Duration,
 };
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
-pub(super) const DECISION: &str = "Resultado pendiente de revisión.";
 const OVERVIEW: &str = "arca · ARCA en tu terminal
   arca guide                            Preparar producción o practicar primero
   arca init --demo                      Probar sin conexión con datos ficticios
@@ -23,6 +22,7 @@ Empezá acá
 
 Comprobantes
   invoice sample --output ejemplo.pdf   Ver una factura con QR de ejemplo
+  invoice types                         Tipos, clases y servicios admitidos
   invoice example C                     Generar una entrada JSON de ejemplo
   invoice create ARCHIVO                Revisar el borrador, sin enviar
   invoice list · get · pdf · last       Historial, comprobantes y numeración
@@ -44,7 +44,7 @@ Automatización
   manifest · preflight · status · qr    Diagnósticos locales
 
 Ayuda por comando con arca help invoice. Usá arca --version para ver el backend.
-Producción requiere un perfil explícito. Cada emisión exige revisar el borrador.";
+Para emisión directa especificá --profile y --issue AMBIENTE. Ver arca help invoice.";
 const GUIDE: &str = "1  Creá el perfil de uso diario con el punto habilitado para Web Services.
    arca init --profile Negocio --issuer-file emisor.txt --point PUNTO --class C --env production
 2  Vinculá el certificado del ambiente. Usá --encrypted con contraseña por stdin si corresponde.
@@ -54,7 +54,7 @@ const GUIDE: &str = "1  Creá el perfil de uso diario con el punto habilitado pa
    arca --profile Negocio invoice last
 4  Revisá la factura sin enviarla. Controlá perfil, datos, total e ID antes de decidir.
    arca --profile Negocio invoice create factura.json
-   En producción la emisión exige --submit --confirm ID --approve TOKEN del borrador.
+   En producción con revisión usá --submit --confirm ID --approve TOKEN del borrador.
    Ante un resultado incierto usá invoice reconcile ID. No repitas el envío.
 
 Tutorial opcional · Usá datos y credenciales de prueba en un perfil separado.
@@ -92,7 +92,10 @@ Funciona sin perfil ni conexión. Para revisar datos propios usá invoice create
             "arca invoice sample --output ejemplo.pdf [--paper a4|58|80]
 Genera una factura A ficticia con el QR de ejemplo de ARCA, sin perfil ni conexión.
 No tiene validez fiscal. Los borradores propios se imprimen sin QR hasta su autorización.
+arca invoice types                         Catálogo local, sin credenciales
 arca invoice example A|B|C|E|FCE|B-foreign|E-goods|E-other > factura.json
+arca invoice example 13 > credito-c.json   Cualquier código de invoice types
+arca invoice example batch > lote.json     Dos facturas C consecutivas
 También admite 19–21, 201–203, 206–208 y 211–213.
 arca invoice create factura.json               Revisar sin enviar
 arca invoice create factura.json --preview-pdf prueba.pdf [--paper a4|58|80]
@@ -103,9 +106,17 @@ Completa el receptor de una factura E nueva (tipo 19). Solo guarda un borrador l
 arca invoice create factura.json --confirm     Registrar en sandbox
 arca invoice create factura.json --submit --confirm ID   Homologación
 arca invoice create factura.json --submit --confirm ID --approve TOKEN   Producción
-Usá confirmation del borrador revisado. Al final podés agregar --pdf RUTA.pdf.
+Usá confirmation del borrador revisado. También podés automatizar sin borrador previo.
+arca --json --profile \"Taller Demo\" invoice create factura.json --issue sandbox --pdf salida.pdf
+arca --json --profile Pruebas invoice create - --issue homologation
+arca --json --profile Negocio invoice create venta.json --issue production --pdf venta.pdf
+--issue production emite de verdad. El ambiente y --profile deben coincidir.
+Para un comprobante podés agregar al final --pdf RUTA.pdf [--paper a4|58|80].
+Con clave cifrada pasá la contraseña por stdin y el JSON en archivo. Para enviar
+ambos por tubería usá - --passphrase-line y escribí contraseña, salto de línea y JSON.
+En emisión directa la salida es 0 con éxito, 3 rechazo, 4 incertidumbre o 5 fallo del PDF.
 El PDF se guarda después del comprobante. Ante un error de impresión usá invoice pdf.
-Para corregir un rechazo explícito agregá --correct-rejected antes de --submit.
+Para corregir un rechazo explícito agregá --correct-rejected antes de --submit o --issue.
 Si hay dudas sobre el resultado usá invoice reconcile ID antes de volver a operar.
 arca invoice new --template NOMBRE [--customer NOMBRE] [--number N] [--confirm]
 arca invoice new --amount 100.00 --description Muestra [--date AAAAMMDD]
@@ -117,7 +128,9 @@ Atajos de invoice new por clase · fa fb fc · ra rb rc · nca ncb ncc · nda nd
 --service-start AAAAMMDD --service-end AAAAMMDD --due AAAAMMDD
 --name NOMBRE --document-type TIPO --document NÚMERO --vat-status CÓDIGO
 arca invoice batch lote.json [--confirm]       Hasta 100. --confirm solo en sandbox.
-En ARCA usá --submit --confirm ID_LOTE y agregá --approve TOKEN en producción.
+Con revisión usá --submit --confirm ID_LOTE y agregá --approve TOKEN en producción.
+arca --json --profile Negocio invoice batch lote.json --issue production
+Para lotes también podés leer JSON de una tubería con -.
 El lote se procesa en orden y se detiene ante el primer rechazo o resultado incierto.
 arca invoice recent [TIPO [LÍMITE]]            De 1 a 50. Por defecto 5.
 arca invoice list · arca invoice get ID · arca invoice last [TIPO]
@@ -198,7 +211,12 @@ arca completions install bash|zsh|fish DIRECTORIO    Crea un archivo sin editar 
 Usá una carpeta vacía al restaurar. Revisá el estado en ARCA antes de reanudar."
         }
         "ui" => {
-            "arca ui    Asistente local. ARCA_CONSOLE=plain para usarlo por líneas. NO_COLOR desactiva colores."
+            "arca ui    Abrir el asistente. También podés ejecutar arca sin argumentos.
+Inicio    F Facturas y recibos · T Exportación y MiPyME · O Lotes · C Comprobantes
+Revisión  G Enviar y guardar PDF · P Vista previa · J Guardar JSON
+Enter     Ver opciones o acciones · F1 Ayuda · Esc Volver · Ctrl+C Salir
+ARCA_CONSOLE=plain usa texto por líneas. NO_COLOR desactiva el color.
+ARCA_MOTION=off desactiva las animaciones."
         }
         _ if COMMANDS.split_ascii_whitespace().any(|n| n == name) => crate::HELP,
         _ => return Err(unknown(name)),
@@ -292,6 +310,7 @@ fn rows(out: &mut String, data: &[Value]) {
         .collect::<Vec<_>>();
     let order = [
         "id",
+        "class",
         "service",
         "operation",
         "alias",
@@ -323,13 +342,33 @@ fn rows(out: &mut String, data: &[Value]) {
             out.push_str(&format!("  {values}\n"));
         }
     } else {
-        for key in &keys {
+        // A two-digit code should not consume the same space as a name.
+        // Share the space unused by short fields among the longer ones.
+        let mut widths: Vec<_> = keys
+            .iter()
+            .map(|key| {
+                data.iter()
+                    .map(|row| text(&row[key]).width())
+                    .max()
+                    .unwrap_or(0)
+                    .max(key.width())
+                    + 1
+            })
+            .collect();
+        let mut available = w.saturating_sub(2);
+        let mut indexes: Vec<_> = (0..keys.len()).collect();
+        indexes.sort_unstable_by_key(|&i| widths[i]);
+        for (n, i) in indexes.into_iter().enumerate() {
+            widths[i] = widths[i].min(available / (keys.len() - n));
+            available -= widths[i];
+        }
+        for (key, width) in keys.iter().zip(&widths) {
             out.push_str(&fit(&key.to_uppercase(), width - 1));
             out.push(' ')
         }
         out.push('\n');
         for entry in data {
-            for key in &keys {
+            for (key, width) in keys.iter().zip(&widths) {
                 out.push_str(&fit(&text(&entry[key]), width - 1));
                 out.push(' ')
             }

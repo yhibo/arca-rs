@@ -129,7 +129,12 @@ fn private(path: &Path, limit: u64) -> Result<Zeroizing<Vec<u8>>> {
     }
     home::read(path, limit).map(Zeroizing::new)
 }
-fn connect(home: &Home, p: &Profile, files: &Files) -> Result<(Client, [u8; 32])> {
+fn connect(
+    home: &Home,
+    p: &Profile,
+    files: &Files,
+    passphrase: Option<Zeroizing<Vec<u8>>>,
+) -> Result<(Client, [u8; 32])> {
     let root = &home.root;
     let env = p.remote_environment()?;
     let cert = home::read(&files.cert, crate::MAX_FILE)?;
@@ -137,7 +142,7 @@ fn connect(home: &Home, p: &Profile, files: &Files) -> Result<(Client, [u8; 32])
     let id = p.issuer.to_string().parse::<Cuit>().map_err(|_| CRED)?;
 
     let credentials = if files.encrypted {
-        let pass = passphrase::read()?;
+        let pass = passphrase.map_or_else(passphrase::read, Ok)?;
         Credentials::from_encrypted_pem(env, &cert, &key, &pass)
     } else {
         Credentials::from_pem(env, &cert, &key)
@@ -180,13 +185,20 @@ fn connect(home: &Home, p: &Profile, files: &Files) -> Result<(Client, [u8; 32])
         .map_err(|_| "No se pudo configurar el cliente para el ambiente seleccionado.".into())
 }
 pub fn client(home: &Home) -> Result<Client> {
+    invoice_client(home, None)
+}
+
+pub(super) fn invoice_client(
+    home: &Home,
+    passphrase: Option<Zeroizing<Vec<u8>>>,
+) -> Result<Client> {
     let p = home.profile()?;
     let env = p.remote_environment()?;
     let files = p.login.as_ref().ok_or(LOGIN)?;
     if env == Environment::Production && files.signer.is_none() {
         return Err(LOGIN.into());
     }
-    connect(home, p, files).map(|(client, _)| client)
+    connect(home, p, files, passphrase).map(|(client, _)| client)
 }
 pub fn login(home: &mut Home, args: &[&str]) -> Result<Value> {
     let p = home.profile()?;
@@ -247,7 +259,7 @@ pub fn login(home: &mut Home, args: &[&str]) -> Result<Value> {
         }
         p.login.clone().ok_or(LOGIN)?
     };
-    let (client, signer) = connect(home, p, &files)?;
+    let (client, signer) = connect(home, p, &files, None)?;
     files.signer = Some(signer);
     let result =
         runtime()?.block_on(async {

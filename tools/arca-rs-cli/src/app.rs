@@ -12,6 +12,8 @@ mod present;
 mod printing;
 mod vat_book;
 use home::{Home, Profile, label};
+#[cfg(test)]
+pub(crate) use invoice::example as example_invoice;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -381,6 +383,7 @@ fn dispatch(args: &[&str], profile: Option<String>) -> Result<Value> {
             return health::check(env, rest);
         }
         ["desktop", "create", path] => return desktop::create(path),
+        ["invoice", "types"] => return Ok(invoice::types()),
         ["invoice", "example", kind] => return invoice::example(kind),
         ["invoice", "sample", opts @ ..] => {
             if profile.is_some() {
@@ -460,7 +463,36 @@ fn dispatch(args: &[&str], profile: Option<String>) -> Result<Value> {
     }
     Ok(value)
 }
-fn execute(args: &[&str], machine: bool) -> Result<()> {
+// Legacy commands keep the original review code (3). Only explicit
+// --issue opts callers into separate uncertainty and print codes.
+fn status(result: &Value) -> ExitCode {
+    let state = result["state"].as_str();
+    if result["mode"] == "direct" {
+        if result["pdf_saved"] == false {
+            return ExitCode::from(5);
+        }
+        // A stopped batch only counts as a rejection if an actual row
+        // reports one. Treat unknown or missing outcomes as uncertain.
+        if matches!(state, Some("pending" | "conflict"))
+            || (state == Some("stopped")
+                && !result["rows"]
+                    .as_array()
+                    .is_some_and(|rows| rows.iter().any(|row| row["state"] == "rejected")))
+        {
+            return ExitCode::from(4);
+        }
+    }
+    if result["healthy"] == false
+        || result["ready"] == false
+        || result["pdf_saved"] == false
+        || matches!(state, Some("rejected" | "conflict" | "pending" | "stopped"))
+    {
+        return ExitCode::from(3);
+    }
+    ExitCode::SUCCESS
+}
+
+fn execute(args: &[&str], machine: bool) -> Result<ExitCode> {
     let (profile, cmd) = match args {
         ["--profile", alias, rest @ ..] => (Some(label(alias, 64)?), rest),
         _ => (None, args),
@@ -469,7 +501,7 @@ fn execute(args: &[&str], machine: bool) -> Result<()> {
         [] | ["ui"] => {
             if machine || !io::stdin().is_terminal() || !io::stdout().is_terminal() {
                 return if cmd.is_empty() {
-                    present::help("", machine)
+                    present::help("", machine).map(|()| ExitCode::SUCCESS)
                 } else {
                     Err("Abrí una terminal interactiva o usá arca --json summary.".into())
                 };
@@ -493,14 +525,13 @@ fn execute(args: &[&str], machine: bool) -> Result<()> {
             json!({"title":"arca","version":env!("CARGO_PKG_VERSION"),"production":true,"default_environment":"homologation","crypto_backend":arca_rs::crypto_backend()}),
             machine,
         ),
-        ["--help" | "-h" | "help"] => present::help("", machine),
+        ["--help" | "-h" | "help"] | ["help", "--help" | "-h" | "help"] => present::help("", machine),
         ["help", name] | [name, "-h" | "--help"] => present::help(name, machine),
-        ["help", "vat-book", "sales"] | ["vat-book", "sales", "-h" | "--help"] => {
-            present::help("vat-book", machine)
+        ["help", path @ ..] | [path @ .., "-h" | "--help"] => {
+            present::help(completion::help_topic(path).ok_or(USAGE)?, machine)
         }
-        ["help", "invoice", "sample"] | ["invoice", "sample", "-h" | "--help"] => {
-            present::help("invoice sample", machine)
-        }
+        // Serialized review data is supplied by the TUI, not a shell argument.
+        ["invoice", "batch-json", ..] => Err(USAGE.into()),
         ["completions", "install", shell, dir] => {
             present::output(completion::install(shell, dir)?, machine)
         }
@@ -526,20 +557,11 @@ fn execute(args: &[&str], machine: bool) -> Result<()> {
                 return Err(present::unknown(first));
             }
             let result = dispatch(cmd, profile)?;
-            let issue = result["healthy"] == false
-                || result["ready"] == false
-                || result["pdf_saved"] == false
-                || matches!(
-                    result["state"].as_str(),
-                    Some("rejected" | "conflict" | "pending" | "stopped")
-                );
+            let exit = status(&result);
             present::output(result, machine)?;
-            if issue {
-                return Err(present::DECISION.into());
-            }
-            Ok(())
+            return Ok(exit);
         }
-    }
+    }.map(|()| ExitCode::SUCCESS)
 }
 pub fn route(args: &[String]) -> Option<ExitCode> {
     let mut a = args.iter().map(String::as_str).collect::<Vec<_>>();
@@ -565,7 +587,7 @@ pub fn route(args: &[String]) -> Option<ExitCode> {
                 | "qr"
                 | "preview"
         )
-        && !matches!(a.as_slice(), [_, "--help" | "-h"])
+        && !matches!(a.last(), Some(&"--help" | &"-h"))
     {
         return if machine {
             Some(crate::legacy(
@@ -576,8 +598,7 @@ pub fn route(args: &[String]) -> Option<ExitCode> {
         };
     }
     Some(match execute(&a, machine) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(e) if e == present::DECISION => ExitCode::from(3),
+        Ok(code) => code,
         Err(e) => {
             let code = if e == USAGE || e == CONFIG || e.starts_with("Comando desconocido") {
                 2

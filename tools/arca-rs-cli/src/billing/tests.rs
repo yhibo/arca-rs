@@ -886,6 +886,54 @@ fn print_details_reject_unsupported_or_conflicting_values_before_submission() {
 }
 
 #[test]
+fn catalog_examples_bind_approval_and_printing_to_the_right_environment() {
+    use Environment::{Homologation, Production};
+    for &(code, _, _) in VOUCHERS {
+        let sample = crate::app::example_invoice(&code.to_string()).unwrap();
+        let mut req: Request = serde_json::from_value(sample).unwrap();
+        // Anchor the moving tutorial dates to the synthetic authorization.
+        req.issue_date = ISSUE.into();
+        for original in &mut req.originals {
+            original.issue_date = ISSUE.into();
+        }
+        if let Some(credit) = &mut req.credit {
+            credit.due = "20261231".into();
+        }
+        if let Some(details) = &mut req.export
+            && details.payment_date.is_some()
+        {
+            details.payment_date = Some("20261220".into());
+        }
+        for (env, other) in [(Homologation, Production), (Production, Homologation)] {
+            validate_for(env, ISSUER, &req).unwrap_or_else(|e| panic!("{code}: {e}"));
+            let hash = response::fingerprint(env, ISSUER, &req).unwrap();
+            let approval =
+                Outcome::authorized(CAE.into(), EXPIRY.into(), false, vec![]).bound(hash);
+            assert!(pdf_for(other, ISSUER, &req, &approval, Paper::A4).is_err());
+            for paper in [Paper::A4, Paper::Roll58, Paper::Roll80] {
+                let pdf = pdf_for(env, ISSUER, &req, &approval, paper)
+                    .unwrap_or_else(|e| panic!("{code}: {e}"));
+                assert!(contains(&pdf, CAE.as_bytes()));
+                assert!(contains(&pdf, b"/QR Do"));
+                assert!(!contains(&pdf, b"BORRADOR"));
+                assert_eq!(contains(&pdf, b"SIN VALIDEZ FISCAL"), env == Homologation);
+                assert!(!contains(&pdf, CBU.as_bytes()));
+            }
+        }
+        if !req.originals.is_empty() {
+            req.originals.clear();
+        } else if req.credit.is_some() {
+            req.credit = None;
+        } else if req.export.is_some() {
+            req.export = None;
+        } else {
+            req.lines.clear();
+        }
+        assert!(validate(ISSUER, &req).is_err(), "missing fields in {code}");
+    }
+}
+
+#[test]
 fn drafts_never_contain_fiscal_qr_and_approvals_roundtrip() {
     for kind in [1, 6, 11, 19, 201] {
         let req = request(kind);

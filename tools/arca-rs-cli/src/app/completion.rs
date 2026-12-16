@@ -15,10 +15,31 @@ const UNSUPPORTED: &str = "Elegí bash, zsh o fish.";
 // File positions use the shell's native quoting. Leave IDs, free text,
 // attestations, approval codes and submission flags to the operator.
 const FILES: &str = "@files";
+/// Reuse the public command vocabulary for nested help. Free text, paths
+/// and option values must not be interpreted as command names.
+pub(super) fn help_topic<'a>(args: &[&'a str]) -> Option<&'a str> {
+    match args {
+        ["invoice", "sample"] => Some("invoice sample"),
+        ["profiles", "print", "example" | "set" | "clear" | "show"] => Some("profiles"),
+        [command, verb] if *command != "help" && !verb.starts_with('-') => {
+            let pattern = format!("1:{command}:*");
+            RULES
+                .iter()
+                .any(|&(key, words)| {
+                    key == pattern
+                        && words != FILES
+                        && words.split_ascii_whitespace().any(|v| v == *verb)
+                })
+                .then_some(*command)
+        }
+        _ => None,
+    }
+}
+
 const RULES: &[(&str, &str)] = &[
     (
         "1:invoice:*",
-        "sample example new create apply-customer batch list get last recent lookup reconcile pdf",
+        "sample types example new create apply-customer batch list get last recent lookup reconcile pdf",
     ),
     ("1:profiles:*", "list use print"),
     ("2:profiles:print:*", "show set example clear"),
@@ -74,7 +95,7 @@ const RULES: &[(&str, &str)] = &[
     ("2:taxpayer:lookup:*", "self"),
     (
         "2:invoice:example:*",
-        "A B C E FCE B-foreign E-goods E-other 19 20 21 201 202 203 206 207 208 211 212 213",
+        "A B C E FCE B-foreign E-goods E-other batch 1 2 3 4 6 7 8 9 11 12 13 15 19 20 21 201 202 203 206 207 208 211 212 213",
     ),
     ("2:invoice:last:*", SERIES),
     ("2:invoice:recent:*", SERIES),

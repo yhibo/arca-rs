@@ -94,27 +94,6 @@ impl PrintDetails {
     }
 }
 
-fn label(kind: u16) -> Result<(&'static str, &'static str)> {
-    let class = match kind {
-        1..=4 | 201..=203 => "A",
-        6..=9 | 206..=208 => "B",
-        11..=13 | 15 | 211..=213 => "C",
-        19..=21 => "E",
-        _ => return Err(INVALID_KEY),
-    };
-    let title = match kind {
-        1 | 6 | 11 | 19 => "Factura",
-        2 | 7 | 12 | 20 => "Nota de débito",
-        3 | 8 | 13 | 21 => "Nota de crédito",
-        4 | 9 | 15 => "Recibo",
-        201 | 206 | 211 => "Factura de crédito electrónica MiPyME",
-        202 | 207 | 212 => "Nota de débito MiPyME",
-        203 | 208 | 213 => "Nota de crédito MiPyME",
-        _ => return Err(INVALID_KEY),
-    };
-    Ok((title, class))
-}
-
 fn customer_vat(status: i32) -> Result<&'static str> {
     Ok(match status {
         1 => "IVA Responsable Inscripto",
@@ -317,7 +296,7 @@ fn notes(invoice: &mut Invoice, req: &Request) -> Result<()> {
 
 pub(super) fn invoice(environment: Environment, issuer: i64, req: &Request) -> Result<Invoice> {
     let (summary, details) = preview(environment, issuer, req)?;
-    let (title, class) = label(req.voucher_type)?;
+    let (title, class) = voucher(req.voucher_type)?;
     let info = req.print.clone().unwrap_or_default();
     let unit = req
         .export
