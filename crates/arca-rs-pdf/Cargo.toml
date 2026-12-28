@@ -27,7 +27,7 @@ unimplemented = "deny"
 
 [dependencies]
 arca-rs-documents = { version = "0.2.0", path = "../arca-rs-documents" }
-pdf-writer = "0.15"
+pdf-writer = "0.16"
 qrcode = { version = "0.15", default-features = false }
 thiserror = "2"
 time = { version = "0.3.47", default-features = false }
