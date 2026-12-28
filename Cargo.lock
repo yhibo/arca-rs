@@ -2182,9 +2182,9 @@ checksum = "eec689c0bc40ff2458a5977b6619cb718087084a18e02a131c599b62d05e1a5f"
 
 [[package]]
 name = "rustls-pq-rustcrypto"
-version = "0.1.11"
+version = "0.1.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "49d4a192e74fe9f9da3dc412fcf88ed5c48ecbdef2196ac30dd5f3fe2a4c3d66"
+checksum = "73013f873a22a0d46d48d8f42fb3749b94ae4c94de0652f4c6c6c7da3babc214"
 dependencies = [
  "aead",
  "aes-gcm",
